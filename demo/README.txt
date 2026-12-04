@@ -6,6 +6,10 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.14
+  The name and health bar of the monster ahead, and of a boss, are no longer hidden behind the
+  wooden frame. The corner map no longer covers the end of the Cursed Warden's health bar.
+
 NEW IN v0.13
   Chain Lightning, a new spell in the Mage's spellbook: it strikes the first monster ahead and
   leaps to up to two more close by, weaker each time. 5 mana. It never hits the party. It is
