@@ -2393,6 +2393,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Chain Lightning: a new Mage spell (5 mana, 4-9 damage, leaps to two more monsters), PixelLab bolt and icon; numbers not yet on the combat design page (`673cbd2`)
 - [x] Main menu buttons moved higher and toward the middle, in the Godot editor (`294acb6`)
 - [x] Chain Lightning made to hit harder: bigger forked bolt, flash, shake and a synthesised thunder (`1f973ed`)
+- [x] The monster name strip and boss bar moved down so the wooden frame no longer covers them (`11f5e1a`)
 
 ## Ideas inbox
 
