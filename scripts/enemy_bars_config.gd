@@ -25,7 +25,7 @@ static func get_config() -> Resource:
 @export var strip_top := 16             # Gap above the strip, view pixels: clear of the wooden frame and its drips (it covers the top 15).
 
 @export_group("Boss and wall-monster bar")
-@export var boss_width := 280
+@export var boss_width := 160           # Centred: it and a status icon beside it end left of the corner map (298 view pixels).
 @export var boss_height := 9
 @export var boss_top := 16               # As strip_top: below the wooden frame.
 @export var boss_range := 10            # Tiles; the boss bar shows while it can see the party within this many.
