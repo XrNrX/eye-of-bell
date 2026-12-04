@@ -6,6 +6,13 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.13
+  Chain Lightning, a new spell in the Mage's spellbook: it strikes the first monster ahead and
+  leaps to up to two more close by, weaker each time. 5 mana. It never hits the party. It is
+  loud and very bright (FLASHING: REDUCED softens it).
+  A single dart now looks like one dart. The main menu buttons have moved.
+  Fixed: breaking camp could count the cave on the first floor as cleared of its rats.
+
 NEW IN v0.12
   A new, bigger level: press DEMO LEVEL on the main menu (under New Game). It opens with a short
   intro. Sixteen portcullises, each with a wall lever near it (small wooden levers: look along
@@ -88,7 +95,7 @@ THE PARTY
   Shift+right-click   use one item from a stack
 
 CASTING
-  The Mage casts from a spellbook (Magic Missile, Shield, Fireball, Hold Monster); the Cleric
+  The Mage casts from a spellbook (Magic Missile, Shield, Fireball, Hold Monster, Chain Lightning); the Cleric
   from a holy symbol (Heal, Bless). Click the hand holding it and a spell list opens: each spell has its own
   icon and mana cost, the hero's mana is at the top, and spells you cannot afford are greyed.
   Pick a spell, then a hero if it needs one. The list always opens on top of everything and keeps
