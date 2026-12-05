@@ -6,6 +6,14 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.20
+  Ability points: each level gives every hero 3 points to spend at the camp fire on Strength,
+  Dexterity, Constitution, Intelligence, Wisdom or Charisma. After the level-ups a panel opens:
+  + and - move points, and HP, mana, damage, to hit and crit change as you go. Nothing is spent
+  until CONFIRM; LATER keeps the points for another camp (a gold + on the portrait). Gold marks
+  suggest each class's best scores. The character sheet (C) shows the six scores.
+  A save from v0.19 keeps its levels; their points wait to be spent.
+
 NEW IN v0.19
   On the character sheet (C), "Swing" is now "Atk spd" (attack speed): the seconds between a
   hero's actions, so lower is faster.
