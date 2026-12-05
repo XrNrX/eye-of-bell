@@ -17,10 +17,13 @@ extends Node
 ## the inventory's clicks sound.
 
 const Settings := preload("res://scripts/settings.gd")
+const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const SpellEffectsConfig := preload("res://scripts/spell_effects_config.gd")
 
 const SFX_DIR := "res://audio/sfx/"
 const MUSIC_PATH := "res://audio/music/dark_heart.mp3"          # Walen, "Dark Heart" (freetouse.com): the background music; see audio/music/CREDITS.md.
+const DEMO_MUSIC_PATH := "res://audio/music/encounter_with_darkness.mp3"  # Syouki Takahashi (Pixabay): the Demo Level's own track.
+const CAMP_ZONE_ID := "res://levels/camp_zone.gd"  # The safe camp: whatever was playing carries on there.
 const FALLBACK_MUSIC_PATH := "res://audio/music/dungeon_drone.wav"  # The old synthesised drone, if the track is missing.
 const MUSIC_NODE := "BackgroundMusic"  # The one player, under the tree root, so the track carries on across the menu, a new game and a reload.
 const VOICES := 12  # How many effects can sound at once; a new one takes over the oldest.
@@ -175,13 +178,27 @@ func _free_voice() -> AudioStreamPlayer:
 	return voices[next_voice]
 
 
+## The track this scene wants: the Demo Level has its own; the menu and every other level have the game's. "" means keep
+## whatever is playing (the safe camp, which both New Game and the demo visit).
+func wanted_track() -> String:
+	var parent := get_parent()
+	if parent != null and parent.scene_file_path.ends_with("main_menu.tscn"):
+		return MUSIC_PATH  # (The level in use may still be the one just left.)
+	if DungeonMap.level_id == CAMP_ZONE_ID:
+		return ""
+	return DEMO_MUSIC_PATH if DungeonMap.level_id == DungeonMap.DEMO_1_PATH else MUSIC_PATH
+
+
 func start_music() -> void:
 	var root := get_tree().root
 	var shared := root.get_node_or_null(MUSIC_NODE)
-	if shared is AudioStreamPlayer and shared.playing:
-		music = shared  # Already playing (we came from another scene): no restart, no new fade.
+	var track := wanted_track()
+	if shared is AudioStreamPlayer and shared.playing and (track == "" or shared.get_meta("track", "") == track):
+		music = shared  # Already playing the right thing (we came from another scene): no restart, no new fade.
 		return
-	var stream: AudioStream = _music_stream()
+	if track == "":
+		track = MUSIC_PATH
+	var stream: AudioStream = _music_stream(track)
 	if stream == null:
 		return
 	if shared is AudioStreamPlayer:
@@ -192,14 +209,15 @@ func start_music() -> void:
 		music.bus = Settings.MUSIC_BUS
 		music.process_mode = Node.PROCESS_MODE_ALWAYS  # The inventory, the pause menu and the camp pause the game, not the music.
 		root.add_child.call_deferred(music)
+	music.set_meta("track", track)
 	music.stream = stream
 	_play_music.call_deferred(music, music_db)
 
 
-## The track (looped, a copy so the imported resource is untouched), else the old drone.
-func _music_stream() -> AudioStream:
-	if ResourceLoader.exists(MUSIC_PATH):
-		var track = load(MUSIC_PATH)
+## A track (looped, a copy so the imported resource is untouched), else the old drone.
+func _music_stream(path: String) -> AudioStream:
+	if ResourceLoader.exists(path):
+		var track = load(path)
 		if track is AudioStreamMP3:
 			var looped: AudioStreamMP3 = track.duplicate()
 			looped.loop = true

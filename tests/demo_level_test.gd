@@ -30,6 +30,7 @@ func _init() -> void:
 	_check_balance()
 	await _check_game()
 	await _check_levelling()
+	_check_music_track()
 	DungeonMap.use_level("")
 	DirAccess.remove_absolute(SaveGame.path)
 	print("DONE fails=", fails)
@@ -102,6 +103,24 @@ func _check_levelling() -> void:
 	older.erase("xp")
 	party.load_state(older)
 	check("an older save without XP is level 1", party.xp == 0 and party.members.all(func(m): return m.level == 1 and m.base.max_hp == m.def.max_hp))
+
+
+## The demo has its own music; the other levels and the camp zone do not change it where they shouldn't.
+func _check_music_track() -> void:
+	var audio: Node = get_first_node_in_group("audio")
+	var DM := load("res://scripts/dungeon_map.gd")
+	var shared := root.get_node_or_null("BackgroundMusic")
+	check("the demo plays its own track, looping", audio.wanted_track() == audio.DEMO_MUSIC_PATH and shared != null and shared.get_meta("track") == audio.DEMO_MUSIC_PATH
+			and shared.stream is AudioStreamMP3 and shared.stream.loop and shared.stream.get_length() > 160.0)
+	var here: String = DM.level_id
+	DM.level_id = audio.CAMP_ZONE_ID
+	check("the safe camp keeps what is playing", audio.wanted_track() == "")
+	DM.level_id = DM.FLOOR_1_ID
+	check("floor 1 wants the game's track", audio.wanted_track() == audio.MUSIC_PATH)
+	audio.start_music()
+	check("and switches the one player over to it", shared.get_meta("track") == audio.MUSIC_PATH and root.get_children().filter(func(n): return n.name == "BackgroundMusic").size() == 1)
+	DM.level_id = here
+	audio.start_music()
 
 
 func _check_data() -> void:
