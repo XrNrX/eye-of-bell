@@ -389,6 +389,8 @@ Floor 1 as designed holds 930 XP: level 2 on the critical path, 3 with the north
 - A level waits until the next camp, shown as a small warm mark on the portrait, and is applied one hero at a time. A waiting level is also applied at the stairs, so XP is never lost.
 - An interrupted rest keeps its levels.
 
+**Demo trial** (built, Demo Level and test room only): a lower curve of 0 / 100 / 250 / 450 / 700 so level 5 can be reached, XP from kills (and puzzles and legendaries where there are any), the gains above, and a level applies at once. No perks. Floor 1 is unchanged. Numbers: `scripts/levelling.gd`.
+
 ## Making camp
 
 Roadmap 7h.2 (the numbers are in `docs/design/expansion_design.md` section 2 "Resting"). Interrupted rests, cooking and banter are 7h.3 to 7h.5.

@@ -22,6 +22,7 @@ const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const CombatRules := preload("res://scripts/combat_rules.gd")
 const ItemDef := preload("res://scripts/item_def.gd")
 const ItemStack := preload("res://scripts/item_stack.gd")
+const Levelling := preload("res://scripts/levelling.gd")
 const SpellDef := preload("res://scripts/spell_def.gd")
 const SaveData := preload("res://scripts/save_data.gd")
 
@@ -144,6 +145,8 @@ class Stats:
 	var damage_max: int
 
 
+var xp := 0      # Shared party XP (the levelling trial, levelling.gd); saved.
+var level := 1   # Worked out from xp by apply_xp; everyone shares it, dead or alive.
 var last_hit_side := "front"  # Where the latest blow came from (the HUD's full-view flash is for the front only).
 var fight: Node               # The fight tracker (fight_tracker.gd): is the party in a fight, and has "Something's behind you!" been said in it.
 var _wipe_shown := false      # The party is wiped and Game over has been shown (see _check_wiped).
@@ -163,12 +166,15 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	var bus := get_node_or_null("/root/GameEvents")
+	if bus != null:  # Deferred, so "+10 XP." follows the line for the blow that earned it.
+		bus.monster_killed.connect(_on_kill_xp, CONNECT_DEFERRED)
 	fight = FightTracker.new()
 	fight.name = "FightTracker"
 	add_child(fight)
 	for i in hero_defs.size():
 		var m := Member.new()
-		m.def = hero_defs[i]
+		m.def = hero_defs[i].duplicate()  # The hero's own copy: levels change it, and the shared .tres is never touched.
 		m.hero_index = i
 		m.slot = i
 		m.hp = m.def.max_hp
@@ -397,7 +403,7 @@ func save_state() -> Dictionary:
 			"backpack": m.backpack.map(SaveData.stack_to_data), "quick": m.quick.map(SaveData.stack_to_data),
 			"buffs": buffs,
 		})
-	return {"formation": formation.duplicate(), "heroes": heroes}
+	return {"formation": formation.duplicate(), "heroes": heroes, "xp": xp}
 
 
 ## Is this saved party usable? "" if so, else why not. Static and node-free, so a whole file can be checked before the
@@ -408,6 +414,9 @@ static func validate_state(d, count := -1) -> String:
 	var problem: String = SaveData.need(d, "formation", "array", "saved party")
 	if problem == "":
 		problem = SaveData.need(d, "heroes", "array", "saved party")
+	if problem != "":
+		return problem
+	problem = SaveData.maybe(d, "xp", "number", "saved party")  # (An older save has none.)
 	if problem != "":
 		return problem
 	var n: int = d.heroes.size()
@@ -453,6 +462,7 @@ static func validate_state(d, count := -1) -> String:
 
 ## Put a saved party (already checked with validate_state) onto this one.
 func load_state(d: Dictionary) -> void:
+	_restore_xp(int(d.get("xp", 0)))  # First: the saved HP and mana are held to the levelled maximums.
 	var by_hero := {}
 	for m in members:
 		by_hero[m.hero_index] = m
@@ -491,6 +501,57 @@ func load_state(d: Dictionary) -> void:
 	for m in members:
 		hp_changed.emit(m.slot)
 	sync_light_level()  # The light held after loading is not news.
+
+
+# --------------------------------------------------------------------------
+# Levelling (a trial: levelling.gd has the numbers)
+# --------------------------------------------------------------------------
+
+func _on_kill_xp(def: Resource, _cell: Vector2i, _killer: int) -> void:
+	add_xp(Levelling.KILL_XP.get(def.tier, 0))
+
+
+## Give the party XP (kills here; puzzles and legendaries call it too). Nothing outside the levels the trial runs in.
+func add_xp(amount: int) -> void:
+	if amount <= 0 or not Levelling.active():
+		return
+	_say("+%d XP." % amount)
+	var before := level
+	xp += amount
+	apply_xp()
+	for reached in range(before + 1, level + 1):
+		_say("The party reaches level %d." % reached)
+		_cue("bless")
+
+
+## Raise every hero (the dead too) to the level the XP has earned: their own stats grow, and the living gain the new HP and mana.
+func apply_xp() -> void:
+	var target := Levelling.level_for(xp)
+	while level < target:
+		level += 1
+		for m in members:
+			var add: Dictionary = Levelling.gains(m.class_id(), level)
+			for key in add:
+				m.def.set(key, m.def.get(key) + add[key])
+			if m.is_alive():
+				m.hp += add.get("max_hp", 0)
+				m.mana += add.get("max_mana", 0)
+			hp_changed.emit(m.slot)
+
+
+## The test room's U key: just enough XP for the next level.
+func level_up_party() -> void:
+	if level < Levelling.CURVE.size():
+		add_xp(Levelling.CURVE[level] - xp)
+
+
+## Put a saved XP total back, quietly: every hero's stats from their file again, then the levels it earned.
+func _restore_xp(total: int) -> void:
+	for m in members:
+		m.def = hero_defs[m.hero_index].duplicate()
+	level = 1
+	xp = maxi(0, total)
+	apply_xp()
 
 
 func member(slot: int) -> Member:

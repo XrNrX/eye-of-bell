@@ -18,6 +18,7 @@ const LEGEND := Color("f5cf80")  # torch_300: gold, the legendary items' colour.
 const CombatRules := preload("res://scripts/combat_rules.gd")
 const StonePanel := preload("res://scripts/stone_panel.gd")
 const ItemDef := preload("res://scripts/item_def.gd")
+const Levelling := preload("res://scripts/levelling.gd")
 
 const WIDTH := 150.0
 const TEXT := Color(0.92, 0.89, 0.82)
@@ -38,6 +39,8 @@ var legend_label: Label
 var gear_labels := []   # One per hand slot, then armour.
 var mana_row: Control
 var spell_crit_row: Control
+var level_row: Control  # The levelling trial only (levelling.gd)...
+var xp_row: Control     # ...and the party's XP toward the next one.
 
 
 func _ready() -> void:
@@ -74,6 +77,8 @@ func _ready() -> void:
 	row_label = _label("", MUTED)
 	names.add_child(row_label)
 
+	level_row = _stat_row(col, "level", "Level")
+	xp_row = _stat_row(col, "xp", "XP")
 	_stat_row(col, "hp", "HP")
 	mana_row = _stat_row(col, "mana", "Mana")
 
@@ -147,6 +152,11 @@ func refresh(a_party: Node, slot: int) -> void:
 	var gear = party.effective_stats(m, -1, false)  # Weapon and armour, no buffs.
 	var base = m.def
 
+	level_row.visible = Levelling.active() or party.level > 1
+	xp_row.visible = level_row.visible
+	var top: bool = party.level >= Levelling.CURVE.size()
+	_show(rows.level, "%d (top)" % party.level if top else str(party.level), "", TEXT, "The whole party shares its level")
+	_show(rows.xp, str(party.xp) if top else "%d/%d" % [party.xp, Levelling.CURVE[party.level]], "", TEXT, "Party XP, and what the next level needs")
 	_show(rows.hp, "%d/%d" % [m.hp, m.def.max_hp], "", TEXT, "")
 	mana_row.visible = m.def.max_mana > 0
 	_show(rows.mana, "%d/%d" % [int(m.mana), m.def.max_mana], "", TEXT, "")

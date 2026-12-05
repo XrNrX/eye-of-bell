@@ -29,10 +29,54 @@ func _init() -> void:
 	_check_finishable()
 	_check_balance()
 	await _check_game()
+	await _check_levelling()
 	DungeonMap.use_level("")
 	DirAccess.remove_absolute(SaveGame.path)
 	print("DONE fails=", fails)
 	quit(fails)
+
+
+## The levelling trial: XP from kills, levels at 100, 250, 450 and 700, each hero's own stats grown, kept by a save.
+func _check_levelling() -> void:
+	var party: Node = get_first_node_in_group("party")
+	var dungeon: Node = get_first_node_in_group("dungeon")
+	var Levelling := load("res://scripts/levelling.gd")
+	check("levelling is on in the demo, from level 1 with no XP", Levelling.active() and party.level == 1 and party.xp == 0)
+	check("the curve: 100, 250, 450, 700", [0, 99, 100, 250, 450, 699, 700, 5000].map(func(x): return Levelling.level_for(x)) == [1, 1, 2, 3, 4, 4, 5, 5])
+	var by := {}
+	for m in party.members:
+		by[m.class_id()] = m
+	var shared: Resource = load("res://data/party/fighter.tres")
+	var base_hp: int = shared.max_hp
+	var base_attack: int = shared.attack
+	by.thief.hp = 0
+	var rat: Node = dungeon.spawn_monster(load("res://data/monsters/plague_rat.tres"), Vector2i(1, 24))
+	rat.take_hit({"hit": true, "damage": 99, "crit": false, "by": 0})
+	await create_timer(0.1).timeout
+	check("a tier 1 kill is worth 10 XP", party.xp == 10)
+	party.add_xp(90)
+	check("level 2 at 100: the fighter gains 6 HP and 1 attack at once", party.level == 2 and by.fighter.def.max_hp == base_hp + 6 and by.fighter.def.attack == base_attack + 1)
+	check("the hero's file is untouched", shared.max_hp == base_hp and shared.attack == base_attack)
+	check("the dead share the level but stay dead", by.thief.hp == 0 and by.thief.def.max_hp == 18 + 4)
+	party.add_xp(5000)
+	check("level 5 is the top", party.level == 5)
+	check("by level 5: fighter 54 HP, attack 5, defence 5", by.fighter.def.max_hp == 54 and by.fighter.def.attack == 5 and by.fighter.def.defence == 5)
+	check("cleric 44 HP, 18 mana; thief 34 HP, attack 5; mage 26 HP, 24 mana", by.cleric.def.max_hp == 44 and by.cleric.def.max_mana == 18
+			and by.thief.def.max_hp == 34 and by.thief.def.attack == 5 and by.mage.def.max_hp == 26 and by.mage.def.max_mana == 24)
+	var saved: Dictionary = party.save_state()
+	saved = JSON.parse_string(JSON.stringify(saved))
+	check("the save holds the XP and is accepted", int(saved.xp) == 5100 and party.validate_state(saved, 4) == "")
+	var hp_now: int = by.fighter.hp
+	party._restore_xp(0)
+	check("(back to level 1)", party.level == 1)
+	party.load_state(saved)
+	for m in party.members:
+		by[m.class_id()] = m
+	check("loading gives the levels and the HP back", party.level == 5 and by.fighter.def.max_hp == 54 and by.fighter.hp == hp_now)
+	var older: Dictionary = saved.duplicate(true)
+	older.erase("xp")
+	party.load_state(older)
+	check("an older save without XP is level 1", party.level == 1 and party.xp == 0)
 
 
 func _check_data() -> void:
