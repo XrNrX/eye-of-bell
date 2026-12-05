@@ -3085,6 +3085,26 @@ func _check_rat() -> void:
 			plain += 1 if m.sick_left > 0.0 else 0
 	check("rat: no other monster's bite makes anyone sick", plain == 0)
 	dungeon.clear_monsters()
+	# A bear trap catches it like any tier 1 monster: held for the full time, no oozing through.
+	_rest_everyone()
+	var trap_def: Resource = load("res://data/items/bear_trap.tres")
+	var traps: Node = get_first_node_in_group("traps")
+	var saved_break: float = trap_def.break_chance
+	trap_def.break_chance = 0.0
+	traps.caught.clear()
+	dungeon.set_pile(AHEAD_1, [])
+	traps.arm(AHEAD_1, trap_def, -1)
+	var caught: Node = _monster("plague_rat", AHEAD_2, 40)
+	caught.move_wait = 999.0
+	caught.attack_cooldown = 999.0
+	caught._step(Vector2i(-1, 0))
+	await create_timer(0.45).timeout
+	check("rat: a bear trap catches it and holds it the full %.1f s (%.1f)" % [trap_def.trap_seconds, caught.status_left("held")],
+			caught.has_status("held") and absf(caught.status_left("held") - trap_def.trap_seconds) < 0.5 and traps.armed_at(AHEAD_1) == null)
+	trap_def.break_chance = saved_break
+	dungeon.clear_monsters()
+	dungeon.set_pile(AHEAD_1, [])
+	traps.caught.clear()
 	# What it leaves: raw rat meat, 40% of the time.
 	var meat: Resource = load("res://data/items/raw_rat_meat.tres")
 	check("rat: it drops raw rat meat 40% of the time", def.drop_item == meat and is_equal_approx(def.drop_chance, 0.4))

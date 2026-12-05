@@ -108,7 +108,7 @@ Add darkness runes, following docs/design/expansion_design.md section 3.
 Run the tests, and show me the room lit, then dark.
 ```
 
-- [ ] 8. 7e.5 + 7e.6 (Altars and heavy plates), then 7k.3 (Bear trap leftovers)
+- [x] 8. 7e.5 + 7e.6 (Altars and heavy plates), then 7k.3 (Bear trap leftovers)
 
 **7e.5 prompt (Offering altars)**
 
@@ -1489,7 +1489,7 @@ Ways to stop a monster in its tracks, built on the new slower monster pacing: a 
 - [x] 7k.1 Monster status effects and the Hold Monster spell
 - [x] 7k.1b Monster tiers (one table for every status effect)
 - [x] 7k.2 Rusty bear trap
-- [ ] 7k.3 Bear trap: what is left
+- [x] 7k.3 Bear trap: what is left
 
 **7k.1 prompt (Hold Monster spell)**
 

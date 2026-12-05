@@ -166,7 +166,8 @@ dungeon). Every number is on the item ("Trap" group) and the tier table's `trap`
 | | Value | Notes |
 |---|---|---|
 | Setting | 1.5 s (`set_seconds`) | Click the trap in a hand or a quick slot, or drop it from the cursor onto the tile in front (then the living hero who sets traps fastest does it: the Thief): it is set on the tile in front. The hero is busy for that long (their action cooldown); the Thief takes half (`CharacterDef.trap_set_time` 0.5). If the party moves or turns away, or the tile stops being free, the trap is left lying there unset |
-| Where | an empty floor tile | Not a wall or door, the stairs, a pressure plate, a monster, a tile with items on it, or another trap. Refused with a line, nothing spent |
+| Where | an empty floor tile | Not a wall or door, the stairs, a pressure plate, an altar, a monster, a tile with items on it, or another trap. Refused with a line, nothing spent. A trap put on a pressure plate from the cursor is not refused: it lies there closed and its weight holds the plate |
+| Weight | 3 on a pressure plate | Enough on its own for an ordinary plate (see "Pressure plates") |
 | Armed | lies open on the floor | `ItemDef.armed_icon`, unshaded and tipped slightly up so it reads from eye height. The party steps over it safely ("Brannoc steps carefully over the trap."). Clicking it in front with an empty hand picks it back up, disarmed |
 | Snap | the first monster to finish a step onto it | 1-3 damage (`trap_damage`, the setter named as the killer), then held for 3 s (`trap_status` held, `trap_seconds`) through `Monster.try_status` on the tier table's `trap` row: nothing gets past it (100% at every tier, changed from 95/83/68/58% on 14 Nov 2026; tiers 3-4 are held half the time). A monster of tier 3 or more is held only once a fight; a second trap bites and it tears free. "The trap snaps shut on the skeleton." Starts a fight |
 | Slimes | ooze through | Their `status_overrides.trap` is chance 0: no damage, no hold, the trap stays armed. "The slime oozes through the trap." |
@@ -180,6 +181,10 @@ dungeon). Every number is on the item ("Trap" group) and the tier table's `trap`
 - **Banter:** `trap_triggered` when it holds (Fighter: "Ha. Stay.", Cleric: "Crude. But effective."), `trap_broke` (Thief: "Typical.").
 - **Where:** floor 1 has two lying about: beside the long corridor near the start, whose skeleton chases you (7,11), and in the east corridor above the skeleton guard (18,14). The test room has one on the item table and the Traps station (one armed, one to pick up, and a skeleton to lure onto it).
 - **Not built:** traps that catch the party (hidden traps, detecting, disarming); monsters do not avoid armed traps.
+
+## Pressure plates
+
+A plate is held while the party or a monster stands on it, or while the items lying on it weigh at least what it needs (3 unless the level says otherwise). An item weighs 1; leather armour 2, a bear trap 3, the war hammer 4; a stack weighs its count times that. A held plate sinks with a click and keeps its door open.
 
 ## The plague rat
 
