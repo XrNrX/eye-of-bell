@@ -2399,6 +2399,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] The website animation re-recorded with Chain Lightning, and its recording script kept in `tools/showcase/` (`7f620ed`)
 - [x] A levelling trial, levels 1 to 5, in the Demo Level and test room: a lower curve, no perks or camp levelling yet; phase 7i is still to do (`62a7e76`)
 - [x] The Demo Level has its own music, "Encounter with Darkness" by Syouki Takahashi (`ea16d5a`)
+- [x] Character sheet: "Swing" renamed "Atk spd" (attack speed) (`bfced61`)
 
 ## Ideas inbox
 
