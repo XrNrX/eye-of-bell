@@ -136,11 +136,11 @@ func rest_to(fraction: float) -> void:
 	for m in start_hp:
 		if not m.is_alive():
 			continue
-		var want: int = start_hp[m] + int(round((m.def.max_hp - start_hp[m]) * fraction))
+		var want: int = start_hp[m] + int(round((party.stats(m).max_hp - start_hp[m]) * fraction))
 		if want > m.hp:
 			party.heal(m, want - m.hp, "rest")
-		if m.def.max_mana > 0:
-			m.mana = maxf(m.mana, start_mana[m] + (m.def.max_mana - start_mana[m]) * fraction)
+		if party.stats(m).max_mana > 0:
+			m.mana = maxf(m.mana, start_mana[m] + (party.stats(m).max_mana - start_mana[m]) * fraction)
 
 
 ## The rest is over: it ran out, the player stopped it (interrupted false), or a fight broke it (true). Keeps what was gained.
@@ -357,8 +357,8 @@ func _refresh_beds() -> void:
 		b.name.text = m.short_name(12)
 		b.portrait.texture = m.def.portrait if alive else m.def.portrait_dead
 		b.bed.modulate = Color.WHITE if alive else Color(0.5, 0.5, 0.55)
-		b.hp_fill.size.x = 70.0 * float(m.hp) / maxf(1.0, float(m.def.max_hp))
-		b.mana_fill.size.x = 70.0 * m.mana / maxf(1.0, float(m.def.max_mana)) if m.def.max_mana > 0 else 0.0
+		b.hp_fill.size.x = 70.0 * float(m.hp) / maxf(1.0, float(party.stats(m).max_hp))
+		b.mana_fill.size.x = 70.0 * m.mana / maxf(1.0, float(party.stats(m).max_mana)) if party.stats(m).max_mana > 0 else 0.0
 		if not alive:
 			b.note.text = "FALLEN"
 		elif party.has_method("level_up_ready") and party.level_up_ready(m):

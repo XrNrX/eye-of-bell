@@ -55,14 +55,14 @@ func _check_levelling() -> void:
 	await create_timer(0.1).timeout
 	check("a tier 1 kill is worth 10 XP", party.xp == 10)
 	party.add_xp(90)
-	check("level 2 at 100: the fighter gains 6 HP and 1 attack at once", party.level == 2 and by.fighter.def.max_hp == base_hp + 6 and by.fighter.def.attack == base_attack + 1)
+	check("level 2 at 100: the fighter gains 6 HP and 1 attack at once", party.level == 2 and by.fighter.base.max_hp == base_hp + 6 and by.fighter.base.attack == base_attack + 1)
 	check("the hero's file is untouched", shared.max_hp == base_hp and shared.attack == base_attack)
-	check("the dead share the level but stay dead", by.thief.hp == 0 and by.thief.def.max_hp == 18 + 4)
+	check("the dead share the level but stay dead", by.thief.hp == 0 and by.thief.base.max_hp == 18 + 4)
 	party.add_xp(5000)
 	check("level 5 is the top", party.level == 5)
-	check("by level 5: fighter 54 HP, attack 5, defence 5", by.fighter.def.max_hp == 54 and by.fighter.def.attack == 5 and by.fighter.def.defence == 5)
-	check("cleric 44 HP, 18 mana; thief 34 HP, attack 5; mage 26 HP, 24 mana", by.cleric.def.max_hp == 44 and by.cleric.def.max_mana == 18
-			and by.thief.def.max_hp == 34 and by.thief.def.attack == 5 and by.mage.def.max_hp == 26 and by.mage.def.max_mana == 24)
+	check("by level 5: fighter 54 HP, attack 5, defence 5", by.fighter.base.max_hp == 54 and by.fighter.base.attack == 5 and by.fighter.base.defence == 5)
+	check("cleric 44 HP, 18 mana; thief 34 HP, attack 5; mage 26 HP, 24 mana", by.cleric.base.max_hp == 44 and by.cleric.base.max_mana == 18
+			and by.thief.base.max_hp == 34 and by.thief.base.attack == 5 and by.mage.base.max_hp == 26 and by.mage.base.max_mana == 24)
 	var saved: Dictionary = party.save_state()
 	saved = JSON.parse_string(JSON.stringify(saved))
 	check("the save holds the XP and is accepted", int(saved.xp) == 5100 and party.validate_state(saved, 4) == "")
@@ -72,7 +72,7 @@ func _check_levelling() -> void:
 	party.load_state(saved)
 	for m in party.members:
 		by[m.class_id()] = m
-	check("loading gives the levels and the HP back", party.level == 5 and by.fighter.def.max_hp == 54 and by.fighter.hp == hp_now)
+	check("loading gives the levels and the HP back", party.level == 5 and by.fighter.base.max_hp == 54 and by.fighter.hp == hp_now)
 	var older: Dictionary = saved.duplicate(true)
 	older.erase("xp")
 	party.load_state(older)

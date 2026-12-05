@@ -117,6 +117,7 @@ func _init() -> void:
 	await _check_hurt_and_heal()
 	await _check_fight()
 	_check_names()
+	_check_hero_stats()
 	await _check_seals()   # (Last: it reloads the scene with made-up areas and puzzles.)
 	_finish()
 
@@ -543,9 +544,9 @@ func _check_spells() -> void:
 	# Shield: one hero's defence.
 	_rest_everyone()
 	var guarded = party.members[0]
-	var plain: int = party.effective_stats(guarded).defence
+	var plain: int = party.stats(guarded).defence
 	r = _cast("shield", 0)
-	check("Shield raises the target's defence", r.cast and party.effective_stats(guarded).defence > plain)
+	check("Shield raises the target's defence", r.cast and party.stats(guarded).defence > plain)
 	check("Shield spends its mana", _spent_right(r))
 	_rest_everyone()
 
@@ -1623,12 +1624,12 @@ func _check_floor_light() -> void:
 	var hits := 0
 	var runs := 400
 	for i in runs:
-		if CombatRules.resolve_attack(party.effective_stats(fighter, -1), target.def, 0, CombatRules.CRIT_MULT, -party.dark_penalty()).hit:
+		if CombatRules.resolve_attack(party.stats(fighter, -1), target.def, 0, CombatRules.CRIT_MULT, -party.dark_penalty()).hit:
 			hits += 1
 	var dark_chance: int = plain_chance - 10
 	check("dark: a weapon blow's hit chance drops from %d%% to %d%% (%d of %d hit)" % [plain_chance, dark_chance, hits, runs], absf(hits / float(runs) * 100.0 - dark_chance) < 8.0)
 	var mon_stats = target.def
-	check("dark: a monster's blow does not read the penalty (CombatRules.hit_chance on its own stats)", CombatRules.hit_chance(mon_stats.attack, party.effective_stats(fighter).defence) == CombatRules.hit_chance(mon_stats.attack, fighter.def.defence + (fighter.armour.def.defence_bonus if fighter.armour != null else 0)))
+	check("dark: a monster's blow does not read the penalty (CombatRules.hit_chance on its own stats)", CombatRules.hit_chance(mon_stats.attack, party.stats(fighter).defence) == CombatRules.hit_chance(mon_stats.attack, fighter.def.defence + (fighter.armour.def.defence_bonus if fighter.armour != null else 0)))
 	dungeon.clear_monsters()
 	# Light on the tile: the party's own torch, and then the penalty is gone.
 	var held = ItemStack.of(torch, 1)
@@ -2499,14 +2500,14 @@ func _check_robes() -> void:
 			and not party.can_equip(mage, leather))
 	check("robes: they lie in room 5 on floor 1 and on the test room's item table", DungeonMap.ITEMS.any(func(e): return str(e.def).ends_with("threadbare_robes.tres"))
 			and FileAccess.get_file_as_string("res://levels/test_room.gd").contains("threadbare_robes.tres"))
-	var before: int = party.effective_stats(mage, -1, false).defence
+	var before: int = party.stats(mage, -1, false).defence
 	mage.armour = null
 	cursor.release()
 	cursor.hold(ItemStack.of(robes, 1))
 	var refused: Dictionary = party.equip_from_cursor(fighter.slot, cursor)
 	check("robes: the fighter's portrait refuses them and they stay on the cursor", not refused.done and cursor.is_holding() and fighter.armour == null)
 	var worn: Dictionary = party.equip_from_cursor(mage.slot, cursor)
-	var after: int = party.effective_stats(mage, -1, false).defence
+	var after: int = party.stats(mage, -1, false).defence
 	check("robes: put on the mage from the cursor they are worn, the cursor is empty and his defence goes from %d to %d" % [before, after],
 			worn.done and mage.armour != null and mage.armour.def == robes and not cursor.is_holding() and after == before + 1)
 	mage.armour = null
@@ -3275,6 +3276,33 @@ func _check_hurt_and_heal() -> void:
 
 
 ## Hero names and class ids (docs/code_review.md step 3): the player reads the hero's own name; banter and item rules use the class id.
+## A hero's numbers are their own (Member.base), read through Party.stats and saved; the class resource is never touched.
+func _check_hero_stats() -> void:
+	var m = party.members[0]
+	var shared_hp: int = m.def.max_hp
+	var shared_speed: int = m.def.speed
+	check("stats: a new hero's base is the class's numbers", m.base.max_hp == shared_hp and m.base.speed == shared_speed)
+	var first = party.stats(m)
+	first.max_hp += 100
+	check("stats: each call is a fresh copy", party.stats(m).max_hp == m.base.max_hp)
+	m.base.max_hp += 7
+	m.base.speed += 1
+	check("stats: raising the base raises the hero, not the class", party.stats(m).max_hp == shared_hp + 7 and m.def.max_hp == shared_hp and m.def.speed == shared_speed)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(party.save_state()))
+	check("stats: the save holds the base and is accepted", party.validate_state(saved, 4) == "" and saved.heroes.all(func(h): return h.has("base")))
+	m.base.take(m.def)
+	party.load_state(saved)
+	check("stats: loading puts the base back", m.base.max_hp == shared_hp + 7 and m.base.speed == shared_speed + 1)
+	var older: Dictionary = saved.duplicate(true)
+	for h in older.heroes:
+		h.erase("base")
+	party.load_state(older)
+	check("stats: an older save without them keeps the class's numbers", m.base.max_hp == shared_hp and m.base.speed == shared_speed)
+	var broken: Dictionary = saved.duplicate(true)
+	broken.heroes[0].base = {"max_hp": "many"}
+	check("stats: damaged saved stats are refused", party.validate_state(broken, 4) != "")
+
+
 func _check_names() -> void:
 	_rest_everyone()
 	var by_class := {}

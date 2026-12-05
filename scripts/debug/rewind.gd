@@ -303,8 +303,8 @@ func _restore_party(party: Node, data: Dictionary) -> void:
 		for m in party.members:
 			if m.hero_index != int(h.hero):
 				continue
-			m.hp = clampi(int(h.hp), 0, m.def.max_hp)
-			m.mana = clampf(float(h.mana), 0.0, float(m.def.max_mana))
+			m.hp = clampi(int(h.hp), 0, party.stats(m).max_hp)
+			m.mana = clampf(float(h.mana), 0.0, float(party.stats(m).max_mana))
 			var alive: bool = m.hp > 0
 			m.shaken_left = float(h.get("shaken", 0.0)) if alive else 0.0
 			m.oiled_hits = int(h.get("oiled", 0)) if alive else 0

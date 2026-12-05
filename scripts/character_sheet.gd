@@ -4,7 +4,7 @@ extends PanelContainer
 ## HP and mana, combat stats and equipped items. Opened by clicking a hero's name on
 ## the party HUD or the name in the inventory header (a second click on that closes it).
 ##
-## Stat values come from Party.effective_stats() with buffs left out, so they show what
+## Stat values come from Party.stats() with buffs left out, so they show what
 ## the *gear* does: the total is plain and what gear adds follows it in brackets, "(+n)" in green when
 ## it raises the stat and "(-n)" in red when it lowers it (the base value is in the row's tooltip). Active buffs (Shield, Bless) are
 ## listed below the equipment, one per line. Plain colours alone would fail a colour-blind player, hence
@@ -149,7 +149,7 @@ func refresh(a_party: Node, slot: int) -> void:
 	if not m.is_alive():
 		row_label.text = "Dead"
 
-	var gear = party.effective_stats(m, -1, false)  # Weapon and armour, no buffs.
+	var gear = party.stats(m, -1, false)  # Weapon and armour, no buffs.
 	var base = m.def
 
 	level_row.visible = Levelling.active() or party.level > 1
@@ -157,9 +157,9 @@ func refresh(a_party: Node, slot: int) -> void:
 	var top: bool = party.level >= Levelling.CURVE.size()
 	_show(rows.level, "%d (top)" % party.level if top else str(party.level), "", TEXT, "The whole party shares its level")
 	_show(rows.xp, str(party.xp) if top else "%d/%d" % [party.xp, Levelling.CURVE[party.level]], "", TEXT, "Party XP, and what the next level needs")
-	_show(rows.hp, "%d/%d" % [m.hp, m.def.max_hp], "", TEXT, "")
-	mana_row.visible = m.def.max_mana > 0
-	_show(rows.mana, "%d/%d" % [int(m.mana), m.def.max_mana], "", TEXT, "")
+	_show(rows.hp, "%d/%d" % [m.hp, party.stats(m).max_hp], "", TEXT, "")
+	mana_row.visible = party.stats(m).max_mana > 0
+	_show(rows.mana, "%d/%d" % [int(m.mana), party.stats(m).max_mana], "", TEXT, "")
 
 	_numeric("attack", gear.attack, base.attack)
 	_numeric("defence", gear.defence, base.defence)
@@ -171,20 +171,20 @@ func refresh(a_party: Node, slot: int) -> void:
 	var dmg_tip := "Bare hands %d-%d. Average damage %s from gear" % [base.damage_min, base.damage_max, "%+d" % dmg_diff]
 	_show(rows.damage, dmg, _bonus_text(dmg_diff), _colour_for(avg_gear - avg_base), dmg_tip)
 
-	var swing := CombatRules.hero_cooldown(m.def.speed)
+	var swing := CombatRules.hero_cooldown(party.stats(m).speed)
 	_show(rows.swing, "%.2fs" % swing, "", TEXT,
-			"Speed %d: one action every %.2f s (swing, throw or cast)" % [m.def.speed, swing])
+			"Speed %d: one action every %.2f s (swing, throw or cast)" % [party.stats(m).speed, swing])
 
 	# Crit: the better of the two hands, as a share of landed hits; the tooltip gives each hand.
-	var base_crit := CombatRules.crit_chance(m.def)
+	var base_crit := CombatRules.crit_chance(party.stats(m))
 	var left: int = party.crit_in_hand(m, 0)
 	var right: int = party.crit_in_hand(m, 1)
 	var crit := maxi(left, right)
 	var crit_diff := crit - base_crit
 	_show(rows.crit, "%d%%" % crit, _bonus_text(crit_diff), _colour_for(crit_diff),
 			"Chance a landed hit is critical. Left hand %d%%, right hand %d%%" % [left, right])
-	spell_crit_row.visible = m.def.spell_crit > 0
-	_show(rows.spell_crit, "%d%%" % m.def.spell_crit, "", TEXT, "Chance a damage spell is critical")
+	spell_crit_row.visible = party.stats(m).spell_crit > 0
+	_show(rows.spell_crit, "%d%%" % party.stats(m).spell_crit, "", TEXT, "Chance a damage spell is critical")
 
 	var hands: Array = m.hands
 	gear_labels[0].text = "L " + _item_name(hands[0])

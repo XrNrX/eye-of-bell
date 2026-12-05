@@ -4,7 +4,7 @@ extends Resource
 ## (see cursor_item.gd). New items are just new .tres files.
 ##
 ## What reads the stats below (see party.gd): an equipped weapon changes its holder's
-## attack and damage (effective_stats); a consumable with heal_amount heals, and one
+## attack and damage (Party.stats); a consumable with heal_amount heals, and one
 ## with spell_damage_max casts at the monster ahead (use_item). defence_bonus is
 ## still data only -- nothing reads it yet.
 ##

@@ -517,7 +517,7 @@ Rules for this phase:
 * [x] Step 5 Run flags in the save (M5, before 7f)
 * [x] Step 6 Banter engine upgrade (M3, before 7f.2; read docs/tone.md first)
 * [x] Step 7 Tolerant, per-system saves (S1, before 7d and 7i)
-* [ ] Step 8 Hero stats layer (S3, before 7i and 8b)
+* [x] Step 8 Hero stats layer (S3, before 7i and 8b)
 * [x] Step 9 Puzzles on the event bus (S7, before 7e)
 * [ ] Step 10 Monster behaviours (S4, before 7d)
 * [x] Step 11 Item behaviour hooks (S5, before 7g)

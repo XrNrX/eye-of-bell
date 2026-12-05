@@ -253,8 +253,8 @@ func _refill() -> void:
 	var party := _party()
 	for m in party.members:
 		var was_dead: bool = m.hp <= 0
-		m.hp = m.def.max_hp
-		m.mana = float(m.def.max_mana)
+		m.hp = party.stats(m).max_hp
+		m.mana = float(party.stats(m).max_mana)
 		m.shaken_left = 0.0
 		party.hp_changed.emit(m.slot)
 		if was_dead:
@@ -269,7 +269,7 @@ func _camp_prep() -> void:
 	for m in party.members:
 		if not m.is_alive():
 			continue
-		m.hp = maxi(1, m.def.max_hp / 2)
+		m.hp = maxi(1, party.stats(m).max_hp / 2)
 		m.mana = 0.0
 		m.sick_left = 8.0
 		m.sick_rate = 0.5

@@ -166,7 +166,7 @@ func _process(_delta: float) -> void:
 			hand.disabled = cooling
 			hand.modulate = HAND_COOLING if cooling else HAND_READY
 			_show_hand(m, i, hand)
-		var total := CombatRules.hero_cooldown(m.def.speed)
+		var total := CombatRules.hero_cooldown(party.stats(m).speed)
 		for hand in p.hands:  # The cooldown is a clock wipe over each hand button, as on the quick slots.
 			var sweep: TextureProgressBar = hand.get_meta("sweep")
 			sweep.visible = m.is_alive() and m.cooldown_left > 0.0
@@ -951,9 +951,9 @@ func _update_hp(slot: int) -> void:
 	var m = party.member(slot)
 	var p: Dictionary = panels[slot]
 	p.name_label.text = m.short_name()  # (Changes when the formation does.)
-	p.mana_bar.max_value = maxi(1, m.def.max_mana)
-	p.mana_bar.modulate.a = 1.0 if m.def.max_mana > 0 else 0.0
-	p.hp_bar.max_value = m.def.max_hp
+	p.mana_bar.max_value = maxi(1, party.stats(m).max_mana)
+	p.mana_bar.modulate.a = 1.0 if party.stats(m).max_mana > 0 else 0.0
+	p.hp_bar.max_value = party.stats(m).max_hp
 	p.hp_bar.value = m.hp
 	p.portrait.texture_normal = m.def.portrait if m.is_alive() else m.def.portrait_dead
 	p.root.modulate = Color(0.5, 0.5, 0.5) if not m.is_alive() else Color.WHITE
@@ -1312,7 +1312,7 @@ func _make_panel(m) -> Dictionary:
 	outer.add_child(body)
 	name_labels.append(name_label)
 
-	var hp_bar := _bar(HP_FILL, Vector2(0, HP_HEIGHT), m.def.max_hp)
+	var hp_bar := _bar(HP_FILL, Vector2(0, HP_HEIGHT), party.stats(m).max_hp)
 	col.add_child(hp_bar)
 	# A thin line along the foot of the HP bar while food is working (warm) or sickness is (green): it overlays the
 	# bar, so the panel does not grow.
@@ -1327,8 +1327,8 @@ func _make_panel(m) -> Dictionary:
 
 	# Mana, for casters. Every panel keeps the row (invisible without mana) so the
 	# hand buttons line up across a row of panels.
-	var mana_bar := _bar(MANA_FILL, Vector2(0, MANA_HEIGHT), maxi(1, m.def.max_mana))
-	mana_bar.modulate.a = 1.0 if m.def.max_mana > 0 else 0.0
+	var mana_bar := _bar(MANA_FILL, Vector2(0, MANA_HEIGHT), maxi(1, party.stats(m).max_mana))
+	mana_bar.modulate.a = 1.0 if party.stats(m).max_mana > 0 else 0.0
 	col.add_child(mana_bar)
 	col.add_child(quick_row)
 

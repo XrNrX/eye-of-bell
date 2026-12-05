@@ -222,7 +222,7 @@ func refresh() -> void:
 	var wide: bool = name_label.get_theme_font("font").get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > NAME_MAX_WIDTH
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
 	name_label.custom_minimum_size.x = NAME_MAX_WIDTH if wide else 0.0
-	hp_label.text = "%d/%d HP" % [m.hp, m.def.max_hp]
+	hp_label.text = "%d/%d HP" % [m.hp, party.stats(m).max_hp]
 	for i in hand_slots.size():
 		hand_slots[i].setup(self, focused_slot, InventorySlotScript.Kind.HAND, i)
 		hand_slots[i].refresh()

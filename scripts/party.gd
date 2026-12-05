@@ -14,7 +14,7 @@ extends Node
 ## inventory screen calls use_item() when a consumable is right-clicked.
 ##
 ## One action cooldown per hero is shared by swinging, throwing and casting. Mana
-## regenerates all the time; Shield/Bless are timed buffs counted in effective_stats(),
+## regenerates all the time; Shield/Bless are timed buffs counted in stats(),
 ## which both sides of a fight read.
 
 const Events := preload("res://scripts/game_events.gd")
@@ -23,6 +23,7 @@ const CombatRules := preload("res://scripts/combat_rules.gd")
 const ItemDef := preload("res://scripts/item_def.gd")
 const ItemStack := preload("res://scripts/item_stack.gd")
 const Levelling := preload("res://scripts/levelling.gd")
+const HeroStats := preload("res://scripts/hero_stats.gd")
 const SpellDef := preload("res://scripts/spell_def.gd")
 const SaveData := preload("res://scripts/save_data.gd")
 
@@ -80,7 +81,8 @@ const HAND_SLOTS := 2
 
 
 class Member:
-	var def: Resource
+	var def: Resource    # The class (CharacterDef): shared, never changed. Read numbers through Party.stats(m).
+	var base: RefCounted  # HeroStats: this hero's own numbers, copied from the class, raised by levels and saved.
 	var hero_index: int  # Which hero this is (index into hero_defs). Never changes.
 	var slot: int        # Where they stand now: 0-3, front row first. Changes when the formation does.
 	var hp: int
@@ -88,7 +90,7 @@ class Member:
 
 	# Inventory: an ItemStack or null per slot. Hands and armour hold one item, except
 	# that a hand may hold a stack of a throwable (darts). A weapon in a hand changes the
-	# member's attack and damage (see Party.effective_stats); armour is still data only.
+	# member's attack and damage (see Party.stats); armour is still data only.
 	var hands: Array = [null, null]
 	var armour: RefCounted = null
 	var backpack: Array = []
@@ -136,15 +138,6 @@ class Member:
 		return last.substr(0, max_chars)
 
 
-## A member's attack numbers after their equipment is applied, in the same shape
-## CombatRules.resolve_attack reads from a CharacterDef or MonsterDef.
-class Stats:
-	var attack: int
-	var defence: int
-	var damage_min: int
-	var damage_max: int
-
-
 var xp := 0      # Shared party XP (the levelling trial, levelling.gd); saved.
 var level := 1   # Worked out from xp by apply_xp; everyone shares it, dead or alive.
 var last_hit_side := "front"  # Where the latest blow came from (the HUD's full-view flash is for the front only).
@@ -174,11 +167,13 @@ func _ready() -> void:
 	add_child(fight)
 	for i in hero_defs.size():
 		var m := Member.new()
-		m.def = hero_defs[i].duplicate()  # The hero's own copy: levels change it, and the shared .tres is never touched.
+		m.def = hero_defs[i]
+		m.base = HeroStats.new()
+		m.base.take(m.def)
 		m.hero_index = i
 		m.slot = i
-		m.hp = m.def.max_hp
-		m.mana = m.def.max_mana
+		m.hp = m.base.max_hp
+		m.mana = m.base.max_mana
 		m.backpack.resize(BACKPACK_SIZE)
 		# Starting kit: what each hero holds when a run begins.
 		for h in mini(HAND_SLOTS, m.def.start_hands.size()):
@@ -222,7 +217,7 @@ func _process(delta: float) -> void:
 				m.shaken_left = 0.0
 				_say("%s's faith steadies." % m.name())
 		else:
-			m.mana = minf(m.def.max_mana, m.mana + delta / MANA_REGEN_TIME)
+			m.mana = minf(stats(m).max_mana, m.mana + delta / MANA_REGEN_TIME)
 		for b in m.buffs:
 			b.left -= delta
 		m.buffs = m.buffs.filter(func(b): return b.left > 0.0)
@@ -265,7 +260,7 @@ func hurt(m: Member, amount: int, source := "", can_kill := true) -> int:
 func heal(m: Member, amount: int, source := "", raise_dead := false) -> int:
 	if m == null or amount <= 0 or (not m.is_alive() and not raise_dead):
 		return 0
-	var gained := mini(amount, m.def.max_hp - m.hp)
+	var gained := mini(amount, stats(m).max_hp - m.hp)
 	if gained <= 0:
 		return 0
 	m.hp += gained
@@ -324,7 +319,7 @@ func eat(slot: int, def: Resource) -> Dictionary:
 		return {"used": false, "message": "", "close": false}
 	if not m.is_alive():
 		return {"used": false, "message": "%s is dead." % m.name(), "close": false}
-	if m.hp >= m.def.max_hp:
+	if m.hp >= stats(m).max_hp:
 		return {"used": false, "message": "%s is not hungry." % m.name(), "close": false}
 	m.food_left = def.food_seconds
 	m.food_rate = float(def.food_heal) / def.food_seconds
@@ -401,7 +396,7 @@ func save_state() -> Dictionary:
 			"food": {"left": m.food_left, "rate": m.food_rate, "sick_left": m.sick_left, "sick_rate": m.sick_rate},
 			"hands": m.hands.map(SaveData.stack_to_data), "armour": SaveData.stack_to_data(m.armour),
 			"backpack": m.backpack.map(SaveData.stack_to_data), "quick": m.quick.map(SaveData.stack_to_data),
-			"buffs": buffs,
+			"buffs": buffs, "base": m.base.to_data(),
 		})
 	return {"formation": formation.duplicate(), "heroes": heroes, "xp": xp}
 
@@ -444,6 +439,8 @@ static func validate_state(d, count := -1) -> String:
 			problem = SaveData.each(h.buffs, func(b): return "" if b is Dictionary and b.get("spell") is String and SaveData.is_number(b.get("left")) else "The saved buffs are damaged.")
 		if problem == "" and h.has("food"):
 			problem = SaveData.kind_error(h.food, "dict", "saved food")
+		if problem == "" and h.has("base"):  # (An older save has none: the class's numbers, plus its levels.)
+			problem = HeroStats.data_error(h.base)
 		if problem != "":
 			return problem
 		var index := int(h.hero)
@@ -468,8 +465,9 @@ func load_state(d: Dictionary) -> void:
 		by_hero[m.hero_index] = m
 	for h in d.heroes:
 		var m = by_hero[int(h.hero)]
-		m.hp = clampi(int(h.hp), 0, m.def.max_hp)
-		m.mana = clampf(float(h.mana), 0.0, float(m.def.max_mana))
+		m.base.from_data(h.get("base", {}))  # Before HP and mana, which are held to these maximums.
+		m.hp = clampi(int(h.hp), 0, stats(m).max_hp)
+		m.mana = clampf(float(h.mana), 0.0, float(stats(m).max_mana))
 		var alive: bool = m.hp > 0
 		m.shaken_left = maxf(0.0, float(h.get("shaken", 0.0))) if alive else 0.0  # (An older save has none.)
 		m.oiled_hits = maxi(0, int(h.get("oiled", 0))) if alive else 0
@@ -532,7 +530,7 @@ func apply_xp() -> void:
 		for m in members:
 			var add: Dictionary = Levelling.gains(m.class_id(), level)
 			for key in add:
-				m.def.set(key, m.def.get(key) + add[key])
+				m.base.set(key, m.base.get(key) + add[key])
 			if m.is_alive():
 				m.hp += add.get("max_hp", 0)
 				m.mana += add.get("max_mana", 0)
@@ -548,7 +546,7 @@ func level_up_party() -> void:
 ## Put a saved XP total back, quietly: every hero's stats from their file again, then the levels it earned.
 func _restore_xp(total: int) -> void:
 	for m in members:
-		m.def = hero_defs[m.hero_index].duplicate()
+		m.base.take(m.def)
 	level = 1
 	xp = maxi(0, total)
 	apply_xp()
@@ -579,17 +577,14 @@ func equipped_weapon(m: Member) -> Resource:
 	return null
 
 
-## The member's stats with their gear and buffs applied. The weapon adds its attack
-## bonus and replaces their bare-handed damage range: by default their first weapon
-## (equipped_weapon), or with `hand` the melee weapon in that hand (bare hands if it
-## holds none). Worn armour adds its defence_bonus. Buffs (Shield, Bless) add attack
-## and defence, unless with_buffs is false (the character sheet shows gear alone).
-func effective_stats(m: Member, hand := -1, with_buffs := true) -> Stats:
-	var s := Stats.new()
-	s.attack = m.def.attack
-	s.defence = m.def.defence
-	s.damage_min = m.def.damage_min
-	s.damage_max = m.def.damage_max
+## Every number a hero fights and lives by: their own base (Member.base) with gear and buffs applied, as a fresh copy.
+## The weapon adds its attack bonus and replaces their bare-handed damage range: by default their first weapon
+## (equipped_weapon), or with `hand` the melee weapon in that hand (bare hands if it holds none). Worn armour adds its
+## defence_bonus. Buffs (Shield, Bless) add attack and defence, unless with_buffs is false (the character sheet shows gear
+## alone). CombatRules reads it as it would a MonsterDef.
+func stats(m: Member, hand := -1, with_buffs := true) -> HeroStats:
+	var s := HeroStats.new()
+	s.take(m.base)
 	var weapon: Resource = equipped_weapon(m) if hand < 0 else _melee_weapon_in(m, hand)
 	if weapon:
 		s.attack += weapon.attack_bonus
@@ -614,7 +609,7 @@ func _melee_weapon_in(m: Member, hand: int) -> Resource:
 
 
 func _start_cooldown(m: Member, factor := 1.0) -> void:
-	var duration := CombatRules.hero_cooldown(m.def.speed) * factor
+	var duration := CombatRules.hero_cooldown(stats(m).speed) * factor
 	m.cooldown_left = duration
 	cooldown_started.emit(m.slot, duration)
 
@@ -757,14 +752,15 @@ func _fire(m: Member, hand: int) -> void:
 	if target == null:
 		_say("%s shoots a %s (%s)." % [m.name(), weapon.ammo.display_name.to_lower(), left_text])
 		return
-	var s := Stats.new()
-	s.attack = m.def.attack + weapon.attack_bonus
+	var s := HeroStats.new()  # Their own attack (buffs added below) plus the weapon's bonus.
+	s.take(m.base)
+	s.attack += weapon.attack_bonus
 	for buff in m.buffs:
 		s.attack += buff.spell.buff_attack
 	s.damage_min = weapon.shot_damage_min
 	s.damage_max = weapon.shot_damage_max
 	var helpless: bool = target.is_helpless()
-	var result := CombatRules.resolve_attack(s, target.def, CombatRules.crit_chance(m.def, weapon, 0, helpless), CombatRules.CRIT_MULT, -dark_penalty())
+	var result := CombatRules.resolve_attack(s, target.def, CombatRules.crit_chance(stats(m), weapon, 0, helpless), CombatRules.CRIT_MULT, -dark_penalty())
 	result.by = m.hero_index  # Who struck: GameEvents.monster_killed names the killer.
 	var shot_with = _item_hit(m, weapon, -1, target, result)  # (An item behaviour may change the damage.)
 	target.take_hit(result)
@@ -834,7 +830,7 @@ func set_trap_from_cursor(cursor: Node) -> bool:
 
 
 func _trap_time(m: Member) -> float:
-	return float(m.def.get("trap_set_time") if m.def.get("trap_set_time") != null else 1.0)
+	return stats(m).trap_set_time
 
 
 ## Start setting `def` on `front`: the hero is busy for set_seconds x their trap_set_time, then it is armed (trap_field.gd).
@@ -992,14 +988,15 @@ func _do_throw(m: Member, source: Dictionary) -> bool:
 	if target == null:
 		_say("%s throws the %s." % [m.name(), def.display_name])
 		return true
-	var s := Stats.new()  # The thrower's attack (with buffs) plus the item's bonus.
-	s.attack = m.def.attack + def.attack_bonus
+	var s := HeroStats.new()  # Their own attack (buffs added below) plus the item's bonus.
+	s.take(m.base)
+	s.attack += def.attack_bonus
 	for buff in m.buffs:
 		s.attack += buff.spell.buff_attack
 	s.damage_min = def.throw_damage_min
 	s.damage_max = def.throw_damage_max
 	var helpless: bool = target.is_helpless()
-	var result := CombatRules.resolve_attack(s, target.def, CombatRules.crit_chance(m.def, def, 0, helpless), CombatRules.CRIT_MULT, -dark_penalty())
+	var result := CombatRules.resolve_attack(s, target.def, CombatRules.crit_chance(stats(m), def, 0, helpless), CombatRules.CRIT_MULT, -dark_penalty())
 	result.fail = not result.hit and CombatRules.roll_fumble()
 	result.by = m.hero_index  # Who struck: GameEvents.monster_killed names the killer.
 	var flame: bool = def.is_light() and result.hit  # A thrown torch burns what it hits: fire (a doused monster catches), and a monster that fears fire flinches.
@@ -1042,7 +1039,7 @@ func cast_refusal(slot: int, hand: int) -> String:
 		if m.def.magic == ItemDef.Magic.DIVINE:
 			return "You need your holy symbol."  # The cleric prays through it; it must be in a hand.
 		return "Nothing to cast from."
-	if m.def.max_mana <= 0 or m.def.magic != stack.def.magic:
+	if stats(m).max_mana <= 0 or m.def.magic != stack.def.magic:
 		return "%s can't make sense of the %s." % [m.name(), stack.def.display_name]
 	return ""
 
@@ -1153,7 +1150,7 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 				text = "%s casts %s: the cracked wall explodes!" % [who, spell.display_name]
 			else:
 				var damage := CombatRules.roll_damage(spell.damage_min, spell.damage_max)
-				var crit := CombatRules.roll_crit(m.def.spell_crit)
+				var crit := CombatRules.roll_crit(stats(m).spell_crit)
 				var dealt := CombatRules.crit_damage(damage, CombatRules.SPELL_CRIT_MULT) if crit else damage
 				var struck: Vector2i = monster.cell
 				monster.take_hit({"hit": true, "damage": dealt, "chance": 100, "crit": crit, "by": m.hero_index, "fire": spell.fire})
@@ -1188,7 +1185,7 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 				_say("%s is beyond help." % t.name() if t else "No one to target.")
 				return false
 			if spell.heal_max > 0:
-				if t.hp >= t.def.max_hp:
+				if t.hp >= stats(t).max_hp:
 					_say("%s is already healthy." % t.name())
 					return false
 				var healed := heal(t, CombatRules.roll_damage(spell.heal_min, spell.heal_max), "spell")
@@ -1525,7 +1522,7 @@ func equip_change(m: Member, def: Resource) -> Dictionary:
 		out.delta = def.defence_bonus - (m.armour.def.defence_bonus if m.armour != null else 0)
 		return out
 	out.kind = "damage"
-	var now := effective_stats(m, 0, false)
+	var now := stats(m, 0, false)
 	var new_avg: float = (def.damage_min + def.damage_max) / 2.0 if def.damage_max > 0 else (def.throw_damage_min + def.throw_damage_max) / 2.0
 	out.delta = roundi(new_avg - (now.damage_min + now.damage_max) / 2.0)
 	return out
@@ -2169,7 +2166,7 @@ func revive(slot: int, def: Resource) -> Dictionary:
 	m.shaken_left = def.shaken_seconds if divine else 0.0
 	m.food_left = 0.0
 	m.sick_left = 0.0
-	heal(m, m.def.max_hp if divine else maxi(1, ceili(m.def.max_hp * def.revive_percent / 100.0)), "revive", true)
+	heal(m, stats(m).max_hp if divine else maxi(1, ceili(stats(m).max_hp * def.revive_percent / 100.0)), "revive", true)
 	_cue("bless")
 	get_tree().call_group("spell_effects", "holy_pulse", 1.6 if divine else 1.0)
 	revived.emit(m.slot, divine)
@@ -2201,7 +2198,7 @@ func revive_from_quick(slot: int, index: int, target_slot: int) -> bool:
 
 
 func _drink(m: Member, def: Resource) -> Dictionary:
-	if m.hp >= m.def.max_hp:
+	if m.hp >= stats(m).max_hp:
 		return {"used": false, "message": "%s is already healthy." % m.name(), "close": false}
 	var healed := heal(m, def.heal_amount, "potion")
 	_cue("potion")
@@ -2212,13 +2209,13 @@ func _drink(m: Member, def: Resource) -> Dictionary:
 ## A mana potion: the hero gets `mana_amount` points back (never above their maximum). A hero with no mana to speak of, or a full
 ## pool, keeps the potion.
 func _drink_mana(m: Member, def: Resource) -> Dictionary:
-	if m.def.max_mana <= 0:
+	if stats(m).max_mana <= 0:
 		return {"used": false, "message": "%s has no use for it." % m.name(), "close": false}
-	var room: int = m.def.max_mana - int(floorf(m.mana))
-	if m.mana >= float(m.def.max_mana) or room <= 0:
+	var room: int = stats(m).max_mana - int(floorf(m.mana))
+	if m.mana >= float(stats(m).max_mana) or room <= 0:
 		return {"used": false, "message": "%s's mana is full." % m.name(), "close": false}
-	var gained: int = mini(def.mana_amount, m.def.max_mana - int(floorf(m.mana)))
-	m.mana = minf(float(m.def.max_mana), m.mana + float(def.mana_amount))
+	var gained: int = mini(def.mana_amount, stats(m).max_mana - int(floorf(m.mana)))
+	m.mana = minf(float(stats(m).max_mana), m.mana + float(def.mana_amount))
 	_cue("potion")
 	return {"used": true, "close": false,
 		"message": "%s drinks the %s (+%d mana)." % [m.name(), def.display_name, gained]}
@@ -2434,7 +2431,7 @@ func _swing_at_wall(m: Member, hand: int, front: Vector2i) -> void:
 		_say("%s strikes the cracked wall. It shudders but holds: it needs something heavier." % m.name())
 
 
-## Swing at the tile in front; hand -1 means "first weapon" (see effective_stats).
+## Swing at the tile in front; hand -1 means "first weapon" (see stats).
 func _melee(m: Member, hand: int) -> void:
 	_start_cooldown(m)
 	_cue("swing")
@@ -2448,7 +2445,7 @@ func _melee(m: Member, hand: int) -> void:
 		return
 	var weapon: Resource = equipped_weapon(m) if hand < 0 else _melee_weapon_in(m, hand)
 	var helpless: bool = target.is_helpless()  # Held: it can't dodge or turn (a crit bonus, the Thief's the biggest).
-	var result := CombatRules.resolve_attack(effective_stats(m, hand), target.def, CombatRules.crit_chance(m.def, weapon, 0, helpless), CombatRules.CRIT_MULT, -dark_penalty())  # No light on the tile: -10 to hit.
+	var result := CombatRules.resolve_attack(stats(m, hand), target.def, CombatRules.crit_chance(stats(m), weapon, 0, helpless), CombatRules.CRIT_MULT, -dark_penalty())  # No light on the tile: -10 to hit.
 	result.fail = not result.hit and CombatRules.roll_fumble()
 	result.by = m.hero_index  # Who struck: GameEvents.monster_killed names the killer.
 	var fire := 0  # A torch's flame adds a little to a landed blow.
@@ -2539,7 +2536,7 @@ func _hand_holding(m: Member, def: Resource) -> int:
 func crit_in_hand(m: Member, hand: int) -> int:
 	var stack = m.hands[hand]
 	var weapon: Resource = stack.def if stack != null and stack.def.type == ItemDef.Type.WEAPON else null
-	return CombatRules.crit_chance(m.def, weapon)
+	return CombatRules.crit_chance(stats(m), weapon)
 
 
 ## Ask for a line of banter (group "banter"; a scene without the node is just quiet).
@@ -2560,10 +2557,10 @@ func take_hit_from(monster: Node) -> void:
 	fight.blow()
 	var m: Member = targets[CombatRules.rng().randi_range(0, targets.size() - 1)]
 	# The hero's effective stats, so Shield (and later armour) counts.
-	var result := CombatRules.resolve_attack(monster.def, effective_stats(m), monster.def.crit_chance, CombatRules.MONSTER_CRIT_MULT)
+	var result := CombatRules.resolve_attack(monster.def, stats(m), monster.def.crit_chance, CombatRules.MONSTER_CRIT_MULT)
 	if result.hit:
 		if result.crit:
-			result.damage = CombatRules.cap_monster_crit(result.damage, m.hp, m.def.max_hp)
+			result.damage = CombatRules.cap_monster_crit(result.damage, m.hp, stats(m).max_hp)
 		hurt(m, result.damage, "monster")
 		var bitten_sick := false
 		if m.hp > 0 and monster.def.sick_chance > 0.0 and CombatRules.rng().randf() < monster.def.sick_chance:
