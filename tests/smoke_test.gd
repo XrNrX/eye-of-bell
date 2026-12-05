@@ -118,6 +118,7 @@ func _init() -> void:
 	await _check_fight()
 	_check_names()
 	_check_hero_stats()
+	await _check_xp()
 	await _check_seals()   # (Last: it reloads the scene with made-up areas and puzzles.)
 	_finish()
 
@@ -171,8 +172,8 @@ func _monster(file: String, cell: Vector2i, hp := -1) -> Node:
 
 func _rest_everyone() -> void:
 	for m in party.members:
-		m.hp = m.def.max_hp
-		m.mana = float(m.def.max_mana)
+		m.hp = m.base.max_hp
+		m.mana = float(m.base.max_mana)
 		m.cooldown_left = 0.0
 		m.buffs.clear()
 		m.food_left = 0.0
@@ -357,10 +358,10 @@ func _check_monster_hit() -> void:
 	check("a monster's hit lowers a hero's HP (%d blows)" % blows, _total_hp() < before)
 	var hurt_events: Array = events.hero_hurt
 	check("event: hero_hurt once, with the HP lost and the source", hurt_events.size() == 1 and hurt_events[0][1] == before - _total_hp()
-			and hurt_events[0][2] == "monster" and party.members.any(func(m): return m.hero_index == hurt_events[0][0] and m.hp < m.def.max_hp))
+			and hurt_events[0][2] == "monster" and party.members.any(func(m): return m.hero_index == hurt_events[0][0] and m.hp < m.base.max_hp))
 	var front_only := true  # A monster in front reaches the front row (positions 0 and 1) only.
 	for m in party.members:
-		if m.slot >= 2 and m.hp < m.def.max_hp:
+		if m.slot >= 2 and m.hp < m.base.max_hp:
 			front_only = false
 	check("a monster in front hurts the front row only", front_only)
 	var overlay: Node = get_first_node_in_group("hit_overlay")
@@ -480,7 +481,7 @@ func _cast(file: String, target_slot := -1) -> Dictionary:
 	if who.is_empty():
 		return {"cast": false, "spent": 0.0, "cost": spell.mana_cost, "spell": spell, "slot": -1}
 	var m = party.members[who[0]]
-	m.mana = float(m.def.max_mana)
+	m.mana = float(m.base.max_mana)
 	m.cooldown_left = 0.0
 	var before: float = m.mana
 	var ok: bool = party.cast(who[0], who[1], spell, target_slot)
@@ -524,11 +525,11 @@ func _check_spells() -> void:
 	# Heal: one hero.
 	_rest_everyone()
 	var hurt = party.members[0]
-	hurt.hp = hurt.def.max_hp - 12
+	hurt.hp = hurt.base.max_hp - 12
 	r = _cast("heal", 0)
-	check("Heal restores HP", r.cast and hurt.hp > hurt.def.max_hp - 12 and hurt.hp <= hurt.def.max_hp)
+	check("Heal restores HP", r.cast and hurt.hp > hurt.base.max_hp - 12 and hurt.hp <= hurt.base.max_hp)
 	check("Heal spends its mana", _spent_right(r))
-	hurt.hp = hurt.def.max_hp
+	hurt.hp = hurt.base.max_hp
 	var full := _cast("heal", 0)
 	check("Heal on a healthy hero costs nothing", not full.cast and is_zero_approx(full.spent))
 
@@ -620,8 +621,8 @@ func _check_hold() -> void:
 			and tiers.odds("no such status", skel.def).chance == 100)
 	check("hold: its recast wait has started", party.spell_wait_left(who[0], spell) > 0.0)
 	mage.cooldown_left = 0.0
-	mage.mana = float(mage.def.max_mana)
-	check("hold: it can't be cast again until the wait is over", not party.cast(who[0], who[1], spell) and is_equal_approx(mage.mana, float(mage.def.max_mana)))
+	mage.mana = float(mage.base.max_mana)
+	check("hold: it can't be cast again until the wait is over", not party.cast(who[0], who[1], spell) and is_equal_approx(mage.mana, float(mage.base.max_mana)))
 	check("hold: event monster_held once, naming the monster and the mage", events.monster_held.size() == held_before + 1
 			and events.monster_held[-1][0] == skel and events.monster_held[-1][1] == mage.hero_index)
 	var cooldown: float = skel.attack_cooldown
@@ -1371,7 +1372,7 @@ func _check_inventory_quick() -> void:
 	var why: String = inv.quick_slots[0].refusal(cursor.held)
 	check("inventory: a dead hero's quick slot refuses a new item (%s)" % why, why != "")
 	cursor.release()
-	hero.hp = hero.def.max_hp
+	hero.hp = hero.base.max_hp
 	inv.hide_screen()
 	var press_i := InputEventKey.new()
 	press_i.physical_keycode = KEY_I
@@ -1433,8 +1434,8 @@ func _check_run_state() -> void:
 	DungeonMap.set_flag("puzzle.some.step", 2)
 	check("RunState.carry takes the party", RunState.carry(self) and RunState.has())
 	# The next level's party starts fresh...
-	hero.hp = hero.def.max_hp
-	hero.mana = float(hero.def.max_mana)
+	hero.hp = hero.base.max_hp
+	hero.mana = float(hero.base.max_mana)
 	hero.backpack[5] = null
 	cursor.release()
 	DungeonMap.flags.clear()
@@ -1465,11 +1466,11 @@ func _check_mana_potion() -> void:
 	check("mana potion: a mage at 2 mana drinks it and has 7 (%s)" % result.message, result.used and is_equal_approx(mage.mana, 7.0) and "+5 mana" in result.message)
 	mage.mana = 10.0
 	result = party.use_item(3, potion)
-	check("mana potion: near the top it only gives what fits (+%d), never above the maximum" % (mage.def.max_mana - 10), result.used and is_equal_approx(mage.mana, float(mage.def.max_mana)) and ("+%d mana" % (mage.def.max_mana - 10)) in result.message)
+	check("mana potion: near the top it only gives what fits (+%d), never above the maximum" % (mage.base.max_mana - 10), result.used and is_equal_approx(mage.mana, float(mage.base.max_mana)) and ("+%d mana" % (mage.base.max_mana - 10)) in result.message)
 	result = party.use_item(3, potion)
-	check("mana potion: a full pool keeps the potion (%s)" % result.message, not result.used and is_equal_approx(mage.mana, float(mage.def.max_mana)))
+	check("mana potion: a full pool keeps the potion (%s)" % result.message, not result.used and is_equal_approx(mage.mana, float(mage.base.max_mana)))
 	result = party.use_item(0, potion)
-	check("mana potion: a hero with no mana keeps it too (%s)" % result.message, not result.used and fighter.def.max_mana <= 0)
+	check("mana potion: a hero with no mana keeps it too (%s)" % result.message, not result.used and fighter.base.max_mana <= 0)
 	mage.mana = 0.0
 	mage.hp = 0
 	result = party.use_item(3, potion)
@@ -1484,7 +1485,7 @@ func _check_food_to_portrait() -> void:
 	var cursor: Node = get_first_node_in_group("cursor")
 	var hero = party.member(1)
 	hero.backpack = hero.backpack.map(func(_x): return null)
-	hero.hp = maxi(1, hero.def.max_hp - 5)
+	hero.hp = maxi(1, hero.base.max_hp - 5)
 	var hp0: int = hero.hp
 	var bread: Resource = load("res://data/items/stale_bread.tres")
 	cursor.hold(ItemStack.wrap(bread))
@@ -1687,7 +1688,7 @@ func _check_camp() -> void:
 
 	# Make camp from a hand, with the party hurt, sick, drained and shaken.
 	for m in party.members:
-		m.hp = maxi(1, m.def.max_hp / 2)
+		m.hp = maxi(1, m.base.max_hp / 2)
 		m.mana = 0.0
 		m.sick_left = 8.0
 		m.sick_rate = 0.5
@@ -1716,27 +1717,27 @@ func _check_camp() -> void:
 	camp._process(15.0)
 	var half_ok := true
 	for m in party.members:
-		var want: int = hp_start[m] + int(round((m.def.max_hp - hp_start[m]) * 0.5))
+		var want: int = hp_start[m] + int(round((m.base.max_hp - hp_start[m]) * 0.5))
 		half_ok = half_ok and m.hp == want
-	check("camp: after 15 s HP is half way from where it began to full, for everyone (%d/%d for the fighter)" % [fighter.hp, fighter.def.max_hp], half_ok)
-	check("camp: and the casters' mana is half way too (%.1f of %d)" % [cleric.mana, cleric.def.max_mana], is_equal_approx(cleric.mana, cleric.def.max_mana * 0.5) and is_equal_approx(mage.mana, mage.def.max_mana * 0.5) and fighter.mana == 0.0)
+	check("camp: after 15 s HP is half way from where it began to full, for everyone (%d/%d for the fighter)" % [fighter.hp, fighter.base.max_hp], half_ok)
+	check("camp: and the casters' mana is half way too (%.1f of %d)" % [cleric.mana, cleric.base.max_mana], is_equal_approx(cleric.mana, cleric.base.max_mana * 0.5) and is_equal_approx(mage.mana, mage.base.max_mana * 0.5) and fighter.mana == 0.0)
 	party._process(5.0)
 	check("camp: burn timers did not run (a held torch has the same time left)", burn_before < 0.0 or is_equal_approx(torch_stack.seconds_left(), burn_before))
 	camp._process(15.1)
 	check("camp: after 30 s everyone is at full HP and mana, the rest has ended by itself, and camp_ended(false) went out once",
-			party.members.all(func(m): return m.hp == m.def.max_hp and is_equal_approx(m.mana, float(m.def.max_mana))) and not camp.active and not party.camping
+			party.members.all(func(m): return m.hp == m.base.max_hp and is_equal_approx(m.mana, float(m.base.max_mana))) and not camp.active and not party.camping
 			and events.camp_ended.size() == ended_before + 1 and events.camp_ended[-1][0] == false and not camp.root.visible)
 
 	# Stop early: what was gained is kept.
 	for m in party.members:
-		m.hp = maxi(1, m.def.max_hp / 2)
+		m.hp = maxi(1, m.base.max_hp / 2)
 		m.mana = 0.0
 		hp_start[m] = m.hp
 	check("camp: it starts again with the stack's last bedroll", party.use_item(fighter.slot, wood).used and camp.active)
 	camp._process(10.0)
 	var third := true
 	for m in party.members:
-		third = third and absf(m.hp - (hp_start[m] + (m.def.max_hp - hp_start[m]) / 3.0)) <= 1.0
+		third = third and absf(m.hp - (hp_start[m] + (m.base.max_hp - hp_start[m]) / 3.0)) <= 1.0
 	check("camp: after 10 s, a third of the way", third)
 	var kept: int = fighter.hp
 	camp.stop()
@@ -1752,7 +1753,7 @@ func _check_camp() -> void:
 
 	# A fight breaks it: what was gained is kept, and the event says interrupted.
 	for m in party.members:
-		m.hp = maxi(1, m.def.max_hp / 2)
+		m.hp = maxi(1, m.base.max_hp / 2)
 	camp.begin()
 	camp._process(10.0)
 	var gained: int = fighter.hp
@@ -1765,7 +1766,7 @@ func _check_camp() -> void:
 	thief.hp = 0
 	camp.begin()
 	camp._process(30.5)
-	check("camp: a fallen hero stays fallen (a camp does not raise the dead) and the others are whole", thief.hp == 0 and fighter.hp == fighter.def.max_hp)
+	check("camp: a fallen hero stays fallen (a camp does not raise the dead) and the others are whole", thief.hp == 0 and fighter.hp == fighter.base.max_hp)
 	camp.begin()
 	camp._refresh_beds()
 	var shown_note: String = camp.beds[thief.slot].note.text
@@ -1778,7 +1779,7 @@ func _check_camp() -> void:
 	inventory.visible = false
 	paused = false
 	camp.stop()
-	thief.hp = thief.def.max_hp
+	thief.hp = thief.base.max_hp
 	_rest_everyone()
 	player.restore(SPOT, EAST)
 	await create_timer(0.1).timeout
@@ -1981,7 +1982,7 @@ func _check_legendary() -> void:
 	fighter.hp = 0
 	party._tick_items(0.0)
 	check("hook: a hero who dies holding it counts as letting go (on_unequip)", behaviour.counts.unequip == before_death + 1)
-	fighter.hp = fighter.def.max_hp
+	fighter.hp = fighter.base.max_hp
 	party._tick_items(0.0)
 
 	# The framework's look: the gold mark on slots, text on tooltips and the sheet.
@@ -2145,7 +2146,7 @@ func _check_azure_brand() -> void:
 	dungeon.clear_monsters()
 
 	# The price: a kill singes the wielder for 1, and never takes them to 0.
-	fighter.hp = fighter.def.max_hp
+	fighter.hp = fighter.base.max_hp
 	var before_hp: int = fighter.hp
 	var killed := false
 	tries = 0
@@ -3125,7 +3126,7 @@ func _check_rat() -> void:
 	for i in 200:
 		_rest_everyone()
 		var eater = party.members[0]
-		eater.hp = eater.def.max_hp - 10
+		eater.hp = eater.base.max_hp - 10
 		party.eat(0, meat)
 		sick_eats += 1 if eater.sick_left > 0.0 else 0
 	check("meat: eaten raw it makes half the eaters sick (%d of 200)" % sick_eats, sick_eats > 70 and sick_eats < 130)
@@ -3137,14 +3138,14 @@ func _check_food() -> void:
 	_rest_everyone()
 	var bread: Resource = load("res://data/items/stale_bread.tres")
 	var eater = party.members[0]
-	eater.hp = eater.def.max_hp - 10
+	eater.hp = eater.base.max_hp - 10
 	var before: int = eater.hp
 	var result: Dictionary = party.eat(0, bread)
 	check("eating is accepted and does not heal at once", result.used and eater.hp == before)
 	await create_timer(3.0).timeout
 	check("food heals over time (+%d HP in 3 s)" % (eater.hp - before), eater.hp > before and eater.hp < before + bread.food_heal)
 	check("the meal is still working", eater.food_left > 0.0)
-	eater.hp = eater.def.max_hp
+	eater.hp = eater.base.max_hp
 	check("a healthy hero is not hungry", not party.eat(0, bread).used)
 
 
@@ -3156,7 +3157,7 @@ func _check_resurrection() -> void:
 	fallen.hp = 0
 	party.hp_changed.emit(2)
 	var result: Dictionary = party.revive(2, scroll)
-	var expected: int = fallen.def.max_hp if fallen.def.magic == 2 else maxi(1, ceili(fallen.def.max_hp * scroll.revive_percent / 100.0))
+	var expected: int = fallen.base.max_hp if fallen.def.magic == 2 else maxi(1, ceili(fallen.base.max_hp * scroll.revive_percent / 100.0))
 	check("a Scroll of Resurrection raises a dead hero", result.used and fallen.is_alive() and fallen.hp == expected)
 	check("the raised hero returns with no mana", is_zero_approx(fallen.mana))
 	check("event: hero_revived once, naming the hero", _sent_once("hero_revived", [fallen.hero_index, true]))
@@ -3236,10 +3237,10 @@ func _check_hurt_and_heal() -> void:
 	var m = party.members[0]
 	var died_before: int = events.hero_died.size()
 	var hurt_before: int = events.hero_hurt.size()
-	check("hurt takes the HP and reports what was lost", party.hurt(m, 5, "test") == 5 and m.hp == m.def.max_hp - 5)
-	check("heal never goes above the maximum", party.heal(m, 99, "test") == 5 and m.hp == m.def.max_hp)
+	check("hurt takes the HP and reports what was lost", party.hurt(m, 5, "test") == 5 and m.hp == m.base.max_hp - 5)
+	check("heal never goes above the maximum", party.heal(m, 99, "test") == 5 and m.hp == m.base.max_hp)
 	check("heal at full health does nothing", party.heal(m, 3, "test") == 0)
-	check("hurt that cannot kill leaves the last HP", party.hurt(m, 999, "test", false) == m.def.max_hp - 1 and m.hp == 1 and m.is_alive())
+	check("hurt that cannot kill leaves the last HP", party.hurt(m, 999, "test", false) == m.base.max_hp - 1 and m.hp == 1 and m.is_alive())
 	check("no death so far", events.hero_died.size() == died_before and events.hero_hurt.size() == hurt_before + 2)
 
 	# Sickness goes through the same path and never kills.
@@ -3256,7 +3257,7 @@ func _check_hurt_and_heal() -> void:
 	_rest_everyone()
 	_cast("shield", 0)
 	check("setup: the hero has a buff", not m.buffs.is_empty())
-	check("hurt can kill", party.hurt(m, 999, "test") == m.def.max_hp and not m.is_alive())
+	check("hurt can kill", party.hurt(m, 999, "test") == m.base.max_hp and not m.is_alive())
 	check("death ends the hero's buffs", m.buffs.is_empty())
 	check("event: hero_died for that death", events.hero_died.size() == died_before + 1 and events.hero_died[-1][0] == m.hero_index)
 	check("hurting or healing the dead does nothing", party.hurt(m, 5, "test") == 0 and party.heal(m, 5, "test") == 0 and m.hp == 0)
@@ -3276,9 +3277,41 @@ func _check_hurt_and_heal() -> void:
 
 
 ## Hero names and class ids (docs/code_review.md step 3): the player reads the hero's own name; banter and item rules use the class id.
+## Shared XP on floor 1: the design's curve, a secret wall pays, a solved puzzle pays once, and a camp lands the waiting level.
+func _check_xp() -> void:
+	var DM := load("res://scripts/dungeon_map.gd")
+	var bus := root.get_node("GameEvents")
+	for m in party.members:
+		party._set_level(m, 1)
+		m.hp = mini(maxi(1, m.hp), m.base.max_hp)
+	party.xp = 0
+	party.xp_awards.clear()
+	check("xp: floor 1 uses the design's curve", not party.short_curve and party.curve() == [0, 150, 400, 800, 1400])
+	check("xp: floor 1 names its two hidden rooms", DM.SECRETS.has(Vector2i(2, 6)) and DM.SECRETS.has(Vector2i(16, 4)) and not DM.SECRETS.has(Vector2i(7, 9)))
+	bus.wall_broken.emit(Vector2i(2, 6))
+	bus.wall_purified.emit(Vector2i(16, 4))
+	bus.wall_purified.emit(Vector2i(7, 9))  # The shortcut: no room hidden.
+	await create_timer(0.1).timeout
+	check("xp: 40 for each hidden room opened, nothing for a shortcut", party.xp == 80 and party.xp_awards == [[40, "secret"], [40, "secret"]])
+	party.add_xp(70, "test")
+	check("xp: 150 earns level 2, which waits", party.earned_level() == 2 and party.members.all(func(m): return m.level == 1 and party.level_up_ready(m)))
+	var hp_before: Array = party.members.map(func(m): return m.base.max_hp)
+	var camp: Node = get_first_node_in_group("camp")
+	check("xp: a camp is made", camp != null and camp.begin())
+	check("xp: the camp lands the waiting levels", party.members.all(func(m): return m.level == 2 and not party.level_up_ready(m))
+			and range(party.members.size()).all(func(i): return party.members[i].base.max_hp > hp_before[i]))
+	camp.end(false)
+	for m in party.members:
+		party._set_level(m, 1)
+		m.hp = mini(m.hp, m.base.max_hp)
+	party.xp = 0
+
+
 ## A hero's numbers are their own (Member.base), read through Party.stats and saved; the class resource is never touched.
 func _check_hero_stats() -> void:
 	var m = party.members[0]
+	party._set_level(m, 1)  # Earlier checks earn XP and camp: start from a fresh hero.
+	m.hp = mini(m.hp, m.base.max_hp)
 	var shared_hp: int = m.def.max_hp
 	var shared_speed: int = m.def.speed
 	check("stats: a new hero's base is the class's numbers", m.base.max_hp == shared_hp and m.base.speed == shared_speed)
@@ -3319,7 +3352,7 @@ func _check_names() -> void:
 	var cleric = by_class.cleric
 	cleric.hp = 1
 	var line_count: int = get_first_node_in_group("hud").lines.size()
-	cleric.hp = cleric.def.max_hp - 5
+	cleric.hp = cleric.base.max_hp - 5
 	party.eat(cleric.slot, load("res://data/items/stale_bread.tres"))
 	_cast("heal", cleric.slot)
 	var said: String = " ".join(get_first_node_in_group("hud").lines.slice(line_count).map(func(l): return str(l.text)))
@@ -3524,8 +3557,8 @@ func _check_save_load() -> void:
 			and not DungeonMap.has_flag("smoke.bad") and DungeonMap.flag("smoke.missing", 7) == 7)
 	var n := 0
 	for m in party.members:
-		m.hp = maxi(1, m.def.max_hp - 3 - 2 * n)
-		m.mana = minf(float(m.def.max_mana), 2.0 + n)
+		m.hp = maxi(1, m.base.max_hp - 3 - 2 * n)
+		m.mana = minf(float(m.base.max_mana), 2.0 + n)
 		n += 1
 	player.restore(Vector2i(9, 13), 1)
 	_monster("slime", CLOSETS[0], 3)

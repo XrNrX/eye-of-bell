@@ -172,6 +172,7 @@ func _process(_delta: float) -> void:
 			sweep.visible = m.is_alive() and m.cooldown_left > 0.0
 			sweep.value = (m.cooldown_left / total) * 100.0
 		p.mana_bar.value = m.mana
+		p.level_mark.visible = party.level_up_ready(m)
 		_update_equip_hint(m, p, cursor)
 		p.buff_ring.visible = not m.buffs.is_empty()
 		if p.buff_ring.visible:
@@ -1220,6 +1221,13 @@ func _make_panel(m) -> Dictionary:
 	hint_label.name = "Label"
 	equip_hint.add_child(hint_label)
 	frame.add_child(equip_hint)
+	var level_mark := TextureRect.new()  # A small warm mark, bottom right: a level waits for the camp fire.
+	level_mark.texture = load("res://art/ui/level_mark.png")
+	level_mark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	level_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	level_mark.position = PORTRAIT_SIZE - Vector2(18, 14)
+	level_mark.visible = false
+	portrait.add_child(level_mark)
 	# 32x32 in the middle of the panel's width, however wide the frame turns out to be.
 	portrait.anchor_left = 0.5
 	portrait.anchor_right = 0.5
@@ -1345,7 +1353,7 @@ func _make_panel(m) -> Dictionary:
 		hands.append(hand)
 
 	return {"root": root, "box": box, "name_label": name_label, "portrait": portrait, "buff_ring": buff_ring, "ring_style": ring, "shaken": shaken, "food_mark": food_mark, "hands": hands,
-		"equip_hint": equip_hint, "hp_bar": hp_bar, "mana_bar": mana_bar, "quick": quick_slots}
+		"equip_hint": equip_hint, "level_mark": level_mark, "hp_bar": hp_bar, "mana_bar": mana_bar, "quick": quick_slots}
 
 
 ## A panel with nobody in it: the six-hero layout has room for six, the party is four. Just the dark box, dimmer.

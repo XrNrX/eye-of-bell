@@ -330,3 +330,6 @@ None of these were made with the VFX suite, so they should be replaced.
 
 ## PLACEHOLDERS: offering altar, bone and skull (7e.5, 5 Dec 2026, 0 generations)
 - Drawn in code by `tools/art/gen_altar.py` because the PixelLab subscription had expired (4 Dec 2026): `art/altar/altar.png` (64x48), `art/items/bone.png`, `skull.png` (48x48) and their `_hud` (24x24). Replace with PixelLab pieces (one altar first for approval).
+
+## PLACEHOLDER: the level mark (7i.2, 5 Dec 2026, 0 generations)
+- `art/ui/level_mark.png` (16x12): the small warm chevron on a portrait while a level waits. Drawn in code by `tools/art/gen_level_mark.py` because the PixelLab subscription had expired (4 Dec 2026). Replace with a PixelLab piece.

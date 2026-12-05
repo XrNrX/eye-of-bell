@@ -18,9 +18,11 @@ const LEGEND := Color("f5cf80")  # torch_300: gold, the legendary items' colour.
 const CombatRules := preload("res://scripts/combat_rules.gd")
 const StonePanel := preload("res://scripts/stone_panel.gd")
 const ItemDef := preload("res://scripts/item_def.gd")
-const Levelling := preload("res://scripts/levelling.gd")
+const XP_FILL := Color("d99a36")  # Palette torch_500
+const XP_BACK := Color("31303c")  # Palette stone_700
 
 const WIDTH := 150.0
+const XP_BAR_WIDTH := 96.0
 const TEXT := Color(0.92, 0.89, 0.82)
 const MUTED := Color(0.482, 0.478, 0.533)         # Palette stone_300.
 const TITLE := Color(1, 0.85, 0.3)
@@ -39,8 +41,8 @@ var legend_label: Label
 var gear_labels := []   # One per hand slot, then armour.
 var mana_row: Control
 var spell_crit_row: Control
-var level_row: Control  # The levelling trial only (levelling.gd)...
-var xp_row: Control     # ...and the party's XP toward the next one.
+var xp_bar: ColorRect   # Under the XP row: how far the party is toward the next level.
+var xp_fill: ColorRect
 
 
 func _ready() -> void:
@@ -77,8 +79,19 @@ func _ready() -> void:
 	row_label = _label("", MUTED)
 	names.add_child(row_label)
 
-	level_row = _stat_row(col, "level", "Level")
-	xp_row = _stat_row(col, "xp", "XP")
+	_stat_row(col, "level", "Level")
+	_stat_row(col, "xp", "XP")
+	xp_bar = ColorRect.new()
+	xp_bar.color = XP_BACK
+	xp_bar.custom_minimum_size = Vector2(XP_BAR_WIDTH, 2)
+	xp_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	xp_fill = ColorRect.new()
+	xp_fill.color = XP_FILL
+	xp_fill.size = Vector2(0, 2)
+	xp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	xp_bar.add_child(xp_fill)
+	col.add_child(xp_bar)
 	_stat_row(col, "hp", "HP")
 	mana_row = _stat_row(col, "mana", "Mana")
 
@@ -152,11 +165,14 @@ func refresh(a_party: Node, slot: int) -> void:
 	var gear = party.stats(m, -1, false)  # Weapon and armour, no buffs.
 	var base = m.def
 
-	level_row.visible = Levelling.active() or party.level > 1
-	xp_row.visible = level_row.visible
-	var top: bool = party.level >= Levelling.CURVE.size()
-	_show(rows.level, "%d (top)" % party.level if top else str(party.level), "", TEXT, "The whole party shares its level")
-	_show(rows.xp, str(party.xp) if top else "%d/%d" % [party.xp, Levelling.CURVE[party.level]], "", TEXT, "Party XP, and what the next level needs")
+	var curve: Array = party.curve()
+	var earned: int = party.earned_level()
+	var top: bool = earned >= curve.size()
+	_show(rows.level, "%d (top)" % m.level if m.level >= curve.size() else str(m.level), "+%d" % (earned - m.level) if earned > m.level else "", BETTER,
+			"A level waits for the camp fire" if earned > m.level else "Levels are taken at a camp fire")
+	_show(rows.xp, str(party.xp) if top else "%d/%d" % [party.xp, curve[earned]], "", TEXT, "The party's shared XP, and what the next level needs")
+	var part := 1.0 if top else float(party.xp - curve[earned - 1]) / float(curve[earned] - curve[earned - 1])
+	xp_fill.size.x = floorf(XP_BAR_WIDTH * clampf(part, 0.0, 1.0))
 	_show(rows.hp, "%d/%d" % [m.hp, party.stats(m).max_hp], "", TEXT, "")
 	mana_row.visible = party.stats(m).max_mana > 0
 	_show(rows.mana, "%d/%d" % [int(m.mana), party.stats(m).max_mana], "", TEXT, "")

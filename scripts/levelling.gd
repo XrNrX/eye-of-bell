@@ -1,16 +1,21 @@
 extends RefCounted
-## LEVELLING TRIAL (levels 1 to 5), in the Demo Level and the test room only. The numbers and nothing else: Party holds the XP
-## (Party.add_xp / apply_xp) and the level is worked out from it. The gains are the agreed design's
-## (docs/design/expansion_design.md section 2); the CURVE is the trial's own, lower than the design's (0, 150, 400, 800, 1400)
-## so that level 5 can be reached in the demo (its monsters are worth 970 XP). Not built: the perks (levels 3 and 5), levelling at
-## camp (a level applies at once here), XP for anything but kills, puzzles and legendaries.
+## LEVELLING (levels 1 to 5, roadmap phase 7i). The numbers and nothing else: Party holds the XP and awards it from the event bus
+## (Party.add_xp), and each hero's level is applied at a camp or the stairs (Party.level_up). The table is
+## docs/design/expansion_design.md section 2. Not built yet: the perks (7i.4), banter (7i.5).
 
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 
-const CURVE := [0, 100, 250, 450, 700]  # Total party XP at levels 1 to 5.
+const CURVE := [0, 150, 400, 800, 1400]  # Total party XP at levels 1 to 5, the agreed design.
+## The Demo Level and test room use a lower curve, so level 5 can be reached there (the demo's monsters are worth 970 XP).
+const SHORT_CURVE := [0, 100, 250, 450, 700]
 const KILL_XP := {1: 10, 2: 25, 3: 150, 4: 400}  # By MonsterDef.tier.
+const AMBUSH_XP := 60     # An ambush survived: all its monsters dead.
+const PUZZLE_XP := 50
+const SECRET_XP := 40     # A wall in the level's SECRETS broken or purified.
+const LEGENDARY_XP := 30
+const REMAINS_XP := 5
 
-## By class id: "each" at every level gained, then what a particular level adds on top. Keys are CharacterDef's fields.
+## By class id: "each" at every level gained, then what a particular level adds on top. Keys are HeroStats' fields.
 const GAINS := {
 	"fighter": {"each": {"max_hp": 6}, 2: {"attack": 1}, 4: {"defence": 1}},
 	"cleric": {"each": {"max_hp": 5, "max_mana": 2}, 4: {"defence": 1}},
@@ -19,14 +24,15 @@ const GAINS := {
 }
 
 
-## Is XP earned in the level being played? (Levels already gained stay with the party wherever it goes: the camp, a save.)
-static func active() -> bool:
+## Does a run that starts in the level in use now take the short curve? (Party keeps the answer, and saves it, so a trip to
+## the camp zone does not change it.)
+static func short_curve_here() -> bool:
 	return DungeonMap.level_id == DungeonMap.DEMO_1_PATH or DungeonMap.level_id == DungeonMap.TEST_ROOM_PATH
 
 
-static func level_for(xp: int) -> int:
+static func level_for(xp: int, curve: Array) -> int:
 	var level := 1
-	while level < CURVE.size() and xp >= CURVE[level]:
+	while level < curve.size() and xp >= curve[level]:
 		level += 1
 	return level
 

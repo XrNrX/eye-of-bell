@@ -36,13 +36,14 @@ func _init() -> void:
 	quit(fails)
 
 
-## The levelling trial: XP from kills, levels at 100, 250, 450 and 700, each hero's own stats grown, kept by a save.
+## Shared XP: awarded from the event bus, levels waiting until a camp or the stairs, saved. The demo takes the short curve.
 func _check_levelling() -> void:
 	var party: Node = get_first_node_in_group("party")
 	var dungeon: Node = get_first_node_in_group("dungeon")
+	var bus := root.get_node("GameEvents")
 	var Levelling := load("res://scripts/levelling.gd")
-	check("levelling is on in the demo, from level 1 with no XP", Levelling.active() and party.level == 1 and party.xp == 0)
-	check("the curve: 100, 250, 450, 700", [0, 99, 100, 250, 450, 699, 700, 5000].map(func(x): return Levelling.level_for(x)) == [1, 1, 2, 3, 4, 4, 5, 5])
+	check("a new demo run: the short curve, level 1, no XP", party.short_curve and party.xp == 0 and party.members.all(func(m): return m.level == 1))
+	check("the design curve is 150, 400, 800, 1400", [0, 149, 150, 400, 800, 1399, 1400, 5000].map(func(x): return Levelling.level_for(x, Levelling.CURVE)) == [1, 1, 2, 3, 4, 4, 5, 5])
 	var by := {}
 	for m in party.members:
 		by[m.class_id()] = m
@@ -54,29 +55,53 @@ func _check_levelling() -> void:
 	rat.take_hit({"hit": true, "damage": 99, "crit": false, "by": 0})
 	await create_timer(0.1).timeout
 	check("a tier 1 kill is worth 10 XP", party.xp == 10)
-	party.add_xp(90)
-	check("level 2 at 100: the fighter gains 6 HP and 1 attack at once", party.level == 2 and by.fighter.base.max_hp == base_hp + 6 and by.fighter.base.attack == base_attack + 1)
+	bus.puzzle_solved.emit("test")
+	bus.legendary_found.emit(shared, 0)
+	bus.remains_searched.emit("test", 0)
+	bus.ambush_survived.emit("test")
+	await create_timer(0.1).timeout
+	check("puzzle 50, legendary 30, remains 5, ambush 60 (%d)" % party.xp, party.xp == 155)
+	bus.wall_broken.emit(Vector2i(0, 0))
+	await create_timer(0.1).timeout
+	check("a wall that hides nothing is worth nothing", party.xp == 155)
+	check("level 2 waits: nothing is raised yet", party.earned_level() == 2 and by.fighter.level == 1 and party.level_up_ready(by.fighter) and by.fighter.base.max_hp == base_hp)
+	await process_frame
+	await process_frame
+	var hud: Node = root.find_child("PartyHud", true, false)
+	check("the portraits carry the mark", hud != null and hud.panels[by.fighter.slot].level_mark.visible)
+	var gained: Dictionary = party.level_up(by.fighter)
+	check("a level applied to one hero: +6 HP, +1 attack, and the mark goes", gained.level == 2 and by.fighter.base.max_hp == base_hp + 6 and by.fighter.base.attack == base_attack + 1
+			and not party.level_up_ready(by.fighter) and party.level_up_ready(by.mage))
 	check("the hero's file is untouched", shared.max_hp == base_hp and shared.attack == base_attack)
-	check("the dead share the level but stay dead", by.thief.hp == 0 and by.thief.base.max_hp == 18 + 4)
+	party.apply_waiting_levels()
+	check("the dead share the level but stay dead", by.thief.hp == 0 and by.thief.level == 2 and by.thief.base.max_hp == 18 + 4)
 	party.add_xp(5000)
-	check("level 5 is the top", party.level == 5)
+	bus.level_completed.emit()
+	check("the stairs apply every waiting level; 5 is the top", party.members.all(func(m): return m.level == 5))
 	check("by level 5: fighter 54 HP, attack 5, defence 5", by.fighter.base.max_hp == 54 and by.fighter.base.attack == 5 and by.fighter.base.defence == 5)
 	check("cleric 44 HP, 18 mana; thief 34 HP, attack 5; mage 26 HP, 24 mana", by.cleric.base.max_hp == 44 and by.cleric.base.max_mana == 18
 			and by.thief.base.max_hp == 34 and by.thief.base.attack == 5 and by.mage.base.max_hp == 26 and by.mage.base.max_mana == 24)
-	var saved: Dictionary = party.save_state()
-	saved = JSON.parse_string(JSON.stringify(saved))
-	check("the save holds the XP and is accepted", int(saved.xp) == 5100 and party.validate_state(saved, 4) == "")
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(party.save_state()))
+	check("the save holds XP, curve and each level", int(saved.xp) == 5155 and saved.curve == "short" and int(saved.heroes[0].level) == 5 and party.validate_state(saved, 4) == "")
 	var hp_now: int = by.fighter.hp
-	party._restore_xp(0)
-	check("(back to level 1)", party.level == 1)
+	party.short_curve = false
+	for m in party.members:
+		party._set_level(m, 1)
 	party.load_state(saved)
 	for m in party.members:
 		by[m.class_id()] = m
-	check("loading gives the levels and the HP back", party.level == 5 and by.fighter.base.max_hp == 54 and by.fighter.hp == hp_now)
-	var older: Dictionary = saved.duplicate(true)
+	check("loading gives the curve, the levels and the HP back", party.short_curve and by.fighter.level == 5 and by.fighter.base.max_hp == 54 and by.fighter.hp == hp_now)
+	var trial: Dictionary = saved.duplicate(true)  # A v0.16 save: XP only, its levels applied at once.
+	trial.erase("curve")
+	for h in trial.heroes:
+		h.erase("level")
+		h.erase("base")
+	party.load_state(trial)
+	check("a v0.16 save keeps its levels", party.members.all(func(m): return m.level == 5) and party.members.any(func(m): return m.class_id() == "fighter" and m.base.max_hp == 54))
+	var older: Dictionary = trial.duplicate(true)
 	older.erase("xp")
 	party.load_state(older)
-	check("an older save without XP is level 1", party.level == 1 and party.xp == 0)
+	check("an older save without XP is level 1", party.xp == 0 and party.members.all(func(m): return m.level == 1 and m.base.max_hp == m.def.max_hp))
 
 
 func _check_data() -> void:

@@ -125,6 +125,9 @@ const RUNES := []
 # Offering altars: {"cell": Vector2i, and "def": item file or "tag": String, what it accepts}. None on floor 1.
 const ALTARS := []
 
+## Walls that hide a room: the cracked closet in the west corridor and the nook above room 3. Opening one is "a secret found".
+const SECRETS := [Vector2i(2, 6), Vector2i(16, 4)]
+
 const PUZZLES := [
 	{"id": "nook_blessing", "when": [{"kind": "wall_purified", "cell": Vector2i(16, 4)}], "then": [
 		{"kind": "message", "text": "The curse bleeds out of the stone. Somewhere in the dark, a latch gives way."},

@@ -45,6 +45,7 @@ static var AREAS: Array = Floor1.AREAS.duplicate(true)       # Named parts of th
 static var BRAZIERS: Array = Floor1.BRAZIERS.duplicate(true)
 static var RUNES: Array = Floor1.RUNES.duplicate(true)       # Darkness runes (rune_field.gd).
 static var ALTARS: Array = Floor1.ALTARS.duplicate(true)     # Offering altars (altar_field.gd): {"cell", "def" or "tag"}.
+static var SECRETS: Array = Floor1.SECRETS.duplicate()        # Cracked or corrupted walls that hide a room: opening one is a secret found (XP).
 static var DOOR_IDS: Dictionary = Floor1.DOOR_IDS.duplicate(true)
 static var PLATES: Array = Floor1.PLATES.duplicate(true)
 static var STRUCTURES: Array = Floor1.STRUCTURES.duplicate(true)
@@ -70,7 +71,7 @@ const EDITOR_PATH := "res://scripts/debug/dungeon_editor.gd"  # F10: the dungeon
 const EDITOR_PLAY_ID := "editor:play"  # The level id of a level built from the editor's paper (E.4): it cannot be saved.
 const TOOLS_PATH := "res://scripts/debug/test_room_tools.gd"  # F12, the debug keys and the help overlay (debug builds only).
 const LEVEL_FIELDS := ["MAP", "START_TILE", "START_FACING", "MENU_VIEW_CELL", "TORCHES", "CORRUPTION", "PUZZLES", "DOOR_IDS", "PLATES",
-		"STRUCTURES", "LEVERS", "ITEMS", "MONSTERS", "SIGNS", "ARMED_TRAPS", "AMBUSHES", "STATIONS", "CURSE_ZONES", "AREAS", "BRAZIERS", "RUNES", "ALTARS"]
+		"STRUCTURES", "LEVERS", "ITEMS", "MONSTERS", "SIGNS", "ARMED_TRAPS", "AMBUSHES", "STATIONS", "CURSE_ZONES", "AREAS", "BRAZIERS", "RUNES", "ALTARS", "SECRETS"]
 
 
 ## Add the dungeon editor to the tree root, once (it lives there so it survives a Build changing the scene). Debug builds only: quiet if
@@ -178,6 +179,8 @@ static func _set_field(f: String, v) -> void:
 			RUNES = v
 		"ALTARS":
 			ALTARS = v
+		"SECRETS":
+			SECRETS = v
 
 
 static func _empty_like(v):

@@ -85,6 +85,7 @@ func begin() -> bool:
 	active = true
 	elapsed = 0.0
 	party.camping = true
+	party.apply_waiting_levels()  # Before the rest's starting HP is taken.
 	for m in living:
 		m.shaken_left = 0.0      # A camp clears "shaken", sickness...
 		m.sick_left = 0.0
@@ -361,8 +362,8 @@ func _refresh_beds() -> void:
 		b.mana_fill.size.x = 70.0 * m.mana / maxf(1.0, float(party.stats(m).max_mana)) if party.stats(m).max_mana > 0 else 0.0
 		if not alive:
 			b.note.text = "FALLEN"
-		elif party.has_method("level_up_ready") and party.level_up_ready(m):
-			b.note.text = "READY TO LEVEL"   # (Phase 7i builds Party.level_up_ready.)
+		elif party.level_up_ready(m):
+			b.note.text = "READY TO LEVEL"
 		else:
 			b.note.text = ""
 	status.text = "RESTING  %d / %d" % [int(minf(elapsed, REST_SECONDS)), int(REST_SECONDS)]

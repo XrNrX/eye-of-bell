@@ -31,7 +31,6 @@ const SpellEffectsConfig := preload("res://scripts/spell_effects_config.gd")
 const FightTracker := preload("res://scripts/fight_tracker.gd")
 const MonsterTiers := preload("res://scripts/monster_tiers.gd")
 const LightConfig := preload("res://scripts/light_config.gd")
-const LEGENDARY_XP := 30        # Finding a legendary item (7g.1), once per item: paid by Party.add_xp when that exists.
 const CAMP_MONSTER_REACH := 4   # No living monster within this many tiles (a square) when making camp...
 const CAMP_SIGHT_REACH := 12    # ...or in sight, up to this far.
 const CAMP_AMBUSH_REACH := 2    # ...and no armed ambush trigger this close.
@@ -86,6 +85,7 @@ class Member:
 	var hero_index: int  # Which hero this is (index into hero_defs). Never changes.
 	var slot: int        # Where they stand now: 0-3, front row first. Changes when the formation does.
 	var hp: int
+	var level := 1       # The level applied to this hero (see level_up).
 	var cooldown_left := 0.0
 
 	# Inventory: an ItemStack or null per slot. Hands and armour hold one item, except
@@ -138,8 +138,9 @@ class Member:
 		return last.substr(0, max_chars)
 
 
-var xp := 0      # Shared party XP (the levelling trial, levelling.gd); saved.
-var level := 1   # Worked out from xp by apply_xp; everyone shares it, dead or alive.
+var xp := 0              # Shared party XP (levelling.gd); everyone has a share, dead or alive. Saved.
+var short_curve := false # This run takes the Demo Level's lower curve (Levelling.short_curve_here). Saved.
+var xp_awards := []      # [amount, reason] of every award this run, for tests.
 var last_hit_side := "front"  # Where the latest blow came from (the HUD's full-view flash is for the front only).
 var fight: Node               # The fight tracker (fight_tracker.gd): is the party in a fight, and has "Something's behind you!" been said in it.
 var _wipe_shown := false      # The party is wiped and Game over has been shown (see _check_wiped).
@@ -160,8 +161,16 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	var bus := get_node_or_null("/root/GameEvents")
-	if bus != null:  # Deferred, so "+10 XP." follows the line for the blow that earned it.
+	short_curve = Levelling.short_curve_here()
+	if bus != null:  # Deferred, so "+10 XP." follows the line for the event that earned it.
 		bus.monster_killed.connect(_on_kill_xp, CONNECT_DEFERRED)
+		bus.puzzle_solved.connect(_on_puzzle_xp, CONNECT_DEFERRED)
+		bus.wall_broken.connect(_on_wall_opened_xp, CONNECT_DEFERRED)
+		bus.wall_purified.connect(_on_wall_opened_xp, CONNECT_DEFERRED)
+		bus.legendary_found.connect(_on_legendary_xp, CONNECT_DEFERRED)
+		bus.remains_searched.connect(_on_remains_xp, CONNECT_DEFERRED)
+		bus.ambush_survived.connect(_on_ambush_xp, CONNECT_DEFERRED)
+		bus.level_completed.connect(apply_waiting_levels)  # The stairs: no XP is ever lost to a level that never landed.
 	fight = FightTracker.new()
 	fight.name = "FightTracker"
 	add_child(fight)
@@ -396,9 +405,9 @@ func save_state() -> Dictionary:
 			"food": {"left": m.food_left, "rate": m.food_rate, "sick_left": m.sick_left, "sick_rate": m.sick_rate},
 			"hands": m.hands.map(SaveData.stack_to_data), "armour": SaveData.stack_to_data(m.armour),
 			"backpack": m.backpack.map(SaveData.stack_to_data), "quick": m.quick.map(SaveData.stack_to_data),
-			"buffs": buffs, "base": m.base.to_data(),
+			"buffs": buffs, "base": m.base.to_data(), "level": m.level,
 		})
-	return {"formation": formation.duplicate(), "heroes": heroes, "xp": xp}
+	return {"formation": formation.duplicate(), "heroes": heroes, "xp": xp, "curve": "short" if short_curve else "design"}
 
 
 ## Is this saved party usable? "" if so, else why not. Static and node-free, so a whole file can be checked before the
@@ -412,6 +421,8 @@ static func validate_state(d, count := -1) -> String:
 	if problem != "":
 		return problem
 	problem = SaveData.maybe(d, "xp", "number", "saved party")  # (An older save has none.)
+	if problem == "":
+		problem = SaveData.maybe(d, "curve", "string", "saved party")
 	if problem != "":
 		return problem
 	var n: int = d.heroes.size()
@@ -441,6 +452,8 @@ static func validate_state(d, count := -1) -> String:
 			problem = SaveData.kind_error(h.food, "dict", "saved food")
 		if problem == "" and h.has("base"):  # (An older save has none: the class's numbers, plus its levels.)
 			problem = HeroStats.data_error(h.base)
+		if problem == "":
+			problem = SaveData.maybe(h, "level", "number", "saved hero")
 		if problem != "":
 			return problem
 		var index := int(h.hero)
@@ -459,13 +472,18 @@ static func validate_state(d, count := -1) -> String:
 
 ## Put a saved party (already checked with validate_state) onto this one.
 func load_state(d: Dictionary) -> void:
-	_restore_xp(int(d.get("xp", 0)))  # First: the saved HP and mana are held to the levelled maximums.
+	xp = maxi(0, int(d.get("xp", 0)))
+	if d.has("curve"):
+		short_curve = d.curve == "short"
 	var by_hero := {}
 	for m in members:
 		by_hero[m.hero_index] = m
 	for h in d.heroes:
 		var m = by_hero[int(h.hero)]
-		m.base.from_data(h.get("base", {}))  # Before HP and mana, which are held to these maximums.
+		# Their levels and numbers first: HP and mana are held to these maximums. (A v0.16 save has XP but no level: it applied
+		# levels at once. One without saved numbers is the class's, raised by its levels.)
+		_set_level(m, int(h.get("level", earned_level())))
+		m.base.from_data(h.get("base", {}))
 		m.hp = clampi(int(h.hp), 0, stats(m).max_hp)
 		m.mana = clampf(float(h.mana), 0.0, float(stats(m).max_mana))
 		var alive: bool = m.hp > 0
@@ -502,54 +520,110 @@ func load_state(d: Dictionary) -> void:
 
 
 # --------------------------------------------------------------------------
-# Levelling (a trial: levelling.gd has the numbers)
+# Levelling (levelling.gd has the numbers)
 # --------------------------------------------------------------------------
 
 func _on_kill_xp(def: Resource, _cell: Vector2i, _killer: int) -> void:
-	add_xp(Levelling.KILL_XP.get(def.tier, 0))
+	add_xp(Levelling.KILL_XP.get(def.tier, 0), "kill")
 
 
-## Give the party XP (kills here; puzzles and legendaries call it too). Nothing outside the levels the trial runs in.
-func add_xp(amount: int) -> void:
-	if amount <= 0 or not Levelling.active():
+func _on_puzzle_xp(_id: String) -> void:
+	add_xp(Levelling.PUZZLE_XP, "puzzle")
+
+
+## A wall broken or purified is worth XP only if it hid a room (the level's SECRETS).
+func _on_wall_opened_xp(cell: Vector2i) -> void:
+	if DungeonMap.SECRETS.has(cell):
+		add_xp(Levelling.SECRET_XP, "secret")
+
+
+func _on_legendary_xp(_item: Resource, _hero: int) -> void:
+	add_xp(Levelling.LEGENDARY_XP, "legendary")
+
+
+func _on_remains_xp(_kind: String, _hero: int) -> void:
+	add_xp(Levelling.REMAINS_XP, "remains")
+
+
+func _on_ambush_xp(_id: String) -> void:
+	add_xp(Levelling.AMBUSH_XP, "ambush")
+
+
+## Give the party XP. It is one number, shared by everyone, dead or alive. The line is the XP alone: the event has its own.
+## `reason` is for listeners and tests ("kill", "puzzle", "secret"...), never shown.
+func add_xp(amount: int, reason := "") -> void:
+	if amount <= 0:
 		return
-	_say("+%d XP." % amount)
-	var before := level
+	var before := earned_level()
 	xp += amount
-	apply_xp()
-	for reached in range(before + 1, level + 1):
-		_say("The party reaches level %d." % reached)
+	xp_awards.append([amount, reason])
+	_say("+%d XP." % amount)
+	if earned_level() > before:
+		_say("A level waits for the camp fire.")
+
+
+func curve() -> Array:
+	return Levelling.SHORT_CURVE if short_curve else Levelling.CURVE
+
+
+## The level the party's XP has earned, applied or not.
+func earned_level() -> int:
+	return Levelling.level_for(xp, curve())
+
+
+## Does this hero have a level waiting?
+func level_up_ready(m: Member) -> bool:
+	return m.level < earned_level()
+
+
+## Apply one waiting level to one hero and say so: their own numbers grow, and the living gain the new HP and mana.
+## Returns what was gained ({"level", "max_hp", ...}), or nothing if no level was waiting.
+func level_up(m: Member) -> Dictionary:
+	if not level_up_ready(m):
+		return {}
+	var add := _apply_level(m)
+	if m.is_alive():
+		m.hp += add.get("max_hp", 0)
+		m.mana += add.get("max_mana", 0)
+	hp_changed.emit(m.slot)
+	_say("%s reaches level %d." % [m.name(), m.level])
+	add["level"] = m.level
+	return add
+
+
+## Every waiting level at once, in party order (the stairs).
+func apply_waiting_levels() -> void:
+	var any := false
+	for m in members:
+		while level_up_ready(m):
+			level_up(m)
+			any = true
+	if any:
 		_cue("bless")
 
 
-## Raise every hero (the dead too) to the level the XP has earned: their own stats grow, and the living gain the new HP and mana.
-func apply_xp() -> void:
-	var target := Levelling.level_for(xp)
-	while level < target:
-		level += 1
-		for m in members:
-			var add: Dictionary = Levelling.gains(m.class_id(), level)
-			for key in add:
-				m.base.set(key, m.base.get(key) + add[key])
-			if m.is_alive():
-				m.hp += add.get("max_hp", 0)
-				m.mana += add.get("max_mana", 0)
-			hp_changed.emit(m.slot)
-
-
-## The test room's U key: just enough XP for the next level.
+## The test room's U key: give enough XP for the next level if none waits, then apply what waits.
 func level_up_party() -> void:
-	if level < Levelling.CURVE.size():
-		add_xp(Levelling.CURVE[level] - xp)
+	var waiting := members.any(func(m): return level_up_ready(m))
+	if not waiting and earned_level() < curve().size():
+		add_xp(curve()[earned_level()] - xp, "test")
+	apply_waiting_levels()
 
 
-## Put a saved XP total back, quietly: every hero's stats from their file again, then the levels it earned.
-func _restore_xp(total: int) -> void:
-	for m in members:
-		m.base.take(m.def)
-	level = 1
-	xp = maxi(0, total)
-	apply_xp()
+func _apply_level(m: Member) -> Dictionary:
+	m.level += 1
+	var add: Dictionary = Levelling.gains(m.class_id(), m.level)
+	for key in add:
+		m.base.set(key, m.base.get(key) + add[key])
+	return add
+
+
+## Put a hero at a level, quietly (loading): the class's numbers again, then each level's gains.
+func _set_level(m: Member, level: int) -> void:
+	m.base.take(m.def)
+	m.level = 1
+	while m.level < mini(level, curve().size()):
+		_apply_level(m)
 
 
 func member(slot: int) -> Member:
@@ -2067,8 +2141,8 @@ func _tick_items(delta: float) -> void:
 	_note_legendaries()
 
 
-## The first time any hero holds a legendary item in a run: GameEvents.legendary_found, once per item (a run flag, so it is saved), and 30 XP
-## when the party has an XP system. Hands, armour, quick slots and backpacks all count; the cursor and the floor do not.
+## The first time any hero holds a legendary item in a run: GameEvents.legendary_found, once per item (a run flag, so it is saved),
+## which pays XP. Hands, armour, quick slots and backpacks all count; the cursor and the floor do not.
 func _note_legendaries() -> void:
 	for m in members:
 		for stack in m.hands + [m.armour] + m.quick + m.backpack:
@@ -2079,8 +2153,6 @@ func _note_legendaries() -> void:
 				continue
 			DungeonMap.set_flag(key, true)
 			Events.send(get_tree(), "legendary_found", [stack.def, m.hero_index])
-			if has_method("add_xp"):
-				call("add_xp", LEGENDARY_XP)
 
 
 # --------------------------------------------------------------------------

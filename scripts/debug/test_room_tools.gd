@@ -10,7 +10,7 @@ extends CanvasLayer
 ## MonsterDefs, so live monsters feel it on their next move; never saved: copy what feels right into data/monsters/*.tres),
 ## Y puts the values from the files back, ; spawns a pack of three skeletons ahead. \\ lifts the light room's curse zone or puts it back. Camp survival: , wounds, drains and sickens the party, . makes camp without a bedroll. Hit effects: - plays the next monster kind's
 ## hit effect (MonsterDef.hit_effect) across the view, from the front, the left, the right and behind in turn, with no damage. Held monster: 9 holds the monster in front
-## (Hold Monster's status and time, with no resistance roll and no mana), 0 frees every held monster. X and U wait for an XP system: they call Party.add_xp / Party.level_up_party when
+## (Hold Monster's status and time, with no resistance roll and no mana), 0 frees every held monster. X and U call Party.add_xp / Party.level_up_party;
 ## those exist and say so in the log until then. A new system gets a station in levels/test_room.gd and, if it needs one, a key here.
 ##
 ## On arriving, every item in data/items is put in the heroes' backpacks (one of each, full stacks of stackables, shared round the
@@ -21,6 +21,7 @@ extends CanvasLayer
 const Puzzles := preload("res://scripts/puzzles.gd")
 const ItemDef := preload("res://scripts/item_def.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
+const Events := preload("res://scripts/game_events.gd")
 const Settings := preload("res://scripts/settings.gd")
 const SpellEffectsConfigScript := preload("res://scripts/spell_effects_config.gd")
 const FONT := preload("res://art/fonts/PressStart2P-Regular.ttf")
@@ -56,6 +57,7 @@ var fog_on := true
 var shake_on := true
 var armed := {}          # ambush index -> true while it can spring
 var warned := {}         # ambush index -> true once its warning has been given (until the party walks away)
+var ambush_monsters := []  # The stand-in ambush's monsters, until they are all dead.
 var ambush_active := false  # An ambush has sprung and its fight is not over: banter is quiet
 var ambush_age := 0.0
 var last_cell := Vector2i(-99, -99)
@@ -140,17 +142,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_R:
 			_refill()
 		KEY_X:
-			if _party().has_method("add_xp"):
-				_party().add_xp(500)
-				_say("+500 XP.")
-			else:
-				_say("No XP system yet: nothing to add.")
+			_party().add_xp(500, "test")
 		KEY_U:
-			if _party().has_method("level_up_party"):
-				_party().level_up_party()
-				_say("The party levels up.")
-			else:
-				_say("No levels yet: nothing to raise.")
+			_party().level_up_party()
 		KEY_Z:
 			_kill_all()
 		KEY_V:
@@ -428,15 +422,27 @@ func _free_all() -> void:
 
 func _spring(a: Dictionary, index := 0) -> void:
 	var dungeon := get_tree().get_first_node_in_group("dungeon")
+	ambush_monsters.clear()
 	for m in a.monsters:
 		if not DungeonMap.is_blocked(m.cell) and not DungeonMap.is_occupied(m.cell):
-			dungeon.spawn_monster(load(m.def), m.cell)
+			ambush_monsters.append(dungeon.spawn_monster(load(m.def), m.cell))
+	var bus := get_node_or_null("/root/GameEvents")
+	if bus != null and not bus.monster_killed.is_connected(_on_ambush_kill):
+		bus.monster_killed.connect(_on_ambush_kill, CONNECT_DEFERRED)
 	_say(a.text)
 	# Banter: quiet for the whole fight, except the battle cry that starts it.
 	ambush_active = true
 	ambush_age = 0.0
 	get_tree().call_group("banter", "set_quiet", "ambush", true)
 	_banter("ambush_started", {"warned": warned.get(index, false)})
+
+
+## Is every monster of the sprung ambush dead? Then the party has survived it.
+func _on_ambush_kill(_def: Resource, _cell: Vector2i, _killer: int) -> void:
+	if ambush_monsters.is_empty() or ambush_monsters.any(func(n): return is_instance_valid(n) and not n.dying):
+		return
+	ambush_monsters.clear()
+	Events.send(get_tree(), "ambush_survived", ["test_room"])
 
 
 ## The ambush's fight is over (GameEvents.fight_ended): banter may speak again, and the party reacts.
@@ -563,15 +569,14 @@ func _build_help() -> void:
 func _refresh_help() -> void:
 	if help_label == null:
 		return
-	var party_has_xp := _party().has_method("add_xp")
 	help_label.text = "\n".join([
 		"TEST ROOM KEYS",
 		"",
 		"H   THIS HELP",
 		"G   GOD MODE      %s" % _on(god),
 		"R   REFILL HP AND MANA",
-		"X   +500 XP       %s" % ("" if party_has_xp else "(NO XP YET)"),
-		"U   LEVEL UP      %s" % ("" if party_has_xp else "(NO LEVELS YET)"),
+		"X   +500 XP",
+		"U   LEVEL UP NOW",
 		"Z   KILL ALL MONSTERS",
 		"V   SPAWN MONSTER AHEAD",
 		"T   TELEPORT TO STATION",

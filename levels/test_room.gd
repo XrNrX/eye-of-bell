@@ -152,6 +152,9 @@ const ALTARS := [
 	{"cell": Vector2i(9, 27), "tag": "bone"},
 	{"cell": Vector2i(13, 27), "def": "res://data/items/skull.tres"},
 ]
+
+## Both walls at the wall types station count as hiding a room, to try the XP.
+const SECRETS := [Vector2i(16, 1), Vector2i(18, 1)]
 const PUZZLES := [
 	{"id": "bone_altar", "when": [{"kind": "item_on_altar", "cell": Vector2i(9, 27), "tag": "bone"}], "then": [
 		{"kind": "raise_reliquary", "cell": Vector2i(8, 27), "items": [{"def": "res://data/items/healing_potion.tres"}]},
@@ -316,8 +319,8 @@ RAW FOOD NEARBY: COOK IT
 V SPAWNS A MONSTER:
 THAT REFUSES THE CAMP"},
 	{"cell": Vector2i(29, 16), "side": 2, "text": "XP AND LEVELS
-KILLS EARN XP
-X: +500  U: NEXT"},
+CAMP TO LEVEL
+X: +500  U: NOW"},
 	{"cell": Vector2i(35, 16), "side": 2, "text": "TRAPS
 BEAR TRAP"},
 	{"cell": Vector2i(4, 2), "side": 0, "text": "COMBAT ARENA
@@ -353,7 +356,7 @@ FACE AGAIN."},
 CLICK A BED ON THE
 CAMP SCREEN: ITS PACK"},
 	{"cell": Vector2i(27, 18), "side": 0, "text": "XP AND LEVELS
-X: +500  U: NEXT
+X: +500  U: NOW
 SEE THE SHEET (C)"},
 	{"cell": Vector2i(33, 18), "side": 0, "text": "BEAR TRAP: SET
 IT FROM A HAND.

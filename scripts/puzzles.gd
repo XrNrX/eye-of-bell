@@ -17,7 +17,6 @@ const Events := preload("res://scripts/game_events.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 
 var dungeon: Node
-const PUZZLE_XP := 50  # Paid for each puzzle solved, when the party has an XP system (Party.add_xp).
 
 var _links := []  # [{signal, callable}] connected to the bus, dropped when this node leaves the tree
 
@@ -72,9 +71,6 @@ static func check(dungeon: Node, event := "", args := []) -> Array:
 				run(dungeon, effect)
 			fired.append(id)
 			again = true
-			var party: Node = dungeon.get_tree().get_first_node_in_group("party")
-			if party != null and party.has_method("add_xp"):
-				party.call("add_xp", PUZZLE_XP)
 			Events.send(dungeon.get_tree(), "puzzle_solved", [id])
 	return fired
 
