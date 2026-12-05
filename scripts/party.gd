@@ -588,17 +588,18 @@ func level_up(m: Member) -> Dictionary:
 	hp_changed.emit(m.slot)
 	_say("%s reaches level %d." % [m.name(), m.level])
 	add["level"] = m.level
+	add["perk"] = Levelling.perk_at(m.class_id(), m.level)
 	return add
 
 
-## Every waiting level at once, in party order (the stairs).
-func apply_waiting_levels() -> void:
+## Every waiting level at once, in party order (the stairs, and what is left when a rest ends). The camp is quiet about it.
+func apply_waiting_levels(with_sound := true) -> void:
 	var any := false
 	for m in members:
 		while level_up_ready(m):
 			level_up(m)
 			any = true
-	if any:
+	if any and with_sound:
 		_cue("bless")
 
 

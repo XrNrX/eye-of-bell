@@ -333,3 +333,6 @@ None of these were made with the VFX suite, so they should be replaced.
 
 ## PLACEHOLDER: the level mark (7i.2, 5 Dec 2026, 0 generations)
 - `art/ui/level_mark.png` (16x12): the small warm chevron on a portrait while a level waits. Drawn in code by `tools/art/gen_level_mark.py` because the PixelLab subscription had expired (4 Dec 2026). Replace with a PixelLab piece.
+
+## STAND-IN: the level-up glint (7i.3, 5 Dec 2026, 0 generations)
+- The warm pulse on a bedroll portrait reuses `art/ui/legend_shimmer_sheet.png` (the legendary glint, a PixelLab VFX export) with a stepped warm tint, because the subscription had expired (4 Dec 2026). Make its own `vfx_workbench` effect when it is renewed.

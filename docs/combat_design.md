@@ -346,7 +346,7 @@ Roadmap 7l.5; the numbers are in `docs/design/expansion_design.md` section 2 and
 
 ## Levelling
 
-Roadmap phase 7i. **Built:** shared XP, the curve, the gains and levels that wait for a camp or the stairs (7i.2). **Not built:** the show at the fire (7i.3), perks (7i.4), banter (7i.5). The source is `docs/design/expansion_design.md` sections 2 and 3 "7i".
+Roadmap phase 7i. **Built:** shared XP, the curve, the gains, levels that wait for a camp or the stairs (7i.2), and levelling up by the fire (7i.3). **Not built:** perks (7i.4), banter (7i.5). The source is `docs/design/expansion_design.md` sections 2 and 3 "7i".
 
 **XP** is one number for the whole party, shared by everyone, dead or alive. Clever play earns as much as fighting.
 
@@ -389,7 +389,7 @@ Floor 1 as designed holds 930 XP: level 2 on the critical path, 3 with the north
 - A level waits until the next camp, shown as a small warm mark on the portrait, and is applied one hero at a time. A waiting level is also applied at the stairs, so XP is never lost.
 - An interrupted rest keeps its levels.
 
-**In the game:** XP is earned in every level. The Demo Level and test room use a lower curve of 0 / 100 / 250 / 450 / 700, so that level 5 can be reached there. A secret is a cracked or corrupted wall that the level lists in `SECRETS` (floor 1: the west closet and the nook above room 3). Waiting levels are applied when a camp is made and at the stairs. Remains (7j) and real ambushes (7d) do not exist yet; the test room's stand-in ambush pays its 60. Numbers: `scripts/levelling.gd`.
+**In the game:** XP is earned in every level. The Demo Level and test room use a lower curve of 0 / 100 / 250 / 450 / 700, so that level 5 can be reached there. A secret is a cracked or corrupted wall that the level lists in `SECRETS` (floor 1: the west closet and the nook above room 3). At a camp the waiting levels land during the rest, one hero at a time, with the gains counting up on the bedroll; a click skips, and a rest cut short (stopped, walked out of, or broken by a fight) still keeps them all. The stairs apply whatever is waiting. Remains (7j) and real ambushes (7d) do not exist yet; the test room's stand-in ambush pays its 60. Numbers: `scripts/levelling.gd`.
 
 ## Making camp
 

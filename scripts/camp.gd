@@ -14,12 +14,14 @@ extends CanvasLayer
 ## (BURN_CHANCE): the same result and a line that says so.
 ##
 ## A bedroll is a button: click it and that hero's pack and character sheet open (the inventory pauses the game, and so the camp). A
-## hero who can level up will say so there once levelling exists (Party.level_up_ready, Phase 7i: nothing yet).
+## hero with a level waiting (Party.level_up_ready) takes it by the fire during the rest, one at a time (see "Level-ups by the fire").
 ##
 ## A node made by game_view.gd, group "camp", canvas layer 3 (over the 3D view and its effects, under the frame, so the party panels stay
 ## usable). Art: art/camp/ (tools/art/gen_camp.py); the camp's numbers are the consts below.
 
 const UiLayout := preload("res://scripts/ui_layout.gd")
+const StonePanel := preload("res://scripts/stone_panel.gd")
+const Settings := preload("res://scripts/settings.gd")
 const Events := preload("res://scripts/game_events.gd")
 const SaveGame := preload("res://scripts/save_game.gd")
 const ItemStack := preload("res://scripts/item_stack.gd")
@@ -42,6 +44,22 @@ const GOLD := Color("f5cf80")        # torch_300
 const INK := Color("0b0a10")
 const GLOW := [Color(0.6, 0.37, 0.11, 0.05), Color(0.6, 0.37, 0.11, 0.07), Color(0.85, 0.6, 0.21, 0.08), Color(0.96, 0.81, 0.5, 0.07)]  # Stepped, never smooth.
 const GLOW_RADII := [150.0, 112.0, 76.0, 44.0]
+
+const LEVEL_DELAY := 0.8   # Seconds before the first level-up, and between one hero and the next.
+const LEVEL_ROLL := 1.2    # The gains count up over this long...
+const LEVEL_HOLD := 0.5    # ...and rest a moment before the next hero.
+const GLINT := "res://art/ui/legend_shimmer_sheet.png"  # STAND-IN pulse: the legendary glint (PixelLab) until one is made for this.
+const GLINT_FRAMES := 16
+const GLINT_FPS := 12.0
+const WARM := [Color(1.0, 1.0, 1.0), Color(1.2, 1.1, 0.9), Color(1.4, 1.2, 0.85), Color(1.2, 1.1, 0.9)]  # Stepped, never smooth.
+
+var level_queue := []   # Members with a level still to take in this rest, in party order.
+var level_show := {}    # {"member", "bed", "gains", "t"}: the one whose gains are counting up.
+var level_wait := 0.0
+var cards := []         # Per bedroll: {root, title, hp, mana, other, glint, atlas}.
+var perk_panel: Control
+var perk_title: Label
+var perk_text: Label
 
 var active := false
 var elapsed := 0.0
@@ -85,7 +103,6 @@ func begin() -> bool:
 	active = true
 	elapsed = 0.0
 	party.camping = true
-	party.apply_waiting_levels()  # Before the rest's starting HP is taken.
 	for m in living:
 		m.shaken_left = 0.0      # A camp clears "shaken", sickness...
 		m.sick_left = 0.0
@@ -98,6 +115,13 @@ func begin() -> bool:
 		start_hp[m] = m.hp        # The rest climbs from here (the meal's last healing is already in).
 		start_mana[m] = m.mana
 	_build_screen()
+	for card in cards:
+		card.root.visible = false
+		card.glint.visible = false
+	perk_panel.visible = false
+	level_show = {}
+	level_queue = party.members.filter(func(m): return party.level_up_ready(m))  # The fallen too: they share the XP.
+	level_wait = LEVEL_DELAY
 	_refresh_beds()
 	root.visible = true
 	for node in get_tree().get_nodes_in_group("popup_avoid"):
@@ -122,6 +146,7 @@ func _process(delta: float) -> void:
 		end(true)
 		return
 	elapsed += delta
+	_tick_levels(delta)
 	rest_to(minf(1.0, elapsed / REST_SECONDS))
 	_tick_cooking(delta)
 	_refresh_beds()
@@ -148,6 +173,10 @@ func rest_to(fraction: float) -> void:
 func end(interrupted := false) -> void:
 	if not active:
 		return
+	# A rest cut short still keeps its levels: whatever was not shown yet is taken now, before the save.
+	party.apply_waiting_levels(false)
+	level_queue.clear()
+	level_show = {}
 	active = false
 	party.camping = false
 	start_hp.clear()
@@ -219,6 +248,8 @@ func _build_screen() -> void:
 			flame_info = info
 	for i in 4:
 		beds.append(_make_bed(i))
+		cards.append(_make_card(i))
+	root.gui_input.connect(_background_input)
 	var title := _label("CAMP", GOLD)
 	title.position = Vector2(0, 14)
 	title.size = Vector2(root.size.x, 10)
@@ -265,6 +296,7 @@ func _build_screen() -> void:
 	hint.size = Vector2(root.size.x, 10)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(hint)
+	_make_perk_panel()
 
 
 func _label(text: String, colour: Color) -> Label:
@@ -360,13 +392,17 @@ func _refresh_beds() -> void:
 		b.bed.modulate = Color.WHITE if alive else Color(0.5, 0.5, 0.55)
 		b.hp_fill.size.x = 70.0 * float(m.hp) / maxf(1.0, float(party.stats(m).max_hp))
 		b.mana_fill.size.x = 70.0 * m.mana / maxf(1.0, float(party.stats(m).max_mana)) if party.stats(m).max_mana > 0 else 0.0
-		if not alive:
+		if i < cards.size() and cards[i].root.visible:
+			b.note.text = ""
+		elif not alive:
 			b.note.text = "FALLEN"
 		elif party.level_up_ready(m):
 			b.note.text = "READY TO LEVEL"
 		else:
 			b.note.text = ""
 	status.text = "RESTING  %d / %d" % [int(minf(elapsed, REST_SECONDS)), int(REST_SECONDS)]
+	if levelling():
+		status.text += "  CLICK TO SKIP"
 
 
 ## The fire: a stepped glow, the pit, the kindling, the flame, and the front logs over its base (the same layers as the 3D camp).
@@ -407,6 +443,179 @@ func _draw_fire() -> void:
 			if frame < int(sizzle_info.frames):
 				var anchor := FIRE_AT + Vector2(0, -8)  # The frame's anchor (43, 27) sits just above the logs.
 				picture.draw_texture_rect_region(sizzle_sheet, Rect2(anchor - Vector2(43.0, 27.0) * SIZZLE_SCALE, Vector2(zw, zh) * SIZZLE_SCALE), Rect2(frame * zw, 0, zw, zh))
+
+
+# --------------------------------------------------------------------------
+# Level-ups by the fire (7i.3): one hero at a time, a warm glint on the portrait, the new level and the gains counting up
+# --------------------------------------------------------------------------
+
+## Is a level-up still being shown, or waiting its turn?
+func levelling() -> bool:
+	return active and (not level_show.is_empty() or not level_queue.is_empty() or perk_panel.visible)
+
+
+func _tick_levels(delta: float) -> void:
+	if perk_panel.visible:
+		return  # The next hero waits until the panel is read (a click closes it).
+	if not level_show.is_empty():
+		level_show.t += delta
+		_draw_card(level_show.bed, level_show.gains, minf(1.0, level_show.t / LEVEL_ROLL), level_show.t)
+		if level_show.t >= LEVEL_ROLL + LEVEL_HOLD:
+			cards[level_show.bed].glint.visible = false
+			beds[level_show.bed].portrait.self_modulate = Color.WHITE
+			level_show = {}
+			level_wait = LEVEL_DELAY
+		return
+	if level_queue.is_empty():
+		return
+	level_wait -= delta
+	if level_wait <= 0.0:
+		_next_level()
+
+
+## Give the next hero every level waiting for them and start showing it.
+func _next_level() -> void:
+	var m = level_queue.pop_front()
+	var gains := _take_levels(m)
+	if gains.is_empty():
+		return
+	var bed: int = party.members.find(m)
+	level_show = {"member": m, "bed": bed, "gains": gains, "t": 0.0}
+	cards[bed].root.visible = true
+	_draw_card(bed, gains, 0.0, 0.0)
+	if not gains.perk.is_empty():
+		perk_title.text = "%s: %s" % [m.name(), gains.perk.name]
+		perk_text.text = gains.perk.text
+		perk_panel.visible = true
+
+
+## Every waiting level of this hero, added up: {"level", "max_hp", "max_mana", "attack", "defence", "perk"}. The rest's climb
+## starts from the raised numbers.
+func _take_levels(m) -> Dictionary:
+	var total := {}
+	while party.level_up_ready(m):
+		var add: Dictionary = party.level_up(m)
+		if total.is_empty():
+			total = {"max_hp": 0, "max_mana": 0, "attack": 0, "defence": 0, "perk": {}}
+		for key in ["max_hp", "max_mana", "attack", "defence"]:
+			total[key] += add.get(key, 0)
+		total.level = add.level
+		if not add.perk.is_empty():
+			total.perk = add.perk
+		if start_hp.has(m):
+			start_hp[m] += add.get("max_hp", 0)
+			start_mana[m] += add.get("max_mana", 0)
+	return total
+
+
+## `part` (0..1) of the way through the count; `t` drives the glint and the warm steps (steady with Reduce flashing).
+func _draw_card(bed: int, gains: Dictionary, part: float, t: float) -> void:
+	var card: Dictionary = cards[bed]
+	card.title.text = "LEVEL %d" % gains.level
+	card.hp.text = "HP +%d" % roundi(gains.max_hp * part)
+	card.mana.visible = gains.max_mana > 0
+	card.other.position.y = 32 if gains.max_mana > 0 else 22  # No gap where there is no mana line.
+	card.mana.text = "MP +%d" % roundi(gains.max_mana * part)
+	var other := []
+	if gains.attack > 0:
+		other.append("ATK +%d" % gains.attack)
+	if gains.defence > 0:
+		other.append("DEF +%d" % gains.defence)
+	card.other.text = " ".join(other) if part >= 1.0 else ""
+	var showing: bool = part < 1.0 or t < LEVEL_ROLL + LEVEL_HOLD
+	card.glint.visible = showing and card.atlas.atlas != null
+	var still: bool = Settings.reduce_flashing
+	var frame := 4 if still else int(t * GLINT_FPS) % GLINT_FRAMES
+	if card.atlas.atlas != null:
+		var w: float = card.atlas.atlas.get_width() / float(GLINT_FRAMES)
+		card.atlas.region = Rect2(frame * w, 0, w, card.atlas.atlas.get_height())
+	beds[bed].portrait.self_modulate = WARM[1] if still else WARM[int(t * 5.0) % WARM.size()]
+
+
+## Click: finish the card that is counting and give everyone still waiting their levels at once.
+func skip_levels() -> void:
+	if not levelling():
+		return
+	perk_panel.visible = false
+	while true:
+		if not level_show.is_empty():
+			_draw_card(level_show.bed, level_show.gains, 1.0, LEVEL_ROLL + LEVEL_HOLD)
+			beds[level_show.bed].portrait.self_modulate = Color.WHITE
+			level_show = {}
+		if level_queue.is_empty():
+			break
+		_next_level()
+		perk_panel.visible = false
+	_refresh_beds()
+
+
+## A click on the dark round the fire: close the perk panel, else skip the show.
+func _background_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and levelling():
+		if perk_panel.visible:
+			perk_panel.visible = false
+		else:
+			skip_levels()
+
+
+## The small card on a bedroll, on the side away from the portrait, and the glint over the portrait.
+func _make_card(i: int) -> Dictionary:
+	var bed: Dictionary = beds[i]
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.position = Vector2(40, 6) if i % 2 == 0 else Vector2(6, 6)
+	holder.size = Vector2(66, 44)
+	holder.visible = false
+	var back := ColorRect.new()
+	back.color = Color(INK, 0.85)
+	back.size = holder.size
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(back)
+	var lines := []
+	for n in 4:
+		var l := _label("", GOLD if n == 0 else TEXT)
+		l.position = Vector2(2, 2 + n * 10)
+		holder.add_child(l)
+		lines.append(l)
+	bed.root.add_child(holder)
+	var glint := TextureRect.new()
+	var atlas := AtlasTexture.new()
+	if ResourceLoader.exists(GLINT):
+		atlas.atlas = load(GLINT)
+	glint.texture = atlas
+	glint.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	glint.stretch_mode = TextureRect.STRETCH_SCALE
+	glint.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	glint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glint.position = bed.portrait.position
+	glint.size = bed.portrait.size
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	glint.material = add
+	glint.visible = false
+	bed.root.add_child(glint)
+	return {"root": holder, "title": lines[0], "hp": lines[1], "mana": lines[2], "other": lines[3], "glint": glint, "atlas": atlas}
+
+
+## The short panel for a new perk (Levelling.PERKS; none exist until 7i.4).
+func _make_perk_panel() -> void:
+	perk_panel = PanelContainer.new()
+	perk_panel.position = Vector2(108, 56)
+	perk_panel.custom_minimum_size = Vector2(200, 0)
+	perk_panel.add_theme_stylebox_override("panel", StonePanel.make())
+	perk_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	perk_panel.gui_input.connect(_background_input)
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	perk_panel.add_child(col)
+	perk_title = _label("", GOLD)
+	perk_text = _label("", TEXT)
+	for l in [perk_title, perk_text]:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 184
+		col.add_child(l)
+	perk_panel.visible = false
+	root.add_child(perk_panel)
 
 
 # --------------------------------------------------------------------------

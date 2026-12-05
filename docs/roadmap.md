@@ -1369,7 +1369,7 @@ Updated 18 Nov from docs/design/expansion\_design.md (sections 2 and 3 "7i"): le
 
 - [x] 7i.1 Levelling rules into the combat page
 - [x] 7i.2 Shared XP
-- [ ] 7i.3 Level up at the campfire
+- [x] 7i.3 Level up at the campfire
 - [ ] 7i.4 Class perks
 - [ ] 7i.5 Banter, character sheet and saving
 

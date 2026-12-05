@@ -3295,12 +3295,50 @@ func _check_xp() -> void:
 	check("xp: 40 for each hidden room opened, nothing for a shortcut", party.xp == 80 and party.xp_awards == [[40, "secret"], [40, "secret"]])
 	party.add_xp(70, "test")
 	check("xp: 150 earns level 2, which waits", party.earned_level() == 2 and party.members.all(func(m): return m.level == 1 and party.level_up_ready(m)))
-	var hp_before: Array = party.members.map(func(m): return m.base.max_hp)
+	# 7i.3: at the fire the levels land one hero at a time.
+	var Levelling := load("res://scripts/levelling.gd")
 	var camp: Node = get_first_node_in_group("camp")
-	check("xp: a camp is made", camp != null and camp.begin())
-	check("xp: the camp lands the waiting levels", party.members.all(func(m): return m.level == 2 and not party.level_up_ready(m))
-			and range(party.members.size()).all(func(i): return party.members[i].base.max_hp > hp_before[i]))
+	var hp_before: Array = party.members.map(func(m): return m.base.max_hp)
+	check("camp levels: a camp is made", camp != null and camp.begin())
+	check("camp levels: nothing lands the moment camp is made", party.members.all(func(m): return m.level == 1) and camp.levelling())
+	camp._process(1.0)
+	var first = party.members[0]
+	check("camp levels: the first hero takes theirs, the rest still wait", first.level == 2 and party.members[1].level == 1 and camp.cards[0].root.visible and camp.beds[0].note.text == "")
+	check("camp levels: the card counts up from nothing", camp.cards[0].title.text == "LEVEL 2" and camp.cards[0].hp.text == "HP +0")
+	camp._process(0.6)
+	var halfway: String = camp.cards[0].hp.text
+	camp._process(0.8)
+	check("camp levels: to the full gain (%s then %s)" % [halfway, camp.cards[0].hp.text], halfway != "HP +0" and camp.cards[0].hp.text == "HP +%d" % (first.base.max_hp - hp_before[0]) and halfway != camp.cards[0].hp.text)
+	camp._process(0.5)
+	camp._process(1.0)
+	check("camp levels: then the next hero, one at a time", party.members[1].level == 2 and party.members[2].level == 1)
+	camp.skip_levels()
+	check("camp levels: a click gives everyone left theirs at once", party.members.all(func(m): return m.level == 2) and not camp.levelling() and camp.cards[3].root.visible)
+	check("camp levels: no perk panel while there are no perks", not camp.perk_panel.visible)
 	camp.end(false)
+
+	# An interrupted rest keeps its levels.
+	party.add_xp(250, "test")  # 400: level 3.
+	Levelling.PERKS = {first.class_id(): {"level": 3, "name": "Test perk", "text": "A test."}}
+	camp.begin()
+	camp.end(true)
+	check("camp levels: a rest broken at once still keeps them", party.members.all(func(m): return m.level == 3))
+	# The perk panel, which holds the next hero back until it is closed.
+	for m in party.members:
+		party._set_level(m, 2)
+	camp.begin()
+	camp._process(1.0)
+	check("camp levels: a new perk shows its panel", camp.perk_panel.visible and camp.perk_title.text.ends_with("Test perk") and camp.perk_text.text == "A test.")
+	camp._process(5.0)
+	check("camp levels: and the next hero waits for it", party.members[1].level == 2)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	camp._background_input(click)
+	check("camp levels: a click closes it", not camp.perk_panel.visible and party.members[1].level == 2)
+	camp.end(false)
+	Levelling.PERKS = {}
+
 	for m in party.members:
 		party._set_level(m, 1)
 		m.hp = mini(m.hp, m.base.max_hp)

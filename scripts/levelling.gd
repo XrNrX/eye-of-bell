@@ -23,6 +23,16 @@ const GAINS := {
 	"mage": {"each": {"max_hp": 3, "max_mana": 3}, 4: {"defence": 1}},
 }
 
+## Perks a level unlocks, by class id: {"level": 3, "name": ..., "text": ...}. Empty until 7i.4 adds the four, so the camp's
+## perk panel never shows one that does nothing.
+static var PERKS := {}
+
+
+## The perk this class unlocks at `level`, or nothing.
+static func perk_at(class_id: String, level: int) -> Dictionary:
+	var perk: Dictionary = PERKS.get(class_id, {})
+	return perk if int(perk.get("level", 0)) == level else {}
+
 
 ## Does a run that starts in the level in use now take the short curve? (Party keeps the answer, and saves it, so a trip to
 ## the camp zone does not change it.)
