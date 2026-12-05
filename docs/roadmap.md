@@ -1367,7 +1367,7 @@ The party grows stronger as they survive. XP is earned for clever play as well a
 
 Updated 18 Nov from docs/design/expansion\_design.md (sections 2 and 3 "7i"): level 3 at the stairs for most parties, 4 for thorough ones; level 5 waits for floor 2. Everyone shares XP, dead or alive. Do Foundations Steps 7 and 8 first.
 
-- [ ] 7i.1 Levelling rules into the combat page
+- [x] 7i.1 Levelling rules into the combat page
 - [ ] 7i.2 Shared XP
 - [ ] 7i.3 Level up at the campfire
 - [ ] 7i.4 Class perks

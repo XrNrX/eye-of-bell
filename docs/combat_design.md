@@ -344,6 +344,51 @@ Roadmap 7l.5; the numbers are in `docs/design/expansion_design.md` section 2 and
 - **Saving:** slicks and burning tiles (with the time left) are saved under the dungeon's `oil`; doused and burning monsters ride on their `statuses`;
   an older save has none.
 
+## Levelling
+
+Roadmap 7i.1. Agreed design, **not built yet** (7i.2 to 7i.5). The source is `docs/design/expansion_design.md` sections 2 and 3 "7i".
+
+**XP** is one number for the whole party, shared by everyone, dead or alive. Clever play earns as much as fighting.
+
+| Source | XP |
+|---|---|
+| Kill, tier 1 / 2 / 3 / 4 | 10 / 25 / 150 / 400 |
+| Ambush survived (all its monsters dead) | 60 |
+| Puzzle solved | 50 |
+| Secret found (a hidden room opened) | 40 |
+| Legendary found | 30 |
+| Remains searched | 5 |
+
+**Level curve** (the cap is 5):
+
+| Level | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Total XP | 0 | 150 | 400 | 800 | 1400 |
+
+Floor 1 as designed holds 930 XP: level 2 on the critical path, 3 with the north-east rooms (the aim for most parties at the stairs), 4 for a thorough party. Level 5 cannot be reached there; it waits for floor 2.
+
+**Gains** (fixed, never rolled; the "Each level" column applies at every level, the others are added at that level):
+
+| Hero | Each level | Level 2 | Level 3 (perk) | Level 4 | Level 5 (perk, floor 2) |
+|---|---|---|---|---|---|
+| Fighter | +6 HP | +1 attack | Follow-through | +1 defence | Stand fast |
+| Cleric | +5 HP, +2 mana | - | Firm hand | +1 defence | Turn Undead |
+| Thief | +4 HP | +1 attack | Light fingers | +1 attack | Backstab |
+| Mage | +3 HP, +3 mana | - | Deep breath | +1 defence | A fifth spell |
+
+**Perks at level 3** (one line each on the character sheet; the level 5 perks are named only):
+
+- **Follow-through** (Fighter): a landed blow has a 20% chance to halve his wait.
+- **Firm hand** (Cleric): Heal restores half as much again.
+- **Light fingers** (Thief): monsters drop loot half as often again; her traps never break.
+- **Deep breath** (Mage): his mana returns a quarter faster.
+
+**Rules**
+
+- Each XP award is its own short log line, under the line for the event.
+- A level waits until the next camp, shown as a small warm mark on the portrait, and is applied one hero at a time. A waiting level is also applied at the stairs, so XP is never lost.
+- An interrupted rest keeps its levels.
+
 ## Making camp
 
 Roadmap 7h.2 (the numbers are in `docs/design/expansion_design.md` section 2 "Resting"). Interrupted rests, cooking and banter are 7h.3 to 7h.5.
