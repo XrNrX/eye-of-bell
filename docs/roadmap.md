@@ -2395,6 +2395,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Chain Lightning made to hit harder: bigger forked bolt, flash, shake and a synthesised thunder (`1f973ed`)
 - [x] The monster name strip and boss bar moved down so the wooden frame no longer covers them (`11f5e1a`)
 - [x] The boss bar narrowed so the corner map no longer covers its end (`2576187`)
+- [x] A long monster name slides the name strip left, clear of the corner map (`218f98a`)
 
 ## Ideas inbox
 
