@@ -181,7 +181,7 @@ func _draw_strip(m: Node, view: Vector2) -> int:
 	var name_w := int(font.get_string_size(m.def.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x)
 	var w: int = name_w + 6 + cfg.strip_bar_width + 8
 	var h: int = cfg.strip_height
-	var x := (int(view.x) - w) / 2
+	var x := mini((int(view.x) - w) / 2, cfg.strip_max_right - w)  # Centred, unless that would run under the corner map.
 	var y: int = cfg.strip_top
 	_px(Rect2i(x, y, w, h), cfg.frame, 0)
 	_px(Rect2i(x + 1, y + 1, w - 2, h - 2), cfg.background, 0)

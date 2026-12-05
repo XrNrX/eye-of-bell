@@ -22,6 +22,7 @@ static func get_config() -> Resource:
 @export var strip_enabled := true
 @export var strip_height := 14
 @export var strip_bar_width := 56
+@export var strip_max_right := 288      # A long name slides the strip left so it ends here: it and a status icon stay left of the corner map.
 @export var strip_top := 16             # Gap above the strip, view pixels: clear of the wooden frame and its drips (it covers the top 15).
 
 @export_group("Boss and wall-monster bar")
