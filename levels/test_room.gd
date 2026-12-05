@@ -147,7 +147,22 @@ const BRAZIERS := [
 const RUNES := [
 	{"id": "test_runes", "cell": Vector2i(3, 35), "side": 2},
 ]
+# The altars (T: Altars): one takes any bone, one only the skull. Each raises a reliquary.
+const ALTARS := [
+	{"cell": Vector2i(9, 27), "tag": "bone"},
+	{"cell": Vector2i(13, 27), "def": "res://data/items/skull.tres"},
+]
 const PUZZLES := [
+	{"id": "bone_altar", "when": [{"kind": "item_on_altar", "cell": Vector2i(9, 27), "tag": "bone"}], "then": [
+		{"kind": "raise_reliquary", "cell": Vector2i(8, 27), "items": [{"def": "res://data/items/healing_potion.tres"}]},
+		{"kind": "sound", "name": "rumble"},
+		{"kind": "message", "text": "Stone grinds up beside the altar."},
+	]},
+	{"id": "skull_altar", "when": [{"kind": "item_on_altar", "cell": Vector2i(13, 27), "def": "res://data/items/skull.tres"}], "then": [
+		{"kind": "raise_reliquary", "cell": Vector2i(12, 27), "items": [{"def": "res://data/items/mana_potion.tres"}]},
+		{"kind": "sound", "name": "rumble"},
+		{"kind": "message", "text": "Stone grinds up beside the altar."},
+	]},
 	{"id": "rune_reading", "when": [{"kind": "runes_read", "id": "test_runes"}], "then": [
 		{"kind": "set_flag", "name": "puzzle.runes.read"},
 	]},
@@ -228,6 +243,10 @@ const ITEMS := [
 	{"cell": Vector2i(19, 26), "def": "res://data/items/mana_potion.tres"},  # The warded closet.
 	{"cell": Vector2i(3, 37), "def": "res://data/items/healing_potion.tres"},  # Behind the rune wall.
 	{"cell": Vector2i(23, 2), "def": "res://data/items/torch.tres"},
+	{"cell": Vector2i(27, 2), "def": "res://data/items/bone.tres", "count": 3},
+	{"cell": Vector2i(28, 3), "def": "res://data/items/skull.tres"},
+	{"cell": Vector2i(10, 26), "def": "res://data/items/bone.tres", "count": 2},   # The altars' offerings, beside them.
+	{"cell": Vector2i(12, 26), "def": "res://data/items/skull.tres"},
 	{"cell": Vector2i(23, 3), "def": "res://data/items/candle.tres"},
 	# A pile right in front of the Item table station (T), for the loot pop-up's "Take all" (right-click it).
 	{"cell": Vector2i(28, 9), "def": "res://data/items/healing_potion.tres", "count": 2},
@@ -320,8 +339,10 @@ THE LEVER."},
 	{"cell": Vector2i(9, 22), "side": 2, "text": "BRAZIERS: LIGHT
 BOTH WITH FIRE OR
 A WALL TORCH"},
-	{"cell": Vector2i(11, 27), "side": 2, "text": "ALTAR
-!NOT BUILT YET"},
+	{"cell": Vector2i(9, 27), "side": 2, "text": "WHAT THE EARTH
+KEEPS, GIVE BACK."},
+	{"cell": Vector2i(13, 27), "side": 2, "text": "HE WANTS HIS
+FACE AGAIN."},
 	{"cell": Vector2i(19, 18), "side": 0, "text": "CAMPFIRE SPOT"},
 	{"cell": Vector2i(21, 24), "side": 2, "text": "BEDROLLS BY THE DOOR
 . CAMPS WITHOUT ONE
@@ -386,4 +407,5 @@ const STATIONS := [
 	{"name": "Sealed pen", "cell": Vector2i(28, 26), "facing": 3},
 	{"name": "Braziers", "cell": Vector2i(13, 26), "facing": 3},
 	{"name": "Runes", "cell": Vector2i(3, 34), "facing": 2},
+	{"name": "Altars", "cell": Vector2i(11, 25), "facing": 2},
 ]

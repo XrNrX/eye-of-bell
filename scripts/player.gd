@@ -89,6 +89,8 @@ func world_click(shift := false) -> void:
 		return
 	if _click_brazier(front):
 		return
+	if _click_altar(front):
+		return
 	_click_item(shift)
 
 
@@ -211,6 +213,31 @@ func _click_brazier(front: Vector2i) -> bool:
 	return true
 
 
+## An offering altar on the tile in front. A held item it asks for goes on it (one of a stack) and stays there for good; anything else
+## is refused and stays on the cursor. Returns whether there was an altar to answer.
+func _click_altar(front: Vector2i) -> bool:
+	if dungeon == null or not DungeonMap.is_altar(front):
+		return false
+	var fed: bool = dungeon.item_at(front) != null
+	if cursor == null or not cursor.is_holding():
+		_say("The altar keeps what it was given." if fed else "A bare stone altar. It waits.")
+	elif fed:
+		_say("The altar will take no more.")
+	elif not DungeonMap.altar_takes(front, cursor.held.def):
+		_cue("bump")
+		_say("The altar ignores your offering.")
+	else:
+		var piece: RefCounted = cursor.held.take_one()
+		if cursor.held.count <= 0:
+			cursor.release()
+		else:
+			cursor.refresh()
+		_cue("drop")
+		_say("The altar takes the offering.")
+		dungeon.place_item(front, piece)  # Last: the pile's news may solve a puzzle, whose message follows ours.
+	return true
+
+
 ## An armed trap in front, clicked with an empty hand: pick it up, disarmed. Returns whether it did.
 func _click_trap(front: Vector2i) -> bool:
 	var traps := get_tree().get_first_node_in_group("traps")
@@ -276,7 +303,7 @@ func world_right_click(at := Vector2(320, 140)) -> Node:
 	if _light_sconce():
 		return null
 	var front := cell + DIRS[facing]
-	if DungeonMap.is_blocked(front) or DungeonMap.is_occupied(front) or dungeon.item_at(front) == null or dungeon.reliquary_rising(front):
+	if DungeonMap.is_blocked(front) or DungeonMap.is_occupied(front) or dungeon.item_at(front) == null or dungeon.reliquary_rising(front) or DungeonMap.is_altar(front):
 		return null
 	for old in get_tree().get_nodes_in_group("loot_menu"):
 		old.close()
@@ -403,6 +430,12 @@ func _try_move(dir: Vector2i) -> void:
 		if Time.get_ticks_msec() - _fire_msg_at > 1500:
 			_fire_msg_at = Time.get_ticks_msec()
 			_say("The brazier is in the way.")
+		return
+	if DungeonMap.is_altar(target):
+		_cue("bump")
+		if Time.get_ticks_msec() - _fire_msg_at > 1500:
+			_fire_msg_at = Time.get_ticks_msec()
+			_say("The altar is in the way.")
 		return
 	if DungeonMap.is_campfire(target):
 		_cue("bump")

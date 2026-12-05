@@ -1799,7 +1799,7 @@ func _kept_at(cell: Vector2i) -> Array:
 ## What the editor is holding untouched, as short lines (for the panel).
 func _kept_summary() -> Array:
 	var out := []
-	var counts := [["PUZZLES", "PUZZLES"], ["PLATES", "PLATES"], ["CURSE_ZONES", "CURSE ZONES"], ["AREAS", "AREAS"], ["BRAZIERS", "BRAZIERS"], ["RUNES", "RUNES"], ["AMBUSHES", "AMBUSHES"], ["SIGNS", "SIGNS"],
+	var counts := [["PUZZLES", "PUZZLES"], ["PLATES", "PLATES"], ["CURSE_ZONES", "CURSE ZONES"], ["AREAS", "AREAS"], ["BRAZIERS", "BRAZIERS"], ["RUNES", "RUNES"], ["ALTARS", "ALTARS"], ["AMBUSHES", "AMBUSHES"], ["SIGNS", "SIGNS"],
 			["ARMED_TRAPS", "ARMED TRAPS"], ["STRUCTURES", "STRUCTURES"]]
 	for c in counts:
 		var n: int = grid.extras.get(c[0], []).size()
@@ -1834,6 +1834,8 @@ func _draw_kept() -> void:
 		spots.append(sg.get("cell"))
 	for st in grid.extras.get("STRUCTURES", []):
 		spots.append(st.get("cell"))
+	for al in grid.extras.get("ALTARS", []):
+		spots.append(al.get("cell"))
 	for z in grid.extras.get("CURSE_ZONES", []):
 		for tile in z.get("tiles", []):
 			var zr := Rect2(origin + Vector2(tile) * c, Vector2(c, c)).grow(-3.0)

@@ -14,7 +14,7 @@ extends Resource
 ## for a hero whose CharacterDef.magic matches.
 
 # New values go at the end: .tres files store the number.
-enum Type { WEAPON, ARMOUR, CONSUMABLE, KEY, FOCUS, AMMO, TRAP, LIGHT }  # New values go at the end (stored as numbers).
+enum Type { WEAPON, ARMOUR, CONSUMABLE, KEY, FOCUS, AMMO, TRAP, LIGHT, OFFERING }  # New values go at the end (stored as numbers).
 enum Magic { NONE, ARCANE, DIVINE }
 
 @export var display_name := "Item"

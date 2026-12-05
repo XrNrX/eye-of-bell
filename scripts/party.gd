@@ -907,6 +907,8 @@ func _do_throw(m: Member, source: Dictionary) -> bool:
 		if monster != null and is_instance_valid(monster) and not monster.dying:
 			target = monster
 			break
+	while land != player.cell and DungeonMap.is_altar(land):  # Nothing thrown comes to rest on an altar: only a hand offers.
+		land -= dir
 	_start_cooldown(m)
 	var piece: RefCounted = stack.take_one()
 	piece.origin = {"hero": m.hero_index, "where": source.where, "index": source.index}
@@ -2449,7 +2451,7 @@ func _critical_fail(m: Member, hand: int, weapon: Resource, thrown: bool, cell: 
 		stack.burning = stack.def.is_light()  # A light rolls away still lit (and never merges into a pile while it burns).
 		var dungeon := get_tree().get_first_node_in_group("dungeon")
 		if dungeon != null:
-			dungeon.place_item(cell, stack)
+			dungeon.place_item(player.cell if DungeonMap.is_altar(cell) else cell, stack)
 			if stack.burning and dungeon.get("lights") != null:
 				dungeon.lights.drop(cell, stack)
 		text = "The %s slips from %s's hand!" % [weapon.display_name, who]

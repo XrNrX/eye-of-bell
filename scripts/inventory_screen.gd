@@ -290,7 +290,7 @@ func _front_cell() -> Vector2i:
 ## item already there is fine: the tile holds a pile).
 func can_drop_on_floor() -> bool:
 	var front := _front_cell()
-	return not (DungeonMap.is_blocked(front) or DungeonMap.is_occupied(front))
+	return not (DungeonMap.is_blocked(front) or DungeonMap.is_occupied(front) or DungeonMap.is_altar(front))
 
 
 func drop_on_floor(item) -> void:

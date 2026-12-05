@@ -318,6 +318,71 @@ func _check_runes(tools: Node, player: Node) -> void:
 	get_first_node_in_group("banter").reset_timers()
 
 
+## The offering altars (7e.5): solid, they refuse what they did not ask for, keep what they did, and that solves their puzzle.
+func _check_altars(tools: Node, player: Node) -> void:
+	var dungeon: Node = get_first_node_in_group("dungeon")
+	var party: Node = get_first_node_in_group("party")
+	var hud: Node = get_first_node_in_group("hud")
+	var cursor: Node = get_first_node_in_group("cursor")
+	var traps: Node = get_first_node_in_group("traps")
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	if cursor.is_holding():
+		cursor.release()
+	var Stack := load("res://scripts/item_stack.gd")
+	var bone: Resource = load("res://data/items/bone.tres")
+	var skull: Resource = load("res://data/items/skull.tres")
+	var bone_altar := Vector2i(9, 27)
+	var skull_altar := Vector2i(13, 27)
+	var station: Dictionary = DungeonMap.STATIONS.filter(func(s): return s.name == "Altars")[0]
+	tools._teleport(station)
+	check("two altars stand in the puzzle room, each drawn", DungeonMap.is_altar(bone_altar) and DungeonMap.is_altar(skull_altar) and dungeon.altars.altars.size() == 2)
+	check("a bone and a skull lie beside them", dungeon.item_at(Vector2i(10, 26)).def == bone and dungeon.item_at(Vector2i(12, 26)).def == skull)
+	player.restore(Vector2i(9, 26), 2)
+	await create_timer(0.3).timeout
+	player._try_move(Vector2i(0, 1))
+	check("the altar is in the way (%s)" % hud.last_message, player.cell == Vector2i(9, 26) and hud.last_message == "The altar is in the way.")
+	check("no trap can be set on it, and nothing can be discarded onto it", traps.can_set(bone_altar) != "" and not get_first_node_in_group("inventory").can_drop_on_floor())
+	player.world_click()
+	check("an empty hand finds it bare (%s)" % hud.last_message, hud.last_message == "A bare stone altar. It waits.")
+	cursor.hold(Stack.of(load("res://data/items/key.tres"), 1))
+	player.world_click()
+	check("the wrong offering is ignored and stays in the hand", hud.last_message == "The altar ignores your offering." and cursor.is_holding() and dungeon.item_at(bone_altar) == null)
+	cursor.release()
+	cursor.hold(Stack.of(bone, 3))
+	player.world_click()
+	check("one bone of the three goes on", cursor.is_holding() and cursor.held.count == 2 and dungeon.item_at(bone_altar) != null and dungeon.item_at(bone_altar).count == 1)
+	check("and the puzzle is solved: a reliquary rises with its potion", DungeonMap.puzzles_done.has("bone_altar") and DungeonMap.reliquaries.has(Vector2i(8, 27)) and not DungeonMap.puzzles_done.has("skull_altar"))
+	check("it lies on top of the altar", dungeon.items[bone_altar].sprite.position.y > 0.6)
+	player.world_click()
+	check("a fed altar takes no more", hud.last_message == "The altar will take no more." and cursor.held.count == 2)
+	cursor.release()
+	player.world_click()
+	check("and keeps what it was given", hud.last_message == "The altar keeps what it was given." and not cursor.is_holding() and dungeon.item_at(bone_altar) != null)
+	check("nor can the loot pop-up take it back", player.world_right_click() == null)
+	player.restore(Vector2i(13, 25), 2)
+	await create_timer(0.3).timeout
+	var keep: Array = party.members[0].hands.duplicate()
+	party.members[0].hands = [Stack.of(load("res://data/items/dagger.tres"), 1), null]
+	party.members[0].cooldown_left = 0.0
+	party.act(party.members[0].slot, 0, true)
+	await create_timer(0.4).timeout
+	check("a thrown dagger falls short of the altar", dungeon.item_at(skull_altar) == null and dungeon.item_at(Vector2i(13, 26)) != null)
+	party.members[0].hands = keep
+	dungeon.take_item(Vector2i(13, 26))
+	player.restore(Vector2i(13, 26), 2)
+	cursor.hold(Stack.of(bone, 1))
+	player.world_click()
+	check("the skull's altar will not have a bone", hud.last_message == "The altar ignores your offering." and not DungeonMap.puzzles_done.has("skull_altar"))
+	cursor.release()
+	cursor.hold(Stack.of(skull, 1))
+	player.world_click()
+	check("the skull goes on and its reliquary rises", not cursor.is_holding() and DungeonMap.puzzles_done.has("skull_altar") and DungeonMap.reliquaries.has(Vector2i(12, 27)))
+	check("a save holds the offerings and is accepted", dungeon.validate_state(dungeon.save_state()) == "")
+	get_first_node_in_group("fight_tracker").in_fight = false
+	get_first_node_in_group("banter").reset_timers()
+
+
 ## One dart looks like one dart (floor, cursor, quick slot, hand), two or more like the bundle.
 func _check_single_dart() -> void:
 	var dungeon: Node = get_first_node_in_group("dungeon")
@@ -822,6 +887,7 @@ func _check_game() -> void:
 	await _check_pen(tools, player)
 	await _check_braziers(tools, player)
 	await _check_runes(tools, player)
+	await _check_altars(tools, player)
 	press.call(KEY_X)
 	press.call(KEY_U)
 	# The ambush: walk onto the trigger.

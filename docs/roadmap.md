@@ -871,7 +871,7 @@ Updated 18 Nov from docs/design/expansion\_design.md (section 3 "7e" and section
 - [x] 7e.2 Purge the room: the curse loosens its grip
 - [x] 7e.3 Braziers that push back the curse
 - [x] 7e.4 Paths that only appear in darkness
-- [ ] 7e.5 Offering altars
+- [x] 7e.5 Offering altars
 - [ ] 7e.6 Weighted pressure plates
 - [ ] 7e.7 Place puzzles in the floor 1 map
 

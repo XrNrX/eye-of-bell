@@ -122,6 +122,8 @@ const BRAZIERS := []
 # Darkness runes: {"id": String, "cell": the floor tile in front, "side": 0 north, 1 west, 2 south, 3 east}. The wall on that side
 # (a plain wall tile) shows them while no light reaches the tile; touched, it opens.
 const RUNES := []
+# Offering altars: {"cell": Vector2i, and "def": item file or "tag": String, what it accepts}. None on floor 1.
+const ALTARS := []
 
 const PUZZLES := [
 	{"id": "nook_blessing", "when": [{"kind": "wall_purified", "cell": Vector2i(16, 4)}], "then": [

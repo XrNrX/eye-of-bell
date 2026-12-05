@@ -327,3 +327,6 @@ None of these were made with the VFX suite, so they should be replaced.
 - `art/spells/lightning/bolt_sheet.png`: `vfx_workbench` `bolt_strike` in greys and white, thickness 2 and 6 branches, with `zap_hit` and `lightning_arcs` (effect `0ac6714d`, 110x145, 14 frames at 20 fps, free). Pieces `tools/art/pieces/spells/lightning/`, sliced by `gen_spell_fx.py`, tinted cold blue in the game.
 - `art/spells/icons/chain_lightning.png`: `create_image_pixflux` 32x32, no background (`chain_lightning_raw.png`), shrunk nearest-neighbour to 16x16, built by `gen_spell_menu.py`.
 - `audio/sfx/lightning.wav`: synthesised (`tools/audio/gen_sounds.py`), not PixelLab: its sound tool needs a higher tier.
+
+## PLACEHOLDERS: offering altar, bone and skull (7e.5, 5 Dec 2026, 0 generations)
+- Drawn in code by `tools/art/gen_altar.py` because the PixelLab subscription had expired (4 Dec 2026): `art/altar/altar.png` (64x48), `art/items/bone.png`, `skull.png` (48x48) and their `_hud` (24x24). Replace with PixelLab pieces (one altar first for approval).

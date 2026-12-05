@@ -44,6 +44,7 @@ static var PUZZLES: Array = Floor1.PUZZLES.duplicate(true)
 static var AREAS: Array = Floor1.AREAS.duplicate(true)       # Named parts of the level (puzzles and seals use them).
 static var BRAZIERS: Array = Floor1.BRAZIERS.duplicate(true)
 static var RUNES: Array = Floor1.RUNES.duplicate(true)       # Darkness runes (rune_field.gd).
+static var ALTARS: Array = Floor1.ALTARS.duplicate(true)     # Offering altars (altar_field.gd): {"cell", "def" or "tag"}.
 static var DOOR_IDS: Dictionary = Floor1.DOOR_IDS.duplicate(true)
 static var PLATES: Array = Floor1.PLATES.duplicate(true)
 static var STRUCTURES: Array = Floor1.STRUCTURES.duplicate(true)
@@ -69,7 +70,7 @@ const EDITOR_PATH := "res://scripts/debug/dungeon_editor.gd"  # F10: the dungeon
 const EDITOR_PLAY_ID := "editor:play"  # The level id of a level built from the editor's paper (E.4): it cannot be saved.
 const TOOLS_PATH := "res://scripts/debug/test_room_tools.gd"  # F12, the debug keys and the help overlay (debug builds only).
 const LEVEL_FIELDS := ["MAP", "START_TILE", "START_FACING", "MENU_VIEW_CELL", "TORCHES", "CORRUPTION", "PUZZLES", "DOOR_IDS", "PLATES",
-		"STRUCTURES", "LEVERS", "ITEMS", "MONSTERS", "SIGNS", "ARMED_TRAPS", "AMBUSHES", "STATIONS", "CURSE_ZONES", "AREAS", "BRAZIERS", "RUNES"]
+		"STRUCTURES", "LEVERS", "ITEMS", "MONSTERS", "SIGNS", "ARMED_TRAPS", "AMBUSHES", "STATIONS", "CURSE_ZONES", "AREAS", "BRAZIERS", "RUNES", "ALTARS"]
 
 
 ## Add the dungeon editor to the tree root, once (it lives there so it survives a Build changing the scene). Debug builds only: quiet if
@@ -175,6 +176,8 @@ static func _set_field(f: String, v) -> void:
 			BRAZIERS = v
 		"RUNES":
 			RUNES = v
+		"ALTARS":
+			ALTARS = v
 
 
 static func _empty_like(v):
@@ -427,6 +430,19 @@ static func is_rune_wall(cell: Vector2i) -> bool:
 ## not part of is_blocked).
 static func is_brazier(cell: Vector2i) -> bool:
 	return brazier_lit.has(cell)
+
+
+## Is there an offering altar on this tile? Solid like a brazier: nobody walks onto it, sight and missiles pass (not part of is_blocked).
+static func is_altar(cell: Vector2i) -> bool:
+	return ALTARS.any(func(a): return a.cell == cell)
+
+
+## Does the altar on this tile accept this item: the one its entry names (`def`, the item's file), or any with its `tag` (ItemDef.tags)?
+static func altar_takes(cell: Vector2i, def: Resource) -> bool:
+	for a in ALTARS:
+		if a.cell == cell:
+			return (a.has("def") and def.resource_path == a.def) or (a.has("tag") and def.tags.has(a.tag))
+	return false
 
 
 ## Is an ambush trigger tile within `reach` tiles of this one (a square)? The party may not make camp beside one. (AMBUSHES is the test

@@ -20,6 +20,7 @@ const Puzzles := preload("res://scripts/puzzles.gd")
 const SealShow := preload("res://scripts/seal_show.gd")
 const BrazierField := preload("res://scripts/brazier_field.gd")
 const RuneField := preload("res://scripts/rune_field.gd")
+const AltarField := preload("res://scripts/altar_field.gd")
 const SaveData := preload("res://scripts/save_data.gd")
 const LightConfig := preload("res://scripts/light_config.gd")
 const CurseZones := preload("res://scripts/curse_zones.gd")
@@ -110,6 +111,8 @@ var rune_field: Node3D  # The darkness runes (rune_field.gd, "Runes").
 var _rune_faces := {}   # Rune wall cell -> the nodes that draw it: they go when it opens.
 var braziers: Node3D   # The braziers' bowls, flames and lights (brazier_field.gd, "Braziers").
 var seal_show: Node3D  # What seals and reliquaries look like (seal_show.gd, "SealShow").
+var altars: Node3D     # The offering altars (altar_field.gd, "Altars").
+const ALTAR_ITEM_HEIGHT := 0.82  # An offering lies on top of its altar.
 const RELIQUARY_ITEM_HEIGHT := 0.55  # Items on a reliquary's tile rest at its open mouth.
 ## DungeonMap.level_serial when this dungeon was built: a dungeon left behind by a change of level checks no puzzles.
 var level_serial := 0
@@ -218,6 +221,9 @@ func _ready() -> void:
 	braziers = BrazierField.new()
 	braziers.name = "Braziers"
 	add_child(braziers)
+	altars = AltarField.new()
+	altars.name = "Altars"
+	add_child(altars)
 	seal_show = SealShow.new()
 	seal_show.name = "SealShow"
 	add_child(seal_show)
@@ -943,6 +949,8 @@ func place_item(cell: Vector2i, item) -> void:
 	sprite.shaded = false  # Tinted by the light that reaches it instead (sprite_lighting.gd).
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	var height := RELIQUARY_ITEM_HEIGHT if DungeonMap.reliquaries.has(cell) else ITEM_HEIGHT
+	if DungeonMap.is_altar(cell):
+		height = ALTAR_ITEM_HEIGHT
 	sprite.position = DungeonMap.cell_to_world(cell) + Vector3(0, height, 0)
 	add_child(sprite)
 	var new_entry := {"sprite": sprite, "pile": [stack]}
