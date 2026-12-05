@@ -319,8 +319,8 @@ RAW FOOD NEARBY: COOK IT
 V SPAWNS A MONSTER:
 THAT REFUSES THE CAMP"},
 	{"cell": Vector2i(29, 16), "side": 2, "text": "XP AND LEVELS
-CAMP TO LEVEL
-X: +500  U: NOW"},
+U: +1 LEVEL
+. : CAMP, SPEND"},
 	{"cell": Vector2i(35, 16), "side": 2, "text": "TRAPS
 BEAR TRAP"},
 	{"cell": Vector2i(4, 2), "side": 0, "text": "COMBAT ARENA
@@ -356,8 +356,8 @@ FACE AGAIN."},
 CLICK A BED ON THE
 CAMP SCREEN: ITS PACK"},
 	{"cell": Vector2i(27, 18), "side": 0, "text": "XP AND LEVELS
-X: +500  U: NOW
-SEE THE SHEET (C)"},
+U: +1 LEVEL
+. : CAMP AND SPEND"},
 	{"cell": Vector2i(33, 18), "side": 0, "text": "BEAR TRAP: SET
 IT FROM A HAND.
 LURE ONE ON."},

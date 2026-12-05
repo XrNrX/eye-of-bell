@@ -16,6 +16,7 @@ extends PanelContainer
 
 const LEGEND := Color("f5cf80")  # torch_300: gold, the legendary items' colour.
 const CombatRules := preload("res://scripts/combat_rules.gd")
+const Levelling := preload("res://scripts/levelling.gd")
 const StonePanel := preload("res://scripts/stone_panel.gd")
 const ItemDef := preload("res://scripts/item_def.gd")
 const XP_FILL := Color("d99a36")  # Palette torch_500
@@ -39,6 +40,8 @@ var rows := {}          # stat key -> {name, value, delta} labels
 var buff_label: Label
 var legend_label: Label
 var gear_labels := []   # One per hand slot, then armour.
+var score_labels := {}  # Ability score -> its label ("STR 14").
+var points_label: Label
 var mana_row: Control
 var spell_crit_row: Control
 var xp_bar: ColorRect   # Under the XP row: how far the party is toward the next level.
@@ -101,6 +104,20 @@ func _ready() -> void:
 	_stat_row(col, "swing", "Atk spd")
 	_stat_row(col, "crit", "Crit")
 	spell_crit_row = _stat_row(col, "spell_crit", "Sp. crit")
+
+	var scores := GridContainer.new()  # The six ability scores, two to a line; what was spent shows in green.
+	scores.columns = 2
+	scores.add_theme_constant_override("h_separation", 16)
+	scores.add_theme_constant_override("v_separation", 3)
+	scores.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(scores)
+	for key in ["strength", "intelligence", "dexterity", "wisdom", "constitution", "charisma"]:
+		var l := _label("", TEXT)
+		l.custom_minimum_size.x = 48
+		score_labels[key] = l
+		scores.add_child(l)
+	points_label = _label("", BETTER)
+	col.add_child(points_label)
 
 	col.add_child(_heading("Equipped"))
 	for i in 3:
@@ -201,6 +218,16 @@ func refresh(a_party: Node, slot: int) -> void:
 			"Chance a landed hit is critical. Left hand %d%%, right hand %d%%" % [left, right])
 	spell_crit_row.visible = party.stats(m).spell_crit > 0
 	_show(rows.spell_crit, "%d%%" % party.stats(m).spell_crit, "", TEXT, "Chance a damage spell is critical")
+
+	for key in Levelling.SCORES:
+		var l: Label = score_labels[key]
+		var spent: int = int(m.base.get(key)) - int(m.def.get(key))
+		l.text = "%s %d" % [key.substr(0, 3).to_upper(), int(m.base.get(key))]
+		l.add_theme_color_override("font_color", BETTER if spent > 0 else TEXT)
+		l.tooltip_text = "%s. %s%s" % [Levelling.SCORE_NAMES[key], Levelling.SCORE_HINTS[key], " (+%d spent)" % spent if spent > 0 else ""]
+	points_label.visible = m.points > 0
+	points_label.text = "Points %d" % m.points
+	points_label.tooltip_text = "To spend at a camp fire."
 
 	var hands: Array = m.hands
 	gear_labels[0].text = "L " + _item_name(hands[0])

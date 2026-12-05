@@ -391,6 +391,63 @@ Floor 1 as designed holds 930 XP: level 2 on the critical path, 3 with the north
 
 **In the game:** XP is earned in every level. The Demo Level and test room use a lower curve of 0 / 100 / 250 / 450 / 700, so that level 5 can be reached there. A secret is a cracked or corrupted wall that the level lists in `SECRETS` (floor 1: the west closet and the nook above room 3). At a camp the waiting levels land during the rest, one hero at a time, with the gains counting up on the bedroll; a click skips, and a rest cut short (stopped, walked out of, or broken by a fight) still keeps them all. The stairs apply whatever is waiting. Remains (7j) and real ambushes (7d) do not exist yet; the test room's stand-in ambush pays its 60. Numbers: `scripts/levelling.gd`.
 
+## Ability scores and points
+
+Roadmap 7i.6. **Built.** Every level from 2 to 5 gives points to spend on ability scores at the camp fire, on top
+of the fixed gains above.
+
+**The six scores** are the character generator's (8b): Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma, 3 to
+18. The game has only Dexterity today (it feeds crits). The other five are added to every hero with these starting values:
+
+| Hero | Str | Dex | Con | Int | Wis | Cha | Key scores (gold marker) |
+|---|---|---|---|---|---|---|---|
+| Fighter | 14 | 11 | 14 | 8 | 9 | 10 | Strength, Constitution |
+| Cleric | 11 | 10 | 12 | 10 | 14 | 12 | Wisdom, Constitution |
+| Thief | 10 | 16 | 11 | 11 | 9 | 11 | Dexterity, Strength |
+| Mage | 8 | 12 | 9 | 15 | 12 | 10 | Intelligence, Constitution |
+
+Dexterity keeps today's values, so crits are unchanged.
+
+**Every effect is counted from the hero's starting score, not from 10.** An untouched party plays exactly as it does now. When
+the generator (8b) rolls a score, the difference from these starting values counts in the same way, so a rolled Constitution
+of 16 on the Fighter is +2 Constitution. This replaces the generator design's modifier table ((score - 10) / 2): one rule for
+rolled and spent points, and every point does something.
+
+**Points**
+
+- **3 points a level**, so 12 by level 5. They arrive with the level, at the camp fire.
+- **A score can go no higher than 18** (the generator's top). Points only go up: no score is ever lowered.
+- **Points can be saved.** Unspent points stay with the hero, shown as a small marker on the portrait, and can be spent at
+  any later camp. Once confirmed, points are never taken back.
+
+**What a point does** (each point above the starting score):
+
+| Score | Each point | Notes |
+|---|---|---|
+| Strength | +1 melee and thrown damage for every 2 points | Bows, slings and spells get nothing from it. The game has no carry weight to raise. |
+| Dexterity | +2% to hit with any weapon (bows too), +1% crit | Crit already counts Dexterity; the 40% crit cap stays. The game has no trap disarming. |
+| Constitution | +2 max HP | |
+| Intelligence | Mage: +1 max mana, and +1 spell damage for every 2 points | It does nothing for a hero without arcane spells. |
+| Wisdom | Cleric: +1 max mana, and +1 healing for every 2 points | Heal spells only, not potions or food. It does nothing for a hero without holy spells. |
+| Charisma | When a monster can reach two heroes, each point of Charisma one has spent more than the other moves 5% of the blows to the other, at most 80 / 20 | The generator design's rule. It never lets a monster reach past the front row. |
+
+**At the camp fire:** after the level-ups, an "Allocate points" panel opens for each hero with points: the six scores with - and +, the class's key scores marked in gold, the points left, and HP, mana, damage, to hit and crit changing as the points move. CONFIRM spends them, RESET puts them back, LATER keeps them; the rest waits meanwhile, and SPEND POINTS reopens it. Unspent points show as a small + on the portrait. Numbers: `scripts/levelling.gd`; the panel: `scripts/points_panel.gd`.
+
+**Is Charisma worth keeping?** Just. It is the one score that protects a hero without hitting harder, so a Cleric in the front
+row has a reason to want it. A Fighter does not, and that is fine. Today a monster picks among the heroes it can reach evenly.
+
+**Checked against the game at level 5** (12 points each, all in the strongest place they can go):
+
+| Build | What it gets | Against what |
+|---|---|---|
+| Fighter: Str 18, Con 18, Dex 15 | +2 damage, +8 HP (62), +8% to hit, +4% crit | Long sword 6-11, Azure Brand 7-13 plus fire. The Warden (80 HP) takes about 10 landed blows from a long sword instead of 12. |
+| Thief: Str 18, Dex 18, 2 spare | +4 dagger damage (5-8), +4% to hit, +2% crit (16%, 24% with a dagger; the cap is 40%) | Fodder already dies in 1 to 2 blows. The biggest gain, but on a back-row thrower. |
+| Mage: Int 18, Con 18 | +3 mana (27), +1 spell damage, +18 HP (44) | Fireball 6-12. The extra HP is the real gain; still the frailest hero. |
+| Cleric: Wis 18, Con 18, 2 spare | +4 mana (22), +2 healing (Heal 6-12), +12 HP (56) | Heal costs 4: one more Heal per full pool. |
+
+No build lifts a hit chance above 95% or a crit above the cap. Monsters, tiers and the Warden need no change. On floor 1 most
+parties reach level 3 (6 points), which is about half of this table.
+
 ## Making camp
 
 Roadmap 7h.2 (the numbers are in `docs/design/expansion_design.md` section 2 "Resting"). Interrupted rests, cooking and banter are 7h.3 to 7h.5.

@@ -119,6 +119,7 @@ func _init() -> void:
 	_check_names()
 	_check_hero_stats()
 	await _check_xp()
+	await _check_points()
 	await _check_seals()   # (Last: it reloads the scene with made-up areas and puzzles.)
 	_finish()
 
@@ -3342,6 +3343,91 @@ func _check_xp() -> void:
 	for m in party.members:
 		party._set_level(m, 1)
 		m.hp = mini(m.hp, m.base.max_hp)
+	party.xp = 0
+
+
+## Ability points (7i.6): 3 a level, spent at camp, each score's effect counted from the class's starting value, saved.
+func _check_points() -> void:
+	var by := {}
+	for m in party.members:
+		party._set_level(m, 1)
+		m.hp = mini(maxi(1, m.hp), m.base.max_hp)
+		by[m.class_id()] = m
+	party.xp = 0
+	var f = by.fighter
+	check("points: the classes start with their scores (fighter Str 14, mage Int 15) and no points", f.base.strength == 14 and by.mage.base.intelligence == 15 and f.points == 0)
+	var plain = party.stats(f, -1, false)
+	check("points: an untouched hero gets nothing from them", plain.hit_bonus == 0 and plain.melee_bonus == 0 and plain.max_hp == f.base.max_hp)
+	party.add_xp(150, "test")
+	party.apply_waiting_levels(false)
+	check("points: a level gives 3", f.points == 3 and by.mage.points == 3)
+	check("points: no more than you have", party.allocate(f, {"strength": 4}) != "" and f.points == 3)
+	check("points: never past 18", party.allocate(f, {"strength": 5}) != "")
+	var hp_before: int = f.hp
+	check("points: spent", party.allocate(f, {"strength": 2, "dexterity": 1}) == "" and f.points == 0 and f.base.strength == 16 and f.base.dexterity == 12)
+	var now = party.stats(f, -1, false)
+	check("points: 2 Strength is +1 damage, 1 Dexterity is +2% to hit and +1% crit", now.melee_bonus == 1 and now.damage_max == plain.damage_max + 1
+			and now.hit_bonus == 2 and CombatRules.crit_chance(now) == CombatRules.crit_chance(plain) + 1)
+	check("points: the class file is untouched", f.def.strength == 14)
+	var preview = party.stats(by.mage, -1, false, {"intelligence": 2, "constitution": 1})
+	check("points: a preview changes nothing (mage +2 mana, +1 spell damage, +2 HP)", preview.max_mana == party.stats(by.mage).max_mana + 2
+			and preview.spell_damage_bonus == 1 and preview.max_hp == party.stats(by.mage).max_hp + 2 and by.mage.base.intelligence == 15)
+	var cleric = by.cleric
+	var hp_c: int = cleric.hp
+	party.allocate(cleric, {"wisdom": 2, "constitution": 1})
+	check("points: Wisdom is the cleric's mana and healing; Constitution's HP arrives at once", party.stats(cleric).heal_bonus == 1 and cleric.hp == hp_c + 2)
+	check("points: Intelligence does nothing for a fighter", party.stats(f, -1, false, {"intelligence": 3}).max_mana == 0)
+	var banter: Node = get_first_node_in_group("banter")
+	banter.reset_timers()
+	banter.said.clear()
+	party.allocate(by.mage, {"strength": 1})
+	check("points: a mage in Strength gets a remark", banter.said.any(func(s): return "Books, mostly" in s))
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(party.save_state()))
+	check("points: saved with the hero", int(saved.heroes[0].points) >= 0 and saved.heroes.any(func(h): return int(h.get("points", -1)) == 2))
+	for m in party.members:
+		party._set_level(m, 1)
+	party.load_state(saved)
+	check("points: loading gives back what was spent and what was not", f.base.strength == 16 and f.points == 0 and by.mage.points == 2 and by.mage.base.strength == 9)
+	var older: Dictionary = saved.duplicate(true)
+	for h in older.heroes:
+		h.erase("points")
+		h.erase("base")
+	party.load_state(older)
+	check("points: an older save gets its levels' points, unspent", f.base.strength == 14 and f.points == 3)
+	# The panel at camp.
+	party.xp = 0
+	for m in party.members:
+		party._set_level(m, 1)
+	party.add_xp(150, "test")
+	var camp: Node = get_first_node_in_group("camp")
+	camp.begin()
+	camp.skip_levels()
+	camp._process(0.1)
+	var panel: Node = camp.points_panel
+	check("points panel: opens after the level-ups, for the first hero", panel.visible and panel.member == party.members[0])
+	var elapsed: float = camp.elapsed
+	camp._process(1.0)
+	check("points panel: the rest waits while it is open", camp.elapsed == elapsed)
+	panel._move("constitution", 1)
+	panel._move("constitution", 1)
+	check("points panel: nothing is spent before CONFIRM; the HP preview moves", party.members[0].points == 3 and panel.derived.hp.text == "HP %d" % (party.stats(party.members[0]).max_hp + 4))
+	panel.reset()
+	check("points panel: RESET puts them back", panel.spent() == 0)
+	panel._move("constitution", 1)
+	panel.confirm()
+	check("points panel: CONFIRM spends them and moves on to the next hero", party.members[0].points == 2 and panel.visible and panel.member == party.members[1])
+	panel.later()
+	check("points panel: LATER keeps the points", party.members[1].points == 3 and panel.member == party.members[2])
+	camp.end(false)
+	check("points panel: breaking camp closes it; points stay", not panel.visible and party.members[2].points == 3)
+	await process_frame
+	await process_frame
+	var hud: Node = root.find_child("PartyHud", true, false)
+	check("points: the portrait shows unspent points", hud.panels[party.members[2].slot].points_mark.visible)
+	for m in party.members:
+		party._set_level(m, 1)
+		m.hp = mini(m.hp, m.base.max_hp)
+		m.mana = minf(m.mana, float(party.stats(m).max_mana))
 	party.xp = 0
 
 

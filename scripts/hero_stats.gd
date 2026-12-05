@@ -7,7 +7,8 @@ const SaveData := preload("res://scripts/save_data.gd")
 
 ## The whole numbers, which are saved. (trap_set_time is a fraction and is saved beside them.)
 const WHOLE := ["max_hp", "max_mana", "attack", "defence", "speed", "damage_min", "damage_max",
-		"dexterity", "crit_base", "finesse_crit", "spell_crit", "helpless_crit"]
+		"dexterity", "crit_base", "finesse_crit", "spell_crit", "helpless_crit",
+		"strength", "constitution", "intelligence", "wisdom", "charisma"]
 
 var max_hp := 0
 var max_mana := 0
@@ -22,6 +23,17 @@ var finesse_crit := 0
 var spell_crit := 0
 var helpless_crit := 0
 var trap_set_time := 1.0
+var strength := 10
+var constitution := 10
+var intelligence := 10
+var wisdom := 10
+var charisma := 10
+# What the scores add, worked out by Party.stats (never saved: they follow from the scores).
+var hit_bonus := 0           # Percentage points to hit with any weapon (Dexterity).
+var melee_bonus := 0         # Melee and thrown damage (Strength).
+var spell_damage_bonus := 0  # Damage spells (Intelligence, a Mage).
+var heal_bonus := 0          # Heal spells (Wisdom, a Cleric).
+var charm := 0               # Charisma spent: monsters that could hit two heroes pick the other one more often.
 
 
 ## Take every number from a CharacterDef (or from another of these).

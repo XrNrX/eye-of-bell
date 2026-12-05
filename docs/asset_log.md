@@ -336,3 +336,6 @@ None of these were made with the VFX suite, so they should be replaced.
 
 ## STAND-IN: the level-up glint (7i.3, 5 Dec 2026, 0 generations)
 - The warm pulse on a bedroll portrait reuses `art/ui/legend_shimmer_sheet.png` (the legendary glint, a PixelLab VFX export) with a stepped warm tint, because the subscription had expired (4 Dec 2026). Make its own `vfx_workbench` effect when it is renewed.
+
+## PLACEHOLDER: the points mark (7i.6, 5 Dec 2026, 0 generations)
+- `art/ui/points_mark.png` (14x14): the small gold + on a portrait while ability points wait. Drawn in code by `tools/art/gen_level_mark.py` (the PixelLab subscription has expired). Replace with a PixelLab piece.

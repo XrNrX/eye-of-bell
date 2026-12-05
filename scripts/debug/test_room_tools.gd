@@ -144,7 +144,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_X:
 			_party().add_xp(500, "test")
 		KEY_U:
-			_party().level_up_party()
+			_party().grant_level()
 		KEY_Z:
 			_kill_all()
 		KEY_V:
@@ -576,7 +576,7 @@ func _refresh_help() -> void:
 		"G   GOD MODE      %s" % _on(god),
 		"R   REFILL HP AND MANA",
 		"X   +500 XP",
-		"U   LEVEL UP NOW",
+		"U   +1 LEVEL (CAMP: . KEY)",
 		"Z   KILL ALL MONSTERS",
 		"V   SPAWN MONSTER AHEAD",
 		"T   TELEPORT TO STATION",

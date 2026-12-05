@@ -19,6 +19,15 @@ extends Resource
 @export var start_quick: Array[Resource] = []  # ItemDef per quick slot (null for empty), at the start of a run (the Cleric's candles).
 @export var start_quick_counts: Array[int] = []  # Stack size per quick slot (missing or 0 means 1).
 
+@export_group("Ability scores")
+## The character generator's six scores (8b), 3 to 18. Each effect counts from these starting values (docs/combat_design.md
+## "Ability scores and points"), so a hero with them plays as the class always has. Dexterity is in "Crits" below.
+@export var strength := 10
+@export var constitution := 10
+@export var intelligence := 10
+@export var wisdom := 10
+@export var charisma := 10
+
 @export_group("Crits")
 ## Crit chance (CombatRules.crit_chance) = crit_base + (dexterity - 10) + weapon bonus + finesse_crit with a finesse
 ## weapon. Dexterity does nothing else yet. spell_crit is the chance for damage spells instead (0: their spells never crit).

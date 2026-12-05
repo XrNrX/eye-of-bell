@@ -21,6 +21,7 @@ extends CanvasLayer
 
 const UiLayout := preload("res://scripts/ui_layout.gd")
 const StonePanel := preload("res://scripts/stone_panel.gd")
+const PointsPanel := preload("res://scripts/points_panel.gd")
 const Settings := preload("res://scripts/settings.gd")
 const Events := preload("res://scripts/game_events.gd")
 const SaveGame := preload("res://scripts/save_game.gd")
@@ -58,6 +59,9 @@ var level_show := {}    # {"member", "bed", "gains", "t"}: the one whose gains a
 var level_wait := 0.0
 var cards := []         # Per bedroll: {root, title, hp, mana, other, glint, atlas}.
 var perk_panel: Control
+var points_panel: PanelContainer  # Allocate points (points_panel.gd), after the level-ups.
+var points_offered := {}  # Members already offered the panel this rest (LATER means not again unasked).
+var spend_button: Button
 var perk_title: Label
 var perk_text: Label
 
@@ -119,6 +123,8 @@ func begin() -> bool:
 		card.root.visible = false
 		card.glint.visible = false
 	perk_panel.visible = false
+	points_panel.visible = false
+	points_offered.clear()
 	level_show = {}
 	level_queue = party.members.filter(func(m): return party.level_up_ready(m))  # The fallen too: they share the XP.
 	level_wait = LEVEL_DELAY
@@ -145,7 +151,8 @@ func _process(delta: float) -> void:
 	if party.fight != null and party.fight.in_fight:
 		end(true)
 		return
-	elapsed += delta
+	if not points_panel.visible:  # The rest waits while points are being spent.
+		elapsed += delta
 	_tick_levels(delta)
 	rest_to(minf(1.0, elapsed / REST_SECONDS))
 	_tick_cooking(delta)
@@ -177,6 +184,8 @@ func end(interrupted := false) -> void:
 	party.apply_waiting_levels(false)
 	level_queue.clear()
 	level_show = {}
+	if points_panel != null:
+		points_panel.visible = false  # Unconfirmed points stay unspent.
 	active = false
 	party.camping = false
 	start_hp.clear()
@@ -297,6 +306,21 @@ func _build_screen() -> void:
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(hint)
 	_make_perk_panel()
+	spend_button = Button.new()
+	spend_button.text = "SPEND POINTS"
+	spend_button.size = Vector2(104, 16)
+	spend_button.position = Vector2(root.size.x - 112.0, 8.0)
+	spend_button.focus_mode = Control.FOCUS_NONE
+	spend_button.add_theme_font_size_override("font_size", 8)
+	spend_button.tooltip_text = "Spend ability points."
+	spend_button.pressed.connect(func(): points_offered.clear(); _offer_points())
+	root.add_child(spend_button)
+	points_panel = PointsPanel.new()
+	points_panel.position = Vector2(36, 24)
+	points_panel.custom_minimum_size = Vector2(344, 0)
+	points_panel.visible = false
+	points_panel.closed.connect(func(_confirmed): _offer_points())
+	root.add_child(points_panel)
 
 
 func _label(text: String, colour: Color) -> Label:
@@ -396,6 +420,8 @@ func _refresh_beds() -> void:
 			b.note.text = ""
 		elif not alive:
 			b.note.text = "FALLEN"
+		elif m.points > 0 and not levelling():
+			b.note.text = "%d POINTS" % m.points if m.points > 1 else "1 POINT"
 		elif party.level_up_ready(m):
 			b.note.text = "READY TO LEVEL"
 		else:
@@ -403,6 +429,7 @@ func _refresh_beds() -> void:
 	status.text = "RESTING  %d / %d" % [int(minf(elapsed, REST_SECONDS)), int(REST_SECONDS)]
 	if levelling():
 		status.text += "  CLICK TO SKIP"
+	spend_button.visible = not levelling() and not points_panel.visible and party.members.any(func(m): return m.points > 0)
 
 
 ## The fire: a stepped glow, the pit, the kindling, the flame, and the front logs over its base (the same layers as the 3D camp).
@@ -467,6 +494,8 @@ func _tick_levels(delta: float) -> void:
 			level_wait = LEVEL_DELAY
 		return
 	if level_queue.is_empty():
+		if not points_panel.visible:
+			_offer_points()
 		return
 	level_wait -= delta
 	if level_wait <= 0.0:
@@ -532,6 +561,17 @@ func _draw_card(bed: int, gains: Dictionary, part: float, t: float) -> void:
 	beds[bed].portrait.self_modulate = WARM[1] if still else WARM[int(t * 5.0) % WARM.size()]
 
 
+## Open the points panel for the next hero with points who has not been offered it this rest.
+func _offer_points() -> void:
+	if not active or levelling():
+		return
+	for m in party.members:
+		if m.points > 0 and not points_offered.has(m):
+			points_offered[m] = true
+			points_panel.open(party, m)
+			return
+
+
 ## Click: finish the card that is counting and give everyone still waiting their levels at once.
 func skip_levels() -> void:
 	if not levelling():
@@ -551,6 +591,8 @@ func skip_levels() -> void:
 
 ## A click on the dark round the fire: close the perk panel, else skip the show.
 func _background_input(event: InputEvent) -> void:
+	if points_panel.visible:
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and levelling():
 		if perk_panel.visible:
 			perk_panel.visible = false

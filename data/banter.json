@@ -1,4 +1,5 @@
 {
+	"odd_score": {"chance": 1.0, "cooldown": 0, "lines": [{"speaker": "mage", "about": "self", "if": {"score": "strength"}, "urgent": true, "text": "I've been lifting. Books, mostly."}, {"speaker": "fighter", "about": "self", "if": {"score": "intelligence"}, "urgent": true, "text": "Thinking more. Don't like it."}, {"speaker": "fighter", "about": "self", "if": {"score": "wisdom"}, "urgent": true, "text": "Wiser. Still hitting things."}, {"speaker": "thief", "about": "self", "if": {"score": "intelligence"}, "urgent": true, "text": "Smarter. Prices just went up."}, {"speaker": "thief", "about": "self", "if": {"score": "wisdom"}, "urgent": true, "text": "Wiser. Still taking the silver."}, {"speaker": "cleric", "about": "self", "if": {"score": "intelligence"}, "urgent": true, "text": "A little reading. For the Light."}]},
 	"crit": {
 		"chance": 0.15,
 		"cooldown": 20,

@@ -1,0 +1,197 @@
+extends PanelContainer
+## "Allocate points" (roadmap 7i.6, docs/combat_design.md "Ability scores and points"): one hero's six scores with - and +, the
+## points left, and what they would make of the hero (HP, mana, damage, to hit, crit) as the points move. Nothing changes until
+## CONFIRM (Party.allocate); RESET puts the points back; LATER keeps them for another camp. The camp (camp.gd) opens it.
+
+const Levelling := preload("res://scripts/levelling.gd")
+const CombatRules := preload("res://scripts/combat_rules.gd")
+const StonePanel := preload("res://scripts/stone_panel.gd")
+
+signal closed(confirmed: bool)
+
+const TEXT := Color("9c9278")    # Palette bone_500
+const MUTED := Color("7b7a88")   # Palette stone_300
+const GOLD := Color("f5cf80")    # Palette torch_300
+const BETTER := Color("86a672")  # Palette slime_300
+const SAMPLE_DEFENCE := 2        # "To hit" is shown against a skeleton's defence.
+
+var party: Node
+var member = null
+var pending := {}       # score -> points moved onto it, not yet confirmed
+var title: Label
+var left_label: Label
+var rows := {}          # score -> {marker, name, value, minus, plus}
+var derived := {}       # "hp", "mana", "damage", "hit", "crit" -> Label
+
+
+func _ready() -> void:
+	add_theme_stylebox_override("panel", StonePanel.make())
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(col)
+	var head := HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(head)
+	title = _label("", GOLD)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	left_label = _label("", TEXT)
+	head.add_child(left_label)
+
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 14)
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(body)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 3)
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(grid)
+	for key in Levelling.SCORES:
+		var marker := ColorRect.new()  # A small gold square by the class's key scores: a suggestion, nothing more.
+		marker.color = GOLD
+		marker.custom_minimum_size = Vector2(4, 4)
+		marker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var name_label := _label(Levelling.SCORE_NAMES[key].to_upper(), TEXT)
+		name_label.custom_minimum_size.x = 100
+		name_label.tooltip_text = Levelling.SCORE_HINTS[key]
+		name_label.mouse_filter = Control.MOUSE_FILTER_STOP
+		var value := _label("", TEXT)
+		value.custom_minimum_size.x = 18
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		value.tooltip_text = Levelling.SCORE_HINTS[key]
+		value.mouse_filter = Control.MOUSE_FILTER_STOP
+		var minus := _button("-", _move.bind(key, -1))
+		var plus := _button("+", _move.bind(key, 1))
+		for c in [marker, name_label, value, minus, plus]:
+			grid.add_child(c)
+		rows[key] = {"marker": marker, "name": name_label, "value": value, "minus": minus, "plus": plus}
+
+	var stats := VBoxContainer.new()
+	stats.add_theme_constant_override("separation", 3)
+	stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(stats)
+	for key in ["hp", "mana", "damage", "hit", "crit"]:
+		derived[key] = _label("", TEXT)
+		stats.add_child(derived[key])
+	derived.hit.tooltip_text = "Against a skeleton, in the light."
+	derived.hit.mouse_filter = Control.MOUSE_FILTER_STOP
+	derived.damage.tooltip_text = "Fists or the weapon in hand."
+	derived.damage.mouse_filter = Control.MOUSE_FILTER_STOP
+
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 6)
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(buttons)
+	for b in [["RESET", reset], ["LATER", later], ["CONFIRM", confirm]]:
+		var button := _button(b[0], b[1])
+		button.custom_minimum_size = Vector2(72, 16)
+		buttons.add_child(button)
+	buttons.get_child(1).tooltip_text = "Keep the points for another camp."
+
+
+func _label(text: String, colour: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 8)
+	l.add_theme_color_override("font_color", colour)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+func _button(text: String, call: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 8)
+	b.custom_minimum_size = Vector2(16, 14)
+	b.pressed.connect(call)
+	return b
+
+
+## Show this hero's scores, nothing moved yet.
+func open(a_party: Node, m) -> void:
+	party = a_party
+	member = m
+	pending.clear()
+	visible = true
+	refresh()
+
+
+func spent() -> int:
+	var n := 0
+	for key in pending:
+		n += pending[key]
+	return n
+
+
+func _move(key: String, by: int) -> void:
+	var now: int = pending.get(key, 0) + by
+	if now < 0 or (by > 0 and (spent() >= member.points or int(member.base.get(key)) + now > Levelling.SCORE_CAP)):
+		return
+	pending[key] = now
+	get_tree().call_group("audio", "play", "ui_click")
+	refresh()
+
+
+func reset() -> void:
+	pending.clear()
+	refresh()
+
+
+## Keep every point for later: nothing is spent.
+func later() -> void:
+	pending.clear()
+	visible = false
+	closed.emit(false)
+
+
+func confirm() -> void:
+	var why: String = party.allocate(member, pending)
+	if why != "":
+		get_tree().call_group("hud", "show_message", why)
+		return
+	pending.clear()
+	visible = false
+	closed.emit(true)
+
+
+func refresh() -> void:
+	if member == null:
+		return
+	title.text = member.name()
+	var left: int = member.points - spent()
+	left_label.text = "POINTS %d" % left
+	left_label.add_theme_color_override("font_color", GOLD if left > 0 else MUTED)
+	var keys: Array = Levelling.KEY_SCORES.get(member.class_id(), [])
+	for key in Levelling.SCORES:
+		var r: Dictionary = rows[key]
+		var moved: int = pending.get(key, 0)
+		var score: int = int(member.base.get(key)) + moved
+		r.marker.modulate.a = 1.0 if key in keys else 0.0
+		r.name.add_theme_color_override("font_color", GOLD if key in keys else TEXT)
+		r.value.text = str(score)
+		r.value.add_theme_color_override("font_color", BETTER if moved > 0 else TEXT)
+		r.minus.disabled = moved <= 0
+		r.plus.disabled = left <= 0 or score >= Levelling.SCORE_CAP
+	var now = party.stats(member, -1, false)
+	var then = party.stats(member, -1, false, pending)
+	_derived("hp", "HP %d" % then.max_hp, then.max_hp != now.max_hp)
+	derived.mana.visible = now.max_mana > 0
+	_derived("mana", "MANA %d" % then.max_mana, then.max_mana != now.max_mana)
+	_derived("damage", "DAMAGE %d-%d" % [then.damage_min, then.damage_max], then.damage_max != now.damage_max)
+	var hit_now := clampi(CombatRules.hit_chance(now.attack, SAMPLE_DEFENCE) + now.hit_bonus, CombatRules.MIN_HIT, CombatRules.MAX_HIT)
+	var hit := clampi(CombatRules.hit_chance(then.attack, SAMPLE_DEFENCE) + then.hit_bonus, CombatRules.MIN_HIT, CombatRules.MAX_HIT)
+	_derived("hit", "TO HIT %d%%" % hit, hit != hit_now)
+	var crit := CombatRules.crit_chance(then)
+	_derived("crit", "CRIT %d%%" % crit, crit != CombatRules.crit_chance(now))
+
+
+func _derived(key: String, text: String, changed: bool) -> void:
+	derived[key].text = text
+	derived[key].add_theme_color_override("font_color", BETTER if changed else TEXT)

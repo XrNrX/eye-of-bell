@@ -23,6 +23,28 @@ const GAINS := {
 	"mage": {"each": {"max_hp": 3, "max_mana": 3}, 4: {"defence": 1}},
 }
 
+## Ability scores and points (7i.6; docs/combat_design.md "Ability scores and points").
+const POINTS_PER_LEVEL := 3
+const SCORE_CAP := 18
+const SCORES := ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]
+const SCORE_NAMES := {"strength": "Strength", "dexterity": "Dexterity", "constitution": "Constitution",
+		"intelligence": "Intelligence", "wisdom": "Wisdom", "charisma": "Charisma"}
+## One line each, the narrator's voice: what a point does.
+const SCORE_HINTS := {
+	"strength": "Hits harder up close. Every second point is +1 damage.",
+	"dexterity": "+2% to hit with any weapon, +1% crit.",
+	"constitution": "+2 HP. Harder to kill, slower to bury.",
+	"intelligence": "Mage only: +1 mana. Every second point, +1 spell damage.",
+	"wisdom": "Cleric only: +1 mana. Every second point, +1 healing.",
+	"charisma": "Monsters would rather hit someone else.",
+}
+const KEY_SCORES := {"fighter": ["strength", "constitution"], "cleric": ["wisdom", "constitution"],
+		"thief": ["dexterity", "strength"], "mage": ["intelligence", "constitution"]}
+## Scores a class has no use for: a point there gets a remark (banter event "odd_score").
+const ODD_SCORES := {"fighter": ["intelligence", "wisdom"], "cleric": ["intelligence"],
+		"thief": ["intelligence", "wisdom"], "mage": ["strength"]}
+
+
 ## Perks a level unlocks, by class id: {"level": 3, "name": ..., "text": ...}. Empty until 7i.4 adds the four, so the camp's
 ## perk panel never shows one that does nothing.
 static var PERKS := {}
