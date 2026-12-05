@@ -6,6 +6,10 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.19
+  On the character sheet (C), "Swing" is now "Atk spd" (attack speed): the seconds between a
+  hero's actions, so lower is faster.
+
 NEW IN v0.18
   DEMO LEVEL has its own music. The main menu and New Game keep theirs.
 
