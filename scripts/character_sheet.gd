@@ -98,7 +98,7 @@ func _ready() -> void:
 	_stat_row(col, "attack", "Attack")
 	_stat_row(col, "defence", "Defence")
 	_stat_row(col, "damage", "Damage")
-	_stat_row(col, "swing", "Swing")
+	_stat_row(col, "swing", "Atk spd")
 	_stat_row(col, "crit", "Crit")
 	spell_crit_row = _stat_row(col, "spell_crit", "Sp. crit")
 
@@ -189,7 +189,7 @@ func refresh(a_party: Node, slot: int) -> void:
 
 	var swing := CombatRules.hero_cooldown(party.stats(m).speed)
 	_show(rows.swing, "%.2fs" % swing, "", TEXT,
-			"Speed %d: one action every %.2f s (swing, throw or cast)" % [party.stats(m).speed, swing])
+			"Attack speed. Speed %d: one action every %.2f s (swing, throw or cast)" % [party.stats(m).speed, swing])
 
 	# Crit: the better of the two hands, as a share of landed hits; the tooltip gives each hand.
 	var base_crit := CombatRules.crit_chance(party.stats(m))
