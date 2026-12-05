@@ -6,6 +6,13 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.18
+  DEMO LEVEL has its own music. The main menu and New Game keep theirs.
+
+MUSIC
+  Walen - "Dark Heart". Music provided by Free To Use (https://freetouse.com).
+  Syouki Takahashi - "Encounter with Darkness", from Pixabay (https://pixabay.com).
+
 NEW IN v0.17
   Levelling now works in New Game too, and a level waits until you make camp. XP is shared by the
   whole party: from kills, and on New Game's floor also from puzzles and hidden rooms. A small
