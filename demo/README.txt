@@ -6,6 +6,10 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.21
+  New Game's first floor now has two bedrolls (one early, one near the end), so the party can
+  make camp, level up and spend points there without using the Hearth Coal.
+
 NEW IN v0.20
   Ability points: each level gives every hero 3 points to spend at the camp fire on Strength,
   Dexterity, Constitution, Intelligence, Wisdom or Charisma. After the level-ups a panel opens:

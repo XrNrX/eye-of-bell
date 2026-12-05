@@ -2401,6 +2401,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] A levelling trial, levels 1 to 5, in the Demo Level and test room: a lower curve, no perks or camp levelling yet; phase 7i is still to do (`62a7e76`)
 - [x] The Demo Level has its own music, "Encounter with Darkness" by Syouki Takahashi (`ea16d5a`)
 - [x] Character sheet: "Swing" renamed "Atk spd" (attack speed) (`bfced61`)
+- [x] Floor 1: two bedrolls, in room 5 and the closet near room 7, so New Game can camp without the Hearth Coal (`9f97db2`)
 
 ## Ideas inbox
 
