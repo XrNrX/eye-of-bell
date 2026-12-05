@@ -86,6 +86,8 @@ python tools/art/gen_slime.py --seed 5 --colour acid --contents skull --name sli
 
 There is no linter. The committed game tests are `tests/smoke_test.gd` (see **Testing**), `tests/banter_test.gd` (see **Banter**), `tests/popup_layout_test.gd` (see **Pop-ups**), `tests/test_room_test.gd` (see **Test room**) and `tests/editor_test.gd` (see **Dungeon editor**).
 
+Website animation: `python tools/showcase/make_showcase.py [--out FOLDER]` re-records "See it move" (a scripted tour of the test room, `tools/showcase/record_showcase.gd`; opens a real window for a few minutes; writes `showcase.webp` to the temp directory by default and publishes nothing). Add a scene there when a showy feature lands, check the frames, then publish the file to the website and update its caption.
+
 Sounds: `python tools/audio/gen_sounds.py` regenerates every WAV (`--only name`, `--list`); `python tools/audio/test_gen_sounds.py` is its self-test.
 
 ## Testing
