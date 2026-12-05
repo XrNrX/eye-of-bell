@@ -6,6 +6,13 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.16
+  A levelling trial, in DEMO LEVEL only: each kill earns XP for the whole party, and the heroes
+  reach levels 2 to 5, growing tougher at once (more HP and mana, some attack and defence).
+  Level and XP are on the character sheet (C). New Game's first floor has no levelling.
+  On New Game's floor the pressure plate can now be held down by a monster standing on it, or by enough weight
+  dropped on it (a war hammer, a bear trap).
+
 NEW IN v0.15
   A long monster name, such as Goblin Halberdier, no longer runs under the corner map.
 
