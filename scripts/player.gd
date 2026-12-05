@@ -256,7 +256,7 @@ func _click_item(shift := false) -> void:
 	var front := cell + DIRS[facing]
 	if DungeonMap.is_blocked(front) or DungeonMap.is_occupied(front) or dungeon.reliquary_rising(front):
 		return
-	if cursor.is_holding() and cursor.held.def.type == ItemDef.Type.TRAP:  # A trap put down in front is set there (the Thief, fastest).
+	if cursor.is_holding() and cursor.held.def.type == ItemDef.Type.TRAP and not DungeonMap.PLATES.any(func(p): return p.cell == front):  # A trap put down in front is set there (the Thief, fastest); on a plate it is only a weight.
 		var party_node := get_tree().get_first_node_in_group("party")
 		if party_node != null:
 			party_node.set_trap_from_cursor(cursor)

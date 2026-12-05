@@ -139,13 +139,14 @@ const PUZZLES := [
 # --- Switches and linked doors ---
 # Give a door an ID here and it is controlled only by switches that name that ID
 # as their "target" (F does nothing on it). A door is open while ANY of its
-# switches is active: a lever that is switched on, or a plate someone stands on.
+# switches is active: a lever that is switched on, or a plate that is held down.
 const DOOR_IDS := {
 	Vector2i(20, 6): "gate_n",
 	Vector2i(19, 21): "gate_s",
 }
 
-# Pressure plates: open their target door while the player stands on "cell".
+# Pressure plates: open their target door while held down: the party or a monster stands on "cell", or the items lying there weigh
+# at least "weight" (optional, 3; ItemDef.weight is 1, leather armour 2, a bear trap 3, the war hammer 4).
 const PLATES := [
 	{"cell": Vector2i(18, 21), "target": "gate_s"},
 ]

@@ -28,6 +28,7 @@ enum Magic { NONE, ARCANE, DIVINE }
 @export var single_hud_icon: Texture2D
 @export var single_floor_icon: Texture2D
 @export var max_stack := 1          # How many identical items share one backpack or quick slot (1 = never stacks).
+@export var weight := 1             # What one of them weighs on a pressure plate (DungeonMap.PLATES; Dungeon.plate_held).
 @export var tags: PackedStringArray = []  # Words a puzzle can ask for on an altar ("bone", "cursed"): the item_on_altar condition.
 
 @export_group("Stats")

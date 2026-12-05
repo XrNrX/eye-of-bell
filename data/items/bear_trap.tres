@@ -10,6 +10,7 @@
 [resource]
 script = ExtResource("1_def")
 display_name = "Rusty Bear Trap"
+weight = 3
 type = 6
 icon = ExtResource("2_icon")
 floor_icon = ExtResource("3_floor")

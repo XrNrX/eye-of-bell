@@ -90,7 +90,6 @@ var _wall_material: Material
 var _curse_material: StandardMaterial3D  # The cracked wall's: its green crack glows (emission), and dims in holy light.
 var _curse_tween: Tween
 var door_want := {}   # Vector2i cell -> true if the door is currently told to be open
-var plate_pressed := {}  # Vector2i cell -> true while the party stands on it (to sound the click once)
 var door_tweens := {} # Vector2i cell -> the Tween moving it
 var alcoves := []         # The wall niches with a candle ({cell, node, lit_mesh, out_mesh, light, lit}): wall_decor.add_alcove fills it; a curse zone can put them out.
 var sconces := {}       # Vector3i(x, z, side) -> {"sprite": Node3D, "light": OmniLight3D or null}: what hangs in each wall sconce now.
@@ -116,7 +115,8 @@ const ALTAR_ITEM_HEIGHT := 0.82  # An offering lies on top of its altar.
 const RELIQUARY_ITEM_HEIGHT := 0.55  # Items on a reliquary's tile rest at its open mouth.
 ## DungeonMap.level_serial when this dungeon was built: a dungeon left behind by a change of level checks no puzzles.
 var level_serial := 0
-var _plate_was_held := {}  # Plate cell -> was somebody on it at the last refresh.
+var _plate_was_held := {}  # Plate cell -> was it held down at the last refresh (to sink it, sound the click once and send the news).
+const PLATE_WEIGHT := 3     # What a plate needs on it to go down, unless its entry says ("weight").
 
 
 func _ready() -> void:
@@ -406,9 +406,33 @@ func reliquary_rising(cell: Vector2i) -> bool:
 	return seal_show.rising(cell)
 
 
-## Is somebody holding down the plate on this tile: the party or a monster? (7e.6 adds the weight of items here.)
+## Is the plate on this tile held down: the party or a monster stands on it, or what lies there weighs enough (ItemDef.weight times
+## the count, against the plate's "weight")?
 func plate_held(cell: Vector2i) -> bool:
-	return DungeonMap.player_cell == cell or DungeonMap.is_occupied(cell)
+	if DungeonMap.player_cell == cell or DungeonMap.is_occupied(cell):
+		return true
+	var load_on := 0
+	for stack in pile_at(cell):
+		load_on += stack.def.weight * stack.count
+	return load_on >= plate_weight(cell)
+
+
+## The weight the plate on this tile needs (items alone; the party or a monster always holds it).
+func plate_weight(cell: Vector2i) -> int:
+	for plate in DungeonMap.PLATES:
+		if plate.cell == cell:
+			return int(plate.get("weight", PLATE_WEIGHT))
+	return PLATE_WEIGHT
+
+
+## Whatever changes what lies or stands on a plate without saying so (part of a pile taken, a monster put there) is caught here.
+func _process(_delta: float) -> void:
+	if not settled:
+		return
+	for cell in plates:
+		if plate_held(cell) != _plate_was_held.get(cell, false):
+			refresh()
+			return
 
 
 ## Add a monster (a MonsterDef at a cell). hp and attack_cooldown override its starting
@@ -794,11 +818,13 @@ func set_pile(cell: Vector2i, stacks: Array) -> void:
 ## The player calls this (via the "dungeon" group) whenever it changes tile.
 func refresh() -> void:
 	_mark_sconces_seen()
+	var changed := []
 	for cell in plates:
-		var pressed: bool = DungeonMap.player_cell == cell
-		plates[cell].position.y = PLATE_DOWN_Y if pressed else PLATE_UP_Y
-		if plate_pressed.get(cell, false) != pressed:
-			plate_pressed[cell] = pressed
+		var held := plate_held(cell)
+		plates[cell].position.y = PLATE_DOWN_Y if held else PLATE_UP_Y
+		if _plate_was_held.get(cell, false) != held:
+			_plate_was_held[cell] = held
+			changed.append([cell, held])
 			get_tree().call_group("audio", "play", "plate")
 	for cell in doors:
 		var id := DungeonMap.door_id(cell)
@@ -806,12 +832,6 @@ func refresh() -> void:
 			_drive_door(cell, false)  # (Waits while somebody stands in it.)
 		elif id != "":
 			_drive_door(cell, _linked_open(id))
-	var changed := []
-	for cell in plates:
-		var held := plate_held(cell)
-		if _plate_was_held.get(cell, false) != held:
-			_plate_was_held[cell] = held
-			changed.append([cell, held])
 	if settled:
 		for news in changed:  # (Sent after the doors have moved: a puzzle it wakes may move them again.)
 			Events.send(get_tree(), "plate_changed", news)
@@ -830,11 +850,11 @@ func pull_lever(cell: Vector2i, side: int) -> void:
 	refresh()
 
 
-## Should the door with this ID be open? Yes if any of its levers is on or the
-## player is standing on any of its plates.
+## Should the door with this ID be open? Yes if any of its levers is on or any
+## of its plates is held down (plate_held).
 func _linked_open(id: String) -> bool:
 	for plate in DungeonMap.PLATES:
-		if plate.target == id and DungeonMap.player_cell == plate.cell:
+		if plate.target == id and plate_held(plate.cell):
 			return true
 	for lever in DungeonMap.LEVERS:
 		if lever.target == id and lever_on.get(Vector3i(lever.cell.x, lever.cell.y, lever.side), false):
@@ -965,6 +985,8 @@ func place_item(cell: Vector2i, item) -> void:
 
 func _pile_news(cell: Vector2i) -> void:
 	if settled:
+		if plates.has(cell):
+			refresh()  # What lies on a plate may hold it down, or no longer.
 		Events.send(get_tree(), "pile_changed", [cell])
 
 

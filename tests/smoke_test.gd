@@ -2934,8 +2934,11 @@ func _check_seals() -> void:
 	check("puzzle conditions: a plate nobody is on", not Puzzles.met(dungeon, {"kind": "plate_held", "cell": plate}))
 	var sitter := _monster("skeleton", plate, 20)
 	sitter.move_wait = 999.0
-	check("puzzle conditions: a monster holds a plate (the plate's door still answers only to the party)", Puzzles.met(dungeon, {"kind": "plate_held", "cell": plate}) and not DungeonMap.open_doors.has(Vector2i(19, 21)))
+	await create_timer(1.8).timeout
+	check("puzzle conditions: a monster holds a plate, and its gate rises for it", Puzzles.met(dungeon, {"kind": "plate_held", "cell": plate}) and DungeonMap.open_doors.has(Vector2i(19, 21)))
 	dungeon.clear_monsters()
+	await create_timer(1.8).timeout
+	check("with the monster gone the plate rises and the gate drops", not dungeon.plate_held(plate) and not DungeonMap.open_doors.has(Vector2i(19, 21)))
 	DungeonMap.MONSTERS = DungeonMap.MONSTERS + [{"cell": inside, "def": "res://data/monsters/skeleton.tres"}]
 	var cleared := {"kind": "monsters_dead", "area": "smoke_room"}
 	var held := _monster("skeleton", inside, 20)

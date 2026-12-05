@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("1_def")
 display_name = "Leather Armour"
+weight = 2
 type = 1
 icon = ExtResource("2_icon")
 floor_icon = ExtResource("3_floor")

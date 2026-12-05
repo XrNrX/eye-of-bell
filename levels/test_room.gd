@@ -188,7 +188,8 @@ const ARMED_TRAPS := [
 	{"cell": Vector2i(34, 20), "def": "res://data/items/bear_trap.tres"},
 ]
 
-# The puzzle room: the plate and the lever both hold this door open.
+# The puzzle room: the plate and the lever both hold this door open. The war hammer beside the plate is heavy enough to hold it; the
+# dagger is not.
 const DOOR_IDS := {
 	Vector2i(11, 23): "puzzle_door",
 	Vector2i(17, 26): "brazier_door",
@@ -240,6 +241,8 @@ const ITEMS := [
 	{"cell": Vector2i(26, 2), "def": "res://data/items/mana_potion.tres", "count": 3},
 	{"cell": Vector2i(33, 22), "def": "res://data/items/bear_trap.tres", "count": 2},  # The traps station.
 	{"cell": Vector2i(11, 26), "def": "res://data/items/healing_potion.tres"},
+	{"cell": Vector2i(7, 20), "def": "res://data/items/war_hammer.tres"},   # Heavy enough for the plate...
+	{"cell": Vector2i(9, 20), "def": "res://data/items/dagger.tres"},       # ...and this is not.
 	{"cell": Vector2i(19, 26), "def": "res://data/items/mana_potion.tres"},  # The warded closet.
 	{"cell": Vector2i(3, 37), "def": "res://data/items/healing_potion.tres"},  # Behind the rune wall.
 	{"cell": Vector2i(23, 2), "def": "res://data/items/torch.tres"},

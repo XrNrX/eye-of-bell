@@ -383,6 +383,60 @@ func _check_altars(tools: Node, player: Node) -> void:
 	get_first_node_in_group("banter").reset_timers()
 
 
+## Weighted plates (7e.6): a heavy enough thing dropped on the plate holds the puzzle door while the party walks through.
+func _check_plate(player: Node) -> void:
+	var dungeon: Node = get_first_node_in_group("dungeon")
+	var cursor: Node = get_first_node_in_group("cursor")
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	if cursor.is_holding():
+		cursor.release()
+	var Stack := load("res://scripts/item_stack.gd")
+	var hammer: Resource = load("res://data/items/war_hammer.tres")
+	var dagger: Resource = load("res://data/items/dagger.tres")
+	var plate := Vector2i(8, 20)
+	var door := Vector2i(11, 23)
+	dungeon.set_pile(plate, [])
+	check("the weights: most things 1, leather armour 2, a bear trap 3, the war hammer 4", dagger.weight == 1 and load("res://data/items/leather_armour.tres").weight == 2
+			and load("res://data/items/bear_trap.tres").weight == 3 and hammer.weight == 4 and dungeon.plate_weight(plate) == 3)
+	player.restore(Vector2i(8, 19), 2)
+	await create_timer(1.0).timeout
+	check("nobody on the plate: it is up and the door shut", not dungeon.plate_held(plate) and not DungeonMap.open_doors.has(door))
+	cursor.hold(Stack.of(dagger, 1))
+	player.world_click()
+	await create_timer(1.0).timeout
+	check("a dagger is too light", dungeon.item_at(plate) != null and not dungeon.plate_held(plate) and not DungeonMap.open_doors.has(door))
+	cursor.hold(Stack.of(dagger, 2))
+	player.world_click()
+	await create_timer(1.0).timeout
+	check("two more make three, which is enough: the plate sinks and the door opens", dungeon.plate_held(plate) and dungeon.plates[plate].position.y < 0.0 and DungeonMap.open_doors.has(door))
+	player.world_click()
+	await create_timer(1.0).timeout
+	check("lifting the top ones off lets it rise and the door shut", cursor.is_holding() and cursor.is_holding() and not dungeon.plate_held(plate) and dungeon.plates[plate].position.y > 0.0 and not DungeonMap.open_doors.has(door))
+	cursor.release()
+	cursor.hold(Stack.of(load("res://data/items/bear_trap.tres"), 1))
+	player.world_click()
+	await create_timer(0.3).timeout
+	check("a trap put on a plate is not set there: it lies on it and holds it", not cursor.is_holding() and get_first_node_in_group("traps").armed_at(plate) == null and dungeon.plate_held(plate))
+	dungeon.set_pile(plate, [])
+	await create_timer(1.0).timeout
+	cursor.hold(Stack.of(hammer, 1))
+	player.world_click()
+	await create_timer(0.3).timeout
+	player.restore(Vector2i(11, 22), 2)
+	await create_timer(1.0).timeout
+	check("the war hammer holds the door with the party away from the plate", dungeon.plate_held(plate) and DungeonMap.open_doors.has(door))
+	for i in 2:
+		player._try_move(Vector2i(0, 1))
+		await create_timer(0.4).timeout
+	check("and the party walks through", player.cell == Vector2i(11, 24) and DungeonMap.open_doors.has(door))
+	dungeon.set_pile(plate, [])
+	await create_timer(1.0).timeout
+	check("taken away, the door shuts behind them", not DungeonMap.open_doors.has(door))
+	get_first_node_in_group("fight_tracker").in_fight = false
+	get_first_node_in_group("banter").reset_timers()
+
+
 ## One dart looks like one dart (floor, cursor, quick slot, hand), two or more like the bundle.
 func _check_single_dart() -> void:
 	var dungeon: Node = get_first_node_in_group("dungeon")
@@ -888,6 +942,7 @@ func _check_game() -> void:
 	await _check_braziers(tools, player)
 	await _check_runes(tools, player)
 	await _check_altars(tools, player)
+	await _check_plate(player)
 	press.call(KEY_X)
 	press.call(KEY_U)
 	# The ambush: walk onto the trigger.
