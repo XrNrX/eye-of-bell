@@ -2397,6 +2397,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] The boss bar narrowed so the corner map no longer covers its end (`2576187`)
 - [x] A long monster name slides the name strip left, clear of the corner map (`218f98a`)
 - [x] The website animation re-recorded with Chain Lightning, and its recording script kept in `tools/showcase/` (`7f620ed`)
+- [x] A levelling trial, levels 1 to 5, in the Demo Level and test room: a lower curve, no perks or camp levelling yet; phase 7i is still to do (`62a7e76`)
 
 ## Ideas inbox
 
