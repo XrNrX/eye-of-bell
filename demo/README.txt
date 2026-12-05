@@ -6,6 +6,17 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.17
+  Levelling now works in New Game too, and a level waits until you make camp. XP is shared by the
+  whole party: from kills, and on New Game's floor also from puzzles and hidden rooms. A small
+  gold mark on a portrait means a level is waiting.
+  Make camp and the heroes level up one at a time on their bedrolls. Click the dark around the
+  fire to skip. The stairs also give any levels still waiting.
+  Where to camp: DEMO LEVEL has a campfire in the round room near the start (left-click it), and
+  bedrolls. New Game's floor has no campfire: use its Hearth Coal to reach the safe camp.
+  The character sheet (C) shows level, XP and an XP bar. No class perks yet.
+  A v0.16 save keeps the levels it had.
+
 NEW IN v0.16
   A levelling trial, in DEMO LEVEL only: each kill earns XP for the whole party, and the heroes
   reach levels 2 to 5, growing tougher at once (more HP and mana, some attack and defence).
