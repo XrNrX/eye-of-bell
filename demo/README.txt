@@ -6,6 +6,9 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.15
+  A long monster name, such as Goblin Halberdier, no longer runs under the corner map.
+
 NEW IN v0.14
   The name and health bar of the monster ahead, and of a boss, are no longer hidden behind the
   wooden frame. The corner map no longer covers the end of the Cursed Warden's health bar.
