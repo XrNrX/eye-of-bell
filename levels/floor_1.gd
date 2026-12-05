@@ -233,6 +233,9 @@ const ITEMS := [
 	{"cell": Vector2i(7, 16), "def": "res://data/items/mouldy_bread.tres"},  # The cave.
 	{"cell": Vector2i(20, 1), "def": "res://data/items/dried_meat.tres", "count": 2},  # The locked closet.
 	{"cell": Vector2i(2, 4), "def": "res://data/items/hard_cheese.tres"},  # The secret closet.
+	# Bedrolls: a camp anywhere quiet (rest, cook, level up, spend points). This floor has no campfire.
+	{"cell": Vector2i(10, 9), "def": "res://data/items/bedroll.tres"},  # Room 5, early: once its skeleton is dead.
+	{"cell": Vector2i(18, 1), "def": "res://data/items/bedroll.tres"},  # The closet behind the plain door, near room 7: for the second half.
 	# Light (docs/design/expansion_design.md section 5): loose torches and a candle; the sconce torches are in TORCHES.
 	{"cell": Vector2i(15, 15), "def": "res://data/items/torch.tres"},  # The east corridor, where the sconces have gone dark.
 	{"cell": Vector2i(20, 7), "def": "res://data/items/torch.tres"},  # Room 2.
