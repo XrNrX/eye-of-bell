@@ -31,6 +31,7 @@ func _init() -> void:
 	await _check_game()
 	await _check_levelling()
 	_check_music_track()
+	_check_monster_scaling()
 	DungeonMap.use_level("")
 	DirAccess.remove_absolute(SaveGame.path)
 	print("DONE fails=", fails)
@@ -121,6 +122,32 @@ func _check_music_track() -> void:
 	check("and switches the one player over to it", shared.get_meta("track") == audio.MUSIC_PATH and root.get_children().filter(func(n): return n.name == "BackgroundMusic").size() == 1)
 	DM.level_id = here
 	audio.start_music()
+
+
+## Monsters grow with the strongest hero's level: +15% HP a level, +1 attack and damage every second level, +1 defence from 4.
+func _check_monster_scaling() -> void:
+	var party: Node = get_first_node_in_group("party")
+	var dungeon: Node = get_first_node_in_group("dungeon")
+	var L := load("res://scripts/levelling.gd")
+	for m in party.members:
+		party._set_level(m, 1)
+	var skel_def: Resource = load("res://data/monsters/skeleton.tres")
+	var skel: Node = dungeon.spawn_monster(skel_def, Vector2i(1, 22))
+	check("monsters: at level 1 they are as their files say", L.monster_level == 1 and skel.max_hp() == skel_def.max_hp and skel.scaled().attack == skel_def.attack)
+	skel.hp = skel.max_hp() / 2
+	party._set_level(party.members[0], 2)
+	check("monsters: a waiting level makes nothing harder; a taken one does", L.monster_level == 2)
+	party.add_xp(5000)
+	party.apply_waiting_levels(false)
+	var s = skel.scaled()
+	check("monsters: at level 5 a skeleton has 20 HP, attack 5, defence 3, damage 3-8", L.monster_level == 5 and skel.max_hp() == 20 and s.attack == 5 and s.defence == 3 and s.damage_min == 3 and s.damage_max == 8)
+	check("monsters: one already hurt keeps its share of HP (%d/20)" % skel.hp, skel.hp == 10)
+	check("monsters: the file is untouched", skel_def.max_hp == 12 and skel_def.attack == 3)
+	skel.free()
+	for m in party.members:
+		party._set_level(m, 1)
+	check("monsters: back to level 1 with the party", L.monster_level == 1)
+	party.xp = 0
 
 
 func _check_data() -> void:

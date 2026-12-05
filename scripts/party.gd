@@ -158,6 +158,7 @@ var formation: Array[int] = []
 
 func _enter_tree() -> void:
 	add_to_group("party")
+	Levelling.monster_level = 1  # A new party: the monsters built with this scene start at level 1 (load_state raises them).
 
 
 func _ready() -> void:
@@ -590,6 +591,7 @@ func level_up(m: Member) -> Dictionary:
 		m.hp += add.get("max_hp", 0)
 		m.mana += add.get("max_mana", 0)
 	hp_changed.emit(m.slot)
+	_sync_monster_level()
 	_say("%s reaches level %d." % [m.name(), m.level])
 	add["level"] = m.level
 	add["perk"] = Levelling.perk_at(m.class_id(), m.level)
@@ -684,6 +686,23 @@ func _set_level(m: Member, level: int) -> void:
 	m.points = 0
 	while m.level < mini(level, curve().size()):
 		_apply_level(m)
+	_sync_monster_level()
+
+
+## The monsters match the strongest hero's level; those alive keep their share of HP.
+func _sync_monster_level() -> void:
+	var top := 1
+	for h in members:
+		top = maxi(top, h.level)
+	if top == Levelling.monster_level:
+		return
+	var share := {}
+	for mon in get_tree().get_nodes_in_group("monsters"):
+		share[mon] = float(mon.hp) / maxf(1.0, float(mon.max_hp()))
+	Levelling.monster_level = top
+	for mon in share:
+		if mon.hp > 0:
+			mon.hp = clampi(ceili(share[mon] * mon.max_hp()), 1, mon.max_hp())
 
 
 func member(slot: int) -> Member:
@@ -900,7 +919,7 @@ func _fire(m: Member, hand: int) -> void:
 	s.damage_min = weapon.shot_damage_min
 	s.damage_max = weapon.shot_damage_max
 	var helpless: bool = target.is_helpless()
-	var result := CombatRules.resolve_attack(s, target.def, CombatRules.crit_chance(stats(m), weapon, 0, helpless), CombatRules.CRIT_MULT, stats(m).hit_bonus - dark_penalty())
+	var result := CombatRules.resolve_attack(s, target.scaled(), CombatRules.crit_chance(stats(m), weapon, 0, helpless), CombatRules.CRIT_MULT, stats(m).hit_bonus - dark_penalty())
 	result.by = m.hero_index  # Who struck: GameEvents.monster_killed names the killer.
 	var shot_with = _item_hit(m, weapon, -1, target, result)  # (An item behaviour may change the damage.)
 	target.take_hit(result)
@@ -1136,7 +1155,7 @@ func _do_throw(m: Member, source: Dictionary) -> bool:
 	s.damage_min = def.throw_damage_min + stats(m).melee_bonus
 	s.damage_max = def.throw_damage_max + stats(m).melee_bonus
 	var helpless: bool = target.is_helpless()
-	var result := CombatRules.resolve_attack(s, target.def, CombatRules.crit_chance(stats(m), def, 0, helpless), CombatRules.CRIT_MULT, stats(m).hit_bonus - dark_penalty())
+	var result := CombatRules.resolve_attack(s, target.scaled(), CombatRules.crit_chance(stats(m), def, 0, helpless), CombatRules.CRIT_MULT, stats(m).hit_bonus - dark_penalty())
 	result.fail = not result.hit and CombatRules.roll_fumble()
 	result.by = m.hero_index  # Who struck: GameEvents.monster_killed names the killer.
 	var flame: bool = def.is_light() and result.hit  # A thrown torch burns what it hits: fire (a doused monster catches), and a monster that fears fire flinches.
@@ -2583,7 +2602,7 @@ func _melee(m: Member, hand: int) -> void:
 		return
 	var weapon: Resource = equipped_weapon(m) if hand < 0 else _melee_weapon_in(m, hand)
 	var helpless: bool = target.is_helpless()  # Held: it can't dodge or turn (a crit bonus, the Thief's the biggest).
-	var result := CombatRules.resolve_attack(stats(m, hand), target.def, CombatRules.crit_chance(stats(m), weapon, 0, helpless), CombatRules.CRIT_MULT, stats(m).hit_bonus - dark_penalty())  # Dexterity; no light on the tile: -10 to hit.
+	var result := CombatRules.resolve_attack(stats(m, hand), target.scaled(), CombatRules.crit_chance(stats(m), weapon, 0, helpless), CombatRules.CRIT_MULT, stats(m).hit_bonus - dark_penalty())  # Dexterity; no light on the tile: -10 to hit.
 	result.fail = not result.hit and CombatRules.roll_fumble()
 	result.by = m.hero_index  # Who struck: GameEvents.monster_killed names the killer.
 	var fire := 0  # A torch's flame adds a little to a landed blow.
@@ -2695,7 +2714,7 @@ func take_hit_from(monster: Node) -> void:
 	fight.blow()
 	var m: Member = _pick_target(targets)
 	# The hero's effective stats, so Shield (and later armour) counts.
-	var result := CombatRules.resolve_attack(monster.def, stats(m), monster.def.crit_chance, CombatRules.MONSTER_CRIT_MULT)
+	var result := CombatRules.resolve_attack(monster.scaled(), stats(m), monster.def.crit_chance, CombatRules.MONSTER_CRIT_MULT)
 	if result.hit:
 		if result.crit:
 			result.damage = CombatRules.cap_monster_crit(result.damage, m.hp, stats(m).max_hp)

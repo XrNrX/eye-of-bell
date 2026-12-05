@@ -9,6 +9,7 @@ extends Node3D
 ## All stats and art come from a MonsterDef resource, so new monsters are data.
 
 const Events := preload("res://scripts/game_events.gd")
+const Levelling := preload("res://scripts/levelling.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const FloatingText := preload("res://scripts/floating_text.gd")
 const CombatRules := preload("res://scripts/combat_rules.gd")
@@ -68,7 +69,16 @@ var _swinging := false  # The attack animation is playing and the blow lands whe
 func setup(monster_def: Resource, start_cell: Vector2i) -> void:
 	def = monster_def
 	cell = start_cell
-	hp = def.max_hp
+	hp = max_hp()
+
+
+## Its HP and fighting numbers at the party's level (Levelling.monster_level): read these, not the shared MonsterDef.
+func max_hp() -> int:
+	return Levelling.monster_max_hp(def)
+
+
+func scaled() -> Object:
+	return Levelling.monster_stats(def)
 
 
 func _ready() -> void:

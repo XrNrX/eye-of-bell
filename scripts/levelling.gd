@@ -45,6 +45,35 @@ const ODD_SCORES := {"fighter": ["intelligence", "wisdom"], "cleric": ["intellig
 		"thief": ["intelligence", "wisdom"], "mage": ["strength"]}
 
 
+## Monsters grow with the party (docs/combat_design.md "Monsters and the party's level"): the level is the highest any hero has
+## taken (Party sets it), so a waiting level makes nothing harder. Per level above 1: +15% HP; +1 attack and +1 damage every second
+## level; +1 defence from level 4.
+static var monster_level := 1
+const MONSTER_HP_PER_LEVEL := 0.15
+
+
+class Scaled:
+	var attack := 0
+	var defence := 0
+	var damage_min := 0
+	var damage_max := 0
+
+
+static func monster_max_hp(def: Resource) -> int:
+	return ceili(def.max_hp * (1.0 + MONSTER_HP_PER_LEVEL * (monster_level - 1)))
+
+
+## A monster's fighting numbers at the party's level, in the shape CombatRules.resolve_attack reads.
+static func monster_stats(def: Resource) -> Scaled:
+	var k := monster_level - 1
+	var s := Scaled.new()
+	s.attack = def.attack + k / 2
+	s.defence = def.defence + (1 if monster_level >= 4 else 0)
+	s.damage_min = def.damage_min + k / 2
+	s.damage_max = def.damage_max + k / 2
+	return s
+
+
 ## Perks a level unlocks, by class id: {"level": 3, "name": ..., "text": ...}. Empty until 7i.4 adds the four, so the camp's
 ## perk panel never shows one that does nothing.
 static var PERKS := {}

@@ -226,7 +226,7 @@ func _bar(origin: Vector2i, size: Vector2i, m: Node, level: int, outer: Color, i
 		_px(inside, cfg.background, level)
 	else:  # A thin bar: its top edge is lit.
 		_px(Rect2i(origin.x + 1, origin.y, size.x - 2, 1), inner, level)
-	var max_hp := float(maxi(m.def.max_hp, 1))
+	var max_hp := float(maxi(m.max_hp(), 1))
 	var hp_w := roundi(inside.size.x * clampf(float(maxi(m.hp, 0)) / max_hp, 0.0, 1.0))
 	var ghost_w := roundi(inside.size.x * clampf(st.hp_ghost / max_hp, 0.0, 1.0))
 	if ghost_w > hp_w:

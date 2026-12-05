@@ -391,6 +391,21 @@ Floor 1 as designed holds 930 XP: level 2 on the critical path, 3 with the north
 
 **In the game:** XP is earned in every level. The Demo Level and test room use a lower curve of 0 / 100 / 250 / 450 / 700, so that level 5 can be reached there. A secret is a cracked or corrupted wall that the level lists in `SECRETS` (floor 1: the west closet and the nook above room 3). At a camp the waiting levels land during the rest, one hero at a time, with the gains counting up on the bedroll; a click skips, and a rest cut short (stopped, walked out of, or broken by a fight) still keeps them all. The stairs apply whatever is waiting. Remains (7j) and real ambushes (7d) do not exist yet; the test room's stand-in ambush pays its 60. Numbers: `scripts/levelling.gd`.
 
+## Monsters and the party's level
+
+Built after a playtest of the Demo Level: levelled heroes outgrew the monsters. **Every monster now matches the party's level**,
+the highest level any hero has taken (a level still waiting for a camp makes nothing harder). Per level above 1:
+
+| Party level | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Monster HP | x1.00 | x1.15 | x1.30 | x1.45 | x1.60 |
+| Attack and damage (min and max) | +0 | +0 | +1 | +1 | +2 |
+| Defence | +0 | +0 | +0 | +1 | +1 |
+
+A monster already hurt keeps its share of HP when the level rises. Tiers, statuses, crits and pacing are unchanged. At level 5 a
+skeleton has 20 HP, attack 5, defence 3, damage 3-8; the Warden 128 HP. Heroes grow faster than this (a Fighter's HP x1.8 plus
+points), so levelling still helps, but it no longer outruns the dungeon. Numbers: `scripts/levelling.gd`.
+
 ## Ability scores and points
 
 Roadmap 7i.6. **Built.** Every level from 2 to 5 gives points to spend on ability scores at the camp fire, on top
