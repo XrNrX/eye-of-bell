@@ -18,6 +18,7 @@ extends Resource
 @export var start_hand_counts: Array[int] = []  # Stack size per hand (missing or 0 means 1), e.g. 6 darts.
 @export var start_quick: Array[Resource] = []  # ItemDef per quick slot (null for empty), at the start of a run (the Cleric's candles).
 @export var start_quick_counts: Array[int] = []  # Stack size per quick slot (missing or 0 means 1).
+@export var start_backpack: Array[Resource] = []  # ItemDefs in the backpack at the start of a run, one each (Wren's empty quiver).
 
 @export_group("Ability scores")
 ## The character generator's six scores (8b), 3 to 18. Each effect counts from these starting values (docs/combat_design.md

@@ -54,8 +54,8 @@ enum Magic { NONE, ARCANE, DIVINE }
 ## A weapon with `ammo` set (the slingshot) is fired, not swung or thrown: a click on its hand takes one `ammo` item (type AMMO, e.g. a
 ## stone) from that hero's backpack, spends it and shoots the first monster in line within MISSILE_RANGE for shot_damage_min..max plus
 ## the usual hit roll (the weapon's attack_bonus counts). No ammo, no shot, no cooldown. The stone is lost, hit or miss. See Party._fire.
-## A QUIVER holds up to ammo_capacity of holds_ammo (ItemStack.loaded). It sits in a quick slot (or the pack), and a launcher whose
-## ammo it is draws from it first (Party._fire). Click it with that ammo on the cursor to fill it.
+## A QUIVER holds up to ammo_capacity of holds_ammo (ItemStack.loaded). It goes in a hand (beside the bow) or the pack, and a
+## launcher whose ammo it is draws from it first (Party._fire). Click it with that ammo on the cursor to fill it.
 @export var holds_ammo: Resource
 @export var ammo_capacity := 0
 @export var ammo: Resource                # The ItemDef this weapon shoots (null: not a launcher).
@@ -147,7 +147,7 @@ enum Magic { NONE, ARCANE, DIVINE }
 ## Which item types a hand slot / the armour slot will accept (see inventory_slot.gd).
 ## A backpack slot takes anything, so it has no such check.
 static func allowed_in_hand(item_type: Type) -> bool:
-	return item_type in [Type.WEAPON, Type.CONSUMABLE, Type.FOCUS, Type.TRAP, Type.LIGHT]
+	return item_type in [Type.WEAPON, Type.CONSUMABLE, Type.FOCUS, Type.TRAP, Type.LIGHT, Type.QUIVER]
 
 
 ## The icon for the party panel's hand and quick slots (with the item's glow tint, if it has one).

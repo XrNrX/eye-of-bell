@@ -270,17 +270,23 @@ func _click_slot() -> void:
 		screen.say("")
 	else:
 		var held: RefCounted = cursor.held
-		var why := refusal(held)
-		if why != "":
-			screen.say(why)
-			return
-		if here != null and here.def.holds_ammo == held.def and here.loaded < here.def.ammo_capacity:
-			here.load_from(held)  # Arrows into a quiver; what doesn't fit stays on the cursor.
+		if here != null and here.def.holds_ammo == held.def:  # Arrows onto a quiver (in a hand or the pack) fill it.
+			if here.load_from(held) == 0:
+				screen.say("The quiver is full.")
+				return
 			if held.count <= 0:
 				cursor.release()
 			else:
 				cursor.refresh()
-		elif holds_stacks(held.def) and here != null and here.can_stack_with(held) and here.room() > 0:
+			get_tree().call_group("audio", "play", "drop")
+			_changed()
+			screen.refresh()
+			return
+		var why := refusal(held)
+		if why != "":
+			screen.say(why)
+			return
+		if holds_stacks(held.def) and here != null and here.can_stack_with(held) and here.room() > 0:
 			here.merge_from(held)  # Whatever doesn't fit stays on the cursor.
 			if held.count <= 0:
 				cursor.release()

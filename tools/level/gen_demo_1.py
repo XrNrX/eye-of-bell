@@ -311,6 +311,9 @@ for name, rows in ITEMS_BY_ROOM.items():
         ITEM_LIST.append(entry)
         if item != "key":
             pass
+# The quiver lies on the bow's own tile (added after the random placing, so no other item moves).
+_bow = next(e for e in ITEM_LIST if e["def"].endswith("/bow.tres"))
+ITEM_LIST.insert(ITEM_LIST.index(_bow) + 1, {"cell": _bow["cell"], "def": ITM % "quiver", "room": _bow["room"]})
 # Keys: link each to a locked door (the editor's "opens"): the stairs door and the vault door; the spare opens the stairs door too.
 _keys = [e for e in ITEM_LIST if e["def"].endswith("/key.tres")]
 _link = {"16": (2, 13), "9": (24, 17), "1": (2, 13)}

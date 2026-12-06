@@ -197,6 +197,9 @@ func _ready() -> void:
 			if item != null:
 				var n: int = m.def.start_quick_counts[q] if q < m.def.start_quick_counts.size() else 1
 				m.quick[q] = ItemStack.of(item, maxi(1, n))
+		for b in mini(BACKPACK_SIZE, m.def.start_backpack.size()):
+			if m.def.start_backpack[b] != null:
+				m.backpack[b] = ItemStack.of(m.def.start_backpack[b], 1)
 		members.append(m)
 		formation.append(i)
 	sync_light_level()  # The light the party starts with is not news.
@@ -869,9 +872,10 @@ func lift_from_hand(slot: int, hand: int, cursor: Node) -> String:
 ## monster within MISSILE_RANGE with a normal hit roll and lands on that monster's
 ## tile, hit or miss; with no monster it lands on the last open tile. A wall or closed
 ## door right in front means there's nowhere to throw: refused, no cooldown.
-## A quiver this hero carries (quick slots first, then the pack) holding at least one of `ammo`, or null.
+## A quiver this hero carries (in a hand beside the bow first, then the pack; a quick slot for an older save) holding at least one of
+## `ammo`, or null.
 func _quiver_for(m: Member, ammo: Resource) -> RefCounted:
-	for stack in m.quick + m.backpack:
+	for stack in m.hands + m.backpack + m.quick:
 		if stack != null and stack.def.holds_ammo == ammo and stack.loaded > 0:
 			return stack
 	return null
@@ -883,7 +887,7 @@ func ammo_left(m: Member, ammo: Resource) -> int:
 	for stack in m.backpack:
 		if stack != null and stack.def == ammo:
 			n += stack.count
-	for stack in m.quick + m.backpack:
+	for stack in m.hands + m.backpack + m.quick:
 		if stack != null and stack.def.holds_ammo == ammo:
 			n += stack.loaded
 	return n
@@ -922,6 +926,7 @@ func _fire(m: Member, hand: int) -> void:
 	if quiver != null:  # The quiver first, then the pack.
 		quiver.loaded -= 1
 		quick_changed.emit(m.slot)
+		hp_changed.emit(m.slot)  # (The hand's count redraws.)
 	else:
 		var stack = m.backpack[pack]
 		stack.count -= 1
@@ -1578,7 +1583,7 @@ func _and_list(items: Array) -> String:
 ## in from a quick slot may leave the hand's item there instead: see _swap_with_hand.)
 func quick_accepts(item) -> bool:
 	var stack := ItemStack.wrap(item)
-	return stack != null and (stack.def.type in [ItemDef.Type.CONSUMABLE, ItemDef.Type.TRAP, ItemDef.Type.LIGHT, ItemDef.Type.QUIVER] or stack.def.can_throw())
+	return stack != null and (stack.def.type in [ItemDef.Type.CONSUMABLE, ItemDef.Type.TRAP, ItemDef.Type.LIGHT] or stack.def.can_throw())
 
 
 ## Put an item stack (or an ItemDef, or null to empty it) in a quick slot, replacing
@@ -1819,6 +1824,15 @@ func place_in_hand(slot: int, hand: int, cursor: Node) -> String:
 	if not m.is_alive():
 		return "%s is dead." % m.name()
 	var held: RefCounted = cursor.held
+	var quiver = m.hands[hand]
+	if quiver != null and quiver.def.holds_ammo == held.def:  # Arrows onto the quiver in this hand: fill it.
+		if quiver.load_from(held) == 0:
+			return "The quiver is full."
+		if held.count <= 0:
+			cursor.release()
+		else:
+			cursor.refresh()
+		return ""
 	var why := hand_refusal(held)
 	if why == "":
 		why = class_refusal(m, held.def)  # A spellbook won't go in the Fighter's hand.

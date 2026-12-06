@@ -178,6 +178,7 @@ const ITEMS := [
 	{"cell": Vector2i(10, 22), "def": "res://data/items/dagger.tres"},  # 7
 	{"cell": Vector2i(16, 29), "def": "res://data/items/scroll.tres"},  # 7
 	{"cell": Vector2i(10, 32), "def": "res://data/items/bow.tres"},  # 15
+	{"cell": Vector2i(10, 32), "def": "res://data/items/quiver.tres"},  # 15
 	{"cell": Vector2i(11, 33), "def": "res://data/items/healing_potion.tres"},  # 15
 	{"cell": Vector2i(13, 31), "def": "res://data/items/mouldy_bread.tres", "count": 2},  # r28
 	{"cell": Vector2i(14, 33), "def": "res://data/items/arrow.tres", "count": 6},  # r28
