@@ -2409,6 +2409,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Quiver: clicking its hand says how many arrows it holds (`9ce0ec4`)
 - [x] Demo Level: the quiver on its own tile beside the bow (`9e8d40c`)
 - [x] Shield: +3 defence while held, Fighter only; Brannoc starts with one (`d18ae68`)
+- [x] Floor 1: a shield in room 3 (`9edccf4`)
 
 ## Ideas inbox
 
