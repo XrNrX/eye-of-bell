@@ -869,17 +869,38 @@ func lift_from_hand(slot: int, hand: int, cursor: Node) -> String:
 ## monster within MISSILE_RANGE with a normal hit roll and lands on that monster's
 ## tile, hit or miss; with no monster it lands on the last open tile. A wall or closed
 ## door right in front means there's nowhere to throw: refused, no cooldown.
-## The slingshot (or any weapon with ItemDef.ammo): take one piece of its ammo from this hero's backpack and shoot the first monster in
+## A quiver this hero carries (quick slots first, then the pack) holding at least one of `ammo`, or null.
+func _quiver_for(m: Member, ammo: Resource) -> RefCounted:
+	for stack in m.quick + m.backpack:
+		if stack != null and stack.def.holds_ammo == ammo and stack.loaded > 0:
+			return stack
+	return null
+
+
+## How much of `ammo` this hero has: in quivers and loose in the pack.
+func ammo_left(m: Member, ammo: Resource) -> int:
+	var n := 0
+	for stack in m.backpack:
+		if stack != null and stack.def == ammo:
+			n += stack.count
+	for stack in m.quick + m.backpack:
+		if stack != null and stack.def.holds_ammo == ammo:
+			n += stack.loaded
+	return n
+
+
+## The slingshot (or any weapon with ItemDef.ammo): take one piece of its ammo from this hero's quiver, else backpack and shoot the first monster in
 ## line. Nothing happens, with no cooldown, if there is no ammo or no room.
 func _fire(m: Member, hand: int) -> void:
 	var weapon: Resource = m.hands[hand].def
+	var quiver := _quiver_for(m, weapon.ammo)
 	var pack := -1
 	for i in m.backpack.size():
 		var held = m.backpack[i]
 		if held != null and held.def == weapon.ammo:
 			pack = i
 			break
-	if pack < 0:
+	if quiver == null and pack < 0:
 		_say("%s has no %s for the %s." % [m.name(), weapon.ammo.display_name.to_lower(), weapon.display_name.to_lower()])
 		return
 	var dir: Vector2i = player.DIRS[player.facing]
@@ -898,11 +919,15 @@ func _fire(m: Member, hand: int) -> void:
 			target = monster
 			break
 	_start_cooldown(m)
-	var stack = m.backpack[pack]
-	stack.count -= 1
-	var left: int = stack.count
-	if stack.count <= 0:
-		m.backpack[pack] = null
+	if quiver != null:  # The quiver first, then the pack.
+		quiver.loaded -= 1
+		quick_changed.emit(m.slot)
+	else:
+		var stack = m.backpack[pack]
+		stack.count -= 1
+		if stack.count <= 0:
+			m.backpack[pack] = null
+	var left: int = ammo_left(m, weapon.ammo)
 	_cue("throw")
 	var dungeon = get_tree().get_first_node_in_group("dungeon")
 	if dungeon:
@@ -1553,7 +1578,7 @@ func _and_list(items: Array) -> String:
 ## in from a quick slot may leave the hand's item there instead: see _swap_with_hand.)
 func quick_accepts(item) -> bool:
 	var stack := ItemStack.wrap(item)
-	return stack != null and (stack.def.type in [ItemDef.Type.CONSUMABLE, ItemDef.Type.TRAP, ItemDef.Type.LIGHT] or stack.def.can_throw())
+	return stack != null and (stack.def.type in [ItemDef.Type.CONSUMABLE, ItemDef.Type.TRAP, ItemDef.Type.LIGHT, ItemDef.Type.QUIVER] or stack.def.can_throw())
 
 
 ## Put an item stack (or an ItemDef, or null to empty it) in a quick slot, replacing
@@ -1620,9 +1645,18 @@ func place_in_quick(slot: int, index: int, cursor: Node) -> String:
 	if not m.is_alive():
 		return "%s is dead." % m.name()
 	var held: RefCounted = cursor.held
+	var here = m.quick[index]
+	if here != null and here.def.holds_ammo == held.def:  # Arrows onto a quiver: fill it.
+		if here.load_from(held) == 0:
+			return "The quiver is full."
+		if held.count <= 0:
+			cursor.release()
+		else:
+			cursor.refresh()
+		quick_changed.emit(slot)
+		return ""
 	if not quick_accepts(held):
 		return "The %s can't go in a quick slot." % held.def.display_name
-	var here = m.quick[index]
 	if here != null and here.can_stack_with(held) and here.room() > 0:
 		merge_quick(slot, index, held)  # The overflow stays on the cursor.
 		if held.count <= 0:
@@ -1912,6 +1946,9 @@ func use_quick(slot: int, index: int) -> Dictionary:
 		return nothing
 	var stack = m.quick[index]
 	if stack == null or not m.is_alive() or m.quick_cooldown[index] > 0.0:
+		return nothing
+	if stack.def.holds_ammo != null:  # A quiver: nothing to use; it says what it holds.
+		_say("%s's quiver holds %d." % [m.name(), stack.loaded])
 		return nothing
 	if stack.def.is_light() or not quick_accepts(stack):  # A light, or what a light swapped out of the hand: swap back.
 		return {"used": _swap_with_hand(m, index), "message": "", "close": false}

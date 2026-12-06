@@ -339,3 +339,6 @@ None of these were made with the VFX suite, so they should be replaced.
 
 ## PLACEHOLDER: the points mark (7i.6, 5 Dec 2026, 0 generations)
 - `art/ui/points_mark.png` (14x14): the small gold + on a portrait while ability points wait. Drawn in code by `tools/art/gen_level_mark.py` (the PixelLab subscription has expired). Replace with a PixelLab piece.
+
+## PLACEHOLDER: the quiver (5 Dec 2026, 0 generations)
+- `art/items/quiver.png`, `quiver_floor.png` (48x48) and `quiver_hud.png` (24x24): drawn in code by `tools/art/gen_quiver.py` because the PixelLab subscription has expired. Replace with PixelLab pieces (a 48x48 icon and a native 32x32 hand icon).

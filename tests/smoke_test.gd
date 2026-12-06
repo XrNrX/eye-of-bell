@@ -120,6 +120,7 @@ func _init() -> void:
 	_check_hero_stats()
 	await _check_xp()
 	await _check_points()
+	_check_quiver()
 	await _check_seals()   # (Last: it reloads the scene with made-up areas and puzzles.)
 	_finish()
 
@@ -3430,6 +3431,53 @@ func _check_points() -> void:
 		m.hp = mini(m.hp, m.base.max_hp)
 		m.mana = minf(m.mana, float(party.stats(m).max_mana))
 	party.xp = 0
+
+
+## The quiver: the Thief starts with an empty one; arrows clicked onto it fill it (to 40); a bow draws from it before the pack; saved.
+func _check_quiver() -> void:
+	var thief = null
+	for m in party.members:
+		if m.class_id() == "thief":
+			thief = m
+	var kit: Array = thief.def.start_quick
+	check("quiver: the Thief starts with one in a quick slot", kit.size() > 0 and kit[0] != null and kit[0].resource_path.ends_with("quiver.tres"))
+	thief.quick[0] = ItemStack.of(kit[0], 1)  # (Earlier checks used this slot: a fresh, empty one.)
+	var quiver = thief.quick[0]
+	check("quiver: empty to begin with", quiver.loaded == 0 and quiver.shown_count() == 0)
+	var arrow: Resource = load("res://data/items/arrow.tres")
+	var cursor: Node = get_first_node_in_group("cursor")
+	cursor.hold(ItemStack.of(arrow, 20))
+	check("quiver: arrows clicked onto it go in", party.place_in_quick(thief.slot, 0, cursor) == "" and quiver.loaded == 20 and not cursor.is_holding())
+	cursor.hold(ItemStack.of(arrow, 30))
+	party.place_in_quick(thief.slot, 0, cursor)
+	check("quiver: it holds 40; the rest stay on the cursor", quiver.loaded == 40 and cursor.is_holding() and cursor.held.count == 10)
+	check("quiver: and says so when full", party.place_in_quick(thief.slot, 0, cursor) == "The quiver is full.")
+	cursor.release()
+	check("quiver: its label and slot number are what it holds", quiver.label() == "Quiver (40 arrows)" and quiver.shown_count() == 40)
+	var kept_hand = thief.hands[1]
+	thief.hands[1] = ItemStack.of(load("res://data/items/bow.tres"), 1)
+	var loose: int = thief.backpack.size()
+	thief.backpack[loose - 1] = ItemStack.of(arrow, 5)
+	thief.cooldown_left = 0.0
+	thief.hp = maxi(thief.hp, 1)
+	player.restore(Vector2i(5, 9), 3)
+	dungeon.clear_monsters()
+	party._fire(thief, 1)
+	check("quiver: a bow shoots from the quiver first", quiver.loaded == 39 and thief.backpack[loose - 1].count == 5 and party.ammo_left(thief, arrow) == 44)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(party.save_state()))
+	quiver.loaded = 0
+	party.load_state(saved)
+	check("quiver: saved with what it holds", thief.quick[0].loaded == 39)
+	thief.quick[0].loaded = 1
+	thief.cooldown_left = 0.0
+	party._fire(thief, 1)
+	thief.cooldown_left = 0.0
+	party._fire(thief, 1)
+	check("quiver: empty, the bow takes from the pack", thief.quick[0].loaded == 0 and thief.backpack[loose - 1].count == 4)
+	thief.hands[1] = kept_hand
+	thief.backpack[loose - 1] = null
+	thief.quick[0] = null
+	thief.cooldown_left = 0.0
 
 
 ## A hero's numbers are their own (Member.base), read through Party.stats and saved; the class resource is never touched.

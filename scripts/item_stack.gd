@@ -21,6 +21,23 @@ var burn_left := -1.0
 var burning := false
 ## A torch taken out of a wall sconce (Dungeon.take_sconce_torch). With a Fireball, the only flame that lights a brazier. Saved.
 var from_wall := false
+## A quiver (ItemDef.holds_ammo): how many it holds. Saved.
+var loaded := 0
+
+
+## The number drawn on the slot: a quiver shows what it holds.
+func shown_count() -> int:
+	return loaded if def.holds_ammo != null else count
+
+
+## Put as much of `ammo` (a stack on the cursor) in this quiver as fits; returns how many moved.
+func load_from(ammo: RefCounted) -> int:
+	if def.holds_ammo == null or ammo == null or ammo.def != def.holds_ammo:
+		return 0
+	var moved := mini(def.ammo_capacity - loaded, ammo.count)
+	loaded += moved
+	ammo.count -= moved
+	return moved
 
 
 static func of(item_def: Resource, n := 1) -> RefCounted:
@@ -71,6 +88,7 @@ func copy(n: int) -> RefCounted:
 	var s := of(def, n)
 	s.burn_left = burn_left
 	s.from_wall = from_wall
+	s.loaded = loaded
 	return s
 
 
@@ -81,4 +99,6 @@ func take_one() -> RefCounted:
 
 
 func label() -> String:
+	if def.holds_ammo != null:
+		return "%s (%d %s)" % [def.display_name, loaded, def.holds_ammo.display_name.to_lower() + ("" if loaded == 1 else "s")]
 	return def.display_name if count <= 1 else "%s x%d" % [def.display_name, count]

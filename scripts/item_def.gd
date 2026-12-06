@@ -14,7 +14,7 @@ extends Resource
 ## for a hero whose CharacterDef.magic matches.
 
 # New values go at the end: .tres files store the number.
-enum Type { WEAPON, ARMOUR, CONSUMABLE, KEY, FOCUS, AMMO, TRAP, LIGHT, OFFERING }  # New values go at the end (stored as numbers).
+enum Type { WEAPON, ARMOUR, CONSUMABLE, KEY, FOCUS, AMMO, TRAP, LIGHT, OFFERING, QUIVER }  # New values go at the end (stored as numbers).
 enum Magic { NONE, ARCANE, DIVINE }
 
 @export var display_name := "Item"
@@ -54,6 +54,10 @@ enum Magic { NONE, ARCANE, DIVINE }
 ## A weapon with `ammo` set (the slingshot) is fired, not swung or thrown: a click on its hand takes one `ammo` item (type AMMO, e.g. a
 ## stone) from that hero's backpack, spends it and shoots the first monster in line within MISSILE_RANGE for shot_damage_min..max plus
 ## the usual hit roll (the weapon's attack_bonus counts). No ammo, no shot, no cooldown. The stone is lost, hit or miss. See Party._fire.
+## A QUIVER holds up to ammo_capacity of holds_ammo (ItemStack.loaded). It sits in a quick slot (or the pack), and a launcher whose
+## ammo it is draws from it first (Party._fire). Click it with that ammo on the cursor to fill it.
+@export var holds_ammo: Resource
+@export var ammo_capacity := 0
 @export var ammo: Resource                # The ItemDef this weapon shoots (null: not a launcher).
 @export var shot_damage_min := 0
 @export var shot_damage_max := 0

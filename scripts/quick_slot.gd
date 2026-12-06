@@ -109,7 +109,7 @@ func refresh() -> void:
 	var item := _item()
 	frame.texture = FRAME_FILLED if item else FRAME_EMPTY
 	icon.texture = null
-	count_label.set_count(item.count if item else 0)
+	count_label.set_count(item.shown_count() if item else 0)
 	tooltip_text = "Quick slot (key %d)" % (member_slot * 2 + index + 1)
 	if item:
 		var def: Resource = item.def

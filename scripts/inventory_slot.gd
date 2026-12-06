@@ -148,7 +148,7 @@ func refresh() -> void:
 			icon.texture = HAND_PLACEHOLDER if kind == Kind.HAND else ARMOUR_PLACEHOLDER
 			icon.modulate = PLACEHOLDER_TINT
 			icon.flip_h = kind == Kind.HAND and index == 1  # The two hands face each other.
-		count_label.set_count(stack.count if stack else 0)
+		count_label.set_count(stack.shown_count() if stack else 0)
 		filled = stack != null
 		tooltip_text = ""
 		if stack == null and kind == Kind.HAND:
@@ -274,7 +274,13 @@ func _click_slot() -> void:
 		if why != "":
 			screen.say(why)
 			return
-		if holds_stacks(held.def) and here != null and here.can_stack_with(held) and here.room() > 0:
+		if here != null and here.def.holds_ammo == held.def and here.loaded < here.def.ammo_capacity:
+			here.load_from(held)  # Arrows into a quiver; what doesn't fit stays on the cursor.
+			if held.count <= 0:
+				cursor.release()
+			else:
+				cursor.refresh()
+		elif holds_stacks(held.def) and here != null and here.can_stack_with(held) and here.room() > 0:
 			here.merge_from(held)  # Whatever doesn't fit stays on the cursor.
 			if held.count <= 0:
 				cursor.release()

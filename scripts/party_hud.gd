@@ -316,7 +316,7 @@ func _show_hand(m, i: int, hand: TextureButton) -> void:
 		tex = stack.def.hud_texture(stack.count)
 	if hand.texture_normal != tex:
 		hand.texture_normal = tex
-	hand.get_child(0).set_count(stack.count if stack else 0)
+	hand.get_child(0).set_count(stack.shown_count() if stack else 0)
 	_show_light(m, stack, hand)
 	match party.action_for(m.slot, i):
 		party.Act.MELEE: hand.tooltip_text = "Attack"

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=8 format=3]
+[gd_resource type="Resource" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/character_def.gd" id="1_def"]
 [ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="2_hand"]
@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" path="res://art/portraits/thief/portrait_dead.png" id="5_dead"]
 [ext_resource type="Resource" path="res://data/items/darts.tres" id="20_kit"]
 [ext_resource type="Resource" path="res://data/items/dagger.tres" id="21_kit"]
+[ext_resource type="Resource" path="res://data/items/quiver.tres" id="30_quiver"]
 
 [resource]
 script = ExtResource("1_def")
@@ -25,6 +26,8 @@ portrait_hurt = ExtResource("4_hurt")
 portrait_dead = ExtResource("5_dead")
 start_hands = Array[Resource]([ExtResource("20_kit"), ExtResource("21_kit")])
 start_hand_counts = Array[int]([6, 1])
+start_quick = Array[Resource]([ExtResource("30_quiver")])
+start_quick_counts = Array[int]([1])
 strength = 10
 constitution = 11
 intelligence = 11
