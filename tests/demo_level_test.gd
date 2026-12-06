@@ -160,6 +160,7 @@ func _check_quiver_place() -> void:
 			and (quiver[0].cell - bow[0].cell).abs().x + (quiver[0].cell - bow[0].cell).abs().y == 1)
 	var sword = DM.ITEMS.filter(func(e): return str(e.def).ends_with("/long_sword.tres"))
 	var shield = DM.ITEMS.filter(func(e): return str(e.def).ends_with("/shield.tres"))
+	check("a Scroll of Holy Light lies in room 7, where the skeletons are", DM.ITEMS.filter(func(e): return str(e.def).ends_with("/scroll_holy_light.tres")).size() == 1)
 	check("a shield lies on its own tile beside the long sword", sword.size() == 1 and shield.size() == 1 and shield[0].cell != sword[0].cell
 			and (shield[0].cell - sword[0].cell).abs().x + (shield[0].cell - sword[0].cell).abs().y == 1)
 

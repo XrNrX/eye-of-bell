@@ -313,8 +313,8 @@ for name, rows in ITEMS_BY_ROOM.items():
             pass
 # Extra items laid on their own tile right beside another (added after the random placing, with no dice, so no other item moves):
 # the first open floor square next to it, in the same room, with no monster or item on it.
-def place_beside(next_to, item):
-    anchor = next(e for e in ITEM_LIST if e["def"].endswith("/%s.tres" % next_to))
+def place_beside(next_to, item, in_room=None):
+    anchor = next(e for e in ITEM_LIST if e["def"].endswith("/%s.tres" % next_to) and in_room in (None, e["room"]))
     used = {e["cell"] for e in ITEM_LIST}
     area = set(room(anchor["room"]))
     r0, c0 = anchor["cell"]
@@ -326,6 +326,7 @@ def place_beside(next_to, item):
 
 place_beside("bow", "quiver")         # Room 15.
 place_beside("long_sword", "shield")  # Room 17: a shield for the Fighter (only he can hold one).
+place_beside("dagger", "scroll_holy_light", "7")  # Room 7, where the skeletons are: a Scroll of Holy Light.
 # Keys: link each to a locked door (the editor's "opens"): the stairs door and the vault door; the spare opens the stairs door too.
 _keys = [e for e in ITEM_LIST if e["def"].endswith("/key.tres")]
 _link = {"16": (2, 13), "9": (24, 17), "1": (2, 13)}

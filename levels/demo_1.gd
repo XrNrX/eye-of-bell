@@ -177,6 +177,7 @@ const ITEMS := [
 	{"cell": Vector2i(18, 29), "def": "res://data/items/torch.tres"},  # 7
 	{"cell": Vector2i(17, 29), "def": "res://data/items/hard_cheese.tres"},  # 7
 	{"cell": Vector2i(10, 22), "def": "res://data/items/dagger.tres"},  # 7
+	{"cell": Vector2i(9, 22), "def": "res://data/items/scroll_holy_light.tres"},  # 7
 	{"cell": Vector2i(16, 29), "def": "res://data/items/scroll.tres"},  # 7
 	{"cell": Vector2i(10, 32), "def": "res://data/items/bow.tres"},  # 15
 	{"cell": Vector2i(9, 32), "def": "res://data/items/quiver.tres"},  # 15
