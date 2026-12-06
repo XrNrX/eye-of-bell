@@ -311,16 +311,21 @@ for name, rows in ITEMS_BY_ROOM.items():
         ITEM_LIST.append(entry)
         if item != "key":
             pass
-# The quiver lies on its own tile beside the bow (added after the random placing, with no dice, so no other item moves): the first
-# open floor square next to the bow, in the same room, with no monster or item on it.
-_bow = next(e for e in ITEM_LIST if e["def"].endswith("/bow.tres"))
-_used = {e["cell"] for e in ITEM_LIST}
-_room = set(room(_bow["room"]))
-_quiver_at = next((_bow["cell"][0] + dr, _bow["cell"][1] + dc) for dr, dc in DIRS
-                  if (_bow["cell"][0] + dr, _bow["cell"][1] + dc) in _room and MAP[_bow["cell"][0] + dr][_bow["cell"][1] + dc] == 0
-                  and (_bow["cell"][0] + dr, _bow["cell"][1] + dc) not in TAKEN and (_bow["cell"][0] + dr, _bow["cell"][1] + dc) not in _used
-                  and (_bow["cell"][0] + dr, _bow["cell"][1] + dc) != START)
-ITEM_LIST.insert(ITEM_LIST.index(_bow) + 1, {"cell": _quiver_at, "def": ITM % "quiver", "room": _bow["room"]})
+# Extra items laid on their own tile right beside another (added after the random placing, with no dice, so no other item moves):
+# the first open floor square next to it, in the same room, with no monster or item on it.
+def place_beside(next_to, item):
+    anchor = next(e for e in ITEM_LIST if e["def"].endswith("/%s.tres" % next_to))
+    used = {e["cell"] for e in ITEM_LIST}
+    area = set(room(anchor["room"]))
+    r0, c0 = anchor["cell"]
+    spot = next((r0 + dr, c0 + dc) for dr, dc in DIRS
+                if (r0 + dr, c0 + dc) in area and MAP[r0 + dr][c0 + dc] == 0 and (r0 + dr, c0 + dc) not in TAKEN
+                and (r0 + dr, c0 + dc) not in used and (r0 + dr, c0 + dc) != START)
+    ITEM_LIST.insert(ITEM_LIST.index(anchor) + 1, {"cell": spot, "def": ITM % item, "room": anchor["room"]})
+
+
+place_beside("bow", "quiver")         # Room 15.
+place_beside("long_sword", "shield")  # Room 17: a shield for the Fighter (only he can hold one).
 # Keys: link each to a locked door (the editor's "opens"): the stairs door and the vault door; the spare opens the stairs door too.
 _keys = [e for e in ITEM_LIST if e["def"].endswith("/key.tres")]
 _link = {"16": (2, 13), "9": (24, 17), "1": (2, 13)}

@@ -158,6 +158,10 @@ func _check_quiver_place() -> void:
 	var quiver = DM.ITEMS.filter(func(e): return str(e.def).ends_with("/quiver.tres"))
 	check("the quiver lies on its own tile beside the bow", bow.size() == 1 and quiver.size() == 1 and quiver[0].cell != bow[0].cell
 			and (quiver[0].cell - bow[0].cell).abs().x + (quiver[0].cell - bow[0].cell).abs().y == 1)
+	var sword = DM.ITEMS.filter(func(e): return str(e.def).ends_with("/long_sword.tres"))
+	var shield = DM.ITEMS.filter(func(e): return str(e.def).ends_with("/shield.tres"))
+	check("a shield lies on its own tile beside the long sword", sword.size() == 1 and shield.size() == 1 and shield[0].cell != sword[0].cell
+			and (shield[0].cell - sword[0].cell).abs().x + (shield[0].cell - sword[0].cell).abs().y == 1)
 
 
 func _check_data() -> void:
