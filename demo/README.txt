@@ -6,6 +6,9 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.29
+  DEMO LEVEL: a shield lies beside the long sword.
+
 NEW IN v0.28
   New Game's first floor: a shield lies in room 3 among the weapons.
 

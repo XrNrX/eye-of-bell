@@ -2410,6 +2410,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Demo Level: the quiver on its own tile beside the bow (`9e8d40c`)
 - [x] Shield: +3 defence while held, Fighter only; Brannoc starts with one (`d18ae68`)
 - [x] Floor 1: a shield in room 3 (`9edccf4`)
+- [x] Demo Level: a shield beside the long sword in room 17 (`1676fa3`)
 
 ## Ideas inbox
 
