@@ -6,6 +6,9 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.25
+  Click a hand holding a quiver and the log says how many arrows are left in it.
+
 NEW IN v0.24
   The quiver now goes in a hero's second hand, beside the bow (no longer a quick slot). Click
   arrows onto it to fill it; the bow draws from it first, then from arrows in the pack.
