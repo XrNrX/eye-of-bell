@@ -6,6 +6,10 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.31
+  A Scroll of Holy Light lies in room 3 on New Game's floor: anyone can read it, for no mana,
+  and it does what Felix's prayer does (50 seconds of light that keeps the undead back).
+
 NEW IN v0.30
   Holy Light, Brother Felix's third prayer (6 mana): for 50 seconds a pale light shines from the
   party, as bright as a torch, and no curse puts it out. While it shines, skeletons and zombies
