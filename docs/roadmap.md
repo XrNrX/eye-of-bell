@@ -2407,6 +2407,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Floor 1: a quiver beside the bow in room 2 (`d27a5d7`)
 - [x] Quiver in the second hand beside the bow, Wren's in her pack, one on the Demo Level's bow (`f5c8cbf`)
 - [x] Quiver: clicking its hand says how many arrows it holds (`9ce0ec4`)
+- [x] Demo Level: the quiver on its own tile beside the bow (`9e8d40c`)
 
 ## Ideas inbox
 
