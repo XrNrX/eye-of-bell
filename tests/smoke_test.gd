@@ -3289,6 +3289,7 @@ func _check_xp() -> void:
 		m.hp = mini(maxi(1, m.hp), m.base.max_hp)
 	party.xp = 0
 	party.xp_awards.clear()
+	check("floor 1 has a shield in room 3", DM.ITEMS.any(func(e): return e.cell == Vector2i(13, 10) and str(e.def).ends_with("/shield.tres")))
 	check("floor 1 has a quiver beside the bow in room 2", DM.ITEMS.any(func(e): return e.cell == Vector2i(19, 9) and str(e.def).ends_with("/quiver.tres")))
 	check("floor 1 has two bedrolls to camp with", DM.ITEMS.filter(func(e): return str(e.def).ends_with("/bedroll.tres")).size() == 2)
 	check("xp: floor 1 uses the design's curve", not party.short_curve and party.curve() == [0, 150, 400, 800, 1400])
