@@ -204,6 +204,7 @@ const ITEMS := [
 	{"cell": Vector2i(6, 7), "def": "res://data/items/stone.tres", "count": 6},  # ...and more stones near the start and in room 3.
 	{"cell": Vector2i(14, 9), "def": "res://data/items/stone.tres", "count": 8},
 	{"cell": Vector2i(19, 9), "def": "res://data/items/bow.tres"},  # Room 2: a better launcher than the slingshot, with its arrows.
+	{"cell": Vector2i(19, 9), "def": "res://data/items/quiver.tres"},  # Room 2: a quiver beside the bow (empty: fill it with the arrows next to it).
 	{"cell": Vector2i(18, 9), "def": "res://data/items/arrow.tres", "count": 8},
 	{"cell": Vector2i(13, 7), "def": "res://data/items/arrow.tres", "count": 6},  # Room 3.
 	{"cell": Vector2i(18, 19), "def": "res://data/items/arrow.tres", "count": 6},  # The corridor to the far stairs.
