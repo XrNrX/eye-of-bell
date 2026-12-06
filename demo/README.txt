@@ -6,6 +6,9 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.23
+  New Game's first floor: a quiver lies beside the bow, with arrows to fill it.
+
 NEW IN v0.22
   Monsters now grow with the party: as the heroes level up at camp, every monster gains HP and,
   every few levels, a little attack, damage and defence. Levelling still helps, but the dungeon

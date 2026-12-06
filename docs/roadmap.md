@@ -2404,6 +2404,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Floor 1: two bedrolls, in room 5 and the closet near room 7, so New Game can camp without the Hearth Coal (`9f97db2`)
 - [x] Monsters scale with the party's level (+15% HP a level, attack, damage and defence), after a Demo Level playtest (`b75f9dc`)
 - [x] Quiver: holds 40 arrows in a quick slot, the bow draws from it first; the Thief starts with an empty one (`331c7c0`)
+- [x] Floor 1: a quiver beside the bow in room 2 (`d27a5d7`)
 
 ## Ideas inbox
 
