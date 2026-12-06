@@ -1,0 +1,18 @@
+[gd_resource type="Resource" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/item_def.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://art/items/scroll.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://art/items/scroll_floor.png" id="3_floor"]
+[ext_resource type="Texture2D" path="res://art/items/scroll_hud.png" id="90_hud"]
+[ext_resource type="Resource" path="res://data/spells/holy_light.tres" id="4_spell"]
+
+[resource]
+script = ExtResource("1_def")
+display_name = "Scroll of Holy Light"
+type = 2
+icon = ExtResource("2_icon")
+floor_icon = ExtResource("3_floor")
+hud_icon = ExtResource("90_hud")
+icon_pixel_size = 0.01
+glow_tint = Color(1.25, 1.1, 0.7, 1)
+scroll_spell = ExtResource("4_spell")

@@ -3481,6 +3481,14 @@ func _check_holy_light() -> void:
 	party.end_holy_light(true)
 	party.load_state(saved)
 	check("holy light: saved with its time", party.holy_light_left > 49.0 and party.light_level() > 0.0)
+	party.end_holy_light(true)
+	var fighter = party.members[0]
+	var scroll: Resource = load("res://data/items/scroll_holy_light.tres")
+	fighter.hp = maxi(fighter.hp, 1)
+	var mana_before: float = cleric.mana
+	var r: Dictionary = party.use_item(fighter.slot, scroll)
+	check("holy light: the scroll, read by anyone, for no mana (%s)" % r.message, r.used and party.holy_light_left == 50.0 and is_equal_approx(cleric.mana, mana_before))
+	check("holy light: floor 1 has a scroll of it in room 3", load("res://scripts/dungeon_map.gd").ITEMS.any(func(e): return e.cell == Vector2i(14, 10) and str(e.def).ends_with("/scroll_holy_light.tres")))
 	party._process(51.0)
 	check("holy light: it fades after 50 s", party.holy_light_left == 0.0 and party.light_level() == 0.0 and not load("res://scripts/dungeon_map.gd").holy_light)
 	dungeon.clear_monsters()

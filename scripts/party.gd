@@ -2258,6 +2258,11 @@ func use_item(slot: int, def: Resource) -> Dictionary:
 		return _drink_mana(m, def)
 	if def.spell_damage_max > 0:
 		return _read_scroll(m, def)
+	if def.scroll_spell != null and def.scroll_spell.light_seconds > 0.0:  # The Scroll of Holy Light: the Cleric's prayer, for anyone.
+		start_holy_light(def.scroll_spell.light, def.scroll_spell.light_seconds)
+		_cue(def.scroll_spell.sound)
+		get_tree().call_group("spell_effects", "holy_pulse")
+		return {"used": true, "message": "%s reads the %s. The dark draws back." % [m.name(), def.display_name], "close": true}
 	return {"used": false, "message": "Nothing happens.", "close": false}
 
 

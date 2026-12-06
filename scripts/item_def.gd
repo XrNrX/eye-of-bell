@@ -88,6 +88,8 @@ enum Magic { NONE, ARCANE, DIVINE }
 ## pixel's maximum), and a soft real light of `glow_light_color` shines from the item while it lies on the floor (`glow_light_energy` 0: none;
 ## the light joins the group "sprite_lights", so it also lights the sprites near it).
 @export var glow_tint := Color(1, 1, 1)
+## A scroll that casts this spell when read, by anyone, for no mana (the Scroll of Holy Light: a SpellDef with light_seconds). Used up.
+@export var scroll_spell: Resource
 @export var glow_light_color := Color(0.6, 0.8, 1.0)
 @export var glow_light_energy := 0.0
 @export var glow_light_range := 3.5

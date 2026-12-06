@@ -348,3 +348,6 @@ None of these were made with the VFX suite, so they should be replaced.
 
 ## STAND-INS: Holy Light (6 Dec 2026, 0 generations)
 - `art/spells/icons/holy_light.png` is a copy of Bless's icon, and the cast plays the existing holy pulse, because the PixelLab subscription has expired. Make its own icon and `vfx_workbench` effect when it is renewed.
+
+## STAND-IN: the Scroll of Holy Light (6 Dec 2026, 0 generations)
+- Uses the Magic Missile scroll's art (`art/items/scroll*.png`) with a gold `glow_tint`, because the PixelLab subscription has expired. Give it its own icon when it is renewed.

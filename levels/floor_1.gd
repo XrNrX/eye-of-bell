@@ -215,6 +215,7 @@ const ITEMS := [
 	{"cell": Vector2i(20, 19), "def": "res://data/items/healing_potion.tres"},  # The corridor to the far stairs.
 	{"cell": Vector2i(15, 9), "def": "res://data/items/long_sword.tres"},  # Room 3: a better sword than the short one, with the mace and hammer.
 	{"cell": Vector2i(13, 10), "def": "res://data/items/shield.tres"},  # Room 3, among the weapons: a spare shield (Fighter only).
+	{"cell": Vector2i(14, 10), "def": "res://data/items/scroll_holy_light.tres"},  # Room 3, by the zombie: a Scroll of Holy Light (keeps the undead back for 50 s).
 	{"cell": Vector2i(7, 11), "def": "res://data/items/bear_trap.tres"},  # Beside the long corridor whose skeleton chases you.
 	{"cell": Vector2i(18, 14), "def": "res://data/items/bear_trap.tres"},  # The east corridor, above the skeleton guard.
 	{"cell": Vector2i(12, 10), "def": "res://data/items/war_hammer.tres"},  # Room 3, by the mace: the heavy weapon that breaks a cracked wall.
