@@ -6,6 +6,11 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.24
+  The quiver now goes in a hero's second hand, beside the bow (no longer a quick slot). Click
+  arrows onto it to fill it; the bow draws from it first, then from arrows in the pack.
+  Wren's empty quiver starts in her backpack. DEMO LEVEL: a quiver lies with the bow.
+
 NEW IN v0.23
   New Game's first floor: a quiver lies beside the bow, with arrows to fill it.
 
