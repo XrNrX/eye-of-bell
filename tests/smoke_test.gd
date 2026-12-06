@@ -3458,6 +3458,11 @@ func _check_quiver() -> void:
 	check("quiver: it holds 40; the rest stay on the cursor", quiver.loaded == 40 and cursor.is_holding() and cursor.held.count == 10)
 	check("quiver: and says so when full", party.place_in_hand(thief.slot, 1, cursor) == "The quiver is full.")
 	cursor.release()
+	thief.cooldown_left = 5.0
+	party.act(thief.slot, 1)
+	var log_line: String = str(get_first_node_in_group("hud").last_message)
+	check("quiver: clicking its hand says how many it holds, even mid-swing (%s)" % log_line, log_line == "Wren's quiver holds 40 arrows." and thief.cooldown_left == 5.0)
+	thief.cooldown_left = 0.0
 	check("quiver: its label and slot number are what it holds", quiver.label() == "Quiver (40 arrows)" and quiver.shown_count() == 40)
 	var loose: int = thief.backpack.size() - 1
 	var kept_pack = thief.backpack[loose]

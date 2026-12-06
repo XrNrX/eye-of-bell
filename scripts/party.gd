@@ -819,7 +819,12 @@ func action_for(slot: int, hand: int) -> int:
 ## here: the party HUD opens the spell list and calls cast().
 func act(slot: int, hand: int, throw := false) -> void:
 	var m := member(slot)
-	if m == null or not m.is_alive() or m.cooldown_left > 0.0:
+	if m == null or not m.is_alive():
+		return
+	if m.hands[hand] != null and m.hands[hand].def.holds_ammo != null:  # A quiver: say what it holds (no cooldown).
+		_say(quiver_text(m, m.hands[hand]))
+		return
+	if m.cooldown_left > 0.0:
 		return
 	var action := action_for(slot, hand)
 	var held = m.hands[hand]
@@ -872,6 +877,14 @@ func lift_from_hand(slot: int, hand: int, cursor: Node) -> String:
 ## monster within MISSILE_RANGE with a normal hit roll and lands on that monster's
 ## tile, hit or miss; with no monster it lands on the last open tile. A wall or closed
 ## door right in front means there's nowhere to throw: refused, no cooldown.
+## "Wren's quiver holds 24 arrows." (or "is empty.")
+func quiver_text(m: Member, quiver: RefCounted) -> String:
+	var ammo: String = quiver.def.holds_ammo.display_name.to_lower()
+	if quiver.loaded <= 0:
+		return "%s's quiver is empty." % m.name()
+	return "%s's quiver holds %d %s%s." % [m.name(), quiver.loaded, ammo, "" if quiver.loaded == 1 else "s"]
+
+
 ## A quiver this hero carries (in a hand beside the bow first, then the pack; a quick slot for an older save) holding at least one of
 ## `ammo`, or null.
 func _quiver_for(m: Member, ammo: Resource) -> RefCounted:
@@ -1962,7 +1975,7 @@ func use_quick(slot: int, index: int) -> Dictionary:
 	if stack == null or not m.is_alive() or m.quick_cooldown[index] > 0.0:
 		return nothing
 	if stack.def.holds_ammo != null:  # A quiver: nothing to use; it says what it holds.
-		_say("%s's quiver holds %d." % [m.name(), stack.loaded])
+		_say(quiver_text(m, stack))
 		return nothing
 	if stack.def.is_light() or not quick_accepts(stack):  # A light, or what a light swapped out of the hand: swap back.
 		return {"used": _swap_with_hand(m, index), "message": "", "close": false}
