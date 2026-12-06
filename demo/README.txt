@@ -6,6 +6,10 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.27
+  Brannoc the Fighter starts with a shield in his second hand: +3 defence while he holds it
+  (only a Fighter can). It keeps its defence with a weapon in his other hand.
+
 NEW IN v0.26
   DEMO LEVEL: the quiver now lies on its own tile, right beside the bow.
 
