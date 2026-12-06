@@ -122,6 +122,7 @@ func _init() -> void:
 	await _check_points()
 	_check_quiver()
 	_check_shield()
+	await _check_holy_light()
 	await _check_seals()   # (Last: it reloads the scene with made-up areas and puzzles.)
 	_finish()
 
@@ -3434,6 +3435,60 @@ func _check_points() -> void:
 		m.hp = mini(m.hp, m.base.max_hp)
 		m.mana = minf(m.mana, float(party.stats(m).max_mana))
 	party.xp = 0
+
+
+## Holy Light (the Cleric's): 6 mana, 50 s of torch-bright light from the party that no curse puts out, and undead keep off its side.
+func _check_holy_light() -> void:
+	var cleric = null
+	var hand := -1
+	for m in party.members:
+		if m.class_id() == "cleric":
+			cleric = m
+	for i in cleric.hands.size():
+		if cleric.hands[i] != null and cleric.hands[i].def.resource_path.ends_with("holy_symbol.tres"):
+			hand = i
+	var spell: Resource = load("res://data/spells/holy_light.tres")
+	check("holy light: on the holy symbol", hand >= 0 and spell in party.spells_in(cleric.slot, hand))
+	var kept: Array = []
+	for m in party.members:
+		kept.append(m.hands.duplicate())
+		for i in m.hands.size():
+			if m.hands[i] != null and m.hands[i].def.is_light():
+				m.hands[i] = null  # No torches: the light is the spell's alone.
+	cleric.hp = maxi(cleric.hp, 1)
+	cleric.mana = 20.0
+	cleric.cooldown_left = 0.0
+	cleric.shaken_left = 0.0
+	cleric.spell_wait.clear()
+	check("holy light: in the dark first", party.light_level() == 0.0)
+	check("holy light: cast for 6 mana", party.cast(cleric.slot, hand, spell) and is_equal_approx(cleric.mana, 14.0))
+	check("holy light: as bright as a torch, for 50 s", is_equal_approx(party.light_level(), 1.6) and is_equal_approx(party.holy_light_left, 50.0))
+	party.flames_out = true
+	check("holy light: a curse zone does not put it out", party.light_level() > 0.0)
+	party.flames_out = false
+	dungeon.clear_monsters()
+	player.restore(Vector2i(5, 9), 3)
+	var skel: Node = dungeon.spawn_monster(load("res://data/monsters/skeleton.tres"), Vector2i(7, 9))
+	var goblin: Node = dungeon.spawn_monster(load("res://data/monsters/goblin.tres"), Vector2i(6, 8))
+	await process_frame
+	check("holy light: undead will not step beside the party; others will", not skel._can_enter(Vector2i(6, 9)) and goblin._can_enter(Vector2i(6, 9)))
+	dungeon.clear_monsters()
+	var beside: Node = dungeon.spawn_monster(load("res://data/monsters/skeleton.tres"), Vector2i(6, 9))
+	await process_frame
+	beside._on_tick()
+	check("holy light: one already beside the party backs away", beside.cell != Vector2i(6, 9))
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(party.save_state()))
+	party.end_holy_light(true)
+	party.load_state(saved)
+	check("holy light: saved with its time", party.holy_light_left > 49.0 and party.light_level() > 0.0)
+	party._process(51.0)
+	check("holy light: it fades after 50 s", party.holy_light_left == 0.0 and party.light_level() == 0.0 and not load("res://scripts/dungeon_map.gd").holy_light)
+	dungeon.clear_monsters()
+	for i in party.members.size():
+		var m = party.members[i]
+		for h in m.hands.size():
+			m.hands[h] = kept[i][h]
+	party.sync_light_level()
 
 
 ## The shield: the Fighter starts with it in his second hand, +3 defence while held; only he can hold one.

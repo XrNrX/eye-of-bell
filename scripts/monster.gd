@@ -665,6 +665,8 @@ func _on_tick() -> void:
 	if dying:
 		return
 	_queued = false
+	if _repelled_at(cell) and _back_away():  # The holy light: it will not stay at the party's side (cornered, it fights).
+		return
 	if _can_strike():
 		get_tree().call_group("fight_tracker", "noticed", self)  # (Keeps the fight on while it stands at the party's side.)
 		if _others_at(_around_party()).is_empty():
@@ -826,13 +828,40 @@ func _wander_dir() -> Vector2i:
 ## Monsters stop at walls and closed doors, and at other monsters and the player.
 func _can_enter(target: Vector2i) -> bool:
 	return not DungeonMap.is_blocked(target) and not DungeonMap.is_campfire(target) and not DungeonMap.is_brazier(target) and not DungeonMap.is_altar(target) and not DungeonMap.is_occupied(target) \
-			and target != DungeonMap.player_cell and not DungeonMap.is_sealed(target) and not (def.fears_fire and _fire_at(target))
+			and target != DungeonMap.player_cell and not DungeonMap.is_sealed(target) and not (def.fears_fire and _fire_at(target)) \
+			and not _repelled_at(target)
 
 
 ## Is there fire on this tile (burning oil, a burning torch lying there)? A monster that fears fire will not step onto it.
 func _fire_at(tile: Vector2i) -> bool:
 	var dungeon := get_parent()
 	return dungeon != null and dungeon.has_method("fire_at") and dungeon.fire_at(tile)
+
+
+## Holy Light keeps an undead monster (not a boss) off the tiles beside the party.
+func _repelled_at(tile: Vector2i) -> bool:
+	if not DungeonMap.holy_light or not def.undead or def.boss:
+		return false
+	var d := tile - DungeonMap.player_cell
+	return absi(d.x) + absi(d.y) == 1
+
+
+## Standing beside the party when the holy light shines: step back a tile, away from it, if it can. Returns whether it did.
+func _back_away() -> bool:
+	if _walking or _status_flag("stops_moving"):
+		return false
+	var away := cell - DungeonMap.player_cell
+	var tries := [away]
+	for dir in [Vector2i(away.y, away.x), Vector2i(-away.y, -away.x)]:
+		tries.append(dir)
+	for dir in tries:
+		if _can_enter(cell + dir):
+			_swinging = false
+			_step(dir)
+			move_wait = maxf(move_wait, def.step_interval)
+			return true
+	return false
+
 
 
 ## Does a curse zone's air stop fire catching on it (a doused monster will not catch there)?

@@ -391,6 +391,13 @@ Floor 1 as designed holds 930 XP: level 2 on the critical path, 3 with the north
 
 **In the game:** XP is earned in every level. The Demo Level and test room use a lower curve of 0 / 100 / 250 / 450 / 700, so that level 5 can be reached there. A secret is a cracked or corrupted wall that the level lists in `SECRETS` (floor 1: the west closet and the nook above room 3). At a camp the waiting levels land during the rest, one hero at a time, with the gains counting up on the bedroll; a click skips, and a rest cut short (stopped, walked out of, or broken by a fight) still keeps them all. The stairs apply whatever is waiting. Remains (7j) and real ambushes (7d) do not exist yet; the test room's stand-in ambush pays its 60. Numbers: `scripts/levelling.gd`.
 
+## Holy Light (the Cleric)
+
+Built on request. **6 mana, 50 seconds.** A pale gold light shines from the party, as bright as a torch, and counts as a held light for
+everything (the dark's -10 to hit, sight); no curse zone puts it out, since it is not a flame. Recasting refreshes the 50 seconds.
+While it shines, **undead** (skeletons, the skeleton guard, the zombie; never a boss, so not the Warden) will not step onto a tile
+beside the party, and one already there backs a tile away; a cornered one still fights, and the party can strike them as ever.
+
 ## Monsters and the party's level
 
 Built after a playtest of the Demo Level: levelled heroes outgrew the monsters. **Every monster now matches the party's level**,

@@ -31,6 +31,7 @@ const SpellEffectsConfig := preload("res://scripts/spell_effects_config.gd")
 const FightTracker := preload("res://scripts/fight_tracker.gd")
 const MonsterTiers := preload("res://scripts/monster_tiers.gd")
 const LightConfig := preload("res://scripts/light_config.gd")
+const HOLY_LIGHT_GLOW := "res://data/spells/holy_light_glow.tres"  # Holy Light's light (a saved light is rebuilt from it).
 const CAMP_MONSTER_REACH := 4   # No living monster within this many tiles (a square) when making camp...
 const CAMP_SIGHT_REACH := 12    # ...or in sight, up to this far.
 const CAMP_AMBUSH_REACH := 2    # ...and no armed ambush trigger this close.
@@ -65,6 +66,8 @@ var flames_out := false   # A curse zone has put the party's held flames out (cu
 var sputter_left := 0.0   # Seconds a held flame still has before it goes out in a curse zone (0: not sputtering): the light flickers hard.
 var _behaviours := {}   # ItemDef -> its ItemBehaviour instance, made on first use (behaviour_of).
 var _item_where := {}   # ItemStack -> {"where": "worn" | "pack", "member": Member}: where each behaviour item was last frame (_tick_items).
+var holy_light_left := 0.0  # Holy Light (SpellDef.light_seconds): seconds it still shines from the party. Saved.
+var holy_light_stack: RefCounted = null  # Its light, as a held light: brightest_light and party_light.gd read it like a torch.
 var webbed_left := 0.0  # Seconds the party is stuck in a spider's web (web_party): they can turn, fight and cast but not step (Player._try_move). Not saved.
 var camping := false   # The party is resting at a camp (camp.gd): burn timers, meals and slow mana regeneration wait.
 var god_mode := false  # Debug (the test room's G key): monsters' blows land on nobody.
@@ -158,6 +161,7 @@ var formation: Array[int] = []
 
 func _enter_tree() -> void:
 	add_to_group("party")
+	DungeonMap.holy_light = false
 	Levelling.monster_level = 1  # A new party: the monsters built with this scene start at level 1 (load_state raises them).
 
 
@@ -206,6 +210,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if holy_light_left > 0.0:
+		holy_light_left = maxf(0.0, holy_light_left - delta)
+		holy_light_stack.burn_left = holy_light_left
+		if holy_light_left <= 0.0:
+			end_holy_light()
 	if webbed_left > 0.0:
 		webbed_left = maxf(0.0, webbed_left - delta)
 		if webbed_left <= 0.0:
@@ -412,7 +421,7 @@ func save_state() -> Dictionary:
 			"backpack": m.backpack.map(SaveData.stack_to_data), "quick": m.quick.map(SaveData.stack_to_data),
 			"buffs": buffs, "base": m.base.to_data(), "level": m.level, "points": m.points,
 		})
-	return {"formation": formation.duplicate(), "heroes": heroes, "xp": xp, "curve": "short" if short_curve else "design"}
+	return {"formation": formation.duplicate(), "heroes": heroes, "xp": xp, "holy_light": holy_light_left, "curve": "short" if short_curve else "design"}
 
 
 ## Is this saved party usable? "" if so, else why not. Static and node-free, so a whole file can be checked before the
@@ -480,6 +489,10 @@ static func validate_state(d, count := -1) -> String:
 ## Put a saved party (already checked with validate_state) onto this one.
 func load_state(d: Dictionary) -> void:
 	xp = maxi(0, int(d.get("xp", 0)))
+	if float(d.get("holy_light", 0.0)) > 0.0:  # (An older save has none.)
+		start_holy_light(load(HOLY_LIGHT_GLOW), float(d.holy_light), true)
+	else:
+		end_holy_light(true)
 	if d.has("curve"):
 		short_curve = d.curve == "short"
 	var by_hero := {}
@@ -1399,10 +1412,14 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 				_add_buff(t, spell)
 				text = "%s casts %s on %s." % [who, spell.display_name, t.name()]
 		SpellDef.Target.PARTY:
-			for other in members:
-				if other.is_alive():
-					_add_buff(other, spell)
-			text = "%s casts %s." % [who, spell.display_name]
+			if spell.light_seconds > 0.0:  # Holy Light: a light from the party, and the undead keep back.
+				start_holy_light(spell.light, spell.light_seconds)
+				text = "%s casts %s. The dark draws back." % [who, spell.display_name]
+			else:
+				for other in members:
+					if other.is_alive():
+						_add_buff(other, spell)
+				text = "%s casts %s." % [who, spell.display_name]
 	if spell.pocket_seconds > 0.0:  # Bless: a pocket where flames live, if the party stands in (or beside) a curse zone.
 		get_tree().call_group("curse_zones", "open_pocket", player.cell, spell.pocket_seconds)
 		if DungeonMap.curse_zone_at(player.cell) != "":
@@ -1426,6 +1443,8 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 	elif spell.target != SpellDef.Target.AHEAD:
 		_fx(spell.effect)
 	var focus = m.hands[hand]
+	if spell.light_seconds > 0.0:
+		get_tree().call_group("spell_effects", "holy_pulse")  # STAND-IN look: the holy pulse, until Holy Light has its own PixelLab effect.
 	if focus != null and focus.def.magic == ItemDef.Magic.DIVINE and spell.effect in ["heal", "bless"]:
 		get_tree().call_group("spell_effects", "holy_pulse")  # The one pure warm light in a cursed land.
 		holy_cast.emit(slot, hand, spell)
@@ -2058,12 +2077,38 @@ func _light_hand(m: Member) -> int:
 ## The lit lights: every light in a living hero's hand (a dead hero's light goes out with them), but not one a curse zone has put out.
 func held_lights() -> Array:
 	var out := []
+	if holy_light_left > 0.0 and holy_light_stack != null:
+		out.append(holy_light_stack)  # Holy Light shines like a torch, and no curse puts it out (its ItemDef is curse_proof).
 	for m in members:
 		if m.is_alive():
 			for stack in m.hands:
 				if stack != null and stack.def.is_light() and not snuffed(stack):
 					out.append(stack)
 	return out
+
+
+## Holy Light: `light` shines from the party for `seconds` (recasting refreshes it) and the undead keep off its side.
+func start_holy_light(light: Resource, seconds: float, quiet := false) -> void:
+	holy_light_left = seconds
+	holy_light_stack = ItemStack.of(light, 1)
+	holy_light_stack.burn_left = seconds
+	DungeonMap.holy_light = true
+	if not quiet:
+		_check_light_level()
+	else:
+		sync_light_level()
+
+
+func end_holy_light(quiet := false) -> void:
+	var was := holy_light_left > 0.0 or DungeonMap.holy_light
+	holy_light_left = 0.0
+	holy_light_stack = null
+	DungeonMap.holy_light = false
+	if quiet:
+		sync_light_level()
+	elif was:
+		_say("The holy light fades.")
+		_check_light_level()
 
 
 ## Is this held light out because the party stands in a curse zone (curse_zones.gd sets flames_out once the sputter is over)? A light with

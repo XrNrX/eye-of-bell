@@ -26,6 +26,7 @@ const FLOOR_1_ID := "floor_1"
 const Floor1 := preload("res://levels/floor_1.gd")
 
 static var MAP: Array = Floor1.MAP.duplicate(true)
+static var holy_light := false  # Holy Light shines from the party (Party sets it): undead keep off the tiles beside it.
 static var START_TILE: Vector2i = Floor1.START_TILE   # (x, z) grid cell the player spawns in (the up-stairs landing).
 static var START_FACING: int = Floor1.START_FACING    # 0 = north (-Z), 1 = west, 2 = south, 3 = east.
 static var MENU_VIEW_CELL: Vector2i = Floor1.MENU_VIEW_CELL  # The main menu's camera cell (START_TILE if the level has none).

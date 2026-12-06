@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spell_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/spells/holy_light_glow.tres" id="2_glow"]
+
+[resource]
+script = ExtResource("1_def")
+sound = "bless"
+display_name = "Holy Light"
+mana_cost = 6
+target = 2
+light_seconds = 50.0
+light = ExtResource("2_glow")

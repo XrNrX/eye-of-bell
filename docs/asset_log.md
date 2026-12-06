@@ -345,3 +345,6 @@ None of these were made with the VFX suite, so they should be replaced.
 
 ## PLACEHOLDER: the shield (6 Dec 2026, 0 generations)
 - `art/items/shield.png`, `shield_floor.png` (48x48) and `shield_hud.png` (24x24): drawn in code by `tools/art/gen_shield.py` (the PixelLab subscription has expired). Replace with PixelLab pieces.
+
+## STAND-INS: Holy Light (6 Dec 2026, 0 generations)
+- `art/spells/icons/holy_light.png` is a copy of Bless's icon, and the cast plays the existing holy pulse, because the PixelLab subscription has expired. Make its own icon and `vfx_workbench` effect when it is renewed.
