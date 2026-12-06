@@ -32,6 +32,7 @@ func _init() -> void:
 	await _check_levelling()
 	_check_music_track()
 	_check_monster_scaling()
+	_check_quiver_place()
 	DungeonMap.use_level("")
 	DirAccess.remove_absolute(SaveGame.path)
 	print("DONE fails=", fails)
@@ -148,6 +149,15 @@ func _check_monster_scaling() -> void:
 		party._set_level(m, 1)
 	check("monsters: back to level 1 with the party", L.monster_level == 1)
 	party.xp = 0
+
+
+## The quiver lies on its own tile, right beside the bow.
+func _check_quiver_place() -> void:
+	var DM := load("res://scripts/dungeon_map.gd")
+	var bow = DM.ITEMS.filter(func(e): return str(e.def).ends_with("/bow.tres"))
+	var quiver = DM.ITEMS.filter(func(e): return str(e.def).ends_with("/quiver.tres"))
+	check("the quiver lies on its own tile beside the bow", bow.size() == 1 and quiver.size() == 1 and quiver[0].cell != bow[0].cell
+			and (quiver[0].cell - bow[0].cell).abs().x + (quiver[0].cell - bow[0].cell).abs().y == 1)
 
 
 func _check_data() -> void:
