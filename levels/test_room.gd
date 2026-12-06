@@ -237,6 +237,7 @@ const ITEMS := [
 	{"cell": Vector2i(33, 4), "def": "res://data/items/slingshot.tres"},
 	{"cell": Vector2i(23, 6), "def": "res://data/items/bow.tres"},
 	{"cell": Vector2i(23, 6), "def": "res://data/items/quiver.tres"},
+	{"cell": Vector2i(23, 6), "def": "res://data/items/shield.tres"},
 	{"cell": Vector2i(24, 5), "def": "res://data/items/raw_rat_meat.tres"},
 	{"cell": Vector2i(23, 5), "def": "res://data/items/arrow.tres", "count": 20},
 	{"cell": Vector2i(23, 4), "def": "res://data/items/stone.tres", "count": 20},

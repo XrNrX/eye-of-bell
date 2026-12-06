@@ -754,6 +754,9 @@ func stats(m: Member, hand := -1, with_buffs := true, extra := {}) -> HeroStats:
 		s.damage_max += s.melee_bonus
 	if m.armour != null:
 		s.defence += m.armour.def.defence_bonus
+	for h in m.hands:  # A shield held in a hand (the Fighter's): its defence counts as long as it is held.
+		if h != null and h.def.type == ItemDef.Type.SHIELD:
+			s.defence += h.def.defence_bonus
 	if with_buffs:
 		for b in m.buffs:
 			s.attack += b.spell.buff_attack

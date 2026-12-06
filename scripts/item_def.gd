@@ -14,7 +14,7 @@ extends Resource
 ## for a hero whose CharacterDef.magic matches.
 
 # New values go at the end: .tres files store the number.
-enum Type { WEAPON, ARMOUR, CONSUMABLE, KEY, FOCUS, AMMO, TRAP, LIGHT, OFFERING, QUIVER }  # New values go at the end (stored as numbers).
+enum Type { WEAPON, ARMOUR, CONSUMABLE, KEY, FOCUS, AMMO, TRAP, LIGHT, OFFERING, QUIVER, SHIELD }  # New values go at the end (stored as numbers).
 enum Magic { NONE, ARCANE, DIVINE }
 
 @export var display_name := "Item"
@@ -147,7 +147,7 @@ enum Magic { NONE, ARCANE, DIVINE }
 ## Which item types a hand slot / the armour slot will accept (see inventory_slot.gd).
 ## A backpack slot takes anything, so it has no such check.
 static func allowed_in_hand(item_type: Type) -> bool:
-	return item_type in [Type.WEAPON, Type.CONSUMABLE, Type.FOCUS, Type.TRAP, Type.LIGHT, Type.QUIVER]
+	return item_type in [Type.WEAPON, Type.CONSUMABLE, Type.FOCUS, Type.TRAP, Type.LIGHT, Type.QUIVER, Type.SHIELD]
 
 
 ## The icon for the party panel's hand and quick slots (with the item's glow tint, if it has one).

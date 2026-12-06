@@ -342,3 +342,6 @@ None of these were made with the VFX suite, so they should be replaced.
 
 ## PLACEHOLDER: the quiver (5 Dec 2026, 0 generations)
 - `art/items/quiver.png`, `quiver_floor.png` (48x48) and `quiver_hud.png` (24x24): drawn in code by `tools/art/gen_quiver.py` because the PixelLab subscription has expired. Replace with PixelLab pieces (a 48x48 icon and a native 32x32 hand icon).
+
+## PLACEHOLDER: the shield (6 Dec 2026, 0 generations)
+- `art/items/shield.png`, `shield_floor.png` (48x48) and `shield_hud.png` (24x24): drawn in code by `tools/art/gen_shield.py` (the PixelLab subscription has expired). Replace with PixelLab pieces.

@@ -121,6 +121,7 @@ func _init() -> void:
 	await _check_xp()
 	await _check_points()
 	_check_quiver()
+	_check_shield()
 	await _check_seals()   # (Last: it reloads the scene with made-up areas and puzzles.)
 	_finish()
 
@@ -3432,6 +3433,24 @@ func _check_points() -> void:
 		m.hp = mini(m.hp, m.base.max_hp)
 		m.mana = minf(m.mana, float(party.stats(m).max_mana))
 	party.xp = 0
+
+
+## The shield: the Fighter starts with it in his second hand, +3 defence while held; only he can hold one.
+func _check_shield() -> void:
+	var fighter = null
+	for m in party.members:
+		if m.class_id() == "fighter":
+			fighter = m
+	var shield: Resource = load("res://data/items/shield.tres")
+	check("shield: the Fighter starts with it in his second hand", fighter.def.start_hands.size() > 1 and fighter.def.start_hands[1] == shield)
+	var kept: Array = fighter.hands.duplicate()
+	fighter.hands[1] = null
+	var bare: int = party.stats(fighter).defence
+	fighter.hands[1] = ItemStack.of(shield, 1)
+	check("shield: +3 defence while held", party.stats(fighter).defence == bare + 3)
+	check("shield: only the Fighter can hold one", party.members.all(func(m): return party.can_equip(m, shield) == (m.class_id() == "fighter")))
+	for i in kept.size():
+		fighter.hands[i] = kept[i]
 
 
 ## The quiver: Wren starts with an empty one in her pack; it goes in a hand beside the bow (not a quick slot); arrows clicked onto it
