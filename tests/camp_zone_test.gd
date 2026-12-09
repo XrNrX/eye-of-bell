@@ -57,6 +57,11 @@ func _init() -> void:
 	player = get_first_node_in_group("player")
 	party = get_first_node_in_group("party")
 	check("they stand at the zone's start facing the fire, with no monsters", player.cell == zone.START_TILE and player.facing == zone.START_FACING and get_nodes_in_group("monsters").is_empty() and get_nodes_in_group("camp_sites").size() == 1)
+	var site: Node = get_nodes_in_group("camp_sites")[0]
+	await process_frame
+	await process_frame
+	var camper = get_first_node_in_group("party")
+	check("each bedroll has its hero's name floating over it", site.names.size() == 4 and range(4).all(func(i): return site.names[i].visible and site.names[i].text == camper.member(i).short_name(12) and site.names[i].position.y > site.bedrolls[i].position.y + 0.5))
 	check("the zone cannot be saved", SaveGame.save(self) == "This level can't be saved.")
 	check("the coal will not work inside the zone", party.use_item(0, coal).used == false)
 	party.members[1].hp = 7   # Rested (or fed) at camp: what they leave with.

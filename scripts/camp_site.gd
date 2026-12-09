@@ -9,6 +9,13 @@ extends Node3D
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const FxFlipbook := preload("res://scripts/fx_flipbook.gd")
 const TorchLight := preload("res://scripts/torch.gd")
+const FONT := preload("res://art/fonts/PressStart2P-Regular.ttf")
+
+const NAME_HEIGHT := 0.78     # Each hero's name floats this high over their bedroll...
+const NAME_PIXEL := 0.0095    # ...at this world size per font pixel.
+const NAME_COLOUR := Color("f5cf80")   # torch_300
+const NAME_FALLEN := Color("7b7a88")   # stone_300
+const NAME_OUTLINE := Color("0b0a10")  # ink
 
 const DIR := "res://art/camp/"
 const PIXEL := 0.022          # World size of one art pixel for the pit (a 64 px picture is 1.4 units wide), times FIRE_SCALE.
@@ -64,6 +71,7 @@ var _smoke_wait := 0.5
 var _smoke_sheet: Texture2D
 var _smoke_info = {}
 var bedrolls := []   # [Node3D], one per hero position
+var names := []      # [Label3D], the name over each bedroll: whoever stands in that party position.
 
 
 ## Build a camp on this tile as a child of the dungeon.
@@ -81,6 +89,7 @@ func _ready() -> void:
 		return  # The art is generated: without it there is nothing to show.
 	for i in BEDROLLS.size():
 		bedrolls.append(_bed_sprite(i) if ResourceLoader.exists(DIR + "bed.png") else _bedroll(i))
+		names.append(_name_label(i))
 	_sprite("pit", PIXEL * FIRE_SCALE, Vector2.ZERO)
 	kindling = _sprite("kindling", PIXEL * FIRE_SCALE * KINDLING_SCALE, Vector2.ZERO)
 	kindling.position.y = kindling.texture.get_height() * PIXEL * FIRE_SCALE * KINDLING_SCALE * 0.5 + 0.02
@@ -116,12 +125,46 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_face_camera()
+	_update_names()
 	if _smoke_sheet == null:
 		return
 	_smoke_wait -= delta
 	if _smoke_wait <= 0.0:
 		_smoke_wait = randf_range(SMOKE_EVERY.x, SMOKE_EVERY.y)
 		_puff()
+
+
+## A name over one bedroll, always facing the party.
+func _name_label(index: int) -> Label3D:
+	var spot: Vector2 = BEDROLLS[index]
+	var label := Label3D.new()
+	label.font = FONT
+	label.font_size = 16
+	label.pixel_size = NAME_PIXEL
+	label.outline_size = 8
+	label.outline_modulate = NAME_OUTLINE
+	label.modulate = NAME_COLOUR
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.shaded = false
+	label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	label.render_priority = 2          # Over the flame and the smoke, which are drawn see-through too.
+	label.outline_render_priority = 1
+	label.position = Vector3(spot.x, NAME_HEIGHT, spot.y)
+	label.visible = false
+	add_child(label)
+	return label
+
+
+## Each bed carries the name of the hero in that party position (it follows a change of formation); a fallen hero's is grey.
+func _update_names() -> void:
+	var party := get_tree().get_first_node_in_group("party")
+	for i in names.size():
+		var m = party.member(i) if party != null else null
+		names[i].visible = m != null
+		if m != null:
+			names[i].text = m.short_name(12)
+			names[i].modulate = NAME_COLOUR if m.is_alive() else NAME_FALLEN
 
 
 ## One puff of smoke over the fire, toward the camera a little like the flame so the logs never hide it; it frees itself when it has played.
