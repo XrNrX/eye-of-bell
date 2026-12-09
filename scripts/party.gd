@@ -244,6 +244,8 @@ func _process(delta: float) -> void:
 		m.buffs = m.buffs.filter(func(b): return b.left > 0.0)
 		if not camping:  # "Lights do not burn down during a rest. The fire is the light."
 			_tick_lights(m, delta)
+	if at_campfire():
+		recharge_lights()
 	_check_light_level()
 	_tick_items(0.0 if camping else delta)  # Item behaviours (step 11) and the first sight of a legendary (7g).
 
@@ -2213,6 +2215,33 @@ func _check_light_level() -> void:
 
 ## Burn down the lights in a living hero's hands. One that burns out is gone: "{name}'s torch gutters out.", GameEvents.light_out and
 ## a remark. Taking one up (from anywhere) may get a remark too.
+## Is the party standing beside a campfire (any of the eight tiles round it)?
+func at_campfire() -> bool:
+	if player == null:
+		return false
+	for dx in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			if DungeonMap.is_campfire(player.cell + Vector2i(dx, dy)):
+				return true
+	return false
+
+
+## Back at a campfire: every torch and candle in a living hero's hand is made whole again. (One with more time than a fresh one,
+## two torches bound together, keeps it.) The log says so only when there was something worth saying.
+func recharge_lights() -> void:
+	var told := false
+	for m in members:
+		if not m.is_alive():
+			continue
+		for stack in m.hands:
+			if stack == null or not stack.def.is_light() or stack.seconds_left() >= stack.def.burn_seconds:
+				continue
+			told = told or stack.def.burn_seconds - stack.seconds_left() > 5.0
+			stack.burn_left = -1.0  # As good as new.
+	if told:
+		_say("The campfire renews your lights.")
+
+
 func _tick_lights(m: Member, delta: float) -> void:
 	if not m.is_alive():
 		m.had_light = false

@@ -126,6 +126,7 @@ func _init() -> void:
 	_check_floor_tips()
 	_check_torch_fuse()
 	_check_map_fog()
+	_check_campfire_recharge()
 	await _check_seals()   # (Last: it reloads the scene with made-up areas and puzzles.)
 	_finish()
 
@@ -3592,6 +3593,41 @@ func _check_map_fog() -> void:
 	check("fog: a save from before the fog still loads", dungeon.validate_state(older) == "")
 	DM.explored.clear()
 	DM.explored.merge(kept)
+	player.restore(spot, way)
+
+
+## Standing beside a campfire makes the torches and candles in hands whole again; ones in a quick slot are left as they are.
+func _check_campfire_recharge() -> void:
+	var DM := load("res://scripts/dungeon_map.gd")
+	var torch: Resource = load("res://data/items/torch.tres")
+	var candle: Resource = load("res://data/items/candle.tres")
+	var m = party.members[0]
+	m.hp = maxi(1, m.hp)
+	var kept_hands: Array = m.hands.duplicate()
+	var kept_quick = m.quick[0]
+	var spot: Vector2i = player.cell
+	var way: int = player.facing
+	m.hands[0] = ItemStack.of(torch, 1)
+	m.hands[0].burn_left = 30.0
+	m.hands[1] = ItemStack.of(candle, 1)
+	m.hands[1].burn_left = 20.0
+	m.quick[0] = ItemStack.of(candle, 1)
+	m.quick[0].burn_left = 20.0
+	player.restore(Vector2i(5, 9), 3)
+	check("campfire: away from one, nothing is renewed", not party.at_campfire())
+	var fire := {"cell": Vector2i(6, 9), "kind": "campfire"}
+	DM.STRUCTURES.append(fire)
+	check("campfire: beside one, the party knows it", party.at_campfire())
+	party.recharge_lights()
+	check("campfire: the torch and candle in hand are whole again", m.hands[0].seconds_left() == torch.burn_seconds and m.hands[1].seconds_left() == candle.burn_seconds)
+	check("campfire: one put away in a quick slot is not", m.quick[0].seconds_left() == 20.0)
+	m.hands[0].burn_left = 500.0
+	party.recharge_lights()
+	check("campfire: a torch with more than a fresh one's time keeps it", m.hands[0].seconds_left() == 500.0)
+	DM.STRUCTURES.erase(fire)
+	m.hands[0] = kept_hands[0]
+	m.hands[1] = kept_hands[1]
+	m.quick[0] = kept_quick
 	player.restore(spot, way)
 
 
