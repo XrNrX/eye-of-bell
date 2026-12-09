@@ -6,6 +6,11 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.33
+  The tips for a first playthrough now show in New Game too, with new ones for the cracked wall,
+  the green-veined wall and the pressure plate. Each tip shows once; switch HINTS off and on in
+  Options to see them again.
+
 NEW IN v0.32
   DEMO LEVEL: tips for a first playthrough. The first time you meet a door, a monster, loot, a
   wounded hero or a campfire, the game pauses and shows which key or click to use. Click or
