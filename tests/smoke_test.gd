@@ -123,6 +123,7 @@ func _init() -> void:
 	_check_quiver()
 	_check_shield()
 	await _check_holy_light()
+	_check_floor_tips()
 	await _check_seals()   # (Last: it reloads the scene with made-up areas and puzzles.)
 	_finish()
 
@@ -3497,6 +3498,44 @@ func _check_holy_light() -> void:
 		for h in m.hands.size():
 			m.hands[h] = kept[i][h]
 	party.sync_light_level()
+
+
+## The first-playthrough tips run on New Game's floor too, with tips for its cracked wall, corrupted wall and plate.
+func _check_floor_tips() -> void:
+	var Tutorial := load("res://scripts/tutorial.gd")
+	var Settings := load("res://scripts/settings.gd")
+	Settings.forget_hints("tutorial.")
+	Settings.set_show_hints(true)
+	check("tips: none in a test run by default", not Tutorial.wanted())
+	Tutorial.allow_headless = true
+	check("tips: wanted on New Game's floor", Tutorial.wanted())
+	Tutorial.allow_headless = false
+	var tips: Node = Tutorial.new()
+	tips.party = party
+	tips.player = player
+	root.add_child(tips)
+	tips.set_process(false)
+	dungeon.clear_monsters()
+	var kept_hp: Array = party.members.map(func(m): return m.hp)
+	for m in party.members:
+		m.hp = party.stats(m).max_hp
+	for id in ["move", "dead", "enemy", "spells", "holding", "key", "lever", "level", "inventory", "map", "save"]:
+		Settings.mark_hint("tutorial." + id)
+	player.restore(Vector2i(6, 9), 3)
+	var next: Dictionary = tips.due()
+	check("tips: facing the corrupted wall, cast Bless (%s)" % next.get("id", "nothing"), next.get("id", "") == "corrupted" and next.names.name != "")
+	var DM := load("res://scripts/dungeon_map.gd")
+	var was_broken: bool = DM.broken_walls.has(Vector2i(2, 6))
+	DM.broken_walls.erase(Vector2i(2, 6))  # (An earlier check broke it.)
+	player.restore(Vector2i(2, 7), 0)
+	next = tips.due()
+	check("tips: facing the cracked wall, the war hammer or Fireball (%s)" % next.get("id", "nothing"), next.get("id", "") == "cracked")
+	if was_broken:
+		DM.broken_walls[Vector2i(2, 6)] = true
+	tips.free()
+	for i in party.members.size():
+		party.members[i].hp = kept_hp[i]
+	Settings.forget_hints("tutorial.")
 
 
 ## The shield: the Fighter starts with it in his second hand, +3 defence while held; only he can hold one.

@@ -182,6 +182,7 @@ func _check_tutorial() -> void:
 	Settings.set_show_hints(true)
 	check("tutorial: switched off for tests", not Tutorial.wanted())
 	Tutorial.disabled = false
+	Tutorial.allow_headless = true
 	check("tutorial: wanted in the Demo Level", Tutorial.wanted())
 	var tips: Node = Tutorial.new()
 	current_scene.add_child(tips)
@@ -234,6 +235,7 @@ func _check_tutorial() -> void:
 	Settings.forget_hints("tutorial.")
 	check("tutorial: until HINTS is switched off and on again", Tutorial.wanted())
 	Tutorial.disabled = true
+	Tutorial.allow_headless = false
 	party.members[0].hp = party.stats(party.members[0]).max_hp
 	paused = false
 

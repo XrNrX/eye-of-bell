@@ -1,5 +1,5 @@
 extends CanvasLayer
-## First-playthrough tips in the Demo Level (built on request): the first time something comes up (a door, a monster, a wounded
+## First-playthrough tips in New Game and the Demo Level (built on request): the first time something comes up (a door, a monster, a wounded
 ## hero, loot, a campfire...), the game is paused and a box says which key or click deals with it, with a gold outline round the
 ## button on the screen to press. A click, Space, Enter or Esc closes it. Each tip shows once on this machine (remembered with the
 ## other hints, as "tutorial.<id>"); SKIP ALL TIPS or Options "HINTS: OFF" stops them, and switching HINTS back on starts
@@ -32,7 +32,10 @@ const TIPS := {
 	"move": ["MOVING", "W and S walk forward and back.\nA and D step sideways.\nQ and E turn.\n\nThe arrow buttons under the view do the same."],
 	"door": ["A DOOR", "Face the door and press F to open it."],
 	"locked": ["A LOCKED DOOR", "This one needs a key. Find one, then face the door and press F."],
-	"portcullis": ["AN IRON GATE", "Gates won't open by hand. Look for a lever on a wall nearby."],
+	"portcullis": ["AN IRON GATE", "Gates won't open by hand. Look for a lever on a wall, or a plate in the floor."],
+	"cracked": ["A CRACKED WALL", "Something heavy could break it. Swing the war hammer at it, or cast Fireball."],
+	"corrupted": ["A LIVING WALL", "Weapons won't harm it. Click the holy symbol in {name}'s hand and cast Bless while facing it."],
+	"plate": ["A PRESSURE PLATE", "Stand on it, or leave something heavy on it, to hold it down."],
 	"lever": ["A LEVER", "Press F to pull it. It raises a gate somewhere close."],
 	"item": ["SOMETHING ON THE FLOOR", "Left-click the view to pick it up.\nRight-click to choose who carries it.\nShift+click to send it straight to a pack."],
 	"holding": ["IN YOUR HAND", "Click a hero's portrait to put it in their pack.\nShift+click the portrait to wear or wield it.\nOr click one of their hand or quick slots."],
@@ -49,7 +52,8 @@ const TIPS := {
 	"save": ["SAVING", "Press F5 to save and L to load.\nEsc opens the menu."],
 }
 
-static var disabled := false   # Tests switch the tips off.
+static var disabled := false        # Tests switch the tips off.
+static var allow_headless := false  # A headless run (the tests) gets no tips unless its own check asks: a tip pauses the game.
 
 var party: Node
 var player: Node
@@ -68,9 +72,11 @@ var body: Label
 var outlines: Array = []       # The gold rectangles round what to click.
 
 
-## Should this level run the tips? (Demo Level, hints on, not skipped.)
+## Should this level run the tips? (New Game's floor or the Demo Level, hints on, not skipped.)
 static func wanted() -> bool:
-	if disabled or DungeonMap.level_id != DungeonMap.DEMO_1_PATH:
+	if disabled or DungeonMap.level_id not in [DungeonMap.FLOOR_1_ID, DungeonMap.DEMO_1_PATH]:
+		return false
+	if DisplayServer.get_name() == "headless" and not allow_headless:
 		return false
 	return not Settings.hint_seen(OFF) and Settings.show_hints
 
@@ -204,6 +210,15 @@ func due() -> Dictionary:
 			kind = "locked"
 		if not seen(kind):
 			return {"id": kind}
+	if DungeonMap.is_destructible(front) and not seen("cracked"):
+		return {"id": "cracked"}
+	if DungeonMap.is_corrupted(front) and not seen("corrupted"):
+		for m in party.members:
+			for h in m.hands.size():
+				if m.is_alive() and m.def.magic == ItemDef.Magic.DIVINE and m.hands[h] != null and m.hands[h].def.type == ItemDef.Type.FOCUS:
+					return {"id": "corrupted", "names": {"name": m.name()}, "outline": _hand(m, h)}
+	if DungeonMap.PLATES.any(func(p): return p.cell == front) and not seen("plate"):
+		return {"id": "plate"}
 	if DungeonMap.is_campfire(front) and not seen("campfire"):
 		return {"id": "campfire"}
 	if dungeon != null and not holding and not DungeonMap.is_blocked(front) and dungeon.item_at(front) != null and not seen("item"):
