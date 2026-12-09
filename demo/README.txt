@@ -6,6 +6,9 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.32
+  DEMO LEVEL: a Scroll of Holy Light lies in room 7, where the skeletons are.
+
 NEW IN v0.31
   A Scroll of Holy Light lies in room 3 on New Game's floor: anyone can read it, for no mana,
   and it does what Felix's prayer does (50 seconds of light that keeps the undead back).
