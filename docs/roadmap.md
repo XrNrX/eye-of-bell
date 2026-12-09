@@ -2419,6 +2419,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Levelling to 20 for five planned floors: 5 points a level, scores to 100, bonuses per 5 points, gentler monster scaling after 5 (`007178d`)
 - [x] Campfire: each hero's name floats over their bedroll (`5189ea8`)
 - [x] HUD: red health bars and blue mana bars (`8056dc7`)
+- [x] Campfire: click a hero's name to level them up, spend their points or open their pack (`0aeba9e`)
 
 ## Ideas inbox
 
