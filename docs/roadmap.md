@@ -2418,6 +2418,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] The first-playthrough tips in New Game too, with the cracked wall, corrupted wall and plate (`ed6f7fd`)
 - [x] Levelling to 20 for five planned floors: 5 points a level, scores to 100, bonuses per 5 points, gentler monster scaling after 5 (`007178d`)
 - [x] Campfire: each hero's name floats over their bedroll (`5189ea8`)
+- [x] HUD: red health bars and blue mana bars (`8056dc7`)
 
 ## Ideas inbox
 
