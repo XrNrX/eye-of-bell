@@ -1,13 +1,16 @@
 extends RefCounted
-## LEVELLING (levels 1 to 5, roadmap phase 7i). The numbers and nothing else: Party holds the XP and awards it from the event bus
+## LEVELLING (levels 1 to 20, about four a dungeon floor over five floors; roadmap phase 7i). The numbers and nothing else: Party holds the XP and awards it from the event bus
 ## (Party.add_xp), and each hero's level is applied at a camp or the stairs (Party.level_up). The table is
 ## docs/design/expansion_design.md section 2. Not built yet: the perks (7i.4), banter (7i.5).
 
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 
-const CURVE := [0, 150, 400, 800, 1400]  # Total party XP at levels 1 to 5, the agreed design.
-## The Demo Level and test room use a lower curve, so level 5 can be reached there (the demo's monsters are worth 970 XP).
-const SHORT_CURVE := [0, 100, 250, 450, 700]
+## Total party XP at levels 1 to 20. A floor holds about 900 XP, so each of five floors gives about four levels: the first
+## floor reaches level 5 at 700, and every level after that needs 250 more.
+const CURVE := [0, 100, 250, 450, 700,
+		950, 1200, 1450, 1700, 1950,
+		2200, 2450, 2700, 2950, 3200,
+		3450, 3700, 3950, 4200, 4450]
 const KILL_XP := {1: 10, 2: 25, 3: 150, 4: 400}  # By MonsterDef.tier.
 const AMBUSH_XP := 60     # An ambush survived: all its monsters dead.
 const PUZZLE_XP := 50
@@ -24,19 +27,19 @@ const GAINS := {
 }
 
 ## Ability scores and points (7i.6; docs/combat_design.md "Ability scores and points").
-const POINTS_PER_LEVEL := 3
-const SCORE_CAP := 18
+const POINTS_PER_LEVEL := 5
+const SCORE_CAP := 100
 const SCORES := ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]
 const SCORE_NAMES := {"strength": "Strength", "dexterity": "Dexterity", "constitution": "Constitution",
 		"intelligence": "Intelligence", "wisdom": "Wisdom", "charisma": "Charisma"}
 ## One line each, the narrator's voice: what a point does.
 const SCORE_HINTS := {
-	"strength": "Hits harder up close. Every second point is +1 damage.",
-	"dexterity": "+2% to hit with any weapon, +1% crit.",
-	"constitution": "+2 HP. Harder to kill, slower to bury.",
-	"intelligence": "Mage only: +1 mana. Every second point, +1 spell damage.",
-	"wisdom": "Cleric only: +1 mana. Every second point, +1 healing.",
-	"charisma": "Monsters would rather hit someone else.",
+	"strength": "Hits harder up close. Every 5 points, +1 damage.",
+	"dexterity": "Every 5 points: +2% to hit, +1% crit.",
+	"constitution": "+1 HP. Harder to kill, slower to bury.",
+	"intelligence": "Mage only. Every 5 points: +2 mana, +1 spell damage.",
+	"wisdom": "Cleric only. Every 5 points: +2 mana, +1 healing.",
+	"charisma": "Every 5 points, monsters would rather hit others.",
 }
 const KEY_SCORES := {"fighter": ["strength", "constitution"], "cleric": ["wisdom", "constitution"],
 		"thief": ["dexterity", "strength"], "mage": ["intelligence", "constitution"]}
@@ -46,10 +49,12 @@ const ODD_SCORES := {"fighter": ["intelligence", "wisdom"], "cleric": ["intellig
 
 
 ## Monsters grow with the party (docs/combat_design.md "Monsters and the party's level"): the level is the highest any hero has
-## taken (Party sets it), so a waiting level makes nothing harder. Per level above 1: +15% HP; +1 attack and +1 damage every second
-## level; +1 defence from level 4.
+## taken (Party sets it), so a waiting level makes nothing harder. Up to level 5: +15% HP a level, +1 attack and damage every
+## second level, +1 defence from level 4. Past 5, gently, so the heroes pull slightly ahead: +10% HP a level, +1 attack every
+## fourth, +1 damage every third, +1 defence every sixth.
 static var monster_level := 1
-const MONSTER_HP_PER_LEVEL := 0.15
+const MONSTER_HP_PER_LEVEL := 0.15       # Levels 2 to 5.
+const MONSTER_HP_PER_LATE_LEVEL := 0.10  # Levels 6 to 20.
 
 
 class Scaled:
@@ -60,17 +65,20 @@ class Scaled:
 
 
 static func monster_max_hp(def: Resource) -> int:
-	return ceili(def.max_hp * (1.0 + MONSTER_HP_PER_LEVEL * (monster_level - 1)))
+	var early := mini(monster_level, 5) - 1
+	var late := maxi(0, monster_level - 5)
+	return ceili(def.max_hp * (1.0 + MONSTER_HP_PER_LEVEL * early + MONSTER_HP_PER_LATE_LEVEL * late) - 0.001)
 
 
 ## A monster's fighting numbers at the party's level, in the shape CombatRules.resolve_attack reads.
 static func monster_stats(def: Resource) -> Scaled:
-	var k := monster_level - 1
+	var early := mini(monster_level, 5) - 1
+	var late := maxi(0, monster_level - 5)
 	var s := Scaled.new()
-	s.attack = def.attack + k / 2
-	s.defence = def.defence + (1 if monster_level >= 4 else 0)
-	s.damage_min = def.damage_min + k / 2
-	s.damage_max = def.damage_max + k / 2
+	s.attack = def.attack + early / 2 + late / 4
+	s.defence = def.defence + (1 if monster_level >= 4 else 0) + late / 6
+	s.damage_min = def.damage_min + early / 2 + late / 3
+	s.damage_max = def.damage_max + early / 2 + late / 3
 	return s
 
 
@@ -85,12 +93,6 @@ static func perk_at(class_id: String, level: int) -> Dictionary:
 	return perk if int(perk.get("level", 0)) == level else {}
 
 
-## Does a run that starts in the level in use now take the short curve? (Party keeps the answer, and saves it, so a trip to
-## the camp zone does not change it.)
-static func short_curve_here() -> bool:
-	return DungeonMap.level_id == DungeonMap.DEMO_1_PATH or DungeonMap.level_id == DungeonMap.TEST_ROOM_PATH
-
-
 static func level_for(xp: int, curve: Array) -> int:
 	var level := 1
 	while level < curve.size() and xp >= curve[level]:
@@ -102,6 +104,8 @@ static func level_for(xp: int, curve: Array) -> int:
 static func gains(class_id: String, level: int) -> Dictionary:
 	var table: Dictionary = GAINS.get(class_id, {})
 	var out: Dictionary = table.get("each", {}).duplicate()
-	for key in table.get(level, {}):
-		out[key] = out.get(key, 0) + table[level][key]
+	# The level 2 and level 4 extras come round again every four levels (6, 10, 14, 18 and 8, 12, 16, 20).
+	var extra := 2 if level % 4 == 2 else (4 if level % 4 == 0 else 0)
+	for key in table.get(extra, {}):
+		out[key] = out.get(key, 0) + table[extra][key]
 	return out

@@ -346,6 +346,15 @@ Roadmap 7l.5; the numbers are in `docs/design/expansion_design.md` section 2 and
 
 ## Levelling
 
+**Changed 9 Dec 2026 (replaces the numbers in the tables below where they differ):** levels go to **20**, about four a dungeon
+floor over five planned floors. One XP curve everywhere: 0, 100, 250, 450, 700, then 250 more for each level (level 20 at 4450).
+Each level gives **5 ability points** (95 by level 20) and a score can reach **100**. The "each level" gains apply at every
+level; the level 2 extras come again at 6, 10, 14, 18 and the level 4 extras at 8, 12, 16, 20. Bonuses are smaller, counted from
+the hero's starting score: Strength +1 melee damage per 5 points; Dexterity +2% to hit and +1% crit per 5; Constitution +1 HP per
+point; Intelligence (Mage) and Wisdom (Cleric) +2 mana and +1 spell damage or healing per 5; Charisma moves 5% of blows per 5.
+Monsters follow the old table up to level 5, then gently: +10% HP a level, +1 attack every fourth level, +1 damage every third,
++1 defence every sixth (a skeleton at 20: 38 HP, attack 8, defence 5, damage 8-13).
+
 Roadmap phase 7i. **Built:** shared XP, the curve, the gains, levels that wait for a camp or the stairs (7i.2), and levelling up by the fire (7i.3). **Not built:** perks (7i.4), banter (7i.5). The source is `docs/design/expansion_design.md` sections 2 and 3 "7i".
 
 **XP** is one number for the whole party, shared by everyone, dead or alive. Clever play earns as much as fighting.
@@ -400,6 +409,8 @@ beside the party, and one already there backs a tile away; a cornered one still 
 
 ## Monsters and the party's level
 
+*Numbers changed on 9 Dec 2026: see the note at the top of "Levelling".*
+
 Built after a playtest of the Demo Level: levelled heroes outgrew the monsters. **Every monster now matches the party's level**,
 the highest level any hero has taken (a level still waiting for a camp makes nothing harder). Per level above 1:
 
@@ -414,6 +425,8 @@ skeleton has 20 HP, attack 5, defence 3, damage 3-8; the Warden 128 HP. Heroes g
 points), so levelling still helps, but it no longer outruns the dungeon. Numbers: `scripts/levelling.gd`.
 
 ## Ability scores and points
+
+*Numbers changed on 9 Dec 2026: see the note at the top of "Levelling".*
 
 Roadmap 7i.6. **Built.** Every level from 2 to 5 gives points to spend on ability scores at the camp fire, on top
 of the fixed gains above.

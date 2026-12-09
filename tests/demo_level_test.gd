@@ -48,8 +48,9 @@ func _check_levelling() -> void:
 	var dungeon: Node = get_first_node_in_group("dungeon")
 	var bus := root.get_node("GameEvents")
 	var Levelling := load("res://scripts/levelling.gd")
-	check("a new demo run: the short curve, level 1, no XP", party.short_curve and party.xp == 0 and party.members.all(func(m): return m.level == 1))
-	check("the design curve is 150, 400, 800, 1400", [0, 149, 150, 400, 800, 1399, 1400, 5000].map(func(x): return Levelling.level_for(x, Levelling.CURVE)) == [1, 1, 2, 3, 4, 4, 5, 5])
+	check("a new demo run: level 1, no XP", party.xp == 0 and party.members.all(func(m): return m.level == 1))
+	check("the curve: 20 levels, level 5 at 700, then 250 a level", Levelling.CURVE.size() == 20
+			and [0, 99, 100, 250, 700, 949, 950, 4450, 9999].map(func(x): return Levelling.level_for(x, Levelling.CURVE)) == [1, 1, 2, 3, 5, 5, 6, 20, 20])
 	var by := {}
 	for m in party.members:
 		by[m.class_id()] = m
@@ -83,27 +84,26 @@ func _check_levelling() -> void:
 	check("the dead share the level but stay dead", by.thief.hp == 0 and by.thief.level == 2 and by.thief.base.max_hp == 18 + 4)
 	party.add_xp(5000)
 	bus.level_completed.emit()
-	check("the stairs apply every waiting level; 5 is the top", party.members.all(func(m): return m.level == 5))
-	check("by level 5: fighter 54 HP, attack 5, defence 5", by.fighter.base.max_hp == 54 and by.fighter.base.attack == 5 and by.fighter.base.defence == 5)
-	check("cleric 44 HP, 18 mana; thief 34 HP, attack 5; mage 26 HP, 24 mana", by.cleric.base.max_hp == 44 and by.cleric.base.max_mana == 18
-			and by.thief.base.max_hp == 34 and by.thief.base.attack == 5 and by.mage.base.max_hp == 26 and by.mage.base.max_mana == 24)
+	check("the stairs apply every waiting level; 20 is the top", party.members.all(func(m): return m.level == 20))
+	check("by level 20: fighter 144 HP, attack 9, defence 9", by.fighter.base.max_hp == 144 and by.fighter.base.attack == 9 and by.fighter.base.defence == 9)
+	check("cleric 119 HP, 48 mana; thief 94 HP, attack 13; mage 71 HP, 69 mana", by.cleric.base.max_hp == 119 and by.cleric.base.max_mana == 48
+			and by.thief.base.max_hp == 94 and by.thief.base.attack == 13 and by.mage.base.max_hp == 71 and by.mage.base.max_mana == 69)
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(party.save_state()))
-	check("the save holds XP, curve and each level", int(saved.xp) == 5155 and saved.curve == "short" and int(saved.heroes[0].level) == 5 and party.validate_state(saved, 4) == "")
+	check("the save holds XP and each level", int(saved.xp) == 5155 and int(saved.heroes[0].level) == 20 and party.validate_state(saved, 4) == "")
 	var hp_now: int = by.fighter.hp
-	party.short_curve = false
 	for m in party.members:
 		party._set_level(m, 1)
 	party.load_state(saved)
 	for m in party.members:
 		by[m.class_id()] = m
-	check("loading gives the curve, the levels and the HP back", party.short_curve and by.fighter.level == 5 and by.fighter.base.max_hp == 54 and by.fighter.hp == hp_now)
+	check("loading gives the levels and the HP back", by.fighter.level == 20 and by.fighter.base.max_hp == 144 and by.fighter.hp == hp_now)
 	var trial: Dictionary = saved.duplicate(true)  # A v0.16 save: XP only, its levels applied at once.
 	trial.erase("curve")
 	for h in trial.heroes:
 		h.erase("level")
 		h.erase("base")
 	party.load_state(trial)
-	check("a v0.16 save keeps its levels", party.members.all(func(m): return m.level == 5) and party.members.any(func(m): return m.class_id() == "fighter" and m.base.max_hp == 54))
+	check("a v0.16 save keeps the levels its XP earned", party.members.all(func(m): return m.level == 20) and party.members.any(func(m): return m.class_id() == "fighter" and m.base.max_hp == 144))
 	var older: Dictionary = trial.duplicate(true)
 	older.erase("xp")
 	party.load_state(older)
@@ -141,11 +141,16 @@ func _check_monster_scaling() -> void:
 	skel.hp = skel.max_hp() / 2
 	party._set_level(party.members[0], 2)
 	check("monsters: a waiting level makes nothing harder; a taken one does", L.monster_level == 2)
-	party.add_xp(5000)
+	party.xp = 0
+	party.add_xp(700)
 	party.apply_waiting_levels(false)
 	var s = skel.scaled()
 	check("monsters: at level 5 a skeleton has 20 HP, attack 5, defence 3, damage 3-8", L.monster_level == 5 and skel.max_hp() == 20 and s.attack == 5 and s.defence == 3 and s.damage_min == 3 and s.damage_max == 8)
 	check("monsters: one already hurt keeps its share of HP (%d/20)" % skel.hp, skel.hp == 10)
+	party.add_xp(5000)
+	party.apply_waiting_levels(false)
+	s = skel.scaled()
+	check("monsters: at level 20, gently more: 38 HP, attack 8, defence 5, damage 8-13", L.monster_level == 20 and skel.max_hp() == 38 and s.attack == 8 and s.defence == 5 and s.damage_min == 8 and s.damage_max == 13)
 	check("monsters: the file is untouched", skel_def.max_hp == 12 and skel_def.attack == 3)
 	skel.free()
 	for m in party.members:

@@ -143,7 +143,6 @@ class Member:
 
 
 var xp := 0              # Shared party XP (levelling.gd); everyone has a share, dead or alive. Saved.
-var short_curve := false # This run takes the Demo Level's lower curve (Levelling.short_curve_here). Saved.
 var xp_awards := []      # [amount, reason] of every award this run, for tests.
 var last_hit_side := "front"  # Where the latest blow came from (the HUD's full-view flash is for the front only).
 var fight: Node               # The fight tracker (fight_tracker.gd): is the party in a fight, and has "Something's behind you!" been said in it.
@@ -167,7 +166,6 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	var bus := get_node_or_null("/root/GameEvents")
-	short_curve = Levelling.short_curve_here()
 	if bus != null:  # Deferred, so "+10 XP." follows the line for the event that earned it.
 		bus.monster_killed.connect(_on_kill_xp, CONNECT_DEFERRED)
 		bus.puzzle_solved.connect(_on_puzzle_xp, CONNECT_DEFERRED)
@@ -421,7 +419,7 @@ func save_state() -> Dictionary:
 			"backpack": m.backpack.map(SaveData.stack_to_data), "quick": m.quick.map(SaveData.stack_to_data),
 			"buffs": buffs, "base": m.base.to_data(), "level": m.level, "points": m.points,
 		})
-	return {"formation": formation.duplicate(), "heroes": heroes, "xp": xp, "holy_light": holy_light_left, "curve": "short" if short_curve else "design"}
+	return {"formation": formation.duplicate(), "heroes": heroes, "xp": xp, "holy_light": holy_light_left}
 
 
 ## Is this saved party usable? "" if so, else why not. Static and node-free, so a whole file can be checked before the
@@ -493,8 +491,6 @@ func load_state(d: Dictionary) -> void:
 		start_holy_light(load(HOLY_LIGHT_GLOW), float(d.holy_light), true)
 	else:
 		end_holy_light(true)
-	if d.has("curve"):
-		short_curve = d.curve == "short"
 	var by_hero := {}
 	for m in members:
 		by_hero[m.hero_index] = m
@@ -584,7 +580,7 @@ func add_xp(amount: int, reason := "") -> void:
 
 
 func curve() -> Array:
-	return Levelling.SHORT_CURVE if short_curve else Levelling.CURVE
+	return Levelling.CURVE
 
 
 ## The level the party's XP has earned, applied or not.
@@ -626,19 +622,21 @@ func apply_waiting_levels(with_sound := true) -> void:
 
 
 ## What the ability scores add (docs/combat_design.md "Ability scores and points"), each counted from the class's starting
-## score, so an untouched hero is unchanged.
+## score, so an untouched hero is unchanged. Most bonuses come in steps of five points. (`s` is a throwaway copy.)
 func _score_effects(m: Member, s: HeroStats) -> void:
-	var up := func(key: String) -> int: return int(s.get(key)) - int(m.def.get(key))
-	s.max_hp += 2 * up.call("constitution")
-	s.hit_bonus = 2 * up.call("dexterity")
-	s.melee_bonus = floori(up.call("strength") / 2.0)
-	s.charm = up.call("charisma")
+	var up := func(key: String) -> int: return maxi(0, int(s.get(key)) - int(m.def.get(key)))
+	var five := func(key: String) -> int: return up.call(key) / 5
+	s.max_hp += up.call("constitution")
+	s.hit_bonus = 2 * five.call("dexterity")
+	s.melee_bonus = five.call("strength")
+	s.charm = five.call("charisma")
 	if m.def.magic == ItemDef.Magic.ARCANE:
-		s.max_mana += up.call("intelligence")
-		s.spell_damage_bonus = floori(up.call("intelligence") / 2.0)
+		s.max_mana += 2 * five.call("intelligence")
+		s.spell_damage_bonus = five.call("intelligence")
 	elif m.def.magic == ItemDef.Magic.DIVINE:
-		s.max_mana += up.call("wisdom")
-		s.heal_bonus = floori(up.call("wisdom") / 2.0)
+		s.max_mana += 2 * five.call("wisdom")
+		s.heal_bonus = five.call("wisdom")
+	s.dexterity = m.def.dexterity + five.call("dexterity")  # Crit reads Dexterity: +1% for every five spent.
 
 
 ## Spend ability points: `adds` is score -> points. "" when done, else why not (nothing changes). The living gain the new HP and

@@ -202,7 +202,10 @@ func refresh(a_party: Node, slot: int) -> void:
 	var dmg := "%d-%d" % [gear.damage_min, gear.damage_max]
 	var dmg_diff := int(round(avg_gear - avg_base))
 	var dmg_tip := "Bare hands %d-%d. Average damage %s from gear" % [base.damage_min, base.damage_max, "%+d" % dmg_diff]
-	_show(rows.damage, dmg, _bonus_text(dmg_diff), _colour_for(avg_gear - avg_base), dmg_tip)
+	var bonus := _bonus_text(dmg_diff)
+	if dmg.length() + bonus.length() > 9:
+		bonus = ""  # High levels: "19-25 (+17)" is too wide for the sheet; the tooltip still says it.
+	_show(rows.damage, dmg, bonus, _colour_for(avg_gear - avg_base), dmg_tip)
 
 	var swing := CombatRules.hero_cooldown(party.stats(m).speed)
 	_show(rows.swing, "%.2fs" % swing, "", TEXT,

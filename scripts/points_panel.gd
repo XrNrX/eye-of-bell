@@ -61,12 +61,13 @@ func _ready() -> void:
 		name_label.tooltip_text = Levelling.SCORE_HINTS[key]
 		name_label.mouse_filter = Control.MOUSE_FILTER_STOP
 		var value := _label("", TEXT)
-		value.custom_minimum_size.x = 18
+		value.custom_minimum_size.x = 26
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		value.tooltip_text = Levelling.SCORE_HINTS[key]
 		value.mouse_filter = Control.MOUSE_FILTER_STOP
 		var minus := _button("-", _move.bind(key, -1))
 		var plus := _button("+", _move.bind(key, 1))
+		plus.tooltip_text = "Shift+click: 5 at once."
 		for c in [marker, name_label, value, minus, plus]:
 			grid.add_child(c)
 		rows[key] = {"marker": marker, "name": name_label, "value": value, "minus": minus, "plus": plus}
@@ -131,10 +132,13 @@ func spent() -> int:
 
 
 func _move(key: String, by: int) -> void:
-	var now: int = pending.get(key, 0) + by
-	if now < 0 or (by > 0 and (spent() >= member.points or int(member.base.get(key)) + now > Levelling.SCORE_CAP)):
+	var had: int = pending.get(key, 0)
+	if Input.is_key_pressed(KEY_SHIFT):
+		by *= 5  # Shift+click moves five at once.
+	by = clampi(by, -had, mini(member.points - spent(), Levelling.SCORE_CAP - int(member.base.get(key)) - had))
+	if by == 0:
 		return
-	pending[key] = now
+	pending[key] = had + by
 	get_tree().call_group("audio", "play", "ui_click")
 	refresh()
 

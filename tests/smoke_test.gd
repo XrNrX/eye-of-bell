@@ -3294,7 +3294,7 @@ func _check_xp() -> void:
 	check("floor 1 has a shield in room 3", DM.ITEMS.any(func(e): return e.cell == Vector2i(13, 10) and str(e.def).ends_with("/shield.tres")))
 	check("floor 1 has a quiver beside the bow in room 2", DM.ITEMS.any(func(e): return e.cell == Vector2i(19, 9) and str(e.def).ends_with("/quiver.tres")))
 	check("floor 1 has two bedrolls to camp with", DM.ITEMS.filter(func(e): return str(e.def).ends_with("/bedroll.tres")).size() == 2)
-	check("xp: floor 1 uses the design's curve", not party.short_curve and party.curve() == [0, 150, 400, 800, 1400])
+	check("xp: twenty levels, 100 for the second", party.curve().size() == 20 and party.curve()[1] == 100)
 	check("xp: floor 1 names its two hidden rooms", DM.SECRETS.has(Vector2i(2, 6)) and DM.SECRETS.has(Vector2i(16, 4)) and not DM.SECRETS.has(Vector2i(7, 9)))
 	bus.wall_broken.emit(Vector2i(2, 6))
 	bus.wall_purified.emit(Vector2i(16, 4))
@@ -3353,7 +3353,7 @@ func _check_xp() -> void:
 	party.xp = 0
 
 
-## Ability points (7i.6): 3 a level, spent at camp, each score's effect counted from the class's starting value, saved.
+## Ability points (7i.6): 5 a level, spent at camp, each score's effect counted from the class's starting value, saved.
 func _check_points() -> void:
 	var by := {}
 	for m in party.members:
@@ -3367,40 +3367,43 @@ func _check_points() -> void:
 	check("points: an untouched hero gets nothing from them", plain.hit_bonus == 0 and plain.melee_bonus == 0 and plain.max_hp == f.base.max_hp)
 	party.add_xp(150, "test")
 	party.apply_waiting_levels(false)
-	check("points: a level gives 3", f.points == 3 and by.mage.points == 3)
-	check("points: no more than you have", party.allocate(f, {"strength": 4}) != "" and f.points == 3)
-	check("points: never past 18", party.allocate(f, {"strength": 5}) != "")
+	check("points: a level gives 5", f.points == 5 and by.mage.points == 5)
+	check("points: no more than you have", party.allocate(f, {"strength": 6}) != "" and f.points == 5)
+	f.points = 200
+	check("points: never past 100", party.allocate(f, {"strength": 87}) != "" and f.base.strength == 14)
+	f.points = 10
 	var hp_before: int = f.hp
-	check("points: spent", party.allocate(f, {"strength": 2, "dexterity": 1}) == "" and f.points == 0 and f.base.strength == 16 and f.base.dexterity == 12)
+	check("points: spent", party.allocate(f, {"strength": 5, "dexterity": 5}) == "" and f.points == 0 and f.base.strength == 19 and f.base.dexterity == 16)
 	var now = party.stats(f, -1, false)
-	check("points: 2 Strength is +1 damage, 1 Dexterity is +2% to hit and +1% crit", now.melee_bonus == 1 and now.damage_max == plain.damage_max + 1
+	check("points: 5 Strength is +1 damage, 5 Dexterity is +2% to hit and +1% crit", now.melee_bonus == 1 and now.damage_max == plain.damage_max + 1
 			and now.hit_bonus == 2 and CombatRules.crit_chance(now) == CombatRules.crit_chance(plain) + 1)
 	check("points: the class file is untouched", f.def.strength == 14)
-	var preview = party.stats(by.mage, -1, false, {"intelligence": 2, "constitution": 1})
-	check("points: a preview changes nothing (mage +2 mana, +1 spell damage, +2 HP)", preview.max_mana == party.stats(by.mage).max_mana + 2
+	var preview = party.stats(by.mage, -1, false, {"intelligence": 5, "constitution": 2})
+	check("points: a preview changes nothing (mage 5 Intelligence and 2 Constitution: +2 mana, +1 spell damage, +2 HP)", preview.max_mana == party.stats(by.mage).max_mana + 2
 			and preview.spell_damage_bonus == 1 and preview.max_hp == party.stats(by.mage).max_hp + 2 and by.mage.base.intelligence == 15)
 	var cleric = by.cleric
 	var hp_c: int = cleric.hp
-	party.allocate(cleric, {"wisdom": 2, "constitution": 1})
+	cleric.points = 7
+	party.allocate(cleric, {"wisdom": 5, "constitution": 2})
 	check("points: Wisdom is the cleric's mana and healing; Constitution's HP arrives at once", party.stats(cleric).heal_bonus == 1 and cleric.hp == hp_c + 2)
-	check("points: Intelligence does nothing for a fighter", party.stats(f, -1, false, {"intelligence": 3}).max_mana == 0)
+	check("points: Intelligence does nothing for a fighter", party.stats(f, -1, false, {"intelligence": 10}).max_mana == 0)
 	var banter: Node = get_first_node_in_group("banter")
 	banter.reset_timers()
 	banter.said.clear()
 	party.allocate(by.mage, {"strength": 1})
 	check("points: a mage in Strength gets a remark", banter.said.any(func(s): return "Books, mostly" in s))
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(party.save_state()))
-	check("points: saved with the hero", int(saved.heroes[0].points) >= 0 and saved.heroes.any(func(h): return int(h.get("points", -1)) == 2))
+	check("points: saved with the hero", int(saved.heroes[0].points) >= 0 and saved.heroes.any(func(h): return int(h.get("points", -1)) == 4))
 	for m in party.members:
 		party._set_level(m, 1)
 	party.load_state(saved)
-	check("points: loading gives back what was spent and what was not", f.base.strength == 16 and f.points == 0 and by.mage.points == 2 and by.mage.base.strength == 9)
+	check("points: loading gives back what was spent and what was not", f.base.strength == 19 and f.points == 0 and by.mage.points == 4 and by.mage.base.strength == 9)
 	var older: Dictionary = saved.duplicate(true)
 	for h in older.heroes:
 		h.erase("points")
 		h.erase("base")
 	party.load_state(older)
-	check("points: an older save gets its levels' points, unspent", f.base.strength == 14 and f.points == 3)
+	check("points: an older save gets its levels' points, unspent", f.base.strength == 14 and f.points == 5)
 	# The panel at camp.
 	party.xp = 0
 	for m in party.members:
@@ -3417,16 +3420,16 @@ func _check_points() -> void:
 	check("points panel: the rest waits while it is open", camp.elapsed == elapsed)
 	panel._move("constitution", 1)
 	panel._move("constitution", 1)
-	check("points panel: nothing is spent before CONFIRM; the HP preview moves", party.members[0].points == 3 and panel.derived.hp.text == "HP %d" % (party.stats(party.members[0]).max_hp + 4))
+	check("points panel: nothing is spent before CONFIRM; the HP preview moves", party.members[0].points == 5 and panel.derived.hp.text == "HP %d" % (party.stats(party.members[0]).max_hp + 2))
 	panel.reset()
 	check("points panel: RESET puts them back", panel.spent() == 0)
 	panel._move("constitution", 1)
 	panel.confirm()
-	check("points panel: CONFIRM spends them and moves on to the next hero", party.members[0].points == 2 and panel.visible and panel.member == party.members[1])
+	check("points panel: CONFIRM spends them and moves on to the next hero", party.members[0].points == 4 and panel.visible and panel.member == party.members[1])
 	panel.later()
-	check("points panel: LATER keeps the points", party.members[1].points == 3 and panel.member == party.members[2])
+	check("points panel: LATER keeps the points", party.members[1].points == 5 and panel.member == party.members[2])
 	camp.end(false)
-	check("points panel: breaking camp closes it; points stay", not panel.visible and party.members[2].points == 3)
+	check("points panel: breaking camp closes it; points stay", not panel.visible and party.members[2].points == 5)
 	await process_frame
 	await process_frame
 	var hud: Node = root.find_child("PartyHud", true, false)
