@@ -372,13 +372,13 @@ func _make_bed(i: int) -> Dictionary:
 	hp_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bed.add_child(hp_back)
 	var hp_fill := ColorRect.new()
-	hp_fill.color = Color("7a3030")
+	hp_fill.color = Color("c0302c")      # Red for health, as on the party panel.
 	hp_fill.position = Vector2(21, 75)
 	hp_fill.size = Vector2(70, 2)
 	hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bed.add_child(hp_fill)
 	var mana_fill := ColorRect.new()
-	mana_fill.color = Color("d99a36")
+	mana_fill.color = Color("3d74d6")    # Blue for mana.
 	mana_fill.position = Vector2(21, 77)
 	mana_fill.size = Vector2(70, 1)
 	mana_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
