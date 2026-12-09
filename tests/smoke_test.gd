@@ -124,6 +124,7 @@ func _init() -> void:
 	_check_shield()
 	await _check_holy_light()
 	_check_floor_tips()
+	_check_torch_fuse()
 	await _check_seals()   # (Last: it reloads the scene with made-up areas and puzzles.)
 	_finish()
 
@@ -3539,6 +3540,34 @@ func _check_floor_tips() -> void:
 	for i in party.members.size():
 		party.members[i].hp = kept_hp[i]
 	Settings.forget_hints("tutorial.")
+
+
+## A torch put onto a torch becomes one that burns for both: in a quick slot, a hand or the pack. Candles still stack.
+func _check_torch_fuse() -> void:
+	var torch: Resource = load("res://data/items/torch.tres")
+	var candle: Resource = load("res://data/items/candle.tres")
+	var cursor: Node = get_first_node_in_group("cursor")
+	var m = party.members[0]
+	m.hp = maxi(1, m.hp)
+	var kept_quick = m.quick[0]
+	var kept_hand = m.hands[0]
+	m.quick[0] = ItemStack.of(torch, 1)
+	m.quick[0].burn_left = 100.0
+	cursor.hold(ItemStack.of(torch, 1))
+	check("torches: onto a torch in a quick slot, the time is added", party.place_in_quick(m.slot, 0, cursor) == "" and m.quick[0].count == 1
+			and is_equal_approx(m.quick[0].seconds_left(), 340.0) and not cursor.is_holding())
+	m.hands[0] = ItemStack.of(torch, 1)
+	var two: RefCounted = ItemStack.of(torch, 2)
+	two.burn_left = -1.0
+	cursor.hold(two)
+	check("torches: onto a torch in a hand, a pair and all (720 s)", party.place_in_hand(m.slot, 0, cursor) == "" and m.hands[0].count == 1
+			and is_equal_approx(m.hands[0].seconds_left(), 720.0) and not cursor.is_holding())
+	m.quick[0] = ItemStack.of(candle, 1)
+	cursor.hold(ItemStack.of(candle, 1))
+	party.place_in_quick(m.slot, 0, cursor)
+	check("torches: candles still stack as before", m.quick[0].count == 2)
+	m.quick[0] = kept_quick
+	m.hands[0] = kept_hand
 
 
 ## The shield: the Fighter starts with it in his second hand, +3 defence while held; only he can hold one.

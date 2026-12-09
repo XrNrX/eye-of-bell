@@ -1693,6 +1693,11 @@ func place_in_quick(slot: int, index: int, cursor: Node) -> String:
 			cursor.refresh()
 		quick_changed.emit(slot)
 		return ""
+	if here != null and here.can_fuse(held):  # A torch onto a torch: one torch, burning longer.
+		_say(here.fuse(held))
+		cursor.release()
+		quick_changed.emit(slot)
+		return ""
 	if not quick_accepts(held):
 		return "The %s can't go in a quick slot." % held.def.display_name
 	if here != null and here.can_stack_with(held) and here.room() > 0:
@@ -1865,6 +1870,10 @@ func place_in_hand(slot: int, hand: int, cursor: Node) -> String:
 			cursor.release()
 		else:
 			cursor.refresh()
+		return ""
+	if m.hands[hand] != null and m.hands[hand].can_fuse(held):  # A torch onto the torch in this hand.
+		_say(m.hands[hand].fuse(held))
+		cursor.release()
 		return ""
 	var why := hand_refusal(held)
 	if why == "":

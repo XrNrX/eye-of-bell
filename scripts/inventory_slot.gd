@@ -282,6 +282,14 @@ func _click_slot() -> void:
 			_changed()
 			screen.refresh()
 			return
+		if here != null and here.can_fuse(held):  # A torch onto a torch (hand, quick slot or pack): one torch, burning longer.
+			var said: String = here.fuse(held)
+			cursor.release()
+			get_tree().call_group("audio", "play", "drop")
+			_changed()
+			screen.refresh()
+			screen.say(said)
+			return
 		var why := refusal(held)
 		if why != "":
 			screen.say(why)

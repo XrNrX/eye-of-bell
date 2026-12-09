@@ -25,6 +25,23 @@ var from_wall := false
 var loaded := 0
 
 
+## A torch put onto a torch (by hand, in any slot) doesn't stack: the two become one that burns for both their times.
+func can_fuse(other: RefCounted) -> bool:
+	return other != null and other != self and other.def == def and def.fits_sconce and not burning and not other.burning
+
+
+## Bind every torch of `other` into this one: its time is added, `other` is left empty. Returns the log line.
+func fuse(other: RefCounted) -> String:
+	var total: float = seconds_left() * count + other.seconds_left() * other.count
+	count = 1
+	other.count = 0
+	burn_left = total
+	from_wall = from_wall or other.from_wall
+	origin = {}
+	var minutes := maxi(1, roundi(total / 60.0))
+	return "One torch now, with %d minute%s of light." % [minutes, "" if minutes == 1 else "s"]
+
+
 ## The number drawn on the slot: a quiver shows what it holds.
 func shown_count() -> int:
 	return loaded if def.holds_ammo != null else count
