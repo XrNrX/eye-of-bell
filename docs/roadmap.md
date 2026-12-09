@@ -2422,6 +2422,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Campfire: click a hero's name to level them up, spend their points or open their pack (`0aeba9e`)
 - [x] Torches: placing one on another makes a single torch with both burn times (`09900df`)
 - [x] Fog of war on both maps, saved (`a4bd948`)
+- [x] Campfire: torches and candles in hand are renewed beside one (`1cfd5fc`)
 
 ## Ideas inbox
 
