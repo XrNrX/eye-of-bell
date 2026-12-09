@@ -2414,6 +2414,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Holy Light: the Cleric's spell, 50 s of light that undead will not approach (`90f4f92`)
 - [x] Scroll of Holy Light: anyone can read it; one in floor 1's room 3 (`08de82d`)
 - [x] Demo Level: a Scroll of Holy Light in room 7 (`ab39861`)
+- [x] Demo Level: first-playthrough tips that pause the game and show the key or click (`9c38cf0`)
 
 ## Ideas inbox
 

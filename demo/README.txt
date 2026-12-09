@@ -7,6 +7,10 @@ Goal: find your way through the dungeon to the stairs down (one of the keys open
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
 NEW IN v0.32
+  DEMO LEVEL: tips for a first playthrough. The first time you meet a door, a monster, loot, a
+  wounded hero or a campfire, the game pauses and shows which key or click to use. Click or
+  press Space to carry on; SKIP ALL TIPS turns them off, and switching HINTS off and on in
+  Options brings them back.
   DEMO LEVEL: a Scroll of Holy Light lies in room 7, where the skeletons are.
 
 NEW IN v0.31
