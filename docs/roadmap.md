@@ -2416,6 +2416,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Demo Level: a Scroll of Holy Light in room 7 (`ab39861`)
 - [x] Demo Level: first-playthrough tips that pause the game and show the key or click (`9c38cf0`)
 - [x] The first-playthrough tips in New Game too, with the cracked wall, corrupted wall and plate (`ed6f7fd`)
+- [x] Levelling to 20 for five planned floors: 5 points a level, scores to 100, bonuses per 5 points, gentler monster scaling after 5 (`007178d`)
 
 ## Ideas inbox
 

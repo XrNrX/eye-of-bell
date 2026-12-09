@@ -6,6 +6,11 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.34
+  Heroes can now reach level 20, about four levels on each dungeon floor (this floor takes you
+  to level 5). Every level gives 5 ability points, and a score can go up to 100. Shift+click +
+  to spend 5 at once. Each point counts for a little less than before, and monsters keep pace.
+
 NEW IN v0.33
   The tips for a first playthrough now show in New Game too, with new ones for the cracked wall,
   the green-veined wall and the pressure plate. Each tip shows once; switch HINTS off and on in
