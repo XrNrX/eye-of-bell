@@ -111,6 +111,15 @@ static func hint_seen(id: String) -> bool:
 	return hints_seen.get(id, false)
 
 
+## Forget every hint whose id starts with `prefix`, so they show again (switching HINTS back on restarts the tutorial tips).
+static func forget_hints(prefix: String) -> void:
+	apply()
+	for id in hints_seen.keys():
+		if String(id).begins_with(prefix):
+			hints_seen[id] = false
+	_changed()
+
+
 ## Remember that a hint has been shown, so it never shows again.
 static func mark_hint(id: String) -> void:
 	apply()

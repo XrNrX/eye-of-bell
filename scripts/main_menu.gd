@@ -340,6 +340,8 @@ func _build_hints_button() -> void:
 	options_box.move_child(hints_button, back_button.get_index())
 	hints_button.pressed.connect(func():
 		Settings.set_show_hints(not Settings.show_hints)
+		if Settings.show_hints:
+			Settings.forget_hints("tutorial.")  # Off and on again: the Demo Level's tips start over.
 		_refresh_display())
 	hints_button.pressed.connect(_click)
 

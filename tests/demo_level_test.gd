@@ -9,6 +9,7 @@ const SaveGame := preload("res://scripts/save_game.gd")
 const EditorGrid := preload("res://scripts/debug/editor_grid.gd")
 const EditorCheck := preload("res://scripts/debug/editor_check.gd")
 const LevelIntro := preload("res://scripts/level_intro.gd")
+const Tutorial := preload("res://scripts/tutorial.gd")
 const DIRS := [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]
 const TIER_COST := {1: 3.5, 2: 11.0, 3: 30.0}   # % of the party's HP a fair fight costs (docs/design/expansion_design.md, section 2).
 var fails := 0
@@ -24,6 +25,7 @@ func _init() -> void:
 	Settings.path = "user://demo_level_test_settings.cfg"
 	Settings.loaded = true
 	SaveGame.path = "user://demo_level_test_save.json"
+	Tutorial.disabled = true  # The tips pause the game; they have their own check at the end.
 	DungeonMap.use_level(DungeonMap.DEMO_1_PATH)
 	_check_data()
 	_check_finishable()
@@ -33,6 +35,7 @@ func _init() -> void:
 	_check_music_track()
 	_check_monster_scaling()
 	_check_quiver_place()
+	await _check_tutorial()
 	DungeonMap.use_level("")
 	DirAccess.remove_absolute(SaveGame.path)
 	print("DONE fails=", fails)
@@ -163,6 +166,76 @@ func _check_quiver_place() -> void:
 	check("a Scroll of Holy Light lies in room 7, where the skeletons are", DM.ITEMS.filter(func(e): return str(e.def).ends_with("/scroll_holy_light.tres")).size() == 1)
 	check("a shield lies on its own tile beside the long sword", sword.size() == 1 and shield.size() == 1 and shield[0].cell != sword[0].cell
 			and (shield[0].cell - sword[0].cell).abs().x + (shield[0].cell - sword[0].cell).abs().y == 1)
+
+
+## The first-playthrough tips: they pause the game, say the key, show once, and can all be skipped.
+func _check_tutorial() -> void:
+	var Settings := load("res://scripts/settings.gd")
+	var party: Node = get_first_node_in_group("party")
+	var player: Node = get_first_node_in_group("player")
+	var dungeon: Node = get_first_node_in_group("dungeon")
+	paused = false
+	dungeon.clear_monsters()
+	for m in party.members:
+		m.hp = party.stats(m).max_hp
+	Settings.forget_hints("tutorial.")
+	Settings.set_show_hints(true)
+	check("tutorial: switched off for tests", not Tutorial.wanted())
+	Tutorial.disabled = false
+	check("tutorial: wanted in the Demo Level", Tutorial.wanted())
+	var tips: Node = Tutorial.new()
+	current_scene.add_child(tips)
+	player.restore(DungeonMap.START_TILE, DungeonMap.START_FACING)
+	await create_timer(1.2).timeout
+	check("tutorial: it opens on moving and pauses the game (%s)" % tips.current, tips.current == "move" and paused and "W and S" in tips.body.text)
+	await create_timer(0.5).timeout
+	var space := InputEventKey.new()
+	space.keycode = KEY_SPACE
+	space.pressed = true
+	root.push_input(space)
+	await process_frame
+	check("tutorial: Space closes it and the game runs again", tips.current == "" and not paused)
+	await create_timer(1.8).timeout
+	check("tutorial: then the door in front of the start: press F (%s)" % tips.current, tips.current == "door" and "press F" in tips.body.text)
+	tips.close()
+	player.restore(Vector2i(1, 24), 0)
+	var front: Vector2i = player.cell + player.DIRS[player.facing]
+	var rat: Node = dungeon.spawn_monster(load("res://data/monsters/skeleton.tres"), front) if not DungeonMap.is_blocked(front) else null
+	if rat == null:
+		for f in 4:
+			if not DungeonMap.is_blocked(player.cell + player.DIRS[f]):
+				player.restore(player.cell, f)
+				rat = dungeon.spawn_monster(load("res://data/monsters/skeleton.tres"), player.cell + player.DIRS[f])
+				break
+	await process_frame
+	tips.gap_left = 0.0
+	await process_frame
+	await process_frame
+	check("tutorial: a monster: left-click a weapon, with the front hands outlined (%s)" % tips.current, tips.current == "enemy" and "attack" in tips.body.text and tips.outlines.size() == 2)
+	tips.close()
+	dungeon.clear_monsters()
+	var cleric = null
+	for m in party.members:
+		if m.class_id() == "cleric":
+			cleric = m
+	cleric.mana = float(party.stats(cleric).max_mana)
+	party.members[0].hp = 5
+	var next: Dictionary = tips.due()
+	while not next.is_empty() and next.id != "hurt":
+		Settings.mark_hint("tutorial." + next.id)
+		next = tips.due()
+	check("tutorial: a wounded hero: the Cleric's Heal, by name", next.get("id", "") == "hurt" and next.names.name == cleric.name() and next.names.target == party.members[0].name())
+	tips.show_tip("hurt", next.names, next.outline)
+	check("tutorial: it reads right", "holy symbol" in tips.body.text and cleric.name() in tips.body.text and next.outline.size() == 2)
+	tips.close()
+	check("tutorial: each tip shows only once", tips.due().get("id", "") != "hurt")
+	tips.skip_all()
+	check("tutorial: SKIP ALL TIPS ends them for good", not Tutorial.wanted())
+	Settings.forget_hints("tutorial.")
+	check("tutorial: until HINTS is switched off and on again", Tutorial.wanted())
+	Tutorial.disabled = true
+	party.members[0].hp = party.stats(party.members[0]).max_hp
+	paused = false
 
 
 func _check_data() -> void:
