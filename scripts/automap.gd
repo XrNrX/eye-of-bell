@@ -1,5 +1,5 @@
 extends CanvasLayer
-## The full-screen map (M): the whole level inked on stained parchment inside the rusted iron frame, with a legend.
+## The full-screen map (M): what the party has seen of the level (the rest under fog), inked on stained parchment inside the rusted iron frame, with a legend.
 ## Same art and symbols as the corner map (minimap.gd): art/ui/map_parchment.png and map_frame.png, the PixelLab icons.
 ## Here floors are an ink wash (a checker of dark paper pixels), walls are inked only where they border floor (so solid
 ## rock stays blank paper, like a hand-drawn dungeon), doors, stairs, levers and found secrets are the 16x16 symbols and
@@ -115,12 +115,15 @@ func _draw_map() -> void:
 	for y in rows:
 		for x in DungeonMap.MAP[y].size():
 			var poi := MapSymbols.poi_for(Vector2i(x, y))
-			if poi != "":
+			if poi != "" and DungeonMap.explored.has(Vector2i(x, y)):
 				MapSymbols.draw_poi(canvas, icons[poi], origin + Vector2(x, y) * cell_px, cell_px, false)
 	for lever in DungeonMap.LEVERS:
+		if not DungeonMap.explored.has(lever.cell):
+			continue
 		MapSymbols.draw_poi(canvas, icons["lever"], origin + Vector2(lever.cell) * cell_px, cell_px, false)
 	for key in DungeonMap.sconce_seen:  # Wall sconces the party has seen, lit or dark.
-		MapSymbols.draw_sconce(canvas, origin + Vector2(key.x, key.y) * cell_px, cell_px, key.z, DungeonMap.sconce_state.get(key, DungeonMap.SCONCE_LIT))
+		if DungeonMap.explored.has(Vector2i(key.x, key.y)):
+			MapSymbols.draw_sconce(canvas, origin + Vector2(key.x, key.y) * cell_px, cell_px, key.z, DungeonMap.sconce_state.get(key, DungeonMap.SCONCE_LIT))
 	if player != null:  # The party: a small arrow in its cell, turned to face the way it faces.
 		MapSymbols.draw_arrow(canvas, origin + Vector2(player.cell) * cell_px, cell_px, player.facing)
 	canvas.draw_style_box(frame_box, PANEL)

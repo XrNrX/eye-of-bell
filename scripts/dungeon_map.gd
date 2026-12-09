@@ -208,6 +208,8 @@ static var reliquaries := {}     # Reliquaries a puzzle has raised (cell -> true
 static var brazier_lit := {}     # BRAZIERS: cell -> is it burning? Changed by Dungeon.set_brazier; saved.
 static var runes_read := {}      # RUNES the party has read (id -> true); saved. Changed by Dungeon.read_runes.
 static var runes_open := {}      # Their walls, once the show of opening is over (cell -> true).
+static var explored := {}        # Cells the party has seen, for the maps' fog of war (cell -> true); saved.
+const MAP_SIGHT := 5             # How far ahead the party sees for the map, in tiles.
 ## Sconces (TORCHES): what each holds now, keyed by Vector3i(x, z, side): SCONCE_LIT, SCONCE_UNLIT or SCONCE_EMPTY. Filled from TORCHES by the
 ## builder (`init_sconces`), cleared by reset_run, saved. `sconce_seconds` is the burn time of the torch in each one that holds a
 ## torch (a torch costs nothing while it hangs there); `sconce_seen` the ones the party has seen (the map shows those).
@@ -332,7 +334,29 @@ static func has_line_of_sight(a: Vector2i, b: Vector2i) -> bool:
 	return true
 
 
+## Mark what the party sees from `from` facing `facing` (0 N, 1 W, 2 S, 3 E) as explored: the eight cells round it always (it
+## sketches what it stands among), and ahead, within MAP_SIGHT tiles and a cone either side, every cell with a clear line of
+## sight (a closed door is seen, what is behind it is not).
+static func mark_seen(from: Vector2i, facing: int) -> void:
+	var fwd := Vector2i([0, -1, 0, 1][facing], [-1, 0, 1, 0][facing])
+	var side := Vector2i(-fwd.y, fwd.x)
+	for dy in range(-MAP_SIGHT, MAP_SIGHT + 1):
+		for dx in range(-MAP_SIGHT, MAP_SIGHT + 1):
+			var d := Vector2i(dx, dy)
+			var ahead := d.x * fwd.x + d.y * fwd.y
+			var across := absi(d.x * side.x + d.y * side.y)
+			var near := maxi(absi(dx), absi(dy)) <= 1
+			if not near and (ahead < 1 or across > ahead * 0.8 + 0.5):
+				continue
+			var c := from + d
+			if c.y < 0 or c.y >= MAP.size() or c.x < 0 or c.x >= MAP[c.y].size() or explored.has(c):
+				continue
+			if near or has_line_of_sight(from, c):
+				explored[c] = true
+
+
 static func reset_run() -> void:
+	explored.clear()
 	occupied.clear()
 	open_doors.clear()
 	unlocked_doors.clear()

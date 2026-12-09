@@ -609,6 +609,9 @@ func save_state() -> Dictionary:
 	for key in lever_on:
 		if lever_on[key]:
 			lever_list.append([key.x, key.y, key.z])
+	var explored := []  # What the party has seen: the maps' fog of war.
+	for cell in DungeonMap.explored:
+		explored.append(SaveData.cell_to_data(cell))
 	var monsters := []
 	for n in get_children():
 		if n.has_method("take_hit") and not n.dying:
@@ -617,7 +620,7 @@ func save_state() -> Dictionary:
 	for key in sconces:
 		sconce_list.append({"cell": [key.x, key.y], "side": key.z, "state": sconce_at(key), "seconds": sconce_time(key),
 				"seen": DungeonMap.sconce_seen.has(key)})
-	return {"items": piles, "sconces": sconce_list, "open_doors": open_doors, "unlocked_doors": unlocked,
+	return {"explored": explored, "items": piles, "sconces": sconce_list, "open_doors": open_doors, "unlocked_doors": unlocked,
 			"levers": lever_list, "monsters": monsters, "broken_walls": broken,
 			"purified_walls": purified, "corruption": corruption,
 			"puzzles_done": DungeonMap.puzzles_done.keys(), "puzzle_doors": DungeonMap.puzzle_doors.keys(),
@@ -651,12 +654,12 @@ static func validate_state(d) -> String:
 		var oil_problem: String = OilField.validate_state(d.oil)
 		if oil_problem != "":
 			return oil_problem
-	for key in ["broken_walls", "purified_walls", "corruption", "puzzles_done", "puzzle_doors", "armed_traps", "sconces", "seals", "reliquaries", "braziers", "runes_read"]:
+	for key in ["broken_walls", "purified_walls", "corruption", "puzzles_done", "puzzle_doors", "armed_traps", "sconces", "seals", "reliquaries", "braziers", "runes_read", "explored"]:
 		var problem: String = SaveData.maybe(d, key, "array", "saved dungeon")
 		if problem != "":
 			return problem
 	var bad_cell := func(c): return "" if SaveData.is_cell(c) else "The saved doors or walls are damaged."
-	for key in ["open_doors", "unlocked_doors", "broken_walls", "purified_walls"]:
+	for key in ["open_doors", "unlocked_doors", "broken_walls", "purified_walls", "explored"]:
 		var problem: String = SaveData.each(d.get(key, []), bad_cell)
 		if problem != "":
 			return problem
@@ -690,6 +693,9 @@ static func validate_state(d) -> String:
 
 ## Put a saved level state (already checked with validate_state) onto this freshly built level.
 func load_state(d: Dictionary) -> void:
+	DungeonMap.explored.clear()  # (An older save has none: the map starts fogged and the player's tile clears round them.)
+	for c in d.get("explored", []):
+		DungeonMap.explored[SaveData.data_to_cell(c)] = true
 	DungeonMap.unlocked_doors.clear()
 	for c in d.unlocked_doors:
 		DungeonMap.unlocked_doors[SaveData.data_to_cell(c)] = true

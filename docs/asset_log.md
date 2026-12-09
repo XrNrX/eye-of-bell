@@ -351,3 +351,6 @@ None of these were made with the VFX suite, so they should be replaced.
 
 ## STAND-IN: the Scroll of Holy Light (6 Dec 2026, 0 generations)
 - Uses the Magic Missile scroll's art (`art/items/scroll*.png`) with a gold `glow_tint`, because the PixelLab subscription has expired. Give it its own icon when it is renewed.
+
+## PLACEHOLDER: the map's fog of war (9 Dec 2026, 0 generations)
+- The murk over unexplored cells on both maps is drawn in code (`map_symbols.draw_fog`). It could be replaced with a PixelLab fog texture when the subscription is renewed.

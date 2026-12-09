@@ -3,7 +3,7 @@ extends Control
 ## triangle for the way they face, inked on a torn parchment inside a small rusted iron frame
 ## (art/ui/map_parchment.png and map_frame.png from tools/art/gen_map_art.py, native pixels).
 ## Cells are drawn as on the full-screen map (automap.gd, via map_symbols.gd): floor an ink wash, walls inked where they
-## touch floor. Every cell near the party is drawn (there is no fog of war: a first version was shelved).
+## touch floor. Cells the party has not seen lie under fog (DungeonMap.explored).
 ## Drawn by debug_overlay.gd on Tab. Everything is palette colours.
 
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
@@ -76,16 +76,16 @@ func _draw() -> void:
 	for row in ROWS:
 		for col in COLS:
 			var poi := MapSymbols.poi_for(origin + Vector2i(col, row))
-			if poi != "":
+			if poi != "" and DungeonMap.explored.has(origin + Vector2i(col, row)):
 				MapSymbols.draw_poi(self, icons[poi], Vector2(col, row) * CELL_PX, CELL_PX, true)
 	for lever in DungeonMap.LEVERS:
 		var at: Vector2i = lever.cell - origin
-		if at.x >= 0 and at.y >= 0 and at.x < COLS and at.y < ROWS:
+		if at.x >= 0 and at.y >= 0 and at.x < COLS and at.y < ROWS and DungeonMap.explored.has(lever.cell):
 			MapSymbols.draw_poi(self, icons["lever"], Vector2(at) * CELL_PX, CELL_PX, true)
 
 	for key in DungeonMap.sconce_seen:  # Wall sconces the party has seen, lit or dark.
 		var at := Vector2i(key.x, key.y) - origin
-		if at.x >= 0 and at.y >= 0 and at.x < COLS and at.y < ROWS:
+		if at.x >= 0 and at.y >= 0 and at.x < COLS and at.y < ROWS and DungeonMap.explored.has(Vector2i(key.x, key.y)):
 			MapSymbols.draw_sconce(self, Vector2(at) * CELL_PX, CELL_PX, key.z, DungeonMap.sconce_state.get(key, DungeonMap.SCONCE_LIT))
 
 	# The party: a small arrow in the middle cell, turned to the way they face.

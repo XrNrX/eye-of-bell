@@ -125,6 +125,7 @@ func _init() -> void:
 	await _check_holy_light()
 	_check_floor_tips()
 	_check_torch_fuse()
+	_check_map_fog()
 	await _check_seals()   # (Last: it reloads the scene with made-up areas and puzzles.)
 	_finish()
 
@@ -3568,6 +3569,30 @@ func _check_torch_fuse() -> void:
 	check("torches: candles still stack as before", m.quick[0].count == 2)
 	m.quick[0] = kept_quick
 	m.hands[0] = kept_hand
+
+
+## The maps' fog of war: only what the party has seen is uncovered, a step or a turn uncovers more, and it is saved.
+func _check_map_fog() -> void:
+	var DM := load("res://scripts/dungeon_map.gd")
+	var kept: Dictionary = DM.explored.duplicate()
+	var spot: Vector2i = player.cell
+	var way: int = player.facing
+	DM.explored.clear()
+	player.restore(Vector2i(5, 9), 3)
+	check("fog: the party's tile and those round it are seen, the far end of the level is not", DM.explored.has(Vector2i(5, 9)) and DM.explored.has(Vector2i(4, 9))
+			and DM.explored.has(Vector2i(6, 10)) and not DM.explored.has(Vector2i(20, 22)))
+	check("fog: it sees down the corridor ahead, but not through the wall at its end", DM.explored.has(Vector2i(6, 9)) and not DM.explored.has(Vector2i(9, 9)))
+	var before: int = DM.explored.size()
+	player._turn(1)
+	check("fog: turning uncovers more", DM.explored.size() >= before)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(dungeon.save_state()))
+	check("fog: saved with the dungeon, and accepted", saved.explored.size() == DM.explored.size() and dungeon.validate_state(saved) == "")
+	var older: Dictionary = saved.duplicate(true)
+	older.erase("explored")
+	check("fog: a save from before the fog still loads", dungeon.validate_state(older) == "")
+	DM.explored.clear()
+	DM.explored.merge(kept)
+	player.restore(spot, way)
 
 
 ## The shield: the Fighter starts with it in his second hand, +3 defence while held; only he can hold one.

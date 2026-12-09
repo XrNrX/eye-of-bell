@@ -106,11 +106,35 @@ static func _line(cell: int) -> int:
 	return 2 if cell >= 10 else 1  # Thickness of the wall line.
 
 
+## Fog of war over a cell the party has not seen: a dark murk with a few paler wisps, thinner beside seen ground so the edge
+## is soft. Drawn in code (a PLACEHOLDER look, docs/asset_log.md); the speckle comes from the cell, so it holds still.
+const FOG := Color(0.102, 0.090, 0.129, 0.93)
+const FOG_EDGE := Color(0.102, 0.090, 0.129, 0.68)
+const FOG_WISP := Color(0.314, 0.310, 0.369, 0.45)   # Palette stone_500.
+
+
+static func draw_fog(canvas: CanvasItem, c: Vector2i, at: Vector2, cell: int) -> void:
+	var edge := false
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		edge = edge or DungeonMap.explored.has(c + d)
+	canvas.draw_rect(Rect2(at, Vector2(cell, cell)), FOG_EDGE if edge else FOG)
+	var seed := absi(c.x * 73856093 ^ c.y * 19349663)
+	var dot := maxi(2, cell / 4)
+	for i in 2:
+		var v := seed >> (i * 7)
+		if v % 3 != 0:
+			var span := maxi(1, cell - dot)
+			canvas.draw_rect(Rect2(at + Vector2(v % span, (v / 11) % span), Vector2(dot, dot)), FOG_WISP)
+
+
 ## Draw one cell of the map on `canvas` at `at` (top-left), `cell` px square, as a hand-drawn dungeon: floor is a light ink
 ## wash, and walls are thin ink lines along the edges where floor meets wall (no filled wall cells, so corridors read as
 ## pale channels and solid rock stays blank paper). A door is a break in that line with a bar across it (draw_door).
 ## A wall that is cracked or overgrown with the curse gets a small mark inside it.
 static func draw_cell(canvas: CanvasItem, c: Vector2i, at: Vector2, cell: int, wash: Texture2D) -> void:
+	if not DungeonMap.explored.has(c):
+		draw_fog(canvas, c, at, cell)
+		return
 	if DungeonMap.is_wall(c):
 		var mark := wall_mark(c)
 		if mark.a > 0.0 and borders_open(c):
