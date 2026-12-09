@@ -2420,6 +2420,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Campfire: each hero's name floats over their bedroll (`5189ea8`)
 - [x] HUD: red health bars and blue mana bars (`8056dc7`)
 - [x] Campfire: click a hero's name to level them up, spend their points or open their pack (`0aeba9e`)
+- [x] Torches: placing one on another makes a single torch with both burn times (`09900df`)
 
 ## Ideas inbox
 
