@@ -16,6 +16,8 @@ const NAME_PIXEL := 0.0095    # ...at this world size per font pixel.
 const NAME_COLOUR := Color("f5cf80")   # torch_300
 const NAME_FALLEN := Color("7b7a88")   # stone_300
 const NAME_OUTLINE := Color("0b0a10")  # ink
+const NAME_REACH := 7.0       # A name can be clicked from this near (world units: a few tiles).
+const NAME_PADDING := 6.0     # Pixels of slack round a name for the click.
 
 const DIR := "res://art/camp/"
 const PIXEL := 0.022          # World size of one art pixel for the pit (a 64 px picture is 1.4 units wide), times FIRE_SCALE.
@@ -154,6 +156,27 @@ func _name_label(index: int) -> Label3D:
 	label.visible = false
 	add_child(label)
 	return label
+
+
+## The party position whose floating name is under `point` (pixels of the 3D view's render), or -1. The nearest wins.
+func name_at(point: Vector2) -> int:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return -1
+	var best := -1
+	var best_distance := NAME_REACH
+	for i in names.size():
+		var label: Label3D = names[i]
+		var at := label.global_position
+		var distance := cam.global_position.distance_to(at)
+		if not label.visible or distance >= best_distance or cam.is_position_behind(at):
+			continue
+		var half := cam.global_transform.basis.x * (label.text.length() * label.font_size * NAME_PIXEL * 0.5) 				+ cam.global_transform.basis.y * (label.font_size * NAME_PIXEL * 0.5)
+		var rect := Rect2(cam.unproject_position(at - half), Vector2.ZERO).expand(cam.unproject_position(at + half))
+		if rect.grow(NAME_PADDING).has_point(point):
+			best = i
+			best_distance = distance
+	return best
 
 
 ## Each bed carries the name of the hero in that party position (it follows a change of formation); a fallen hero's is grey.

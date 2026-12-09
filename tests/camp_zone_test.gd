@@ -62,6 +62,25 @@ func _init() -> void:
 	await process_frame
 	var camper = get_first_node_in_group("party")
 	check("each bedroll has its hero's name floating over it", site.names.size() == 4 and range(4).all(func(i): return site.names[i].visible and site.names[i].text == camper.member(i).short_name(12) and site.names[i].position.y > site.bedrolls[i].position.y + 0.5))
+	var view: Node = site.get_viewport().get_parent()
+	var cam: Camera3D = site.get_viewport().get_camera_3d()
+	check("a click on a name finds that hero; a click on the ceiling finds none", view._camper_at(cam.unproject_position(site.names[0].global_position)) == 0
+			and view._camper_at(cam.unproject_position(site.names[1].global_position)) == 1 and view._camper_at(Vector2(5, 5)) == -1)
+	var camp_node: Node = get_first_node_in_group("camp")
+	var inventory: Node = get_first_node_in_group("inventory")
+	player.click_camper(1)
+	check("with nothing waiting, a name opens that hero's pack", inventory.visible and inventory.focused_slot == 1 and not camp_node.active)
+	inventory.hide_screen()
+	paused = false
+	var xp_before: int = camper.xp
+	camper.add_xp(100, "test")
+	player.click_camper(2)
+	check("with a level waiting, a name makes camp and that hero levels first", camp_node.active and camper.member(2).level == 2 and camper.member(0).level == 1)
+	camp_node.end(false)
+	for h in camper.members:
+		camper._set_level(h, 1)
+		h.hp = mini(h.hp, camper.stats(h).max_hp)
+	camper.xp = xp_before
 	check("the zone cannot be saved", SaveGame.save(self) == "This level can't be saved.")
 	check("the coal will not work inside the zone", party.use_item(0, coal).used == false)
 	party.members[1].hp = 7   # Rested (or fed) at camp: what they leave with.

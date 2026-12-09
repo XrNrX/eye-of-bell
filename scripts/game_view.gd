@@ -69,12 +69,25 @@ func _view_scale_changed(k: int) -> void:
 		bars.scale = Vector2(k, k)
 
 
+## The party position whose name floats under this point of the view (over a campfire's bedrolls), or -1.
+func _camper_at(point: Vector2) -> int:
+	for site in get_tree().get_nodes_in_group("camp_sites"):
+		var slot: int = site.name_at(point)
+		if slot >= 0:
+			return slot
+	return -1
+
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		if player == null or not is_instance_valid(player):
 			player = get_tree().get_first_node_in_group("player")
 		if player and event.button_index == MOUSE_BUTTON_LEFT:
-			player.world_click(event.shift_pressed)
+			var camper := _camper_at(event.position)
+			if camper >= 0:
+				player.click_camper(camper)  # A name over a bedroll: level that hero up, or open their pack.
+			else:
+				player.world_click(event.shift_pressed)
 		elif player:
 			player.world_right_click(get_global_transform_with_canvas() * event.position)  # Right click: who takes the item (loot_menu.gd).
 		accept_event()

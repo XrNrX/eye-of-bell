@@ -94,6 +94,23 @@ func world_click(shift := false) -> void:
 	_click_item(shift)
 
 
+## A hero's name over a bedroll was clicked: if they have a level waiting (or points to spend), the party makes camp and they
+## go first; otherwise their pack and sheet open.
+func click_camper(slot: int) -> void:
+	if party == null or party.member(slot) == null:
+		return
+	var m = party.member(slot)
+	var camp := get_tree().get_first_node_in_group("camp")
+	if camp != null and (party.level_up_ready(m) or m.points > 0):
+		var why: String = party.camp_refusal()
+		if why != "":
+			_say(why)
+		elif camp.begin():
+			camp.click_hero(slot)
+		return
+	get_tree().call_group("inventory", "show_screen", slot, true)
+
+
 ## A left click on the campfire on the tile in front opens its pop-up (campfire_menu.gd: make camp, cook). Returns whether there was
 ## a fire to answer, and the pop-up through `last_campfire_menu` (tests read it). The pop-up sits in the middle of the 3D view.
 func _click_campfire(front: Vector2i) -> bool:

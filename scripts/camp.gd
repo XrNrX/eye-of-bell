@@ -396,8 +396,26 @@ func _make_bed(i: int) -> Dictionary:
 
 func _bed_input(event: InputEvent, i: int) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		get_tree().call_group("inventory", "show_screen", i, true)
 		get_viewport().set_input_as_handled()
+		click_hero(i)
+
+
+## A hero picked at the camp (their bedroll, or their name before the rest began): a waiting level is taken now, ahead of the
+## others; else unspent points open their panel; else their pack and sheet.
+func click_hero(slot: int) -> void:
+	var m = party.member(slot) if party != null else null
+	if m == null:
+		return
+	if active and party.level_up_ready(m):
+		level_queue.erase(m)
+		level_queue.push_front(m)
+		if level_show.is_empty() and not perk_panel.visible and not points_panel.visible:
+			_next_level()
+	elif active and m.points > 0 and not levelling():
+		points_offered[m] = true
+		points_panel.open(party, m)
+	elif not (active and levelling() and m.points > 0):
+		get_tree().call_group("inventory", "show_screen", slot, true)
 
 
 ## Keep each bedroll in step with its hero: portrait, name, bars, and a note ("FALLEN", or that they can level up once that exists).
