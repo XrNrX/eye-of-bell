@@ -130,6 +130,16 @@ func _ready() -> void:
 		menu_box.move_child(demo_button, new_game_button.get_index() + 1)
 		demo_button.pressed.connect(_click)
 		demo_button.pressed.connect(_on_demo_pressed)
+		var vox_button: Button = options_button.duplicate()  # A look prototype: floor 1 drawn in voxels.
+		vox_button.unique_name_in_owner = false
+		vox_button.name = "VoxButton"
+		vox_button.text = "VOX PROTO"
+		menu_box.add_child(vox_button)
+		menu_box.move_child(vox_button, demo_button.get_index() + 1)
+		vox_button.pressed.connect(_click)
+		vox_button.pressed.connect(func():
+			DungeonMap.use_vox_proto()
+			get_tree().change_scene_to_file(MAIN_SCENE))
 	if DungeonMap.test_room_available():  # Debug builds only (a release export leaves the test room out).
 		DungeonMap.add_editor(get_tree())  # F10: the dungeon editor (at the tree root, once).
 		var room_button: Button = options_button.duplicate()
@@ -147,6 +157,7 @@ func _ready() -> void:
 			room_button.focus_mode = Control.FOCUS_ALL
 			room_button.call_deferred("grab_focus")
 
+	_fit_menu()
 	load_button.disabled = not SaveGame.has_save()  # Nothing to load yet: greyed out.
 	_refresh_volume()
 	_refresh_display()
@@ -155,6 +166,22 @@ func _ready() -> void:
 		b.pressed.connect(_click)  # (Load is also greyed out when there is no save: no click then.)
 	if not DungeonMap.test_room_only():
 		new_game_button.grab_focus()  # So Enter / Space and the arrow keys work straight away.
+
+
+## With many buttons (a debug build adds VOX PROTO and TEST ROOM), make them shorter and closer so QUIT stays on screen.
+func _fit_menu() -> void:
+	var shown := menu_box.get_children().filter(func(b): return b is Button and b.visible).size()
+	if shown <= 7:
+		return
+	menu_box.add_theme_constant_override("separation", 4)
+	for b in menu_box.get_children():
+		if not b is Button:
+			continue
+		for state in ["normal", "hover", "focus", "pressed", "disabled"]:
+			var box: StyleBox = b.get_theme_stylebox(state).duplicate()
+			box.content_margin_top = 5
+			box.content_margin_bottom = 5
+			b.add_theme_stylebox_override(state, box)
 
 
 func _process(delta: float) -> void:

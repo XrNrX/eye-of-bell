@@ -67,6 +67,7 @@ static var level_path := ""
 static var level_id := FLOOR_1_ID
 static var level_serial := 0  # Goes up each time a level is put in place: a node built for an earlier one (still in the tree until the scene reloads) can tell.
 const TEST_ROOM_PATH := "res://levels/test_room.gd"
+const VOX_PROTO_ID := "vox_proto"  # The menu's VOX PROTO: floor 1 drawn in voxels (voxel_builder.gd). A look prototype: it cannot be saved.
 const DEMO_1_PATH := "res://levels/demo_1.gd"  # Demo level 1 (built from mapBell.png by tools/level/gen_demo_1.py): a real level that can be saved, unlike the test room.
 const EDITOR_PATH := "res://scripts/debug/dungeon_editor.gd"  # F10: the dungeon editor (debug builds only, like the tools).
 const EDITOR_PLAY_ID := "editor:play"  # The level id of a level built from the editor's paper (E.4): it cannot be saved.
@@ -112,6 +113,7 @@ static func use_level(path: String) -> void:
 static func use_level_data(data: Dictionary, id := FLOOR_1_ID) -> void:
 	level_serial += 1
 	level_id = id
+	voxel_look = id == VOX_PROTO_ID
 	level_path = "" if id == FLOOR_1_ID else id
 	var floor_one: Dictionary = load(FLOOR_1_PATH).get_script_constant_map()
 	for f in LEVEL_FIELDS:
@@ -125,6 +127,9 @@ static func use_level_data(data: Dictionary, id := FLOOR_1_ID) -> void:
 ## Build the level a save names (its `level_id`; an older save has only a level path, "" for floor 1). Returns false if this game
 ## has no way to build it (a generated level's id, until generated levels exist).
 static func use_level_id(id: String) -> bool:
+	if id == VOX_PROTO_ID:
+		use_vox_proto()
+		return true
 	if id == "" or id == FLOOR_1_ID:
 		use_level("")
 		return true
@@ -208,6 +213,12 @@ static var reliquaries := {}     # Reliquaries a puzzle has raised (cell -> true
 static var brazier_lit := {}     # BRAZIERS: cell -> is it burning? Changed by Dungeon.set_brazier; saved.
 static var runes_read := {}      # RUNES the party has read (id -> true); saved. Changed by Dungeon.read_runes.
 static var runes_open := {}      # Their walls, once the show of opening is over (cell -> true).
+## Floor 1 in voxels (the VOX PROTO look prototype).
+static func use_vox_proto() -> void:
+	use_level_data(load(FLOOR_1_PATH).get_script_constant_map(), VOX_PROTO_ID)
+
+
+static var voxel_look := false  # The level is drawn in voxels (voxel_builder.gd): set by use_level_data for VOX_PROTO_ID.
 static var explored := {}        # Cells the party has seen, for the maps' fog of war (cell -> true); saved.
 const MAP_SIGHT := 5             # How far ahead the party sees for the map, in tiles.
 ## Sconces (TORCHES): what each holds now, keyed by Vector3i(x, z, side): SCONCE_LIT, SCONCE_UNLIT or SCONCE_EMPTY. Filled from TORCHES by the

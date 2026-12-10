@@ -32,6 +32,7 @@ const GasField := preload("res://scripts/gas_field.gd")
 const CURSE_GLOW := 2.0  # Emission strength of the cracked wall's green crack.
 const WALL_TEXTURE := "res://art/tiles/wall.png"
 ## Plain walls pick one of these by their cell, so a corridor is not one repeated pattern.
+const VoxelBuilder := preload("res://scripts/voxel_builder.gd")  # VOX PROTO: the voxel look.
 const WallDecor := preload("res://scripts/wall_decor.gd")  # The ancient stone look (data/wall_decor.tres).
 const WALL_VARIANTS := ["res://art/tiles/wall.png", "res://art/tiles/wall_2.png", "res://art/tiles/wall_3.png"]
 const WALL_CRACKED_TEXTURE := "res://art/tiles/wall_cracked.png"
@@ -130,7 +131,8 @@ func _ready() -> void:
 	var s := DungeonMap.TILE_SIZE
 	var h := DungeonMap.WALL_HEIGHT
 	var decor := WallDecor.new()
-	_decor = decor
+	var voxel: bool = DungeonMap.voxel_look and populate
+	_decor = null if voxel else decor
 
 	# Meshes and materials are shared by every tile.
 	var wall_meshes: Array[Mesh] = []
@@ -157,8 +159,10 @@ func _ready() -> void:
 	ceiling_mesh.material = _make_material(CEILING_COLOR, CEILING_TEXTURE)
 
 	# Doors show the whole picture on each face (a BoxMesh would show one cell of a 3x2 grid).
-	var door_mesh := _wall_box(Vector3(s, h, DOOR_THICKNESS), _make_material(DOOR_COLOR, DOOR_TEXTURE))
-	var locked_mesh := _wall_box(Vector3(s, h, DOOR_THICKNESS), _make_material(DOOR_COLOR, DOOR_LOCKED_TEXTURE))
+	var door_mesh: Mesh = VoxelBuilder.door_mesh(s, h, DOOR_THICKNESS, false) if voxel else _wall_box(Vector3(s, h, DOOR_THICKNESS), _make_material(DOOR_COLOR, DOOR_TEXTURE))
+	var locked_mesh: Mesh = VoxelBuilder.door_mesh(s, h, DOOR_THICKNESS, true) if voxel else _wall_box(Vector3(s, h, DOOR_THICKNESS), _make_material(DOOR_COLOR, DOOR_LOCKED_TEXTURE))
+	if voxel:
+		_add_mesh(VoxelBuilder.level_mesh(), Vector3.ZERO)  # Every plain wall, floor and ceiling, in one mesh.
 
 	# The portcullis: a single double-sided quad of transparent iron bars (alpha cut-out), so the
 	# gaps are really open and you can see through.
@@ -179,6 +183,9 @@ func _ready() -> void:
 					corrupt[cell] = _add_corrupt_wall(cell)
 				elif DungeonMap.is_destructible(cell):  # The crack is the tell.
 					walls[cell] = _add_mesh(cracked_mesh, pos + Vector3(0, h / 2.0, 0))
+				elif voxel:
+					if DungeonMap.is_rune_wall(cell):  # (Plain walls are in the level mesh; a rune wall opens, so it has its own.)
+						_add_mesh(VoxelBuilder.wall_cell_mesh(cell), Vector3.ZERO)
 				elif decor.active():
 					decor.add_faces(self, cell)  # Stone, grime and decals on every face that can be seen.
 				else:
@@ -187,14 +194,18 @@ func _ready() -> void:
 					_rune_faces[cell] = get_children().slice(before)
 				continue
 			# Everything that isn't a wall (floor and doors) gets a floor and ceiling.
-			_add_mesh(stairs_mesh if DungeonMap.is_stairs(cell) else floor_mesh, pos)
-			# Flip the plane upside down so its face points down at the player.
-			_add_mesh(ceiling_mesh, pos + Vector3(0, h, 0), Vector3(PI, 0, 0))
+			if voxel:
+				if DungeonMap.is_stairs(cell):
+					_add_mesh(stairs_mesh, pos + Vector3(0, 0.06, 0))  # (Over the voxel floor.)
+			else:
+				_add_mesh(stairs_mesh if DungeonMap.is_stairs(cell) else floor_mesh, pos)
+				# Flip the plane upside down so its face points down at the player.
+				_add_mesh(ceiling_mesh, pos + Vector3(0, h, 0), Vector3(PI, 0, 0))
 			if DungeonMap.is_door(cell):
 				var mesh: Mesh = portcullis_mesh if DungeonMap.is_portcullis(cell) else (locked_mesh if DungeonMap.is_locked(cell) else door_mesh)
 				_add_door(mesh, cell, pos + Vector3(0, h / 2.0, 0))
 
-	if decor.active():
+	if decor.active() and not voxel:
 		decor.add_structures(self)
 		decor.start_pulse(self)
 	for torch in DungeonMap.TORCHES:
@@ -1116,6 +1127,9 @@ func _add_corrupt_wall(cell: Vector2i) -> Node3D:
 func _open_cell(cell: Vector2i) -> void:
 	var h := DungeonMap.WALL_HEIGHT
 	var pos := DungeonMap.cell_to_world(cell)
+	if DungeonMap.voxel_look and populate:  # (The walls round it already have their faces.)
+		_add_mesh(VoxelBuilder.open_cell_mesh(cell), Vector3.ZERO)
+		return
 	_add_mesh(_floor_mesh, pos)
 	_add_mesh(_ceiling_mesh, pos + Vector3(0, h, 0), Vector3(PI, 0, 0))
 	if _decor == null or not _decor.active():

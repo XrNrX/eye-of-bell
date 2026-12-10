@@ -127,6 +127,7 @@ func _init() -> void:
 	_check_torch_fuse()
 	_check_map_fog()
 	_check_campfire_recharge()
+	_check_vox_proto()
 	await _check_seals()   # (Last: it reloads the scene with made-up areas and puzzles.)
 	_finish()
 
@@ -3639,6 +3640,22 @@ func _check_campfire_recharge() -> void:
 	m.hands[1] = kept_hands[1]
 	m.quick[0] = kept_quick
 	player.restore(spot, way)
+
+
+## VOX PROTO: floor 1 in voxels. The meshes build, the level is floor 1's map under its own id, and it cannot be saved.
+func _check_vox_proto() -> void:
+	var DM := load("res://scripts/dungeon_map.gd")
+	var Vox := load("res://scripts/voxel_builder.gd")
+	var mesh: ArrayMesh = Vox.level_mesh()
+	check("vox: the level's walls, floor and ceiling make one voxel mesh", mesh != null and mesh.get_surface_count() == 1 and mesh.surface_get_array_len(0) > 10000)
+	var door: ArrayMesh = Vox.door_mesh(2.0, 2.0, 0.2, true)
+	check("vox: a locked door has its own mesh", door != null and door.get_surface_count() == 1)
+	var was_id: String = DM.level_id
+	DM.use_vox_proto()
+	check("vox: the prototype is floor 1's map in the voxel look, and cannot be saved", DM.voxel_look and DM.level_id == DM.VOX_PROTO_ID and DM.MAP.size() == load(DM.FLOOR_1_PATH).MAP.size() and not DM.level_saveable())
+	check("vox: a save naming it builds it again", DM.use_level_id(DM.VOX_PROTO_ID) and DM.voxel_look)
+	DM.use_level_id(was_id)
+	check("vox: any other level is drawn as before", not DM.voxel_look)
 
 
 ## The shield: the Fighter starts with it in his second hand, +3 defence while held; only he can hold one.
