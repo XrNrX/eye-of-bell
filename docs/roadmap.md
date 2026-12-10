@@ -2424,6 +2424,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Fog of war on both maps, saved (`a4bd948`)
 - [x] Campfire: torches and candles in hand are renewed beside one (`1cfd5fc`)
 - [x] Levelling is the player's choice: a bed, a name or the campfire; nothing levels by itself (`9cb7ca6`)
+- [x] VOX PROTO: floor 1 drawn in voxels, a look prototype on the main menu (`973fec5`)
 
 ## Ideas inbox
 
