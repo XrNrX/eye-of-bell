@@ -9,6 +9,8 @@ extends Node3D
 ## All stats and art come from a MonsterDef resource, so new monsters are data.
 
 const Events := preload("res://scripts/game_events.gd")
+const VoxelBuilder := preload("res://scripts/voxel_builder.gd")
+const VoxelMonsterView := preload("res://scripts/voxel_monster_view.gd")
 const Levelling := preload("res://scripts/levelling.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const FloatingText := preload("res://scripts/floating_text.gd")
@@ -101,6 +103,11 @@ func _ready() -> void:
 	# dropped to the floor in _set_frame).
 	sprite.position.y = _sprite_height() / 2.0
 	add_child(sprite)
+	if VoxelBuilder.voxel_monster(def):  # VOX PROTO: drawn as cubes (the sprite stays, hidden, and drives it).
+		var cubes := MeshInstance3D.new()
+		cubes.set_script(VoxelMonsterView)
+		add_child(cubes)
+		cubes.setup(sprite, def)
 
 
 func _exit_tree() -> void:

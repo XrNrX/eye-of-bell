@@ -1336,7 +1336,7 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 			var swallowed := NO_CELL
 			var sconce := NO_CELL
 			var brazier := NO_CELL
-			if monster == null and spell.breaks_walls:
+			if monster == null and (spell.breaks_walls or (DungeonMap.voxel_look and spell.damage_max > 0)):  # (VOX PROTO: every damage spell breaks walls.)
 				wall = _cracked_wall_ahead()  # A blast can also be aimed at a cracked wall.
 				if wall == NO_CELL:
 					swallowed = _corrupted_wall_ahead()  # ...and a corrupted one swallows it.

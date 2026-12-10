@@ -3654,8 +3654,13 @@ func _check_vox_proto() -> void:
 	DM.use_vox_proto()
 	check("vox: the prototype is floor 1's map in the voxel look, and cannot be saved", DM.voxel_look and DM.level_id == DM.VOX_PROTO_ID and DM.MAP.size() == load(DM.FLOOR_1_PATH).MAP.size() and not DM.level_saveable())
 	check("vox: a save naming it builds it again", DM.use_level_id(DM.VOX_PROTO_ID) and DM.voxel_look)
+	check("vox: every wall breaks, except the level's outer edge", DM.is_destructible(Vector2i(5, 8)) and not DM.is_destructible(Vector2i(0, 9)) and not DM.is_destructible(Vector2i(5, 0)))
+	check("vox: the skeleton is drawn in cubes; other monsters are not", Vox.voxel_monster(load("res://data/monsters/skeleton.tres")) and not Vox.voxel_monster(load("res://data/monsters/slime.tres")))
+	var View := load("res://scripts/voxel_monster_view.gd")
+	var cubes: Array = View.frames_for(load("res://data/monsters/skeleton.tres"))
+	check("vox: every skeleton frame has a model (%d)" % cubes.size(), cubes.size() == load("res://data/monsters/skeleton.tres").hframes and cubes.all(func(m): return m != null and m.get_surface_count() == 1))
 	DM.use_level_id(was_id)
-	check("vox: any other level is drawn as before", not DM.voxel_look)
+	check("vox: any other level is drawn as before", not DM.voxel_look and not DM.is_destructible(Vector2i(5, 8)))
 
 
 ## The shield: the Fighter starts with it in his second hand, +3 defence while held; only he can hold one.

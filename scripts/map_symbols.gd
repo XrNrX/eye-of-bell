@@ -27,8 +27,8 @@ static func icon_for(c: Vector2i) -> String:
 		return "door_open" if DungeonMap.open_doors.has(c) else "door_closed"
 	if DungeonMap.is_stairs(c):
 		return "stairs"
-	if DungeonMap.broken_walls.has(c) or DungeonMap.purified.has(c):
-		return "secret"
+	if (DungeonMap.broken_walls.has(c) and (not DungeonMap.voxel_look or DungeonMap.SECRETS.has(c))) or DungeonMap.purified.has(c):
+		return "secret"  # (In VOX PROTO any wall breaks: only a real hidden room is marked.)
 	return ""
 
 
@@ -44,7 +44,7 @@ static func load_icons(small: bool) -> Dictionary:
 static func wall_mark(c: Vector2i) -> Color:
 	if DungeonMap.is_corrupted(c):
 		return CURSE_700
-	if DungeonMap.is_destructible(c):
+	if DungeonMap.is_destructible(c) and not DungeonMap.voxel_look:  # (In VOX PROTO every wall breaks: no mark.)
 		return RUST_700
 	return Color(0, 0, 0, 0)
 

@@ -162,7 +162,11 @@ func _ready() -> void:
 	var door_mesh: Mesh = VoxelBuilder.door_mesh(s, h, DOOR_THICKNESS, false) if voxel else _wall_box(Vector3(s, h, DOOR_THICKNESS), _make_material(DOOR_COLOR, DOOR_TEXTURE))
 	var locked_mesh: Mesh = VoxelBuilder.door_mesh(s, h, DOOR_THICKNESS, true) if voxel else _wall_box(Vector3(s, h, DOOR_THICKNESS), _make_material(DOOR_COLOR, DOOR_LOCKED_TEXTURE))
 	if voxel:
-		_add_mesh(VoxelBuilder.level_mesh(), Vector3.ZERO)  # Every plain wall, floor and ceiling, in one mesh.
+		_add_mesh(VoxelBuilder.level_mesh(), Vector3.ZERO)  # Every floor and ceiling, in one mesh; each wall gets its own, below.
+		var rubble_mat := StandardMaterial3D.new()  # Rubble and flying cubes in the voxel stone's colour, not the brick texture.
+		rubble_mat.albedo_color = Color("504f5e").lightened(0.25)
+		rubble_mat.roughness = 1.0
+		_wall_material = rubble_mat
 
 	# The portcullis: a single double-sided quad of transparent iron bars (alpha cut-out), so the
 	# gaps are really open and you can see through.
@@ -181,11 +185,10 @@ func _ready() -> void:
 				var before := get_child_count()
 				if DungeonMap.is_corrupted(cell):  # Overgrown with the curse: its own block, veins and glow.
 					corrupt[cell] = _add_corrupt_wall(cell)
+				elif voxel:  # Its own mesh, so it can break (every wall can, in VOX PROTO).
+					walls[cell] = _add_mesh(VoxelBuilder.wall_cell_mesh(cell), Vector3.ZERO)
 				elif DungeonMap.is_destructible(cell):  # The crack is the tell.
 					walls[cell] = _add_mesh(cracked_mesh, pos + Vector3(0, h / 2.0, 0))
-				elif voxel:
-					if DungeonMap.is_rune_wall(cell):  # (Plain walls are in the level mesh; a rune wall opens, so it has its own.)
-						_add_mesh(VoxelBuilder.wall_cell_mesh(cell), Vector3.ZERO)
 				elif decor.active():
 					decor.add_faces(self, cell)  # Stone, grime and decals on every face that can be seen.
 				else:
@@ -1127,8 +1130,12 @@ func _add_corrupt_wall(cell: Vector2i) -> Node3D:
 func _open_cell(cell: Vector2i) -> void:
 	var h := DungeonMap.WALL_HEIGHT
 	var pos := DungeonMap.cell_to_world(cell)
-	if DungeonMap.voxel_look and populate:  # (The walls round it already have their faces.)
+	if DungeonMap.voxel_look and populate:  # Its floor and ceiling, and the walls round it show a face to it now.
 		_add_mesh(VoxelBuilder.open_cell_mesh(cell), Vector3.ZERO)
+		for side in 4:
+			var near: Vector2i = cell + SIDE_DIRS[side]
+			if walls.has(near) and is_instance_valid(walls[near]):
+				walls[near].mesh = VoxelBuilder.wall_cell_mesh(near)
 		return
 	_add_mesh(_floor_mesh, pos)
 	_add_mesh(_ceiling_mesh, pos + Vector3(0, h, 0), Vector3(PI, 0, 0))

@@ -558,7 +558,7 @@ static func is_wall(cell: Vector2i) -> bool:
 	if runes_open.has(cell):  # A rune wall that has opened is floor.
 		return false
 	var tile: int = MAP[cell.y][cell.x]
-	return tile == 1 or (tile == 6 and not broken_walls.has(cell)) or (tile == 7 and (not purified.has(cell) or purify_pending.has(cell)))
+	return (tile == 1 and not broken_walls.has(cell)) or (tile == 6 and not broken_walls.has(cell)) or (tile == 7 and (not purified.has(cell) or purify_pending.has(cell)))
 
 
 ## True if the cell is a cracked wall that is still standing: the only kind that can break.
@@ -566,7 +566,12 @@ static func is_wall(cell: Vector2i) -> bool:
 static func is_destructible(cell: Vector2i) -> bool:
 	if cell.y < 0 or cell.y >= MAP.size() or cell.x < 0 or cell.x >= MAP[cell.y].size():
 		return false
-	return MAP[cell.y][cell.x] == 6 and not broken_walls.has(cell)
+	if broken_walls.has(cell):
+		return false
+	if MAP[cell.y][cell.x] == 6:
+		return true
+	# VOX PROTO: every plain wall breaks too, except the level's outer edge.
+	return voxel_look and MAP[cell.y][cell.x] == 1 and cell.x > 0 and cell.y > 0 and cell.y < MAP.size() - 1 and cell.x < MAP[cell.y].size() - 1
 
 
 ## True if the cell is a corrupted wall that has not been purified yet (one being purified still counts until the show ends).

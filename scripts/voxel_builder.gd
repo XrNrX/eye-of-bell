@@ -35,6 +35,9 @@ const WOOD_GAP := Color("1c1511")     # soil_900
 const IRON := [Color("4e2a1a"), Color("7c4426")]  # rust_700, rust_500
 const LOCK := Color("a8673a")         # rust_300
 
+## The monsters drawn as cubes in VOX PROTO (by file name): one, to begin with.
+const VOXEL_MONSTERS := ["skeleton"]
+
 const SIDE_DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]
 
 
@@ -57,8 +60,15 @@ static func _lift(colour: Color) -> Color:
 	return Color(minf(1.0, colour.r * BRIGHTNESS), minf(1.0, colour.g * BRIGHTNESS), minf(1.0, colour.b * BRIGHTNESS))
 
 
+## Is this monster drawn as cubes here?
+static func voxel_monster(def: Resource) -> bool:
+	return DungeonMap.voxel_look and def != null and def.resource_path.get_file().get_basename() in VOXEL_MONSTERS
+
+
+## A wall that hides the face of its neighbour: any wall standing now, except a corrupted or rune wall (they open on their own
+## show). Every wall can break in VOX PROTO, and the faces beside it are made again when it does (wall_cell_mesh).
 static func _plain_wall(cell: Vector2i) -> bool:
-	return DungeonMap.is_wall(cell) and not DungeonMap.is_corrupted(cell) and not DungeonMap.is_destructible(cell) and not DungeonMap.is_rune_wall(cell)
+	return DungeonMap.is_wall(cell) and not DungeonMap.is_corrupted(cell) and not DungeonMap.is_rune_wall(cell)
 
 
 static func _start() -> SurfaceTool:
@@ -74,22 +84,25 @@ static func _finish(st: SurfaceTool) -> ArrayMesh:
 	return mesh
 
 
-## The plain walls, floors and ceilings of the whole level, as one mesh in world space.
+## The floors and ceilings of the whole level, as one mesh in world space. (Each wall has its own mesh, so it can break.)
 static func level_mesh() -> ArrayMesh:
 	var st := _start()
 	for z in DungeonMap.MAP.size():
 		for x in DungeonMap.MAP[z].size():
 			var cell := Vector2i(x, z)
-			if _plain_wall(cell):
-				_wall_faces(st, cell)
-			elif not DungeonMap.is_wall(cell):
+			if not DungeonMap.is_wall(cell):
 				_floor(st, cell)
 				_ceiling(st, cell)
 	return _finish(st)
 
 
-## One wall cell on its own (a rune wall, which opens later), in world space.
+## One wall cell on its own, in world space: the faces it shows to open ground now. null if it shows none (deep in the rock).
 static func wall_cell_mesh(cell: Vector2i) -> ArrayMesh:
+	var open := false
+	for d in SIDE_DIRS:
+		open = open or not _plain_wall(cell + d)
+	if not open:
+		return null
 	var st := _start()
 	_wall_faces(st, cell)
 	return _finish(st)
