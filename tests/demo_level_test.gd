@@ -84,7 +84,9 @@ func _check_levelling() -> void:
 	check("the dead share the level but stay dead", by.thief.hp == 0 and by.thief.level == 2 and by.thief.base.max_hp == 18 + 4)
 	party.add_xp(5000)
 	bus.level_completed.emit()
-	check("the stairs apply every waiting level; 20 is the top", party.members.all(func(m): return m.level == 20))
+	check("the stairs level nobody: it is the player's choice", party.members.all(func(m): return m.level == 2))
+	party.apply_waiting_levels(false)
+	check("taken, every waiting level lands; 20 is the top", party.members.all(func(m): return m.level == 20))
 	check("by level 20: fighter 144 HP, attack 9, defence 9", by.fighter.base.max_hp == 144 and by.fighter.base.attack == 9 and by.fighter.base.defence == 9)
 	check("cleric 119 HP, 48 mana; thief 94 HP, attack 13; mage 71 HP, 69 mana", by.cleric.base.max_hp == 119 and by.cleric.base.max_mana == 48
 			and by.thief.base.max_hp == 94 and by.thief.base.attack == 13 and by.mage.base.max_hp == 71 and by.mage.base.max_mana == 69)

@@ -62,6 +62,7 @@ var perk_panel: Control
 var points_panel: PanelContainer  # Allocate points (points_panel.gd), after the level-ups.
 var points_offered := {}  # Members already offered the panel this rest (LATER means not again unasked).
 var spend_button: Button
+var hint: Label  # The line under the beds: what a click does now.
 var perk_title: Label
 var perk_text: Label
 
@@ -126,7 +127,10 @@ func begin() -> bool:
 	points_panel.visible = false
 	points_offered.clear()
 	level_show = {}
-	level_queue = party.members.filter(func(m): return party.level_up_ready(m))  # The fallen too: they share the XP.
+	level_queue = []  # Nobody levels by themselves: the player clicks a bed (that hero) or the fire (everyone waiting).
+	for m in party.members:
+		if m.points > 0:
+			points_offered[m] = true  # Old unspent points wait for a click too (their bed, or SPEND POINTS).
 	level_wait = LEVEL_DELAY
 	_refresh_beds()
 	root.visible = true
@@ -180,8 +184,10 @@ func rest_to(fraction: float) -> void:
 func end(interrupted := false) -> void:
 	if not active:
 		return
-	# A rest cut short still keeps its levels: whatever was not shown yet is taken now, before the save.
-	party.apply_waiting_levels(false)
+	# A level the player chose but the show had not reached is still taken; one never chosen keeps waiting.
+	for m in level_queue:
+		while party.level_up_ready(m):
+			party.level_up(m)
 	level_queue.clear()
 	level_show = {}
 	if points_panel != null:
@@ -300,7 +306,7 @@ func _build_screen() -> void:
 	stop_button.focus_mode = Control.FOCUS_NONE
 	stop_button.pressed.connect(stop)
 	root.add_child(stop_button)
-	var hint := _label("CLICK A BEDROLL: PACK AND SHEET", Color(TEXT, 0.6))
+	hint = _label("CLICK A BEDROLL: PACK AND SHEET", Color(TEXT, 0.6))
 	hint.position = Vector2(0, root.size.y - 46.0)
 	hint.size = Vector2(root.size.x, 10)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -445,6 +451,10 @@ func _refresh_beds() -> void:
 		else:
 			b.note.text = ""
 	status.text = "RESTING  %d / %d" % [int(minf(elapsed, REST_SECONDS)), int(REST_SECONDS)]
+	var ready := waiting().size() > 0
+	hint.text = "CLICK A BED OR THE FIRE TO LEVEL UP" if ready else "CLICK A BEDROLL: PACK AND SHEET"
+	hint.add_theme_color_override("font_color", GOLD if ready else Color(TEXT, 0.6))
+	fire_hit.tooltip_text = "Click the fire: everyone waiting levels up." if ready else "Click food on the fire to cook it."
 	if levelling():
 		status.text += "  CLICK TO SKIP"
 	spend_button.visible = not levelling() and not points_panel.visible and party.members.any(func(m): return m.points > 0)
@@ -494,6 +504,23 @@ func _draw_fire() -> void:
 # Level-ups by the fire (7i.3): one hero at a time, a warm glint on the portrait, the new level and the gains counting up
 # --------------------------------------------------------------------------
 
+## The heroes with a level waiting that the player has not yet asked for.
+func waiting() -> Array:
+	if party == null:
+		return []
+	return party.members.filter(func(m): return party.level_up_ready(m) and not m in level_queue)
+
+
+## The main fire was clicked: everyone waiting levels up, one after another.
+func level_all() -> void:
+	if not active:
+		return
+	level_queue += waiting()
+	if level_show.is_empty() and not perk_panel.visible and not points_panel.visible and not level_queue.is_empty():
+		_next_level()
+	_refresh_beds()
+
+
 ## Is a level-up still being shown, or waiting its turn?
 func levelling() -> bool:
 	return active and (not level_show.is_empty() or not level_queue.is_empty() or perk_panel.visible)
@@ -540,6 +567,7 @@ func _next_level() -> void:
 ## starts from the raised numbers.
 func _take_levels(m) -> Dictionary:
 	var total := {}
+	points_offered.erase(m)  # A hero who levels is offered their points afterwards.
 	while party.level_up_ready(m):
 		var add: Dictionary = party.level_up(m)
 		if total.is_empty():
@@ -757,7 +785,10 @@ func _fire_input(event: InputEvent) -> void:
 	if cursor == null:
 		return
 	get_viewport().set_input_as_handled()
-	cook_held(cursor)
+	if cursor.held == null and waiting().size() > 0:
+		level_all()
+	else:
+		cook_held(cursor)
 
 
 ## The cursor's held stack goes on the fire. Returns true if it was cooked.

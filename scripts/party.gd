@@ -174,7 +174,6 @@ func _ready() -> void:
 		bus.legendary_found.connect(_on_legendary_xp, CONNECT_DEFERRED)
 		bus.remains_searched.connect(_on_remains_xp, CONNECT_DEFERRED)
 		bus.ambush_survived.connect(_on_ambush_xp, CONNECT_DEFERRED)
-		bus.level_completed.connect(apply_waiting_levels)  # The stairs: no XP is ever lost to a level that never landed.
 	fight = FightTracker.new()
 	fight.name = "FightTracker"
 	add_child(fight)

@@ -3311,8 +3311,9 @@ func _check_xp() -> void:
 	var camp: Node = get_first_node_in_group("camp")
 	var hp_before: Array = party.members.map(func(m): return m.base.max_hp)
 	check("camp levels: a camp is made", camp != null and camp.begin())
-	check("camp levels: nothing lands the moment camp is made", party.members.all(func(m): return m.level == 1) and camp.levelling())
-	camp._process(1.0)
+	camp._process(5.0)
+	check("camp levels: nobody levels by themselves, however long they rest", party.members.all(func(m): return m.level == 1) and not camp.levelling() and camp.waiting().size() == 4)
+	camp.level_all()  # The main fire.
 	var first = party.members[0]
 	check("camp levels: the first hero takes theirs, the rest still wait", first.level == 2 and party.members[1].level == 1 and camp.cards[0].root.visible and camp.beds[0].note.text == "")
 	check("camp levels: the card counts up from nothing", camp.cards[0].title.text == "LEVEL 2" and camp.cards[0].hp.text == "HP +0")
@@ -3333,12 +3334,20 @@ func _check_xp() -> void:
 	Levelling.PERKS = {first.class_id(): {"level": 3, "name": "Test perk", "text": "A test."}}
 	camp.begin()
 	camp.end(true)
-	check("camp levels: a rest broken at once still keeps them", party.members.all(func(m): return m.level == 3))
+	check("camp levels: a rest ended without asking leaves them waiting", party.members.all(func(m): return m.level == 2 and party.level_up_ready(m)))
+	camp.begin()
+	camp.click_hero(1)
+	check("camp levels: a click on a bed levels that hero alone", party.members[1].level == 3 and party.members[0].level == 2 and party.members[2].level == 2)
+	camp.end(true)
+	camp.begin()
+	camp.level_all()
+	camp.end(true)
+	check("camp levels: once asked for, a rest broken mid-show still gives them", party.members.all(func(m): return m.level == 3))
 	# The perk panel, which holds the next hero back until it is closed.
 	for m in party.members:
 		party._set_level(m, 2)
 	camp.begin()
-	camp._process(1.0)
+	camp.level_all()
 	check("camp levels: a new perk shows its panel", camp.perk_panel.visible and camp.perk_title.text.ends_with("Test perk") and camp.perk_text.text == "A test.")
 	camp._process(5.0)
 	check("camp levels: and the next hero waits for it", party.members[1].level == 2)
@@ -3414,6 +3423,7 @@ func _check_points() -> void:
 	party.add_xp(150, "test")
 	var camp: Node = get_first_node_in_group("camp")
 	camp.begin()
+	camp.level_all()
 	camp.skip_levels()
 	camp._process(0.1)
 	var panel: Node = camp.points_panel

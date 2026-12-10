@@ -47,7 +47,7 @@ const TIPS := {
 	"potion": ["{target} IS HURT", "Press the number key of a quick slot holding food or a potion, or Shift+right-click one in the pack to use it."],
 	"dead": ["{target} HAS FALLEN", "A Scroll of Resurrection brings them back. Pick one up and click their portrait with it."],
 	"campfire": ["A CAMPFIRE", "Left-click the fire to rest, cook and level up."],
-	"level": ["A LEVEL IS WAITING", "The gold mark on a portrait means that hero can level up.\nMake camp: left-click a campfire, or use a bedroll from a pack."],
+	"level": ["A LEVEL IS WAITING", "The gold mark on a portrait means that hero can level up.\nClick a campfire and choose LEVEL UP, or use a bedroll and then click their bed."],
 	"map": ["THE MAP", "Press M to see the whole map. Tab hides the small one."],
 	"save": ["SAVING", "Press F5 to save and L to load.\nEsc opens the menu."],
 }

@@ -77,6 +77,13 @@ func _init() -> void:
 	player.click_camper(2)
 	check("with a level waiting, a name makes camp and that hero levels first", camp_node.active and camper.member(2).level == 2 and camper.member(0).level == 1)
 	camp_node.end(false)
+	player._click_campfire(player.cell + player.DIRS[player.facing])
+	var menu: Node = player.last_campfire_menu
+	check("the campfire offers LEVEL UP while someone is waiting", menu != null and menu.level_button != null)
+	check("choosing it makes camp and levels everyone waiting", menu.level_up() and camp_node.active)
+	camp_node.skip_levels()
+	check("and they all have it", camper.members.all(func(h): return h.level == 2))
+	camp_node.end(false)
 	for h in camper.members:
 		camper._set_level(h, 1)
 		h.hp = mini(h.hp, camper.stats(h).max_hp)

@@ -2,6 +2,8 @@ extends PanelContainer
 ## The campfire pop-up: left-click a campfire on the tile in front (Player.world_click -> Player._click_campfire) to choose what to do
 ## there. Same iron-bound frame and rows as the spell list and the loot pop-up, placed by popup_layer.gd.
 ##
+## - LEVEL UP (n) (key 4, shown only when someone has a level waiting): make camp and level up everyone waiting. Nobody ever levels
+##   without being asked: this, a click on the fire at camp, or a click on a hero's bed or name.
 ## - MAKE CAMP (key 1): rest at the fire, the same camp as a bedroll makes (Party.camp_refusal says why not; no bedroll is used up).
 ## - COOK (n) (key 2): make camp and cook everything raw the party carries (Camp.cook_all); greyed when nothing is raw.
 ## - BREAK CAMP (key 3, only in the safe campfire zone a Hearth Coal opens, camp_zone.gd): back to the exact tile the party left.
@@ -29,6 +31,7 @@ var from_facing := 0
 var raw_count := 0               # Raw items the party carries (what COOK would cook).
 var camp_button: Button
 var cook_button: Button
+var level_button: Button          # null when nobody has a level waiting.
 var break_button: Button         # null outside the safe campfire zone.
 
 
@@ -67,6 +70,10 @@ func setup(a_party: Node, a_player: Node) -> void:
 	gap.custom_minimum_size = Vector2(0, 3)
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(gap)
+	var waiting: int = party.members.filter(func(m): return party.level_up_ready(m)).size()
+	if waiting > 0:
+		level_button = _row(col, "4", "LEVEL UP (%d)" % waiting, true)
+		level_button.pressed.connect(level_up)
 	camp_button = _row(col, "1", "MAKE CAMP", true)
 	camp_button.pressed.connect(make_camp)
 	cook_button = _row(col, "2", "COOK (%d)" % raw_count if raw_count > 0 else "COOK", raw_count > 0)
@@ -141,6 +148,14 @@ func make_camp() -> bool:
 	return began
 
 
+## Make camp and level up everyone who is waiting. Returns whether the camp began.
+func level_up() -> bool:
+	if level_button == null or not make_camp():
+		return false
+	get_tree().get_first_node_in_group("camp").level_all()
+	return true
+
+
 ## Make camp and cook everything raw. Returns how many stacks were queued (0 if the camp did not begin).
 func cook() -> int:
 	if raw_count <= 0 or not make_camp():
@@ -196,6 +211,9 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif event.physical_keycode == KEY_2 and not event.shift_pressed:
 			cook()
+			get_viewport().set_input_as_handled()
+		elif event.physical_keycode == KEY_4 and not event.shift_pressed and level_button != null:
+			level_up()
 			get_viewport().set_input_as_handled()
 		elif event.physical_keycode == KEY_3 and not event.shift_pressed and break_button != null:
 			break_camp()
