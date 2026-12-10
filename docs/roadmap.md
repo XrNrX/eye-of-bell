@@ -2423,6 +2423,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Torches: placing one on another makes a single torch with both burn times (`09900df`)
 - [x] Fog of war on both maps, saved (`a4bd948`)
 - [x] Campfire: torches and candles in hand are renewed beside one (`1cfd5fc`)
+- [x] Levelling is the player's choice: a bed, a name or the campfire; nothing levels by itself (`9cb7ca6`)
 
 ## Ideas inbox
 
