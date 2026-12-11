@@ -71,6 +71,11 @@ func world_click(shift := false) -> void:
 		return
 	if _click_sconce():
 		return
+	# A click (or a tap on a phone) on a lever or a closed door does what F does: pulls it, or opens (or unlocks) the door.
+	if not DungeonMap.lever_at(cell, facing).is_empty() or (DungeonMap.is_door(front) and not DungeonMap.open_doors.has(front)
+			and not DungeonMap.is_portcullis(front) and not DungeonMap.is_sealed(front)):
+		_interact()
+		return
 	if DungeonMap.is_sealed(front) and not DungeonMap.open_doors.has(front):
 		_say("The seal holds the door.")
 		return

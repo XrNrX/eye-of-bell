@@ -127,9 +127,37 @@ func _init() -> void:
 	_check_torch_fuse()
 	_check_map_fog()
 	_check_campfire_recharge()
+	await _check_click_doors()
 	_check_vox_proto()
 	await _check_seals()   # (Last: it reloads the scene with made-up areas and puzzles.)
 	_finish()
+
+
+## A click on the view (a tap on a phone, which has no F key) on a lever or a closed door does what F does.
+func _check_click_doors() -> void:
+	dungeon.clear_monsters()
+	var door := Vector2i(-1, -1)
+	for y in DungeonMap.MAP.size():
+		for x in DungeonMap.MAP[y].size():
+			var c := Vector2i(x, y)
+			if door.x < 0 and DungeonMap.MAP[y][x] == 2 and DungeonMap.door_id(c) == "" and not DungeonMap.open_doors.has(c) \
+					and not DungeonMap.is_wall(c + Vector2i(-1, 0)) and not DungeonMap.is_door(c + Vector2i(-1, 0)):
+				door = c
+	check("floor 1 has a closed plain door to click", door.x >= 0)
+	if door.x < 0:
+		return
+	player.restore(door + Vector2i(-1, 0), EAST)
+	player.world_click()
+	await create_timer(0.9).timeout
+	check("a click on a closed door opens it, as F does", DungeonMap.open_doors.has(door))
+	var lever: Dictionary = DungeonMap.LEVERS[0]
+	var key := Vector3i(lever.cell.x, lever.cell.y, lever.side)
+	var was: bool = dungeon.lever_on.get(key, false)
+	player.restore(lever.cell, lever.side)
+	player.world_click()
+	check("a click on a lever pulls it, as F does", dungeon.lever_on.get(key, false) != was)
+	player.world_click()  # And back, so nothing after this finds a gate moved.
+	await create_timer(1.8).timeout
 
 
 func _finish() -> void:

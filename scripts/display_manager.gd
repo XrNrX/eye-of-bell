@@ -25,6 +25,18 @@ func _ready() -> void:
 	apply_mode(Settings.fullscreen)
 
 
+## Android's back button (or gesture) is Escape: it closes whatever is open, or opens the pause menu, instead of quitting the game
+## (project.godot: application/config/quit_on_go_back=false).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		for pressed in [true, false]:
+			var key := InputEventKey.new()
+			key.keycode = KEY_ESCAPE
+			key.physical_keycode = KEY_ESCAPE
+			key.pressed = pressed
+			Input.parse_input_event(key)
+
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.alt_pressed \
 			and (event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER):
