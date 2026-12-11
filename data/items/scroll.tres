@@ -18,5 +18,5 @@ damage_min = 0
 damage_max = 0
 defence_bonus = 0
 heal_amount = 0
-spell_damage_min = 4
-spell_damage_max = 9
+spell_damage_min = 2
+spell_damage_max = 6
