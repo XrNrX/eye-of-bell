@@ -2427,6 +2427,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] VOX PROTO: floor 1 drawn in voxels, a look prototype on the main menu (`973fec5`)
 - [x] VOX PROTO: every wall breaks, and the skeleton is drawn in cubes (`7efa0c9`)
 - [x] Polymorph All (test room only): every monster in sight within 4 tiles becomes a chicken for 8 s, built with filter() and map() (`070894d`)
+- [x] The slime swarm (test room only): touching slimes merge Slime -> Ooze -> Megaslimezoid -> Gloopocalypse and split when killed, built with filter() and reduce() (`75f9514`)
 
 ## Ideas inbox
 
