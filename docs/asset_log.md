@@ -354,3 +354,7 @@ None of these were made with the VFX suite, so they should be replaced.
 
 ## PLACEHOLDER: the map's fog of war (9 Dec 2026, 0 generations)
 - The murk over unexplored cells on both maps is drawn in code (`map_symbols.draw_fog`). It could be replaced with a PixelLab fog texture when the subscription is renewed.
+
+## The polymorph chicken (11 Dec 2026, 1 generation)
+- `tools/art/pieces/chicken/chicken_raw.png` (96x96): `create_image_pixflux` (job e8654164-c4fc-4560-bb32-9c2505b31838), no background, single colour black outline, medium shading, the style suffix: a scrawny bewildered chicken, front view. It came standing on a dark stone disc. `tools/art/gen_chicken.py` cuts the disc away below the body (keeping the legs), puts the ink outline back round them and snaps to the palette without the greens and purples (a plain snap turned the white feathers curse green): `art/monsters/chicken/chicken.png` (42x74, one frame), what a polymorphed monster shows (Polymorph All, test room only).
+- STAND-IN: `art/spells/icons/polymorph_all.png` (16x16) is the same chicken shrunk by `gen_chicken.py`. Make its own icon later.

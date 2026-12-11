@@ -221,6 +221,14 @@
 			{"speaker": "cleric", "about": "other", "text": "The Light guided that."}
 		]
 	},
+	"polymorph_cast": {
+		"chance": 1.0,
+		"cooldown": 30,
+		"lines": [
+			{"speaker": "cleric", "about": "other", "text": "The Light does love a humble chicken."},
+			{"speaker": "cleric", "about": "other", "text": "I did say they were all cowards."}
+		]
+	},
 	"hit_held": {
 		"chance": 0.35,
 		"cooldown": 15,

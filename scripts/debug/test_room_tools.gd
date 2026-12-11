@@ -35,6 +35,12 @@ const PACK_MONSTER := "res://data/monsters/skeleton.tres"
 const HOLD_SPELL := "res://data/spells/hold_monster.tres"
 const Rewind := preload("res://scripts/debug/rewind.gd")  # PROTOTYPE: hold Backspace to turn time back.
 var rewind: Node
+## Polymorph All (data/debug/polymorph_all.tres): every monster in sight turns into a chicken for a while. A test room spell only:
+## added to the spellbook while the room's tools live, as Rewind is, and the book given back as it was when they go.
+const POLYMORPH_SPELL := "res://data/debug/polymorph_all.tres"
+const SPELLBOOK := "res://data/items/spellbook.tres"
+var _book_spells: Array[Resource] = []
+var _book_changed := false
 
 const INK := Color("0b0a10")
 const STONE_900 := Color("14131b")
@@ -79,10 +85,21 @@ func _ready() -> void:
 	if bus != null:
 		bus.fight_ended.connect(_on_fight_ended)
 	_build_help()
+	var book: Resource = load(SPELLBOOK)
+	_book_spells = book.spells
+	_book_changed = true
 	rewind = Rewind.new()
 	add_child(rewind)
+	var with_polymorph: Array[Resource] = book.spells.duplicate()
+	with_polymorph.append(load(POLYMORPH_SPELL))
+	book.spells = with_polymorph  # (Every spellbook is this one resource.)
 	_stock_backpacks.call_deferred()  # (Deferred: the party gives out its starting kit in its own _ready.)
 	_say("Test room. H shows the debug keys.")
+
+
+func _exit_tree() -> void:
+	if _book_changed:
+		load(SPELLBOOK).spells = _book_spells  # Polymorph All (and Rewind) leave the book with the room.
 
 
 func _process(delta: float) -> void:

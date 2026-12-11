@@ -38,6 +38,16 @@ extends Resource
 ## Blows on it get each hero's CharacterDef.helpless_crit added to their crit chance (a stab in the back).
 @export var helpless := false
 
+@export_group("Polymorph")
+## A picture shown instead of the monster's own while it lasts (Polymorph All's chicken), standing on the floor, disguise_height
+## world units tall. The monster is still itself underneath: the same HP, tile and save, so killing the chicken kills it.
+@export var disguise: Texture2D
+@export var disguise_height := 0.6
+## It runs from the party instead of chasing: a step away each time its move clock comes round (Monster._flee).
+@export var flees := false
+## A boss (MonsterDef.boss) is never touched by it, whatever its tier.
+@export var bosses_immune := false
+
 @export_group("Look")
 ## A faint colour laid over the sprite while it lasts (multiplied in; 1,1,1 = none). With several, the last one put on shows.
 @export var tint := Color(1, 1, 1)

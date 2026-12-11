@@ -55,6 +55,8 @@ var dying := false
 var sprite: Sprite3D
 var anim_time := 0.0
 var attack_cooldown := 0.0
+var disguise_sprite: Sprite3D  # A status's disguise (the polymorph chicken) shown instead of the sprite, or null.
+var cubes: Node3D  # VOX PROTO: the voxel view, or null.
 var _status_tint := Color(1, 1, 1)  # From its statuses (_refresh_tint)...
 var _light := Color(1, 1, 1)        # ...times the light that reaches it (set_light).
 var _boss_seen := false  # A boss has had its first-sight banter (see _on_tick).
@@ -104,7 +106,7 @@ func _ready() -> void:
 	sprite.position.y = _sprite_height() / 2.0
 	add_child(sprite)
 	if VoxelBuilder.voxel_monster(def):  # VOX PROTO: drawn as cubes (the sprite stays, hidden, and drives it).
-		var cubes := MeshInstance3D.new()
+		cubes = MeshInstance3D.new()
 		cubes.set_script(VoxelMonsterView)
 		add_child(cubes)
 		cubes.setup(sprite, def)
@@ -118,6 +120,9 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if not _status_flag("freezes_animation"):
 		_animate(delta)
+	if disguise_sprite != null:  # The chicken hops as it runs.
+		disguise_sprite.position.y = disguise_sprite.pixel_size * disguise_sprite.texture.get_height() / 2.0 \
+				+ (absf(sin(_walk_time * 16.0)) * 0.06 if _walking else 0.0)
 	if dying:
 		return
 	_tick_statuses(delta)
@@ -176,7 +181,7 @@ func _fight(delta: float) -> void:
 func try_status(status: Resource, seconds: float, source := -1, row := "") -> Dictionary:
 	var odds: Dictionary = MonsterTiers.get_config().odds(row if row != "" else status.id, def)  # row: a source's own row (a trap).
 	var out := {"outcome": "immune", "seconds": 0.0, "chance": odds.chance, "message": odds.message}
-	if dying or odds.immune:
+	if dying or odds.immune or (status.get("bosses_immune") and def.boss):
 		return out
 	if odds.chance < 100 and CombatRules.rng().randi_range(1, 100) > odds.chance:
 		out.outcome = "resisted"
@@ -221,6 +226,7 @@ func add_status(status: Resource, seconds: float, source := -1, quiet := false) 
 		return
 	statuses[status.id] = {"def": status, "left": seconds, "source": source, "dot": 0.0, "fx": null}
 	_refresh_tint()
+	_refresh_disguise()
 	var fx := get_tree().get_first_node_in_group("spell_effects")
 	if fx != null:
 		statuses[status.id].fx = fx.status_started(self, status, quiet)
@@ -235,6 +241,7 @@ func remove_status(id: String, by_itself := true) -> void:
 	var entry: Dictionary = statuses[id]
 	statuses.erase(id)
 	_refresh_tint()
+	_refresh_disguise()
 	if entry.fx != null and is_instance_valid(entry.fx):
 		entry.fx.queue_free()
 	var fx := get_tree().get_first_node_in_group("spell_effects") if is_inside_tree() else null
@@ -293,8 +300,10 @@ func _tick_statuses(delta: float) -> void:
 				if dying:
 					return
 		entry.left -= delta
-		if entry.left <= 0.0:
-			remove_status(id)
+	# The ones whose time is up (filter), each taken off and the monster given back as it was (map): a polymorphed chicken
+	# becomes its old self again, with the HP and tile it has now.
+	var expired := statuses.keys().filter(func(id): return statuses[id].left <= 0.0)
+	expired.map(func(id): remove_status(id))
 
 
 func _refresh_tint() -> void:
@@ -312,6 +321,41 @@ func set_light(light: Color) -> void:
 	_light = light
 	if sprite != null:
 		sprite.modulate = _status_tint * _light
+	if disguise_sprite != null:
+		disguise_sprite.modulate = _light
+
+
+## Show a status's disguise (the polymorph chicken) instead of its own sprite while one is on, and its own again after. The
+## sprite keeps animating underneath, hidden, so it is just as it was when the disguise goes.
+func _refresh_disguise() -> void:
+	if sprite == null:
+		return
+	var look: Resource = null
+	for entry in statuses.values():
+		if entry.def.get("disguise") != null:
+			look = entry.def
+	if look == null:
+		if disguise_sprite != null:
+			disguise_sprite.queue_free()
+			disguise_sprite = null
+		sprite.visible = cubes == null  # (VOX PROTO: the cubes stand in for the sprite.)
+		if cubes != null:
+			cubes.visible = true
+		return
+	if disguise_sprite == null:
+		disguise_sprite = Sprite3D.new()
+		disguise_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		disguise_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		disguise_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		disguise_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		add_child(disguise_sprite)
+	disguise_sprite.texture = look.disguise
+	disguise_sprite.pixel_size = look.disguise_height / float(look.disguise.get_height())
+	disguise_sprite.position.y = look.disguise_height / 2.0  # The picture is cropped to the bird, so its feet are its bottom row.
+	disguise_sprite.modulate = _light
+	sprite.visible = false
+	if cubes != null:
+		cubes.visible = false
 
 
 ## Show the attack/hurt animation if one is playing, else the walk cycle while stepping (if the
@@ -655,7 +699,10 @@ func _float_text(value: String, colour: Color, above := 0.0, size := 0, linger :
 
 ## A point just above the sprite's head, in world space: where its health bar hangs.
 func bar_anchor() -> Vector3:
-	return global_position + Vector3(0.0, _sprite_height() + 0.08, 0.0)
+	var high := _sprite_height()
+	if disguise_sprite != null:  # Over the chicken's head, not the monster's.
+		high = disguise_sprite.pixel_size * disguise_sprite.texture.get_height()
+	return global_position + Vector3(0.0, high + 0.08, 0.0)
 
 
 func _sprite_height() -> float:
@@ -672,6 +719,9 @@ func _on_tick() -> void:
 	if dying:
 		return
 	_queued = false
+	if _status_flag("flees"):  # A polymorphed chicken: it only runs.
+		_flee()
+		return
 	if _repelled_at(cell) and _back_away():  # The holy light: it will not stay at the party's side (cornered, it fights).
 		return
 	if _can_strike():
@@ -851,6 +901,25 @@ func _repelled_at(tile: Vector2i) -> bool:
 		return false
 	var d := tile - DungeonMap.player_cell
 	return absi(d.x) + absi(d.y) == 1
+
+
+## Run from the party (a status that flees: the polymorph chicken): one step to the free tile that puts it furthest away, if any
+## is further than where it stands; cornered, it stays where it is (it cannot attack while polymorphed).
+func _flee() -> void:
+	if _walking or _status_flag("stops_moving"):
+		return
+	var here := cell - DungeonMap.player_cell
+	var best := Vector2i.ZERO
+	var best_far := absi(here.x) + absi(here.y)
+	for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var d: Vector2i = cell + dir - DungeonMap.player_cell
+		var far := absi(d.x) + absi(d.y)
+		if far > best_far and _can_enter(cell + dir):
+			best = dir
+			best_far = far
+	if best != Vector2i.ZERO:
+		_swinging = false
+		_step(best)
 
 
 ## Standing beside the party when the holy light shines: step back a tile, away from it, if it can. Returns whether it did.

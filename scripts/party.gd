@@ -68,6 +68,7 @@ var _behaviours := {}   # ItemDef -> its ItemBehaviour instance, made on first u
 var _item_where := {}   # ItemStack -> {"where": "worn" | "pack", "member": Member}: where each behaviour item was last frame (_tick_items).
 var holy_light_left := 0.0  # Holy Light (SpellDef.light_seconds): seconds it still shines from the party. Saved.
 var holy_light_stack: RefCounted = null  # Its light, as a held light: brightest_light and party_light.gd read it like a torch.
+var last_polymorph: Array = []  # Polymorph All's last cast (_cast_status_all): {monster, cell, hp_percent, outcome} per monster it tried, for tests.
 var webbed_left := 0.0  # Seconds the party is stuck in a spider's web (web_party): they can turn, fight and cast but not step (Player._try_move). Not saved.
 var camping := false   # The party is resting at a camp (camp.gd): burn timers, meals and slow mana regeneration wait.
 var god_mode := false  # Debug (the test room's G key): monsters' blows land on nobody.
@@ -1316,7 +1317,7 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 		var rewind := get_tree().get_first_node_in_group("rewind")
 		return rewind != null and rewind.cast()
 	if spell.applies_status != null and spell.target == SpellDef.Target.AHEAD:  # Hold Monster: a status, no damage.
-		var status_text := _cast_status(m, spell)
+		var status_text := _cast_status_all(m, spell) if spell.status_radius > 0 else _cast_status(m, spell)
 		if status_text == "":
 			return false
 		m.mana -= spell.mana_cost
@@ -1474,6 +1475,44 @@ func _cast_status(m: Member, spell: Resource) -> String:
 	var text := opener + "The %s is %s." % [monster_name, str(status.display_name).to_lower()]
 	if result.message != "":
 		text += " " + str(result.message).replace("{monster}", monster_name)  # A special case's own line (the slime wobbling free).
+	return text
+
+
+## Cast a status spell on EVERY monster in sight (SpellDef.status_radius: Polymorph All, which turns them into chickens). filter()
+## picks who it can touch: alive, not a boss, within status_radius tiles (diagonals count one) with a clear line from the party.
+## map() then tries the status on each and builds the cast's record: the monster itself (it stays the same monster under the
+## chicken, so its HP, tile and save are untouched and killing the chicken kills it), the tile it stood on and its HP as a
+## percentage. When the time runs out the monster's own status clock gives it back (Monster._tick_statuses). Nothing to touch:
+## nothing spent; touched but all resisted: the mana is spent, as for Hold Monster.
+func _cast_status_all(m: Member, spell: Resource) -> String:
+	var status: Resource = spell.applies_status
+	var reach: int = spell.status_radius
+	var targets := get_tree().get_nodes_in_group("monsters").filter(func(mon):
+		var d: Vector2i = mon.cell - player.cell
+		return is_instance_valid(mon) and not mon.dying and not mon.def.boss \
+				and maxi(absi(d.x), absi(d.y)) <= reach and DungeonMap.has_line_of_sight(player.cell, mon.cell) \
+				and not MonsterTiers.get_config().odds(status.id, mon.def).immune)
+	if targets.is_empty():
+		_say("There is nothing to target.")
+		return ""
+	fight.blow()
+	last_polymorph = targets.map(func(mon):
+		var hp_percent := roundi(100.0 * mon.hp / maxf(1.0, mon.max_hp()))
+		var result: Dictionary = mon.try_status(status, spell.status_seconds, m.hero_index)
+		return {"monster": mon, "cell": mon.cell, "hp_percent": hp_percent, "outcome": result.outcome})
+	var changed := last_polymorph.filter(func(r): return r.outcome == "landed")
+	var text := "%s casts %s. " % [m.name(), spell.display_name]
+	if changed.is_empty():
+		_banter("status_resisted", m, null, {"status": status.id, "monster": targets[0].def.display_name})
+		return text + "Nothing changes."
+	var names := changed.map(func(r): return str(r.monster.def.display_name).to_lower())
+	if changed.size() == 1:
+		text += "The %s turns into a chicken." % names[0]
+	else:
+		text += "%d monsters turn into chickens." % changed.size()
+	if changed.size() < last_polymorph.size():
+		text += " %d resist." % (last_polymorph.size() - changed.size())
+	_banter("polymorph_cast", m, null, {"count": changed.size()})
 	return text
 
 

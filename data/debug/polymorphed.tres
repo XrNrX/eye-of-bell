@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/status_def.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://art/monsters/chicken/chicken.png" id="2_chicken"]
+
+[resource]
+script = ExtResource("1_def")
+id = "polymorphed"
+display_name = "Polymorphed"
+resist_message = "The {monster} stays stubbornly itself."
+immune_message = "The {monster} cannot be changed."
+stops_attacking = true
+disguise = ExtResource("2_chicken")
+disguise_height = 0.55
+flees = true
+bosses_immune = true

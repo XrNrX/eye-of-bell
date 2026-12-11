@@ -437,6 +437,72 @@ func _check_plate(player: Node) -> void:
 	get_first_node_in_group("banter").reset_timers()
 
 
+## Polymorph All (a test room spell): every monster in sight within 4 tiles turns into a chicken for 8 seconds, bosses and those
+## further off untouched; a chicken runs and never strikes, killing it kills the monster, and when the time is up it is itself again.
+func _check_polymorph(player: Node) -> void:
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	var party: Node = get_first_node_in_group("party")
+	var dungeon: Node = get_first_node_in_group("dungeon")
+	var banter: Node = get_first_node_in_group("banter")
+	banter.reset_timers()
+	banter.said.clear()
+	var spell: Resource = load("res://data/debug/polymorph_all.tres")
+	var slot := -1
+	var hand := -1
+	for m in party.members:
+		for h in 2:
+			if spell in party.spells_in(m.slot, h):
+				slot = m.slot
+				hand = h
+	check("Polymorph All is in the Mage's spellbook in the test room", slot >= 0 and party.members[slot].class_id() == "mage")
+	if slot < 0:
+		return
+	var tiers: Resource = load("res://scripts/monster_tiers.gd").get_config()
+	var row: Dictionary = tiers.rows["polymorphed"]
+	var old_chance: Array = row.chance
+	row.chance = [100, 100, 100, 100]  # (No dice: everything it can touch turns.)
+	party.god_mode = true
+	player.restore(Vector2i(20, 14), 3)
+	await create_timer(0.3).timeout
+	var skeleton: Node = dungeon.spawn_monster(load("res://data/monsters/skeleton.tres"), Vector2i(21, 14))
+	var slime: Node = dungeon.spawn_monster(load("res://data/monsters/slime.tres"), Vector2i(22, 13))
+	var boss: Node = dungeon.spawn_monster(load("res://data/monsters/warden.tres"), Vector2i(18, 14))
+	var far: Node = dungeon.spawn_monster(load("res://data/monsters/skeleton.tres"), Vector2i(26, 14))
+	skeleton.hp = skeleton.max_hp() / 2
+	var m = party.members[slot]
+	m.mana = 20.0
+	m.cooldown_left = 0.0
+	check("it is cast", party.cast(slot, hand, spell))
+	var record: Array = party.last_polymorph
+	check("it costs 10 mana", is_equal_approx(m.mana, 10.0))
+	check("map() built a record per monster in reach: the monster, its tile and its HP as a percentage (%s)" % str(record.map(func(r): return [r.cell, r.hp_percent])),
+			record.size() == 2 and record.any(func(r): return r.monster == skeleton and r.cell == Vector2i(21, 14) and r.hp_percent == 50)
+			and record.any(func(r): return r.monster == slime and r.hp_percent == 100))
+	check("the two near ones are chickens: the chicken shows and the monster's own sprite is hidden", skeleton.has_status("polymorphed") and slime.has_status("polymorphed")
+			and skeleton.disguise_sprite != null and skeleton.disguise_sprite.visible and not skeleton.sprite.visible)
+	check("the boss and the one 6 tiles off are untouched", not boss.has_status("polymorphed") and not far.has_status("polymorphed") and boss.sprite.visible)
+	check("Brother Felix is smug about it", banter.said.any(func(s): return str(s).begins_with("Brother Felix:")))
+	check("it is not ready again at once", not party.spell_ready(slot, spell))
+	await create_timer(2.5).timeout
+	var d: Vector2i = skeleton.cell - player.cell
+	check("a chicken runs from the party and never strikes (now %s away)" % str(d), absi(d.x) + absi(d.y) > 1 and skeleton.blows_struck == 0 and slime.blows_struck == 0)
+	slime.take_hit({"hit": true, "damage": 99, "chance": 100, "crit": false, "by": m.hero_index})
+	check("killing a chicken kills the monster", slime.dying)
+	var hp_before: int = skeleton.hp
+	skeleton.statuses["polymorphed"].left = 0.01
+	await create_timer(0.2).timeout
+	check("when the time is up filter() finds it and it is itself again, with the HP it had", not skeleton.has_status("polymorphed") and skeleton.disguise_sprite == null
+			and skeleton.sprite.visible and skeleton.hp == hp_before and is_instance_valid(skeleton) and not skeleton.dying)
+	row.chance = old_chance
+	party.god_mode = false
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	get_first_node_in_group("fight_tracker").in_fight = false
+	banter.reset_timers()
+
+
 ## One dart looks like one dart (floor, cursor, quick slot, hand), two or more like the bundle.
 func _check_single_dart() -> void:
 	var dungeon: Node = get_first_node_in_group("dungeon")
@@ -943,6 +1009,7 @@ func _check_game() -> void:
 	await _check_runes(tools, player)
 	await _check_altars(tools, player)
 	await _check_plate(player)
+	await _check_polymorph(player)
 	press.call(KEY_X)
 	press.call(KEY_U)
 	# The ambush: walk onto the trigger.

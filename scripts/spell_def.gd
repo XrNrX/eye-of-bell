@@ -33,3 +33,4 @@ enum Target { AHEAD, HERO, PARTY }  # First monster ahead / one hero you pick / 
 @export var recast_seconds := 0.0  # After a cast that took effect, this hero can't cast this spell again for this long.
 @export var applies_status: Resource  # AHEAD: a StatusDef put on the target for status_seconds (Hold Monster), rolled against
 @export var status_seconds := 0.0     # the tier table (data/tiers.tres) for the monster's tier. No damage unless damage_max is set.
+@export var status_radius := 0  # Above 0: the status goes on EVERY monster the party can see within this many tiles (Polymorph All), not one ahead.

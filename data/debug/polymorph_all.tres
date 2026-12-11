@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spell_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/debug/polymorphed.tres" id="2_status"]
+
+[resource]
+script = ExtResource("1_def")
+display_name = "Polymorph All"
+sound = "zap"
+mana_cost = 10
+target = 0
+recast_seconds = 30.0
+applies_status = ExtResource("2_status")
+status_seconds = 8.0
+status_radius = 4
