@@ -20,7 +20,8 @@ extends Node
 ## - A death: a monster with `split_into` breaks into `split_count` of the tier below on the free tiles nearest its body; they sit
 ##   out REST_TURNS of their own turns before they regroup or merge.
 ## - Debug: SlimeSwarm.debug_log (the test room's / key) prints every swarm slime's state and target tile on each of its turns.
-## The wobble after a merge is a PLACEHOLDER drawn in code (Monster._merge_wobble); the rule is a PixelLab VFX effect for anything kept.
+## The merge's look is the PixelLab effect art/spells/slime_merge/merge_sheet.png (spell_effects.slime_merge); the code-drawn wobble
+## (Monster._merge_wobble) is only its fallback when the sheet is missing.
 
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 
@@ -31,7 +32,8 @@ const AWAKE_RANGE := 8      # Tiles (diagonals count one) from the party within 
 const REST_TURNS := 3       # Turns a slime that has just split off sits out before it regroups or merges.
 const MEET_SEARCH := 8      # How far round the cluster's middle to look for a meeting point.
 const PATH_LIMIT := 60      # Most path cost looked at when walking to the meeting point.
-const MERGE_WOBBLE := 1.0   # Seconds the new slime wobbles and glows after a merge.
+const MERGE_WOBBLE := 1.0   # Seconds the new slime wobbles and glows after a merge (only when the merge effect's sheet is missing).
+const MERGE_REVEAL := 0.45  # Seconds into the merge effect (art/spells/slime_merge) when the new slime appears: as the splat bursts.
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
 static var debug_log := false  # Print each slime's state and target every turn (test room: the / key).
@@ -312,13 +314,26 @@ func merge_group(group: Array) -> Node:
 	merged.max_hp_override = total.max
 	merged.hp = total.hp
 	merged.holds_ground = total.holds
-	merged.wobble_left = MERGE_WOBBLE
+	_show_merge(merged, cell)
 	merges.append({"from": total.kinds, "into": into, "count": total.count, "size": total.size, "hp": total.hp, "cell": cell})
 	get_tree().call_group("audio", "play", "slime_gloop", 0.0, 0.7)
 	get_tree().call_group("hud", "show_message", "%d slimes merge into %s %s." % [total.count, _article(into.display_name),
 			str(into.display_name).to_lower()])
 	get_tree().call_group("banter", "event", "slime_merged", {"monster": into.display_name, "count": total.count})
 	return merged
+
+
+## The merge's look: the PixelLab merge effect on the tile, the new slime hidden until its splat bursts; with no effect sheet,
+## the code-drawn wobble (PLACEHOLDER) instead.
+func _show_merge(merged: Node, cell: Vector2i) -> void:
+	var fx := get_tree().get_first_node_in_group("spell_effects")
+	if fx == null or not fx.slime_merge(cell):
+		merged.wobble_left = MERGE_WOBBLE
+		return
+	merged.visible = false
+	get_tree().create_timer(MERGE_REVEAL, false).timeout.connect(func():
+		if is_instance_valid(merged):
+			merged.visible = true)
 
 
 ## Take a slime out of play at once without a death: its tiles freed, out of the monster list, hidden, gone at the end of the

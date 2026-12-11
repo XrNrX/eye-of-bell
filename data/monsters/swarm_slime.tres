@@ -1,7 +1,7 @@
 [gd_resource type="Resource" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/monster_def.gd" id="1_def"]
-[ext_resource type="Texture2D" path="res://art/monsters/slime/slime_sheet.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://art/monsters/swarm_slime/swarm_slime_sheet.png" id="2_sheet"]
 
 [resource]
 script = ExtResource("1_def")
@@ -21,7 +21,6 @@ sight_range = 3
 merge_into = "res://data/monsters/swarm_ooze.tres"
 split_into = ""
 split_count = 0
-tint = Color(0.85, 1, 0.8, 1)
 sheet = ExtResource("2_sheet")
 hframes = 40
 idle_frames = PackedInt32Array(0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1)
@@ -30,10 +29,10 @@ walk_frames = PackedInt32Array(31, 32, 33, 34, 35, 36, 37, 38, 39)
 hurt_frames = PackedInt32Array(22, 23, 24, 25, 26, 27, 28, 29, 30)
 idle_fps = 8.0
 attack_fps = 14.0
-attack_hit_frame = 8
+attack_hit_frame = 6
 hurt_fps = 14.0
-walk_fps = 16.0
-pixel_size = 0.0075
+walk_fps = 14.0
+pixel_size = 0.00923
 tier = 1
 status_overrides = {
 "held": {

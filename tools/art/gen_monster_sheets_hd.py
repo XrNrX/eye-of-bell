@@ -1,7 +1,7 @@
 """Builds a monster's hires sprite sheet (the hires-720 branch) from per-frame PixelLab exports.
 
-Pieces live in tools/art/pieces/monsters_hd/<monster>/<anim>_<i>.png (idle, attack, hurt, walk; one 256x256 frame per file, or 192x192 for
-the slimes). Every pixel is snapped to palette.json, the frames are joined into one row, art/monsters/<monster>/<monster>_sheet.png (+ .json),
+Pieces live in tools/art/pieces/monsters_hd/<monster>/<anim>_<i>.png (idle, attack, hurt, walk; one 256x256 frame per file, 192x192 for
+the slimes, 128x128 for the swarm slimes). Every pixel is snapped to palette.json, the frames are joined into one row, art/monsters/<monster>/<monster>_sheet.png (+ .json),
 and hframes, the frame lists, the fps and `pixel_size` are written into data/monsters/<monster>.tres. `pixel_size` is chosen so the figure
 keeps the world height of the old 96x128 art (WORLD_HEIGHT below, measured from the old sheets): the monster is as tall as before and
 has about twice the pixels.
@@ -36,6 +36,11 @@ SPECS = {
     "red_shaman": {"world_height": 1.25, "fps": {"idle_fps": 4.0, "attack_fps": 10.0, "hurt_fps": 12.0, "walk_fps": 12.0}},
     "warden": {"world_height": 1.9, "fps": {"idle_fps": 4.0, "attack_fps": 9.0, "hurt_fps": 12.0, "walk_fps": 10.0}},
     "slime_acid": {"world_height": 1.70, "fps": {"idle_fps": 8.0, "attack_fps": 14.0, "hurt_fps": 14.0, "walk_fps": 16.0}},
+    # The slime swarm's four tiers (11 Dec 2026, 128px PixelLab frames): each wider than tall, so these heights keep them inside a tile.
+    "swarm_slime": {"world_height": 0.6, "fps": {"idle_fps": 8.0, "attack_fps": 14.0, "hurt_fps": 14.0, "walk_fps": 14.0}},
+    "swarm_ooze": {"world_height": 1.15, "fps": {"idle_fps": 7.0, "attack_fps": 13.0, "hurt_fps": 14.0, "walk_fps": 12.0}},
+    "swarm_megaslimezoid": {"world_height": 1.6, "fps": {"idle_fps": 6.0, "attack_fps": 12.0, "hurt_fps": 13.0, "walk_fps": 11.0}},
+    "swarm_gloopocalypse": {"world_height": 1.8, "fps": {"idle_fps": 5.0, "attack_fps": 11.0, "hurt_fps": 12.0, "walk_fps": 10.0}},
 }
 
 

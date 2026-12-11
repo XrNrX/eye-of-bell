@@ -387,6 +387,28 @@ func trap_snap(cell: Vector2i) -> void:
 	get_tree().call_group("combat_feel", "shake_by", c.trap_snap_shake, 0.15, Vector2.UP)
 
 
+## Swarm slimes merge on a tile (slime_swarm.gd): green motes gather and a gloopy splat bursts (PixelLab VFX,
+## art/spells/slime_merge/merge_sheet.png), drawn normally, not added. Returns false when the sheet is missing.
+const SLIME_MERGE_SCALE := 2.4
+const SLIME_MERGE_HEIGHT := 0.8
+const SLIME_MERGE_FORWARD := 0.7  # Toward the party, so it plays in front of the slime it makes.
+func slime_merge(cell: Vector2i) -> bool:
+	var sheet := _sheet("slime_merge", "merge")
+	if sheet.is_empty():
+		return false
+	var c := Config.get_config()
+	var flip: MeshInstance3D = Flipbook.new()
+	flip.setup(sheet.texture, sheet.frames, sheet.fps, false, c.fb_pixel_size, Color(1, 1, 1), false, SLIME_MERGE_SCALE)
+	var toward := DungeonMap.cell_to_world(DungeonMap.player_cell) - DungeonMap.cell_to_world(cell)
+	toward.y = 0.0
+	flip.position = DungeonMap.cell_to_world(cell) + Vector3(0, SLIME_MERGE_HEIGHT, 0) + toward.normalized() * SLIME_MERGE_FORWARD
+	add_child(flip)
+	live += 1
+	flip.finished.connect(func():
+		live -= 1)
+	return true
+
+
 ## A flask of oil smashes on a tile (oil_field.gd): the splash plays (PixelLab VFX, art/spells/oil/burst_sheet.png), drawn normally, not added.
 func oil_burst(cell: Vector2i) -> void:
 	var sheet := _sheet("oil", "burst")

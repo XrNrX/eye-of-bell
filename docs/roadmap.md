@@ -210,7 +210,7 @@ Loose ends from phases that are otherwise done, plus things the 13 Nov tech brie
 - [x] Zombie gas: recolour the death gas to rot and disease, not the curse (prompt below)
 - [x] Parked work: turn the git stashes (boss-room ambush, fog of war) into named branches, e.g. wip/boss-ambush and wip/fog-of-war, and list them in CLAUDE.md under "Parked work". Do this before Step 7, so the refactors don't make them harder to apply.
 - [ ] Webbed camp check: add it to Party.camp_refusal(), which does not check is_webbed() though docs/combat_design.md says a camp cannot be made while stuck in a web (add a smoke check)
-- [ ] Slime swarm art: each tier its own PixelLab sheet and a PixelLab merge effect, replacing the tinted shared sheet and the code-drawn wobble (prompt below)
+- [x] Slime swarm art: each tier its own PixelLab sheet and a PixelLab merge effect, replacing the tinted shared sheet and the code-drawn wobble (prompt below)
 
 **5.7 prompt (Enemy health bars)**
 

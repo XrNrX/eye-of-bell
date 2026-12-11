@@ -594,8 +594,16 @@ func _check_swarm(player: Node, tools: Node, press: Callable) -> void:
 	fighter._on_tick()
 	check("a slime beside the party attacks instead of merging", is_instance_valid(fighter) and not fighter.dying
 			and str(swarm.log_lines.back()).contains("ATTACK"))
+	var fx: Node = get_first_node_in_group("spell_effects")
+	var live_before: int = fx.live
 	partner._on_tick()
 	check("its partner on its own turn merges with it at once", not is_instance_valid(partner) or partner.dying)
+	var ooze_made: Node = swarm_now.call().filter(func(mon): return mon.def == ooze).front() if swarm_now.call().any(func(mon): return mon.def == ooze) else null
+	check("the merge plays its PixelLab effect and the new slime waits for the splat", fx.live == live_before + 1
+			and ooze_made != null and not ooze_made.visible)
+	await create_timer(swarm.MERGE_REVEAL + 0.1).timeout
+	check("then it appears", is_instance_valid(ooze_made) and ooze_made.visible)
+	check("each tier has its own sheet", [slime, ooze, mega_def, gloop].all(func(d): return str(d.sheet.resource_path).contains(d.resource_path.get_file().get_basename())))
 	await process_frame
 	for n in get_nodes_in_group("monsters"):
 		n.free()
