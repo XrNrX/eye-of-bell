@@ -474,6 +474,8 @@ func _check_polymorph(player: Node) -> void:
 	var m = party.members[slot]
 	m.mana = 20.0
 	m.cooldown_left = 0.0
+	get_first_node_in_group("fight_tracker").in_fight = true  # (Already fighting: no battle cry takes the banter slot first.)
+	banter.reset_timers()
 	check("it is cast", party.cast(slot, hand, spell))
 	var record: Array = party.last_polymorph
 	check("it costs 10 mana", is_equal_approx(m.mana, 10.0))
@@ -483,7 +485,7 @@ func _check_polymorph(player: Node) -> void:
 	check("the two near ones are chickens: the chicken shows and the monster's own sprite is hidden", skeleton.has_status("polymorphed") and slime.has_status("polymorphed")
 			and skeleton.disguise_sprite != null and skeleton.disguise_sprite.visible and not skeleton.sprite.visible)
 	check("the boss and the one 6 tiles off are untouched", not boss.has_status("polymorphed") and not far.has_status("polymorphed") and boss.sprite.visible)
-	check("Brother Felix is smug about it", banter.said.any(func(s): return str(s).begins_with("Brother Felix:")))
+	check("Brother Felix is smug about it (%s)" % str(banter.said), banter.said.any(func(s): return str(s).begins_with("Brother Felix:")))
 	check("it is not ready again at once", not party.spell_ready(slot, spell))
 	await create_timer(2.5).timeout
 	var d: Vector2i = skeleton.cell - player.cell
@@ -497,6 +499,72 @@ func _check_polymorph(player: Node) -> void:
 			and skeleton.sprite.visible and skeleton.hp == hp_before and is_instance_valid(skeleton) and not skeleton.dying)
 	row.chance = old_chance
 	party.god_mode = false
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	get_first_node_in_group("fight_tracker").in_fight = false
+	banter.reset_timers()
+
+
+## The slime swarm (scripts/slime_swarm.gd): three touching slimes are warned one turn, then merge into an Ooze with 1.5 x their
+## HP; slimes in a doorway or a one-tile corridor do not join; a merged one splits into the tier below when it dies.
+func _check_swarm(player: Node) -> void:
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	var dungeon: Node = get_first_node_in_group("dungeon")
+	var swarm: Node = get_first_node_in_group("slime_swarm")
+	var party: Node = get_first_node_in_group("party")
+	var banter: Node = get_first_node_in_group("banter")
+	check("the dungeon has a slime swarm node", swarm != null)
+	if swarm == null:
+		return
+	banter.reset_timers()
+	banter.said.clear()
+	party.god_mode = true
+	swarm.set_process(false)  # (The test turns its clock by hand.)
+	player.restore(Vector2i(28, 42), 1)  # (Within the swarm's 8 tiles of every slime here.)
+	await create_timer(0.3).timeout
+	var slime: Resource = load("res://data/monsters/swarm_slime.tres")
+	var ooze: Resource = load("res://data/monsters/swarm_ooze.tres")
+	var spawn := func(def: Resource, c: Vector2i) -> Node:
+		var mon: Node = dungeon.spawn_monster(def, c)
+		mon.holds_ground = true
+		mon.move_wait = 999.0  # (Stays put: the test moves nothing but the swarm's clock.)
+		return mon
+	var cluster: Array = [spawn.call(slime, Vector2i(23, 42)), spawn.call(slime, Vector2i(24, 42)), spawn.call(slime, Vector2i(23, 43))]
+	cluster[0].hp = 1
+	var alone: Node = spawn.call(slime, Vector2i(28, 44))
+	var by_corridor: Array = [spawn.call(slime, Vector2i(31, 45)), spawn.call(slime, Vector2i(31, 46)), spawn.call(slime, Vector2i(31, 47))]
+	dungeon.open_door(Vector2i(25, 46))
+	await create_timer(0.9).timeout
+	var by_door: Array = [spawn.call(slime, Vector2i(25, 45)), spawn.call(slime, Vector2i(25, 46)), spawn.call(slime, Vector2i(25, 47))]
+	swarm.turn = 0
+	swarm.next_turn()
+	check("turn 1: nothing yet", not cluster.any(func(mon): return mon.merge_warned))
+	swarm.next_turn()
+	check("turn 2: the three touching slimes are warned, the lone one is not", cluster.all(func(mon): return mon.merge_warned) and not alone.merge_warned)
+	check("a line through a one-tile corridor or an open doorway is no cluster", not by_corridor.any(func(mon): return mon.merge_warned)
+			and not by_door.any(func(mon): return mon.merge_warned))
+	await create_timer(0.1).timeout
+	check("a warned slime wobbles", cluster[1].sprite.scale != Vector3.ONE)
+	swarm.next_turn()
+	var made: Node = DungeonMap.occupied.get(Vector2i(23, 42))
+	check("turn 3: they merge into an Ooze with 1.5 x their 5 HP (8)", made != null and made.def == ooze and made.hp == 8 and made.max_hp() == 8
+			and swarm.merges.size() == 1 and swarm.merges[0].count == 3 and not is_instance_valid(cluster[1]))
+	check("Brother Felix is smug about it", banter.said.any(func(s): return str(s).begins_with("Brother Felix:")))
+	check("a merged slime saves its own maximum HP", made != null and int(made.save_state().max_hp) == 8)
+	var before := get_nodes_in_group("monsters").filter(func(mon): return mon.def == slime and not mon.dying).size()
+	made.take_hit({"hit": true, "damage": 99, "chance": 100, "crit": false, "by": 0})
+	await process_frame
+	var pieces := get_nodes_in_group("monsters").filter(func(mon): return mon.def == slime and not mon.dying and mon.merge_rest > 0)
+	check("killed, the Ooze splits into 3 slimes that rest before merging again", made.dying and pieces.size() == 3
+			and get_nodes_in_group("monsters").filter(func(mon): return mon.def == slime and not mon.dying).size() == before + 3)
+	var mega: Node = dungeon.spawn_monster(load("res://data/monsters/swarm_megaslimezoid.tres"), Vector2i(28, 48))
+	mega.take_hit({"hit": true, "damage": 999, "chance": 100, "crit": false, "by": 0})
+	await process_frame
+	check("a Megaslimezoid splits into 4 Oozes", swarm.splits.size() == 2 and swarm.splits[1].count == 4 and swarm.splits[1].into == ooze)
+	party.god_mode = false
+	swarm.set_process(true)
 	for n in get_nodes_in_group("monsters"):
 		n.free()
 	get_first_node_in_group("fight_tracker").in_fight = false
@@ -1010,6 +1078,7 @@ func _check_game() -> void:
 	await _check_altars(tools, player)
 	await _check_plate(player)
 	await _check_polymorph(player)
+	await _check_swarm(player)
 	press.call(KEY_X)
 	press.call(KEY_U)
 	# The ambush: walk onto the trigger.

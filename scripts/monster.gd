@@ -55,6 +55,17 @@ var dying := false
 var sprite: Sprite3D
 var anim_time := 0.0
 var attack_cooldown := 0.0
+## Art taller than this (world units, a little under the 2.0 ceiling) is squeezed down to fit and bulges out sideways instead
+## (_fit_under_ceiling): a Megaslimezoid or the Gloopocalypse never pokes through the roof.
+const CEILING_FIT := 1.92
+const SQUEEZE_BULGE := 0.6  # How much wider it gets for each bit it is squashed (0.6: squashed to 80% tall, 12% wider).
+static var _art_height_cache := {}  # Per sheet: the most opaque rows any frame has.
+var _squeeze := 1.0               # Its height as a share of the art's (1: as drawn).
+var _base_scale := Vector3.ONE    # The sprite's resting scale (squeezed under the ceiling, or 1).
+var max_hp_override := 0  # Above 0: its max HP instead of the MonsterDef's (a merged swarm slime: 1.5 x what it was made of). Saved.
+var merge_warned := false  # A swarm slime about to merge (slime_swarm.gd): it stays put and wobbles until the next swarm turn.
+var merge_rest := 0        # Swarm merge checks it sits out (just split off a bigger one).
+var _glow := Color(1, 1, 1)  # The merge warning's pulse, laid over the sprite (PLACEHOLDER: drawn in code, not a VFX sheet).
 var disguise_sprite: Sprite3D  # A status's disguise (the polymorph chicken) shown instead of the sprite, or null.
 var cubes: Node3D  # VOX PROTO: the voxel view, or null.
 var _status_tint := Color(1, 1, 1)  # From its statuses (_refresh_tint)...
@@ -78,6 +89,8 @@ func setup(monster_def: Resource, start_cell: Vector2i) -> void:
 
 ## Its HP and fighting numbers at the party's level (Levelling.monster_level): read these, not the shared MonsterDef.
 func max_hp() -> int:
+	if max_hp_override > 0:
+		return max_hp_override
 	return Levelling.monster_max_hp(def)
 
 
@@ -105,6 +118,9 @@ func _ready() -> void:
 	# dropped to the floor in _set_frame).
 	sprite.position.y = _sprite_height() / 2.0
 	add_child(sprite)
+	_fit_under_ceiling()
+	_status_tint = def.tint
+	sprite.modulate = _status_tint
 	if VoxelBuilder.voxel_monster(def):  # VOX PROTO: drawn as cubes (the sprite stays, hidden, and drives it).
 		cubes = MeshInstance3D.new()
 		cubes.set_script(VoxelMonsterView)
@@ -120,6 +136,7 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if not _status_flag("freezes_animation"):
 		_animate(delta)
+	_merge_wobble()
 	if disguise_sprite != null:  # The chicken hops as it runs.
 		disguise_sprite.position.y = disguise_sprite.pixel_size * disguise_sprite.texture.get_height() / 2.0 \
 				+ (absf(sin(_walk_time * 16.0)) * 0.06 if _walking else 0.0)
@@ -202,11 +219,12 @@ func save_state() -> Dictionary:
 	for entry in statuses.values():
 		list.append({"def": entry.def.resource_path, "left": entry.left, "source": entry.source})
 	return {"def": def.resource_path, "cell": [cell.x, cell.y], "hp": hp, "attack_cooldown": attack_cooldown,
-			"statuses": list, "boss_seen": _boss_seen, "holds": holds_ground}
+			"statuses": list, "boss_seen": _boss_seen, "holds": holds_ground, "max_hp": max_hp_override}
 
 
 ## The part of a saved monster the dungeon's spawn_monster does not set (kind, tile, hp and attack timer it does).
 func load_state(d: Dictionary) -> void:
+	max_hp_override = int(d.get("max_hp", 0))  # (A merged swarm slime's own maximum; an older save has none.)
 	holds_ground = bool(d.get("holds", false))  # (An older save has none: it wanders.)
 	_boss_seen = bool(d.get("boss_seen", false))  # (An older save has none: the boss may greet the party again.)
 	for st in d.get("statuses", []):
@@ -309,20 +327,62 @@ func _tick_statuses(delta: float) -> void:
 func _refresh_tint() -> void:
 	if sprite == null:
 		return
-	var tint := Color(1, 1, 1)
+	var tint: Color = def.tint
 	for entry in statuses.values():
-		tint = entry.def.tint
+		tint = def.tint * entry.def.tint
 	_status_tint = tint
-	sprite.modulate = _status_tint * _light
+	sprite.modulate = _status_tint * _light * _glow
+
+
+## A swarm slime warned of a merge squashes and stretches and pulses pale (PLACEHOLDER, drawn in code); otherwise it is as it was.
+func _merge_wobble() -> void:
+	if sprite == null or dying:
+		return
+	if merge_warned:
+		var t := Time.get_ticks_msec() / 1000.0
+		var s := sin(t * 18.0) * 0.1
+		sprite.scale = _base_scale * Vector3(1.0 + s, 1.0 - s, 1.0)
+		var pulse := 1.0 + 0.45 * (0.5 + 0.5 * sin(t * 9.0))
+		_glow = Color(pulse * 0.95, pulse, pulse * 0.85)
+	elif _glow != Color(1, 1, 1):
+		sprite.scale = _base_scale
+		_glow = Color(1, 1, 1)
+	sprite.modulate = _status_tint * _light * _glow
 
 
 ## How much light reaches it (sprite_lighting.gd, every frame). Its status tint (held blue) is kept on top.
 func set_light(light: Color) -> void:
 	_light = light
 	if sprite != null:
-		sprite.modulate = _status_tint * _light
+		sprite.modulate = _status_tint * _light * _glow
 	if disguise_sprite != null:
 		disguise_sprite.modulate = _light
+
+
+## Art that would reach the ceiling is squashed to CEILING_FIT tall and made wider, its feet still on the floor (the frame is
+## scaled about its middle, so the middle comes down with it). Smaller art is left as drawn.
+func _fit_under_ceiling() -> void:
+	var tall: float = _art_rows() * def.pixel_size
+	if tall <= CEILING_FIT:
+		return
+	_squeeze = CEILING_FIT / tall
+	_base_scale = Vector3(1.0 + (1.0 - _squeeze) * SQUEEZE_BULGE, _squeeze, 1.0)
+	sprite.scale = _base_scale
+	sprite.position.y = _sprite_height() * _squeeze / 2.0
+
+
+## The most opaque rows any frame of its sheet has (cached per sheet).
+func _art_rows() -> int:
+	var key: String = def.sheet.resource_path if def.sheet.resource_path != "" else str(def.sheet.get_instance_id())
+	if not _art_height_cache.has(key):
+		var rows := 0
+		var image: Image = def.sheet.get_image()
+		if image != null:
+			var fw: int = image.get_width() / maxi(1, def.hframes)
+			for f in def.hframes:
+				rows = maxi(rows, image.get_region(Rect2i(f * fw, 0, fw, image.get_height())).get_used_rect().size.y)
+		_art_height_cache[key] = rows
+	return _art_height_cache[key]
 
 
 ## Show a status's disguise (the polymorph chicken) instead of its own sprite while one is on, and its own again after. The
@@ -646,6 +706,8 @@ func _die(big := false, killer := -1) -> void:
 	_drop_loot()
 	_release_gas()
 	_release_tiles()
+	if def.split_into != "":  # A merged swarm slime breaks into the tier below (slime_swarm.gd).
+		get_tree().call_group("slime_swarm", "split", def, cell)
 	get_tree().call_group("dungeon", "refresh")
 	var tween := create_tween()
 	if big:  # A crit that kills: it swells a little and hangs there before it goes down.
@@ -699,7 +761,7 @@ func _float_text(value: String, colour: Color, above := 0.0, size := 0, linger :
 
 ## A point just above the sprite's head, in world space: where its health bar hangs.
 func bar_anchor() -> Vector3:
-	var high := _sprite_height()
+	var high := _sprite_height() * _squeeze
 	if disguise_sprite != null:  # Over the chicken's head, not the monster's.
 		high = disguise_sprite.pixel_size * disguise_sprite.texture.get_height()
 	return global_position + Vector3(0.0, high + 0.08, 0.0)
@@ -719,6 +781,8 @@ func _on_tick() -> void:
 	if dying:
 		return
 	_queued = false
+	if merge_warned:  # About to merge with the slimes it touches: it stays where it is.
+		return
 	if _status_flag("flees"):  # A polymorphed chicken: it only runs.
 		_flee()
 		return

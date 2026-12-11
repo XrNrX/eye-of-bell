@@ -358,3 +358,7 @@ None of these were made with the VFX suite, so they should be replaced.
 ## The polymorph chicken (11 Dec 2026, 1 generation)
 - `tools/art/pieces/chicken/chicken_raw.png` (96x96): `create_image_pixflux` (job e8654164-c4fc-4560-bb32-9c2505b31838), no background, single colour black outline, medium shading, the style suffix: a scrawny bewildered chicken, front view. It came standing on a dark stone disc. `tools/art/gen_chicken.py` cuts the disc away below the body (keeping the legs), puts the ink outline back round them and snaps to the palette without the greens and purples (a plain snap turned the white feathers curse green): `art/monsters/chicken/chicken.png` (42x74, one frame), what a polymorphed monster shows (Polymorph All, test room only).
 - STAND-IN: `art/spells/icons/polymorph_all.png` (16x16) is the same chicken shrunk by `gen_chicken.py`. Make its own icon later.
+
+## PLACEHOLDERS: the slime swarm (11 Dec 2026, 0 generations)
+- The four swarm tiers (Slime, Ooze, Megaslimezoid, Gloopocalypse: `data/monsters/swarm_*.tres`) reuse the PixelLab slime sheet `art/monsters/slime/slime_sheet.png`, told apart by `MonsterDef.tint` and `pixel_size`. Give each tier its own PixelLab sheet later.
+- The merge warning (a slime squashing and stretching and pulsing pale, `Monster._merge_wobble`) is drawn in code; the rule is a PixelLab `vfx_workbench` effect for anything kept. The sound `audio/sfx/slime_gloop.wav` is synthesised (`gen_sounds.py`).

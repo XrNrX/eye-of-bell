@@ -274,6 +274,13 @@ def web_stick():
     return finish(mix(thud, (smack, 0.015)), 0.6)
 
 
+def slime_gloop():
+    """Slimes about to merge (and merging, played lower): three wet blips sliding down over a low squelch."""
+    squelch = gain(decay(lowpass(noise(0.55, 95), 320), 0.2), 0.9)
+    blips = [gain(decay(osc(glide(560 - 110 * i, 170, 0.16), 0.16, "sine"), 0.07), 0.55) for i in range(3)]
+    return finish(mix(squelch, (blips[0], 0.02), (blips[1], 0.13), (blips[2], 0.26)), 0.6)
+
+
 def pickup():
     return finish(mix(decay(osc(660, 0.1), 0.05), (decay(osc(990, 0.14), 0.07), 0.06)), 0.45)
 
@@ -412,7 +419,7 @@ SOUNDS = {
     "turn": (turn, None), "bump": (bump, None),
     "door_open": (door_open, None), "door_close": (door_close, None), "door_locked": (door_locked, None),
     "unlock": (unlock, None), "lever": (lever, None), "plate": (plate, None),
-    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None),
+    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None),
     "pickup": (pickup, None), "drop": (drop, None),
     "swing": (swing, None), "whiff": (whiff, None), "hit": (hit, None), "throw": (throw, None),
     "crit_hit": (crit_hit, None), "crit_hurt": (crit_hurt, None), "fumble": (fumble, None),

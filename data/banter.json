@@ -221,6 +221,14 @@
 			{"speaker": "cleric", "about": "other", "text": "The Light guided that."}
 		]
 	},
+	"slime_merged": {
+		"chance": 1.0,
+		"cooldown": 20,
+		"lines": [
+			{"speaker": "cleric", "text": "They unite. A pity this party cannot."},
+			{"speaker": "cleric", "text": "Naturally. Filth gathers to filth."}
+		]
+	},
 	"polymorph_cast": {
 		"chance": 1.0,
 		"cooldown": 30,

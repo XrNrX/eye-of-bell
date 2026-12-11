@@ -58,7 +58,17 @@ const MAP := [
 	[1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 37
 	[1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 38
 	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 39
-	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 40
+	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1],  # 40  The slime swarm: a door down from the held room.
+	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 41  The slime swarm (rows 41-49).
+	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 42
+	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 43
+	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 44
+	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 45
+	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1],  # 46  A door (25,46) and a one-tile corridor (31,46): merging stops at both.
+	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 47
+	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 48
+	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 49
+	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 50
 ]
 
 const START_TILE := Vector2i(20, 14)
@@ -108,6 +118,8 @@ const TORCHES := [
 	Vector4i(31, 34, 2, 0),
 	Vector4i(25, 36, 0, 0),
 	Vector4i(31, 39, 2, 0),
+	Vector4i(29, 41, 0, 0),    # The slime swarm.
+	Vector4i(33, 49, 2, 0),
 	Vector4i(9, 33, 0, 1),    # The light room: unlit, holding a torch.
 	Vector4i(6, 36, 1, 1),    # Unlit, holding a torch.
 	Vector4i(15, 33, 0, 2),   # An empty bracket.
@@ -295,6 +307,20 @@ const MONSTERS := [
 	{"cell": Vector2i(31, 39), "def": "res://data/monsters/slime.tres"},
 	{"cell": Vector2i(34, 24), "def": "res://data/monsters/skeleton.tres", "holds": true},  # The traps station: lure it onto the armed trap. (It holds its ground: left to wander it walked onto the trap by itself.)
 	{"cell": Vector2i(34, 27), "def": "res://data/monsters/skeleton.tres", "holds": true},  # The sealed pen.
+	# The slime swarm (scripts/slime_swarm.gd): three slimes that will merge into an Ooze, three Oozes that will make a Megaslimezoid,
+	# and two lines that will not, one through the door and one through the narrow corridor.
+	{"cell": Vector2i(23, 42), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
+	{"cell": Vector2i(24, 42), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
+	{"cell": Vector2i(23, 43), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
+	{"cell": Vector2i(29, 48), "def": "res://data/monsters/swarm_ooze.tres", "holds": true},
+	{"cell": Vector2i(30, 48), "def": "res://data/monsters/swarm_ooze.tres", "holds": true},
+	{"cell": Vector2i(29, 49), "def": "res://data/monsters/swarm_ooze.tres", "holds": true},
+	{"cell": Vector2i(25, 45), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
+	{"cell": Vector2i(26, 45), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
+	{"cell": Vector2i(25, 47), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
+	{"cell": Vector2i(31, 45), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
+	{"cell": Vector2i(31, 46), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
+	{"cell": Vector2i(31, 47), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
 	{"cell": Vector2i(18, 38), "def": "res://data/monsters/slime.tres"},  # The light room: it fears fire (a torch's hit makes it recoil).
 ]
 
@@ -374,6 +400,10 @@ HIDES."},
 O [ ] Y = TUNE"},
 	{"cell": Vector2i(26, 29), "side": 0, "text": "OPEN ROOM
 FLANKING"},
+	{"cell": Vector2i(36, 42), "side": 3, "text": "SLIME SWARM
+3 TOUCHING MERGE
+DOORS AND NARROW
+CORRIDORS STOP IT"},
 	{"cell": Vector2i(22, 37), "side": 1, "text": "HELD MONSTER
 9 = HOLD AHEAD
 0 = FREE ALL"},
@@ -414,6 +444,7 @@ const STATIONS := [
 	{"name": "Traps", "cell": Vector2i(34, 18), "facing": 2},
 	{"name": "Monster pacing", "cell": Vector2i(10, 31), "facing": 3},
 	{"name": "Held monster", "cell": Vector2i(28, 36), "facing": 2},
+	{"name": "Slime swarm", "cell": Vector2i(34, 41), "facing": 1},
 	{"name": "Light and dark", "cell": Vector2i(12, 33), "facing": 2},
 	{"name": "Sealed pen", "cell": Vector2i(28, 26), "facing": 3},
 	{"name": "Braziers", "cell": Vector2i(13, 26), "facing": 3},
