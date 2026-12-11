@@ -2428,6 +2428,8 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] VOX PROTO: every wall breaks, and the skeleton is drawn in cubes (`7efa0c9`)
 - [x] Polymorph All (test room only): every monster in sight within 4 tiles becomes a chicken for 8 s, built with filter() and map() (`070894d`)
 - [x] The slime swarm (test room only): touching slimes merge Slime -> Ooze -> Megaslimezoid -> Gloopocalypse and split when killed, built with filter() and reduce() (`75f9514`)
+- [x] Slime swarm gathering: slimes with others of their kind within 5 tiles walk together to merge and keep away from the party (`be1271e`)
+- [x] Slime swarm regroup: attack > merge on touch > regroup on a shared meeting point clear of the party > normal; sizes Slime 1, Ooze 2, Megaslimezoid 3 (SUPER), Gloopocalypse 6 with combined HP; / prints each slime's state (`4dc6cf1`)
 
 ## Ideas inbox
 
