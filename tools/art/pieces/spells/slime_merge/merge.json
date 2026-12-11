@@ -5,102 +5,102 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "sourceSize": {
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "pivot": {
     "x": 0.5,
-    "y": 0.5263157894736842
+    "y": 0.49640287769784175
    },
    "duration": 83
   },
   {
    "filename": "slime-swarm-merge 1.png",
    "frame": {
-    "x": 110,
+    "x": 146,
     "y": 0,
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "sourceSize": {
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "pivot": {
     "x": 0.5,
-    "y": 0.5263157894736842
+    "y": 0.49640287769784175
    },
    "duration": 83
   },
   {
    "filename": "slime-swarm-merge 2.png",
    "frame": {
-    "x": 220,
+    "x": 292,
     "y": 0,
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "sourceSize": {
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "pivot": {
     "x": 0.5,
-    "y": 0.5263157894736842
+    "y": 0.49640287769784175
    },
    "duration": 83
   },
   {
    "filename": "slime-swarm-merge 3.png",
    "frame": {
-    "x": 330,
+    "x": 438,
     "y": 0,
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "sourceSize": {
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "pivot": {
     "x": 0.5,
-    "y": 0.5263157894736842
+    "y": 0.49640287769784175
    },
    "duration": 83
   },
@@ -108,103 +108,103 @@
    "filename": "slime-swarm-merge 4.png",
    "frame": {
     "x": 0,
-    "y": 95,
-    "w": 110,
-    "h": 95
+    "y": 139,
+    "w": 146,
+    "h": 139
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "sourceSize": {
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "pivot": {
     "x": 0.5,
-    "y": 0.5263157894736842
+    "y": 0.49640287769784175
    },
    "duration": 83
   },
   {
    "filename": "slime-swarm-merge 5.png",
    "frame": {
-    "x": 110,
-    "y": 95,
-    "w": 110,
-    "h": 95
+    "x": 146,
+    "y": 139,
+    "w": 146,
+    "h": 139
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "sourceSize": {
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "pivot": {
     "x": 0.5,
-    "y": 0.5263157894736842
+    "y": 0.49640287769784175
    },
    "duration": 83
   },
   {
    "filename": "slime-swarm-merge 6.png",
    "frame": {
-    "x": 220,
-    "y": 95,
-    "w": 110,
-    "h": 95
+    "x": 292,
+    "y": 139,
+    "w": 146,
+    "h": 139
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "sourceSize": {
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "pivot": {
     "x": 0.5,
-    "y": 0.5263157894736842
+    "y": 0.49640287769784175
    },
    "duration": 83
   },
   {
    "filename": "slime-swarm-merge 7.png",
    "frame": {
-    "x": 330,
-    "y": 95,
-    "w": 110,
-    "h": 95
+    "x": 438,
+    "y": 139,
+    "w": 146,
+    "h": 139
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "sourceSize": {
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "pivot": {
     "x": 0.5,
-    "y": 0.5263157894736842
+    "y": 0.49640287769784175
    },
    "duration": 83
   },
@@ -212,103 +212,103 @@
    "filename": "slime-swarm-merge 8.png",
    "frame": {
     "x": 0,
-    "y": 190,
-    "w": 110,
-    "h": 95
+    "y": 278,
+    "w": 146,
+    "h": 139
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "sourceSize": {
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "pivot": {
     "x": 0.5,
-    "y": 0.5263157894736842
+    "y": 0.49640287769784175
    },
    "duration": 83
   },
   {
    "filename": "slime-swarm-merge 9.png",
    "frame": {
-    "x": 110,
-    "y": 190,
-    "w": 110,
-    "h": 95
+    "x": 146,
+    "y": 278,
+    "w": 146,
+    "h": 139
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "sourceSize": {
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "pivot": {
     "x": 0.5,
-    "y": 0.5263157894736842
+    "y": 0.49640287769784175
    },
    "duration": 83
   },
   {
    "filename": "slime-swarm-merge 10.png",
    "frame": {
-    "x": 220,
-    "y": 190,
-    "w": 110,
-    "h": 95
+    "x": 292,
+    "y": 278,
+    "w": 146,
+    "h": 139
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "sourceSize": {
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "pivot": {
     "x": 0.5,
-    "y": 0.5263157894736842
+    "y": 0.49640287769784175
    },
    "duration": 83
   },
   {
    "filename": "slime-swarm-merge 11.png",
    "frame": {
-    "x": 330,
-    "y": 190,
-    "w": 110,
-    "h": 95
+    "x": 438,
+    "y": 278,
+    "w": 146,
+    "h": 139
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "sourceSize": {
-    "w": 110,
-    "h": 95
+    "w": 146,
+    "h": 139
    },
    "pivot": {
     "x": 0.5,
-    "y": 0.5263157894736842
+    "y": 0.49640287769784175
    },
    "duration": 83
   }
@@ -318,14 +318,14 @@
   "image": "slime-swarm-merge.png",
   "format": "RGBA8888",
   "size": {
-   "w": 440,
-   "h": 285
+   "w": 584,
+   "h": 417
   },
   "scale": "1",
   "anchor": {
    "kind": "origin",
-   "x": 55,
-   "y": 50
+   "x": 73,
+   "y": 69
   },
   "frameTags": [
    {

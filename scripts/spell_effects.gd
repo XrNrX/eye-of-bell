@@ -389,7 +389,10 @@ func trap_snap(cell: Vector2i) -> void:
 
 ## Swarm slimes merge on a tile (slime_swarm.gd): green motes gather and a gloopy splat bursts (PixelLab VFX,
 ## art/spells/slime_merge/merge_sheet.png), drawn normally, not added. Returns false when the sheet is missing.
-const SLIME_MERGE_SCALE := 2.4
+const SLIME_MERGE_SCALE := 2.8
+const SLIME_MERGE_LIGHT := 3.0         # Peak energy of the green flash as the splat bursts (Reduce flashing scales it down).
+const SLIME_MERGE_LIGHT_AT := 0.42     # Seconds in: the splat.
+const SLIME_MERGE_LIGHT_COLOUR := Color("7fb88a")  # Palette curse_500.
 const SLIME_MERGE_HEIGHT := 0.8
 const SLIME_MERGE_FORWARD := 0.7  # Toward the party, so it plays in front of the slime it makes.
 func slime_merge(cell: Vector2i) -> bool:
@@ -406,6 +409,21 @@ func slime_merge(cell: Vector2i) -> bool:
 	live += 1
 	flip.finished.connect(func():
 		live -= 1)
+	# A sickly green flash that swells as the motes gather and peaks with the splat, lighting the walls and the slime it makes.
+	var glow := OmniLight3D.new()
+	glow.light_color = SLIME_MERGE_LIGHT_COLOUR
+	glow.omni_range = 5.0
+	glow.light_energy = 0.0
+	glow.shadow_enabled = false
+	glow.position = flip.position
+	glow.add_to_group("sprite_lights")
+	add_child(glow)
+	var peak := SLIME_MERGE_LIGHT * _light_strength()
+	var tw := glow.create_tween()
+	tw.tween_property(glow, "light_energy", peak * 0.4, SLIME_MERGE_LIGHT_AT * 0.8)
+	tw.tween_property(glow, "light_energy", peak, SLIME_MERGE_LIGHT_AT * 0.2)
+	tw.tween_property(glow, "light_energy", 0.0, 0.6).set_ease(Tween.EASE_IN)
+	tw.tween_callback(glow.queue_free)
 	return true
 
 
