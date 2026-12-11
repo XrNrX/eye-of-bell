@@ -563,6 +563,36 @@ func _check_swarm(player: Node) -> void:
 	mega.take_hit({"hit": true, "damage": 999, "chance": 100, "crit": false, "by": 0})
 	await process_frame
 	check("a Megaslimezoid splits into 4 Oozes", swarm.splits.size() == 2 and swarm.splits[1].count == 4 and swarm.splits[1].into == ooze)
+	# Gathering: three slimes within 5 tiles of each other walk together instead of going for the party; two alone do not.
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	player.restore(Vector2i(34, 43), 1)
+	await create_timer(0.3).timeout
+	var spread: Array = [spawn.call(slime, Vector2i(27, 41)), spawn.call(slime, Vector2i(30, 41)), spawn.call(slime, Vector2i(28, 45))]  # (All within the 8 tiles of the party that wake a swarm.)
+	var pair: Array = [spawn.call(slime, Vector2i(35, 49)), spawn.call(slime, Vector2i(36, 49))]
+	check("three slimes within 5 tiles gather; a pair with no third near does not", swarm.gather_step(spread[0]).gathering
+			and not swarm.gather_step(pair[0]).gathering)
+	for i in 14:
+		for mon in spread:
+			if not mon._walking:
+				mon._on_tick()
+		await create_timer(0.35).timeout
+	var groups: Array = swarm.clusters(swarm.ready_slimes())
+	check("they walk together into one cluster (now at %s)" % str(spread.map(func(mon): return mon.cell)),
+			groups.any(func(g): return spread.all(func(mon): return mon in g)))
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	var near: Node = spawn.call(slime, Vector2i(33, 43))
+	spawn.call(slime, Vector2i(29, 43))
+	spawn.call(slime, Vector2i(29, 44))
+	for i in 3:
+		if not near._walking:
+			near._on_tick()
+		await create_timer(0.35).timeout
+	var off: Vector2i = near.cell - player.cell
+	check("a gathering slime keeps off the party (now %s away)" % str(off), absi(off.x) + absi(off.y) > 1)
 	party.god_mode = false
 	swarm.set_process(true)
 	for n in get_nodes_in_group("monsters"):

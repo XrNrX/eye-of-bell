@@ -783,6 +783,16 @@ func _on_tick() -> void:
 	_queued = false
 	if merge_warned:  # About to merge with the slimes it touches: it stays where it is.
 		return
+	if def.merge_into != "":  # A swarm slime with others of its kind near goes to join them, not the party (slime_swarm.gd).
+		var swarm := get_tree().get_first_node_in_group("slime_swarm")
+		var plan: Dictionary = swarm.gather_step(self) if swarm != null else {"gathering": false}
+		if plan.gathering:
+			if plan.dir != Vector2i.ZERO:
+				_swinging = false
+				_step(plan.dir)
+			elif plan.get("back_away", false):
+				_flee()
+			return
 	if _status_flag("flees"):  # A polymorphed chicken: it only runs.
 		_flee()
 		return

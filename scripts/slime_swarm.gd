@@ -10,6 +10,10 @@ extends Node
 ##   narrow corridor (walls on both sides) never joins one, so doors and corridors keep clusters apart.
 ## - A merge: one monster of the next tier on the tile nearest the cluster's middle, with HP_FACTOR (1.5) times the cluster's
 ##   combined HP (Monster.max_hp_override) and the tier's own attack. The slimes it is made of go without a death: no XP, no loot.
+## - Gathering: a slime with enough of its own kind within GATHER_RANGE tiles to make a merge (merge_size, counting itself) does not
+##   chase the party. On each step of its own move clock (Monster._on_tick -> gather_step) it heads for a free open tile beside one
+##   of them and keeps off the tiles beside the party; one already touching another on an open tile waits there for the rest; one
+##   the party stands next to backs away. So the party must kill them before they meet, or fight what they become.
 ## - A death: a monster with `split_into` breaks into `split_count` of the tier below on the free tiles nearest its body
 ##   (a Megaslimezoid into 4 Oozes); they sit out REST_CHECKS merge checks first.
 ## The wobble and glow are a PLACEHOLDER drawn in code (Monster._process); the rule is a PixelLab VFX effect for anything kept.
@@ -20,6 +24,7 @@ const TURN_SECONDS := 1.8
 const MERGE_EVERY := 3
 const HP_FACTOR := 1.5
 const REST_CHECKS := 2
+const GATHER_RANGE := 5  # Tiles (diagonals count one) within which a slime goes to join others of its kind.
 const AWAKE_RANGE := 8  # Tiles (diagonals count one) from the party within which slimes merge.
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
@@ -69,6 +74,51 @@ func _can_merge(mon: Node) -> bool:
 static func _near_party(c: Vector2i) -> bool:
 	var d := c - DungeonMap.player_cell
 	return maxi(absi(d.x), absi(d.y)) <= AWAKE_RANGE
+
+
+## What a swarm slime does on its move tick (Monster._on_tick asks). {"gathering": false}: nothing to gather with, it behaves as any
+## monster. Otherwise {"gathering": true, "dir": the step to take (ZERO: stay), "back_away": true when it is next to the party
+## with nowhere better to go (it steps away from the party instead)}.
+func gather_step(mon: Node) -> Dictionary:
+	if not _can_gather(mon):
+		return {"gathering": false}
+	# filter() picks the partners: others of its kind that could gather too, within GATHER_RANGE tiles. By hand:
+	#   var partners := []
+	#   for other in get_tree().get_nodes_in_group("monsters"):
+	#       if other != mon and other.def == mon.def and _can_gather(other) and _tiles_apart(other.cell, mon.cell) <= GATHER_RANGE:
+	#           partners.append(other)
+	var partners := get_tree().get_nodes_in_group("monsters").filter(func(other): return other != mon and other.def == mon.def \
+			and _can_gather(other) and _tiles_apart(other.cell, mon.cell) <= GATHER_RANGE)
+	if partners.size() + 1 < int(mon.def.merge_size):
+		return {"gathering": false}
+	var beside_party := {DungeonMap.player_cell: true}
+	for dir in DIRS:
+		beside_party[DungeonMap.player_cell + dir] = true
+	var next_to_party := beside_party.has(mon.cell)
+	var touching := partners.any(func(p): return _tiles_touch(p.cell, mon.cell))
+	if touching and open_tile(mon.cell) and not next_to_party:
+		return {"gathering": true, "dir": Vector2i.ZERO}  # In place: it waits for the rest to come to it.
+	var goals := {}
+	for p in partners:
+		for dir in DIRS:
+			var c: Vector2i = p.cell + dir
+			if c != mon.cell and open_tile(c) and not beside_party.has(c) and mon._can_enter(c):
+				goals[c] = true
+	var step: Vector2i = mon._path_dir(goals, beside_party)
+	return {"gathering": true, "dir": step, "back_away": step == Vector2i.ZERO and next_to_party}
+
+
+func _can_gather(mon: Node) -> bool:
+	return is_instance_valid(mon) and not mon.dying and str(mon.def.get("merge_into")) != "" and mon.statuses.is_empty() \
+			and mon.merge_rest <= 0 and _near_party(mon.cell)
+
+
+static func _tiles_apart(a: Vector2i, b: Vector2i) -> int:
+	return maxi(absi(a.x - b.x), absi(a.y - b.y))
+
+
+static func _tiles_touch(a: Vector2i, b: Vector2i) -> bool:
+	return absi(a.x - b.x) + absi(a.y - b.y) == 1
 
 
 ## Can a slime on this tile be part of a cluster? Not in a doorway, and not in a corridor one tile wide.
