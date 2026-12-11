@@ -103,7 +103,7 @@ feels weak, raise his mana from 12 to 14 before touching the rate. Reasons and t
 ## The Red Shaman and ranged attacks
 
 A monster with `MonsterDef.ranged_range` above 1 casts at the party from up to that many tiles away along a clear straight line (the same row or column, nothing in the way). The first caster is
-the Red Shaman (`data/monsters/red_shaman.tres`, a goblin in a red hood with a skull staff): tier 2, 9 HP, attack 3, defence 1, damage 2-5, a bolt every 2.4 s, notices the party from 6 tiles.
+the Red Shaman (`data/monsters/red_shaman.tres`, a goblin in a red hood with a skull staff): tier 2, 13 HP, attack 4, defence 1, damage 3-6, a bolt every 2.4 s (raised from 9 HP, attack 3, damage 2-5 on 11 Dec, when he was weaker than the tier 1 Skeleton and Acid Slime), notices the party from 6 tiles.
 
 - **Behaviour:** it walks toward a firing line (in line with the party, 2 to 4 tiles away, in sight) rather than the party's side, stops there and casts; at point blank it casts too. Anything in the way
   (a wall, a closed door) means no shot; a portcullis does not block it.

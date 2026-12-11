@@ -2217,8 +2217,8 @@ func _check_red_shaman() -> void:
 	player.restore(SPOT, EAST)
 	await create_timer(0.2).timeout
 	var def: Resource = load("res://data/monsters/red_shaman.tres")
-	check("shaman: a tier 2 caster with 9 HP that casts from 4 tiles, with a cast animation, a bolt, a sound and a hit effect all present",
-			def.tier == 2 and def.max_hp == 9 and def.ranged_range == 4 and def.attack_frames.size() == 7 and def.attack_hit_frame == 3 and def.hframes == 22
+	check("shaman: a tier 2 caster with 13 HP that casts from 4 tiles, with a cast animation, a bolt, a sound and a hit effect all present",
+			def.tier == 2 and def.max_hp == 13 and def.ranged_range == 4 and def.attack_frames.size() == 7 and def.attack_hit_frame == 3 and def.hframes == 22
 			and ResourceLoader.exists("res://art/spells/%s/bolt_sheet.png" % def.bolt_effect) and FileAccess.file_exists("res://art/spells/%s/bolt_sheet.json" % def.bolt_effect)
 			and ResourceLoader.exists("res://art/spells/hit_fx/%s_sheet.png" % def.hit_effect) and FileAccess.file_exists("res://audio/sfx/%s.wav" % def.cast_sound))
 
