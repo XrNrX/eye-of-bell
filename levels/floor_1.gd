@@ -180,19 +180,16 @@ const ITEMS := [
 	{"cell": Vector2i(11, 13), "def": "res://data/items/hearth_coal.tres"},  # The level's one Hearth Coal (a trip to the safe campfire zone), in the long corridor south of room 5.
 	{"cell": Vector2i(4, 7), "def": "res://data/items/darts.tres", "count": 4},
 	{"cell": Vector2i(10, 10), "def": "res://data/items/key.tres"},  # Room 5: key one (opens the way to the stairs).
-	{"cell": Vector2i(10, 9), "def": "res://data/items/healing_potion.tres"},
 	{"cell": Vector2i(9, 11), "def": "res://data/items/threadbare_robes.tres"},  # Room 5: the Mage's armour (Leather Armour is not for him): dull wool robes, +1 defence, casters only.
 	{"cell": Vector2i(8, 11), "def": "res://data/items/dagger.tres"},
 	{"cell": Vector2i(12, 11), "def": "res://data/items/mace.tres"},  # Room 3.
 	{"cell": Vector2i(14, 7), "def": "res://data/items/scroll.tres"},
-	{"cell": Vector2i(16, 11), "def": "res://data/items/healing_potion.tres"},
 	{"cell": Vector2i(12, 7), "def": "res://data/items/darts.tres", "count": 3},
 	{"cell": Vector2i(16, 5), "def": "res://data/items/scroll.tres"},  # The nook north of room 3.
 	{"cell": Vector2i(20, 3), "def": "res://data/items/key.tres"},  # Room 7: key two.
-	{"cell": Vector2i(20, 9), "def": "res://data/items/healing_potion.tres"},  # Room 2.
-	{"cell": Vector2i(18, 1), "def": "res://data/items/healing_potion.tres", "count": 3},  # Closet behind the plain door.
+	{"cell": Vector2i(18, 1), "def": "res://data/items/healing_potion.tres"},  # Closet behind the plain door.
 	{"cell": Vector2i(20, 1), "def": "res://data/items/scroll.tres"},  # Closet behind the locked door: the best loot.
-	{"cell": Vector2i(20, 1), "def": "res://data/items/healing_potion.tres", "count": 2},
+	{"cell": Vector2i(20, 1), "def": "res://data/items/healing_potion.tres"},
 	{"cell": Vector2i(20, 1), "def": "res://data/items/darts.tres", "count": 6},
 	{"cell": Vector2i(20, 1), "def": "res://data/items/scroll_resurrection.tres"},  # Rare: the locked closet.
 	{"cell": Vector2i(13, 19), "def": "res://data/items/key.tres"},  # Room 4: key three (opens the locked closet).
@@ -210,7 +207,7 @@ const ITEMS := [
 	{"cell": Vector2i(18, 19), "def": "res://data/items/arrow.tres", "count": 6},  # The corridor to the far stairs.
 	{"cell": Vector2i(15, 19), "def": "res://data/items/flail.tres"},  # The passage into room 6: a wild, heavy weapon.
 	{"cell": Vector2i(7, 17), "def": "res://data/items/scroll.tres"},  # The cave.
-	{"cell": Vector2i(7, 18), "def": "res://data/items/healing_potion.tres", "count": 2},
+	{"cell": Vector2i(7, 18), "def": "res://data/items/healing_potion.tres"},
 	{"cell": Vector2i(8, 15), "def": "res://data/items/leather_armour.tres"},
 	{"cell": Vector2i(20, 19), "def": "res://data/items/healing_potion.tres"},  # The corridor to the far stairs.
 	{"cell": Vector2i(15, 9), "def": "res://data/items/long_sword.tres"},  # Room 3: a better sword than the short one, with the mace and hammer.
@@ -219,11 +216,11 @@ const ITEMS := [
 	{"cell": Vector2i(7, 11), "def": "res://data/items/bear_trap.tres"},  # Beside the long corridor whose skeleton chases you.
 	{"cell": Vector2i(18, 14), "def": "res://data/items/bear_trap.tres"},  # The east corridor, above the skeleton guard.
 	{"cell": Vector2i(12, 10), "def": "res://data/items/war_hammer.tres"},  # Room 3, by the mace: the heavy weapon that breaks a cracked wall.
-	{"cell": Vector2i(2, 3), "def": "res://data/items/healing_potion.tres", "count": 3},  # The secret closet behind the cracked wall.
+	{"cell": Vector2i(2, 3), "def": "res://data/items/healing_potion.tres", "count": 2},  # The secret closet behind the cracked wall.
 	{"cell": Vector2i(2, 4), "def": "res://data/items/scroll.tres"},
 	{"cell": Vector2i(2, 5), "def": "res://data/items/darts.tres", "count": 8},
 	{"cell": Vector2i(2, 5), "def": "res://data/items/scroll_resurrection.tres"},  # Rare: the secret closet.
-	{"cell": Vector2i(16, 3), "def": "res://data/items/healing_potion.tres", "count": 3},  # The closet behind the thick corrupted wall.
+	{"cell": Vector2i(16, 3), "def": "res://data/items/healing_potion.tres", "count": 2},  # The closet behind the thick corrupted wall.
 	{"cell": Vector2i(16, 3), "def": "res://data/items/scroll.tres"},
 	{"cell": Vector2i(16, 3), "def": "res://data/items/dried_meat.tres", "count": 2},
 	{"cell": Vector2i(2, 3), "def": "res://data/items/leather_armour.tres"},
