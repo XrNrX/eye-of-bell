@@ -476,7 +476,7 @@ row has a reason to want it. A Fighter does not, and that is fine. Today a monst
 | Build | What it gets | Against what |
 |---|---|---|
 | Fighter: Str 18, Con 18, Dex 15 | +2 damage, +8 HP (62), +8% to hit, +4% crit | Long sword 6-11, Azure Brand 7-13 plus fire. The Warden (80 HP) takes about 10 landed blows from a long sword instead of 12. |
-| Thief: Str 18, Dex 18, 2 spare | +4 dagger damage (5-8), +4% to hit, +2% crit (16%, 24% with a dagger; the cap is 40%) | Fodder already dies in 1 to 2 blows. The biggest gain, but on a back-row thrower. |
+| Thief: Str 18, Dex 18, 2 spare | +4 dagger damage (6-10), +4% to hit, +2% crit (16%, 24% with a dagger; the cap is 40%) | Fodder already dies in 1 to 2 blows. The biggest gain, but on a back-row thrower. |
 | Mage: Int 18, Con 18 | +3 mana (27), +1 spell damage, +18 HP (44) | Fireball 6-12. The extra HP is the real gain; still the frailest hero. |
 | Cleric: Wis 18, Con 18, 2 spare | +4 mana (22), +2 healing (Heal 6-12), +12 HP (56) | Heal costs 4: one more Heal per full pool. |
 
