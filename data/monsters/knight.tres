@@ -6,11 +6,11 @@
 [resource]
 script = ExtResource("1_def")
 display_name = "Horned Knight"
-max_hp = 26
+max_hp = 32
 attack = 4
 defence = 5
-damage_min = 3
-damage_max = 7
+damage_min = 4
+damage_max = 8
 attack_interval = 2.4
 step_interval = 1.6
 reaction_delay = 0.6

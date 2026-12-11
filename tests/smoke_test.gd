@@ -2404,8 +2404,8 @@ func _check_knight() -> void:
 	await create_timer(0.2).timeout
 	var def: Resource = load("res://data/monsters/knight.tres")
 	var guard: Resource = load("res://data/monsters/skeleton_guard.tres")
-	check("knight: tier 2, 26 HP, defence 5, slower than the skeleton guard, melee only, with idle, attack, walk and hurt frames and a hit frame inside the attack",
-			def.tier == 2 and def.max_hp == 26 and def.defence == 5 and def.step_interval > guard.step_interval and def.attack_interval > guard.attack_interval and def.ranged_range == 0
+	check("knight: tier 2, 32 HP, defence 5, slower than the skeleton guard, melee only, with idle, attack, walk and hurt frames and a hit frame inside the attack",
+			def.tier == 2 and def.max_hp == 32 and def.defence == 5 and def.step_interval > guard.step_interval and def.attack_interval > guard.attack_interval and def.ranged_range == 0
 			and def.hframes == 24 and def.idle_frames.size() > 0 and def.walk_frames.size() == 8 and def.hurt_frames.size() == 4 and def.attack_frames.size() == 7
 			and def.attack_hit_frame >= 0 and def.attack_hit_frame < def.attack_frames.size())
 	var knight: Node = _monster("knight", AHEAD_1)
