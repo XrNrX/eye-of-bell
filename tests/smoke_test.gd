@@ -2504,7 +2504,7 @@ func _check_robes() -> void:
 	var fighter = party.members.filter(func(m): return m.class_id() == "fighter")[0]
 	var thief = party.members.filter(func(m): return m.class_id() == "thief")[0]
 	var cleric = party.members.filter(func(m): return m.class_id() == "cleric")[0]
-	check("robes: armour worth +1 defence (the leather is +2), with all three pictures, and for casters only: the mage and the cleric may wear them, the fighter and the thief may not",
+	check("robes: armour worth +1 defence (the leather is +3), with all three pictures, and for casters only: the mage and the cleric may wear them, the fighter and the thief may not",
 			robes.type == ItemDef.Type.ARMOUR and robes.defence_bonus == 1 and robes.defence_bonus < leather.defence_bonus and robes.icon != null and robes.floor_icon != null and robes.hud_icon != null
 			and party.can_equip(mage, robes) and party.can_equip(cleric, robes) and not party.can_equip(fighter, robes) and not party.can_equip(thief, robes)
 			and not party.can_equip(mage, leather))
@@ -3663,7 +3663,7 @@ func _check_vox_proto() -> void:
 	check("vox: any other level is drawn as before", not DM.voxel_look and not DM.is_destructible(Vector2i(5, 8)))
 
 
-## The shield: the Fighter starts with it in his second hand, +3 defence while held; only he can hold one.
+## The shield: the Fighter starts with it in his second hand, +2 defence while held (less than Leather Armour's +3); only he can hold one.
 func _check_shield() -> void:
 	var fighter = null
 	for m in party.members:
@@ -3675,7 +3675,7 @@ func _check_shield() -> void:
 	fighter.hands[1] = null
 	var bare: int = party.stats(fighter).defence
 	fighter.hands[1] = ItemStack.of(shield, 1)
-	check("shield: +3 defence while held", party.stats(fighter).defence == bare + 3)
+	check("shield: +2 defence while held", party.stats(fighter).defence == bare + 2)
 	check("shield: only the Fighter can hold one", party.members.all(func(m): return party.can_equip(m, shield) == (m.class_id() == "fighter")))
 	for i in kept.size():
 		fighter.hands[i] = kept[i]
