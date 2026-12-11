@@ -17,7 +17,7 @@ var marks := []
 var out_dir := ""  # SHOWCASE_FRAMES: where the frames go.
 
 func _cap() -> void:
-	if not recording or n >= 900:
+	if not recording or n >= 1500:
 		return
 	var img := root.get_texture().get_image()
 	img.resize(640, 360, Image.INTERPOLATE_NEAREST)
@@ -247,6 +247,39 @@ func _init() -> void:
 	await wait(0.9)
 	party.revive(cleric.slot, item("scroll_resurrection"))
 	mark("revive")
+	await wait(3.0)
+	# ---------------- E: the slime swarm (three slimes gather and merge into a Megaslimezoid, which splits when it dies) ----------------
+	dungeon.clear_monsters()
+	party.god_mode = true
+	refill()
+	player.restore(Vector2i(29, 46), 0)
+	await wait(0.8)
+	var swarm: Array = [spawn("swarm_slime", Vector2i(27, 43)), spawn("swarm_slime", Vector2i(31, 43)), spawn("swarm_slime", Vector2i(29, 42))]
+	var big: Node = null
+	t = 0.0
+	while big == null and t < 12.0:
+		await wait(0.1)
+		t += 0.1
+		for m in get_nodes_in_group("monsters"):
+			if is_instance_valid(m) and m.def.resource_path.ends_with("swarm_megaslimezoid.tres"):
+				big = m
+	mark("merged")
+	await wait(1.6)
+	if big != null:
+		t = 0.0
+		while alive(big) and t < 2.5:
+			swing("fighter")
+			swing("thief")
+			await wait(0.2)
+			t += 0.2
+		await cast("mage", "Fireball")
+		await wait(0.4)
+		finish(big)
+		mark("split")
+	await wait(2.2)
+	await cast("mage", "Chain Lightning")
+	await wait(1.4)
+	await cast("mage", "Fireball")
 	await wait(3.0)
 	recording = false
 	print("frames ", n, " ", marks)
