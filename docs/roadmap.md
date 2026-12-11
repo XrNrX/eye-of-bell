@@ -210,6 +210,7 @@ Loose ends from phases that are otherwise done, plus things the 13 Nov tech brie
 - [x] Zombie gas: recolour the death gas to rot and disease, not the curse (prompt below)
 - [x] Parked work: turn the git stashes (boss-room ambush, fog of war) into named branches, e.g. wip/boss-ambush and wip/fog-of-war, and list them in CLAUDE.md under "Parked work". Do this before Step 7, so the refactors don't make them harder to apply.
 - [ ] Webbed camp check: add it to Party.camp_refusal(), which does not check is_webbed() though docs/combat_design.md says a camp cannot be made while stuck in a web (add a smoke check)
+- [ ] Slime swarm art: each tier its own PixelLab sheet and a PixelLab merge effect, replacing the tinted shared sheet and the code-drawn wobble (prompt below)
 
 **5.7 prompt (Enemy health bars)**
 
@@ -324,6 +325,16 @@ from PixelLab following docs/art_style.md, one picture first for my OK;
 a hit effect from the VFX tool; log it. Three nest in the cave at
 (8,17), replacing the skeleton at (9,18). Run the tests.
 ```
+
+**Slime swarm art prompt (each tier its own sprite, and a merge animation)**
+
+Deferred on 11 Dec 2026 from the slime swarm work (commits `75f9514`, `be1271e`, `4dc6cf1`). Today the four swarm tiers (`data/monsters/swarm_*.tres`: Slime, Ooze, Megaslimezoid the SUPER slime, Gloopocalypse) share `art/monsters/slime/slime_sheet.png`, told apart only by `MonsterDef.tint` and `pixel_size`, and the merge is a squash-and-pulse drawn in code (`Monster._merge_wobble`, `wobble_left`). Both are listed as placeholders in `docs/asset_log.md`.
+
+> Give each slime swarm tier its own PixelLab sprite sheet and replace the code-drawn merge wobble with a PixelLab VFX merge effect. Follow `docs/art_style.md` (prompt suffix, palette, 1px ink outline) and log every asset in `docs/asset_log.md`.
+> 1. Make the small Slime first: a 192x192 image with `create_image_pixflux` (init from the current slime idle frame), animated with `animate_image_pixminimax` (idle, attack, hurt, walk), built with `tools/art/gen_monster_sheets_hd.py` (add a spec) into `art/monsters/swarm_slime/`. Show me a screenshot in the test room's swarm station and get the look approved before making the rest.
+> 2. Then the Ooze, the Megaslimezoid and the Gloopocalypse the same way, each clearly bigger and more grotesque than the last (more bubbles, things caught inside, the Gloopocalypse a heaving mass with skulls in it), so a player reads the tier at a glance. Keep their world size (set `pixel_size` so the height stays as now, and let `Monster._fit_under_ceiling` squeeze the two big ones). Drop the `tint` once each has its own colours. Set `attack_hit_frame` for each new attack.
+> 3. The merge: a `vfx_workbench` one-shot (slime tendrils reaching out and pulling together into one quivering blob, a gloopy splash) played at the merged slime's tile by `SlimeSwarm.merge_group` as an additive or normal flipbook (like `spell_effects.trap_snap`), with the new slime appearing as it ends. Remove the code wobble (or keep it only as the fallback when the sheet is missing). Optionally a short reverse of it for a split.
+> 4. Update the test room swarm checks if any rely on the shared sheet, run the test room and smoke tests, and update CLAUDE.md's slime swarm paragraph and the placeholder list.
 
 ## Spell VFX pass
 
