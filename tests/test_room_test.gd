@@ -565,12 +565,12 @@ func _check_swarm(player: Node, tools: Node, press: Callable) -> void:
 	check("within ~4 turns they meet away from the door and merge into the SUPER slime (%d turns)" % turns,
 			made != null and turns <= 5 and swarm_now.call().size() == 1 and swarm.size_of(made) == 3
 			and swarm.tiles_apart(made.cell, player.cell) > 1)
-	check("its HP is the parts' HP added up (6)", made != null and made.hp == 6 and made.max_hp() == 6)
+	check("its HP is the parts' HP added up (18)", made != null and made.hp == 18 and made.max_hp() == 18)
 	check("it is drawn bigger than a slime", made != null and made.sprite.pixel_size > slime.pixel_size)
 	check("the debug log tells each slime's state and target", swarm.log_lines.any(func(l): return str(l).contains("REGROUP ->"))
 			and swarm.log_lines.any(func(l): return str(l).contains("MERGE ->")))
 	check("Brother Felix is smug about it", banter.said.any(func(s): return str(s).begins_with("Brother Felix:")))
-	check("a merged slime saves its size and its maximum HP", made != null and int(made.save_state().size) == 3 and int(made.save_state().max_hp) == 6)
+	check("a merged slime saves its size and its maximum HP", made != null and int(made.save_state().size) == 3 and int(made.save_state().max_hp) == 18)
 	press.call(KEY_SLASH)
 	check("/ turns it off again", not swarm.debug_log)
 	# Unless one is killed first: the other two make only an Ooze.
