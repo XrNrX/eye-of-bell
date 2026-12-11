@@ -115,7 +115,7 @@ the Red Shaman (`data/monsters/red_shaman.tres`, a goblin in a red hood with a s
 
 ## Reach: the Goblin Halberdier
 
-A monster with `MonsterDef.ranged_range` of 2 and no `bolt_effect` has a **polearm's reach**: it can strike from the next tile or from exactly two tiles away on the party's row or column with a clear line (a wall or closed door stops it; a portcullis does not). The Goblin Halberdier (`data/monsters/halberdier.tres`) is the first: tier 2, 11 HP, attack 4, defence 3, damage 2-5, a stab every 2.0 s.
+A monster with `MonsterDef.ranged_range` of 2 and no `bolt_effect` has a **polearm's reach**: it can strike from the next tile or from exactly two tiles away on the party's row or column with a clear line (a wall or closed door stops it; a portcullis does not). The Goblin Halberdier (`data/monsters/halberdier.tres`) is the first: tier 2, 13 HP (11 until 11 Dec, when the tier 1 Skeleton had more), attack 4, defence 3, damage 2-5, a stab every 2.0 s.
 
 - **Behaviour:** he heads for a tile two away in line with the party and stops there, stabbing; he does not close in while he can strike. A hero in the front row cannot hit back at two tiles (melee reaches one): the answer is to close in, throw something, shoot or cast.
 - **The blow:** nothing flies; the damage lands a moment after the stab (0.05 s a tile), rolled like any monster blow, with the usual flash, direction and hit effect.

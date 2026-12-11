@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_def")
 display_name = "Goblin Halberdier"
-max_hp = 11
+max_hp = 13
 attack = 4
 defence = 3
 damage_min = 2

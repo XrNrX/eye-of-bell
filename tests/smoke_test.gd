@@ -2534,8 +2534,8 @@ func _check_halberdier() -> void:
 	player.restore(SPOT, EAST)
 	await create_timer(0.2).timeout
 	var def: Resource = load("res://data/monsters/halberdier.tres")
-	check("halberdier: tier 2, 11 HP, defence 3, a reach of 2 with no projectile and no cast sound, with idle, attack, walk and hurt frames and a hit frame inside the attack",
-			def.tier == 2 and def.max_hp == 11 and def.defence == 3 and def.ranged_range == 2 and def.bolt_effect == "" and def.cast_sound == "" and def.hframes == 24
+	check("halberdier: tier 2, 13 HP, defence 3, a reach of 2 with no projectile and no cast sound, with idle, attack, walk and hurt frames and a hit frame inside the attack",
+			def.tier == 2 and def.max_hp == 13 and def.defence == 3 and def.ranged_range == 2 and def.bolt_effect == "" and def.cast_sound == "" and def.hframes == 24
 			and def.idle_frames.size() > 0 and def.walk_frames.size() == 8 and def.hurt_frames.size() == 4 and def.attack_frames.size() == 7
 			and def.attack_hit_frame >= 0 and def.attack_hit_frame < def.attack_frames.size())
 	var h: Node = _monster("halberdier", Vector2i(8, 13))
