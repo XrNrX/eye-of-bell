@@ -361,4 +361,4 @@ None of these were made with the VFX suite, so they should be replaced.
 
 ## PLACEHOLDERS: the slime swarm (11 Dec 2026, 0 generations)
 - The four swarm tiers (Slime, Ooze, Megaslimezoid, Gloopocalypse: `data/monsters/swarm_*.tres`) reuse the PixelLab slime sheet `art/monsters/slime/slime_sheet.png`, told apart by `MonsterDef.tint` and `pixel_size`. Give each tier its own PixelLab sheet later.
-- The merge warning (a slime squashing and stretching and pulsing pale, `Monster._merge_wobble`) is drawn in code; the rule is a PixelLab `vfx_workbench` effect for anything kept. The sound `audio/sfx/slime_gloop.wav` is synthesised (`gen_sounds.py`).
+- The merge wobble (a just-merged slime squashing and stretching and pulsing pale for a second, `Monster._merge_wobble`) is drawn in code; the rule is a PixelLab `vfx_workbench` effect for anything kept. The sound `audio/sfx/slime_gloop.wav` is synthesised (`gen_sounds.py`).

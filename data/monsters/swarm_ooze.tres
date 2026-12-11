@@ -19,6 +19,7 @@ wind_up = 0.5
 flank_after = 3.5
 sight_range = 3
 merge_into = "res://data/monsters/swarm_megaslimezoid.tres"
+swarm_size = 2
 split_into = "res://data/monsters/swarm_slime.tres"
 split_count = 3
 tint = Color(1, 1, 1, 1)

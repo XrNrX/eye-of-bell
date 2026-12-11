@@ -18,6 +18,7 @@ extends CanvasLayer
 ##
 ## The ambush corridor is a stand-in: stepping on a trigger tile in DungeonMap.AMBUSHES spawns its monsters.
 
+const SlimeSwarm := preload("res://scripts/slime_swarm.gd")
 const Puzzles := preload("res://scripts/puzzles.gd")
 const ItemDef := preload("res://scripts/item_def.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
@@ -209,6 +210,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_camp_prep()
 		KEY_PERIOD:
 			_camp_now()
+		KEY_SLASH:
+			SlimeSwarm.debug_log = not SlimeSwarm.debug_log
+			_say("Slime debug log %s." % ("on: every swarm slime's turn prints to the output" if SlimeSwarm.debug_log else "off"))
 		KEY_9:
 			_hold_ahead()
 		KEY_0:
@@ -610,6 +614,7 @@ func _refresh_help() -> void:
 		",   WOUND AND DRAIN THE PARTY (CAMP TEST)",
 		".   MAKE CAMP WITHOUT A BEDROLL",
 		"\\   LIFT / RESTORE CURSE ZONE",
+		"/   SLIME DEBUG LOG %s" % _on(SlimeSwarm.debug_log),
 		"O   TUNE          %s" % PACING_FIELDS[tune_index][1],
 		"[ ] -/+ 0.1S      Y FROM FILES",
 		_pacing_table(),

@@ -307,8 +307,8 @@ const MONSTERS := [
 	{"cell": Vector2i(31, 39), "def": "res://data/monsters/slime.tres"},
 	{"cell": Vector2i(34, 24), "def": "res://data/monsters/skeleton.tres", "holds": true},  # The traps station: lure it onto the armed trap. (It holds its ground: left to wander it walked onto the trap by itself.)
 	{"cell": Vector2i(34, 27), "def": "res://data/monsters/skeleton.tres", "holds": true},  # The sealed pen.
-	# The slime swarm (scripts/slime_swarm.gd): three slimes that will merge into an Ooze, three Oozes that will make a Megaslimezoid,
-	# and two lines that will not, one through the door and one through the narrow corridor.
+	# The slime swarm (scripts/slime_swarm.gd): three touching slimes (they merge into a Megaslimezoid, the SUPER slime, as soon as
+	# the party comes near), three Oozes in the south room (a Gloopocalypse), and two lines split by the door and the corridor.
 	{"cell": Vector2i(23, 42), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
 	{"cell": Vector2i(24, 42), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
 	{"cell": Vector2i(23, 43), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
@@ -401,9 +401,9 @@ O [ ] Y = TUNE"},
 	{"cell": Vector2i(26, 29), "side": 0, "text": "OPEN ROOM
 FLANKING"},
 	{"cell": Vector2i(36, 42), "side": 3, "text": "SLIME SWARM
-3 TOUCHING MERGE
-DOORS AND NARROW
-CORRIDORS STOP IT"},
+NEAR SLIMES REGROUP
+TOUCHING ONES MERGE
+DOORS STOP IT"},
 	{"cell": Vector2i(22, 37), "side": 1, "text": "HELD MONSTER
 9 = HOLD AHEAD
 0 = FREE ALL"},

@@ -505,9 +505,10 @@ func _check_polymorph(player: Node) -> void:
 	banter.reset_timers()
 
 
-## The slime swarm (scripts/slime_swarm.gd): three touching slimes are warned one turn, then merge into an Ooze with 1.5 x their
-## HP; slimes in a doorway or a one-tile corridor do not join; a merged one splits into the tier below when it dies.
-func _check_swarm(player: Node) -> void:
+## The slime swarm (scripts/slime_swarm.gd). On each slime's turn: touching slimes merge at once (sizes and HP added up: two small
+## make an Ooze, three a Megaslimezoid, the SUPER slime); others a short WALK away regroup on one meeting point clear of the party,
+## going round the party; a doorway or a one-tile corridor keeps them apart; a merged one splits when it dies; the / key logs it.
+func _check_swarm(player: Node, tools: Node, press: Callable) -> void:
 	for n in get_nodes_in_group("monsters"):
 		n.free()
 	await process_frame
@@ -521,80 +522,137 @@ func _check_swarm(player: Node) -> void:
 	banter.reset_timers()
 	banter.said.clear()
 	party.god_mode = true
-	swarm.set_process(false)  # (The test turns its clock by hand.)
-	player.restore(Vector2i(28, 42), 1)  # (Within the swarm's 8 tiles of every slime here.)
-	await create_timer(0.3).timeout
 	var slime: Resource = load("res://data/monsters/swarm_slime.tres")
 	var ooze: Resource = load("res://data/monsters/swarm_ooze.tres")
+	var mega_def: Resource = load("res://data/monsters/swarm_megaslimezoid.tres")
+	var gloop: Resource = load("res://data/monsters/swarm_gloopocalypse.tres")
+	check("sizes pick the kind: 1 slime, 2 ooze, 3-5 Megaslimezoid, 6 Gloopocalypse", swarm.kind_for_size(slime, 1) == slime
+			and swarm.kind_for_size(slime, 2) == ooze and swarm.kind_for_size(ooze, 3) == mega_def and swarm.kind_for_size(slime, 5) == mega_def
+			and swarm.kind_for_size(mega_def, 6) == gloop)
 	var spawn := func(def: Resource, c: Vector2i) -> Node:
 		var mon: Node = dungeon.spawn_monster(def, c)
 		mon.holds_ground = true
-		mon.move_wait = 999.0  # (Stays put: the test moves nothing but the swarm's clock.)
+		mon.move_wait = 999.0  # (Moves only when the test gives it a turn.)
 		return mon
-	var cluster: Array = [spawn.call(slime, Vector2i(23, 42)), spawn.call(slime, Vector2i(24, 42)), spawn.call(slime, Vector2i(23, 43))]
-	cluster[0].hp = 1
-	var alone: Node = spawn.call(slime, Vector2i(28, 44))
-	var by_corridor: Array = [spawn.call(slime, Vector2i(31, 45)), spawn.call(slime, Vector2i(31, 46)), spawn.call(slime, Vector2i(31, 47))]
+	var swarm_now := func() -> Array:
+		return get_nodes_in_group("monsters").filter(func(mon): return not mon.dying and str(mon.def.merge_into) != "")
+	# One turn for every swarm slime: each takes its move turn, then the steps play out.
+	var take_turns := func() -> void:
+		for mon in swarm_now.call():
+			if is_instance_valid(mon) and not mon.dying and not mon._walking:
+				mon._on_tick()
+		for mon in get_nodes_in_group("monsters"):
+			mon.move_wait = 999.0
+		await create_timer(0.35).timeout
+
+	# The test case: three slimes 4 tiles apart in a room, the party at the doorway.
+	player.restore(Vector2i(34, 41), 1)
+	await create_timer(0.3).timeout
+	press.call(KEY_SLASH)
+	check("/ turns the slime debug log on", swarm.debug_log)
+	swarm.log_lines.clear()
+	var three: Array = [spawn.call(slime, Vector2i(26, 43)), spawn.call(slime, Vector2i(30, 43)), spawn.call(slime, Vector2i(28, 45))]
+	var plan: Dictionary = swarm.take_turn(three[0])
+	check("three slimes a short walk apart regroup on one tile clear of the party (%s)" % str(plan.get("target")),
+			plan.state == "regroup" and plan.target != null and swarm.tiles_apart(plan.target, player.cell) > swarm.PARTY_CLEAR
+			and swarm.take_turn(three[1]).target == plan.target and swarm.take_turn(three[2]).target == plan.target)
+	var turns := 0
+	while turns < 6 and swarm.merges.filter(func(m): return m.size == 3).is_empty():
+		await take_turns.call()
+		turns += 1
+	var supers: Array = swarm_now.call().filter(func(mon): return mon.def == mega_def)
+	var made: Node = supers[0] if supers.size() == 1 else null
+	check("within ~4 turns they meet away from the door and merge into the SUPER slime (%d turns)" % turns,
+			made != null and turns <= 5 and swarm_now.call().size() == 1 and swarm.size_of(made) == 3
+			and swarm.tiles_apart(made.cell, player.cell) > 1)
+	check("its HP is the parts' HP added up (6)", made != null and made.hp == 6 and made.max_hp() == 6)
+	check("it is drawn bigger than a slime", made != null and made.sprite.pixel_size > slime.pixel_size)
+	check("the debug log tells each slime's state and target", swarm.log_lines.any(func(l): return str(l).contains("REGROUP ->"))
+			and swarm.log_lines.any(func(l): return str(l).contains("MERGE ->")))
+	check("Brother Felix is smug about it", banter.said.any(func(s): return str(s).begins_with("Brother Felix:")))
+	check("a merged slime saves its size and its maximum HP", made != null and int(made.save_state().size) == 3 and int(made.save_state().max_hp) == 6)
+	press.call(KEY_SLASH)
+	check("/ turns it off again", not swarm.debug_log)
+	# Unless one is killed first: the other two make only an Ooze.
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	var two: Array = [spawn.call(slime, Vector2i(26, 43)), spawn.call(slime, Vector2i(30, 43)), spawn.call(slime, Vector2i(28, 45))]
+	two[2].take_hit({"hit": true, "damage": 99, "chance": 100, "crit": false, "by": 0})
+	await process_frame
+	turns = 0
+	while turns < 8 and swarm_now.call().size() > 1:
+		await take_turns.call()
+		turns += 1
+	check("kill one first and the other two only make an Ooze", swarm_now.call().size() == 1 and swarm_now.call()[0].def == ooze)
+	# A slime at the party fights rather than merging; touching slimes merge at once; doors and corridors keep them apart.
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	var fighter: Node = spawn.call(slime, Vector2i(33, 41))
+	var partner: Node = spawn.call(slime, Vector2i(32, 41))
+	fighter._on_tick()
+	check("a slime beside the party attacks instead of merging", is_instance_valid(fighter) and not fighter.dying
+			and str(swarm.log_lines.back()).contains("ATTACK"))
+	partner._on_tick()
+	check("its partner on its own turn merges with it at once", not is_instance_valid(partner) or partner.dying)
+	await process_frame
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
 	dungeon.open_door(Vector2i(25, 46))
 	await create_timer(0.9).timeout
-	var by_door: Array = [spawn.call(slime, Vector2i(25, 45)), spawn.call(slime, Vector2i(25, 46)), spawn.call(slime, Vector2i(25, 47))]
-	swarm.turn = 0
-	swarm.next_turn()
-	check("turn 1: nothing yet", not cluster.any(func(mon): return mon.merge_warned))
-	swarm.next_turn()
-	check("turn 2: the three touching slimes are warned, the lone one is not", cluster.all(func(mon): return mon.merge_warned) and not alone.merge_warned)
-	check("a line through a one-tile corridor or an open doorway is no cluster", not by_corridor.any(func(mon): return mon.merge_warned)
-			and not by_door.any(func(mon): return mon.merge_warned))
-	await create_timer(0.1).timeout
-	check("a warned slime wobbles", cluster[1].sprite.scale != Vector3.ONE)
-	swarm.next_turn()
-	var made: Node = DungeonMap.occupied.get(Vector2i(23, 42))
-	check("turn 3: they merge into an Ooze with 1.5 x their 5 HP (8)", made != null and made.def == ooze and made.hp == 8 and made.max_hp() == 8
-			and swarm.merges.size() == 1 and swarm.merges[0].count == 3 and not is_instance_valid(cluster[1]))
-	check("Brother Felix is smug about it", banter.said.any(func(s): return str(s).begins_with("Brother Felix:")))
-	check("a merged slime saves its own maximum HP", made != null and int(made.save_state().max_hp) == 8)
-	var before := get_nodes_in_group("monsters").filter(func(mon): return mon.def == slime and not mon.dying).size()
-	made.take_hit({"hit": true, "damage": 99, "chance": 100, "crit": false, "by": 0})
-	await process_frame
-	var pieces := get_nodes_in_group("monsters").filter(func(mon): return mon.def == slime and not mon.dying and mon.merge_rest > 0)
-	check("killed, the Ooze splits into 3 slimes that rest before merging again", made.dying and pieces.size() == 3
-			and get_nodes_in_group("monsters").filter(func(mon): return mon.def == slime and not mon.dying).size() == before + 3)
-	var mega: Node = dungeon.spawn_monster(load("res://data/monsters/swarm_megaslimezoid.tres"), Vector2i(28, 48))
-	mega.take_hit({"hit": true, "damage": 999, "chance": 100, "crit": false, "by": 0})
-	await process_frame
-	check("a Megaslimezoid splits into 4 Oozes", swarm.splits.size() == 2 and swarm.splits[1].count == 4 and swarm.splits[1].into == ooze)
-	# Gathering: three slimes within 5 tiles of each other walk together instead of going for the party; two alone do not.
+	var in_door: Node = spawn.call(slime, Vector2i(25, 46))
+	spawn.call(slime, Vector2i(25, 45))
+	var in_corridor: Node = spawn.call(slime, Vector2i(31, 46))
+	spawn.call(slime, Vector2i(31, 45))
+	check("a slime in a doorway or a one-tile corridor merges with nobody", swarm.touching_group(in_door).size() == 1
+			and swarm.touching_group(in_corridor).size() == 1)
 	for n in get_nodes_in_group("monsters"):
 		n.free()
 	await process_frame
+	# Path distance, not a straight line: two tiles apart through a wall is a long walk round by the door.
+	var north: Node = spawn.call(slime, Vector2i(28, 45))
+	spawn.call(slime, Vector2i(28, 47))
+	check("two slimes either side of a wall are not a regroup (the walk is 8)", swarm.regroup_cluster(north).size() == 1)
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	# The path goes round the party, never across the tiles beside it.
+	player.restore(Vector2i(30, 43), 1)
+	await create_timer(0.3).timeout
+	spawn.call(slime, Vector2i(28, 42))
+	var east: Node = spawn.call(slime, Vector2i(32, 42))  # (4 steps apart, the short way past the party's side.)
+	var goal = swarm.meeting_point(swarm.regroup_cluster(east))
+	var route := [east.cell]
+	for i in 12:
+		if not is_instance_valid(east) or east.dying:
+			break
+		east._on_tick()
+		east.move_wait = 999.0
+		if is_instance_valid(east) and not east.dying:
+			route.append(east.cell)
+		await create_timer(0.35).timeout
+	check("the meeting point is clear of the party and the walk there goes round it (%s, %s)" % [str(goal), str(route)],
+			goal != null and swarm.tiles_apart(goal, player.cell) > 2 and route.size() > 2
+			and not route.any(func(c): return swarm.beside_party(c)) and (not is_instance_valid(east) or east.dying))
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	# Death splits.
 	player.restore(Vector2i(34, 43), 1)
 	await create_timer(0.3).timeout
-	var spread: Array = [spawn.call(slime, Vector2i(27, 41)), spawn.call(slime, Vector2i(30, 41)), spawn.call(slime, Vector2i(28, 45))]  # (All within the 8 tiles of the party that wake a swarm.)
-	var pair: Array = [spawn.call(slime, Vector2i(35, 49)), spawn.call(slime, Vector2i(36, 49))]
-	check("three slimes within 5 tiles gather; a pair with no third near does not", swarm.gather_step(spread[0]).gathering
-			and not swarm.gather_step(pair[0]).gathering)
-	for i in 14:
-		for mon in spread:
-			if not mon._walking:
-				mon._on_tick()
-		await create_timer(0.35).timeout
-	var groups: Array = swarm.clusters(swarm.ready_slimes())
-	check("they walk together into one cluster (now at %s)" % str(spread.map(func(mon): return mon.cell)),
-			groups.any(func(g): return spread.all(func(mon): return mon in g)))
-	for n in get_nodes_in_group("monsters"):
-		n.free()
+	var ooze_one: Node = dungeon.spawn_monster(ooze, Vector2i(28, 42))
+	ooze_one.take_hit({"hit": true, "damage": 99, "chance": 100, "crit": false, "by": 0})
 	await process_frame
-	var near: Node = spawn.call(slime, Vector2i(33, 43))
-	spawn.call(slime, Vector2i(29, 43))
-	spawn.call(slime, Vector2i(29, 44))
-	for i in 3:
-		if not near._walking:
-			near._on_tick()
-		await create_timer(0.35).timeout
-	var off: Vector2i = near.cell - player.cell
-	check("a gathering slime keeps off the party (now %s away)" % str(off), absi(off.x) + absi(off.y) > 1)
+	var pieces := get_nodes_in_group("monsters").filter(func(mon): return mon.def == slime and not mon.dying and mon.merge_rest > 0)
+	check("killed, an Ooze splits into 3 slimes that rest before regrouping", pieces.size() == 3
+			and swarm.take_turn(pieces[0]).state == "rest")
+	var mega: Node = dungeon.spawn_monster(mega_def, Vector2i(28, 48))
+	mega.take_hit({"hit": true, "damage": 999, "chance": 100, "crit": false, "by": 0})
+	await process_frame
+	check("a Megaslimezoid splits into 4 Oozes", swarm.splits.size() >= 2 and swarm.splits.back().count == 4 and swarm.splits.back().into == ooze)
 	party.god_mode = false
-	swarm.set_process(true)
 	for n in get_nodes_in_group("monsters"):
 		n.free()
 	get_first_node_in_group("fight_tracker").in_fight = false
@@ -1108,7 +1166,7 @@ func _check_game() -> void:
 	await _check_altars(tools, player)
 	await _check_plate(player)
 	await _check_polymorph(player)
-	await _check_swarm(player)
+	await _check_swarm(player, tools, press)
 	press.call(KEY_X)
 	press.call(KEY_U)
 	# The ambush: walk onto the trigger.

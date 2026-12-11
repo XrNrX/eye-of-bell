@@ -95,11 +95,13 @@ extends Resource
 @export var drop_chance := 0.0
 
 @export_group("Swarm")
-## A swarm slime (slime_swarm.gd): merge_size or more of this kind touching side by side merge into `merge_into` (a MonsterDef
-## path; "" for the top tier, which never merges), and on death it splits into `split_count` of `split_into` (the tier below).
+## A swarm slime (slime_swarm.gd): touching slimes merge and the family's next kinds are `merge_into` (a MonsterDef path; "" for
+## the top tier, which never merges), and on death it splits into `split_count` of `split_into` (the tier below).
 ## Paths, not resources, because the tiers point at each other both ways.
 @export var merge_into := ""
-@export var merge_size := 3
+## How many small slimes one of this kind is made of (Slime 1, Ooze 2, Megaslimezoid 3, Gloopocalypse 6). A merge adds the
+## sizes up and becomes the biggest kind of the family whose swarm_size fits.
+@export var swarm_size := 1
 @export var split_into := ""
 @export var split_count := 0
 

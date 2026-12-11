@@ -1,127 +1,106 @@
 extends Node
 ## The slime swarm (built on request; only the test room has swarm slimes so far). The node "SlimeSwarm" (group "slime_swarm"),
-## made by the dungeon builder, watches every monster whose MonsterDef has a `merge_into` (the "Swarm" group: Slime -> Ooze ->
-## Megaslimezoid -> Gloopocalypse, data/monsters/swarm_*.tres).
-## - Turns: the game is real time, so the swarm keeps its own turn clock, TURN_SECONDS a turn (paused with the game). Every
-##   MERGE_EVERY turns it looks for clusters: MERGE_EVERY - 1 it WARNS (the slimes in a cluster stop, wobble and glow, and a gloopy
-##   sound plays), on the next turn the warned ones that still touch MERGE. Only slimes within AWAKE_RANGE tiles of the party
-##   gather (a swarm across the level does not merge unseen).
-## - A cluster is merge_size (3) or more slimes of the same kind touching side by side (not corners). A slime in a doorway or a
-##   narrow corridor (walls on both sides) never joins one, so doors and corridors keep clusters apart.
-## - A merge: one monster of the next tier on the tile nearest the cluster's middle, with HP_FACTOR (1.5) times the cluster's
-##   combined HP (Monster.max_hp_override) and the tier's own attack. The slimes it is made of go without a death: no XP, no loot.
-## - Gathering: a slime with enough of its own kind within GATHER_RANGE tiles to make a merge (merge_size, counting itself) does not
-##   chase the party. On each step of its own move clock (Monster._on_tick -> gather_step) it heads for a free open tile beside one
-##   of them and keeps off the tiles beside the party; one already touching another on an open tile waits there for the rest; one
-##   the party stands next to backs away. So the party must kill them before they meet, or fight what they become.
-## - A death: a monster with `split_into` breaks into `split_count` of the tier below on the free tiles nearest its body
-##   (a Megaslimezoid into 4 Oozes); they sit out REST_CHECKS merge checks first.
-## The wobble and glow are a PLACEHOLDER drawn in code (Monster._process); the rule is a PixelLab VFX effect for anything kept.
+## made by the dungeon builder, decides what every swarm slime (a MonsterDef with a `merge_into`: Slime -> Ooze -> Megaslimezoid
+## -> Gloopocalypse, data/monsters/swarm_*.tres) does on its move turn. Monster._on_tick asks take_turn() AFTER its own attack
+## check, so the order of what a slime does, highest first, is:
+##   a. ATTACK: the party is in reach. It fights (it does not run off mid-fight). That is Monster._on_tick, before it asks.
+##   b. MERGE: it touches one or more others side by side: they all merge at once into one bigger slime.
+##   c. REGROUP: other slimes are within REGROUP_RANGE steps of walking (the grid path, not a straight line). The whole cluster
+##      (every slime linked to it by such walks) heads for one shared meeting point: the tile nearest the cluster's average
+##      position that can be walked on and is more than PARTY_CLEAR tiles from the party. It is worked out again every turn, and
+##      the path there costs NEAR_PARTY_COST extra on each tile beside the party, so they go round the party, not past it.
+##   d. NORMAL: nothing to merge with. It chases or wanders like any monster.
+## - Size: every swarm slime has a size, how many small slimes it is made of (MonsterDef.swarm_size for a fresh one; a merged one
+##   keeps its own, Monster.swarm_size, saved). A merge adds the sizes up and the result is the biggest kind of the family whose
+##   swarm_size fits: Slime 1 (small), Ooze 2 (big), Megaslimezoid 3 (the SUPER slime), Gloopocalypse 6 (the top: it never merges).
+##   Its HP is the parts' HP added up (and its maximum their maximums); the bigger kinds are drawn bigger and have their own numbers.
+## - Merging needs every slime in it on an open tile (not a doorway or a one-tile corridor: open_tile), so doors and corridors keep
+##   slimes apart; the meeting point is always an open tile. Only slimes within AWAKE_RANGE tiles of the party join in, so a swarm
+##   across the level does not grow unseen.
+## - A death: a monster with `split_into` breaks into `split_count` of the tier below on the free tiles nearest its body; they sit
+##   out REST_TURNS of their own turns before they regroup or merge.
+## - Debug: SlimeSwarm.debug_log (the test room's / key) prints every swarm slime's state and target tile on each of its turns.
+## The wobble after a merge is a PLACEHOLDER drawn in code (Monster._merge_wobble); the rule is a PixelLab VFX effect for anything kept.
 
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 
-const TURN_SECONDS := 1.8
-const MERGE_EVERY := 3
-const HP_FACTOR := 1.5
-const REST_CHECKS := 2
-const GATHER_RANGE := 5  # Tiles (diagonals count one) within which a slime goes to join others of its kind.
-const AWAKE_RANGE := 8  # Tiles (diagonals count one) from the party within which slimes merge.
+const REGROUP_RANGE := 5    # Steps of walking within which another slime pulls it into a regroup.
+const PARTY_CLEAR := 2      # The meeting point is never within this many tiles of the party (diagonals count one).
+const NEAR_PARTY_COST := 10 # Extra path cost of a tile beside the party, so a regrouping slime goes round it.
+const AWAKE_RANGE := 8      # Tiles (diagonals count one) from the party within which slimes regroup and merge.
+const REST_TURNS := 3       # Turns a slime that has just split off sits out before it regroups or merges.
+const MEET_SEARCH := 8      # How far round the cluster's middle to look for a meeting point.
+const PATH_LIMIT := 60      # Most path cost looked at when walking to the meeting point.
+const MERGE_WOBBLE := 1.0   # Seconds the new slime wobbles and glows after a merge.
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
-var turn := 0
-var clock := 0.0
-var merges: Array = []  # For tests: {"from": kind, "into": kind, "count", "hp", "cell"} per merge.
-var splits: Array = []  # For tests: {"from": kind, "into": kind, "count", "cell"} per split.
+static var debug_log := false  # Print each slime's state and target every turn (test room: the / key).
+
+var merges: Array = []     # For tests: {"from": [kinds], "into": kind, "count", "size", "hp", "cell"} per merge.
+var splits: Array = []     # For tests: {"from": kind, "into": kind, "count", "cell"} per split.
+var log_lines: Array = []  # For tests: the debug lines (kept whether or not they are printed), last 200.
 
 
 func _ready() -> void:
 	add_to_group("slime_swarm")
 
 
-func _process(delta: float) -> void:
-	clock += delta
-	while clock >= TURN_SECONDS:
-		clock -= TURN_SECONDS
-		next_turn()
+## A swarm slime's move turn (Monster._on_tick asks, once it is sure it cannot strike the party). Returns what it decided:
+## {"state": "merge" | "regroup" | "normal" | "rest", "dir": the step to take (ZERO: stay), "target": the meeting point or null,
+## "merged": the new monster after a merge}. After a "merge" the slime that asked is gone: it must do nothing more.
+func take_turn(mon: Node) -> Dictionary:
+	var plan := _decide(mon)
+	_log(mon, plan)
+	return plan
 
 
-## One turn of the swarm's clock: a warning the turn before a merge, the merge on every MERGE_EVERY-th.
-func next_turn() -> void:
-	turn += 1
-	if turn % MERGE_EVERY == MERGE_EVERY - 1:
-		warn()
-	elif turn % MERGE_EVERY == 0:
-		merge()
+func _decide(mon: Node) -> Dictionary:
+	if mon.merge_rest > 0:
+		mon.merge_rest -= 1
+		return {"state": "rest", "dir": Vector2i.ZERO, "target": null}
+	if not can_join(mon):
+		return {"state": "normal", "dir": Vector2i.ZERO, "target": null}
+	# b. Touching others: merge now.
+	var group := touching_group(mon)
+	if group.size() >= 2:
+		return {"state": "merge", "dir": Vector2i.ZERO, "target": null, "merged": merge_group(group)}
+	# c. Others a short walk away: regroup.
+	var cluster := regroup_cluster(mon)
+	if cluster.size() < 2:
+		return {"state": "normal", "dir": Vector2i.ZERO, "target": null}
+	var target = meeting_point(cluster)
+	if target == null:
+		return {"state": "normal", "dir": Vector2i.ZERO, "target": null}
+	return {"state": "regroup", "dir": path_step(mon, target), "target": target}
 
 
-## The slimes that could merge now: swarm kinds below the top tier, alive, free of statuses (a held or polymorphed one does not),
-## not resting after a split, near the party, and not in a doorway or narrow corridor.
-func ready_slimes() -> Array:
-	# filter() keeps each monster the test says true for. By hand it is:
-	#   var out := []
-	#   for mon in get_tree().get_nodes_in_group("monsters"):
-	#       if _can_merge(mon):
-	#           out.append(mon)
-	#   return out
-	return get_tree().get_nodes_in_group("monsters").filter(func(mon): return _can_merge(mon))
-
-
-func _can_merge(mon: Node) -> bool:
-	return is_instance_valid(mon) and not mon.dying and str(mon.def.get("merge_into")) != "" and mon.statuses.is_empty() \
-			and mon.merge_rest <= 0 and open_tile(mon.cell) and _near_party(mon.cell)
-
-
-static func _near_party(c: Vector2i) -> bool:
-	var d := c - DungeonMap.player_cell
-	return maxi(absi(d.x), absi(d.y)) <= AWAKE_RANGE
-
-
-## What a swarm slime does on its move tick (Monster._on_tick asks). {"gathering": false}: nothing to gather with, it behaves as any
-## monster. Otherwise {"gathering": true, "dir": the step to take (ZERO: stay), "back_away": true when it is next to the party
-## with nowhere better to go (it steps away from the party instead)}.
-func gather_step(mon: Node) -> Dictionary:
-	if not _can_gather(mon):
-		return {"gathering": false}
-	# filter() picks the partners: others of its kind that could gather too, within GATHER_RANGE tiles. By hand:
-	#   var partners := []
-	#   for other in get_tree().get_nodes_in_group("monsters"):
-	#       if other != mon and other.def == mon.def and _can_gather(other) and _tiles_apart(other.cell, mon.cell) <= GATHER_RANGE:
-	#           partners.append(other)
-	var partners := get_tree().get_nodes_in_group("monsters").filter(func(other): return other != mon and other.def == mon.def \
-			and _can_gather(other) and _tiles_apart(other.cell, mon.cell) <= GATHER_RANGE)
-	if partners.size() + 1 < int(mon.def.merge_size):
-		return {"gathering": false}
-	var beside_party := {DungeonMap.player_cell: true}
-	for dir in DIRS:
-		beside_party[DungeonMap.player_cell + dir] = true
-	var next_to_party := beside_party.has(mon.cell)
-	var touching := partners.any(func(p): return _tiles_touch(p.cell, mon.cell))
-	if touching and open_tile(mon.cell) and not next_to_party:
-		return {"gathering": true, "dir": Vector2i.ZERO}  # In place: it waits for the rest to come to it.
-	var goals := {}
-	for p in partners:
-		for dir in DIRS:
-			var c: Vector2i = p.cell + dir
-			if c != mon.cell and open_tile(c) and not beside_party.has(c) and mon._can_enter(c):
-				goals[c] = true
-	var step: Vector2i = mon._path_dir(goals, beside_party)
-	return {"gathering": true, "dir": step, "back_away": step == Vector2i.ZERO and next_to_party}
-
-
-func _can_gather(mon: Node) -> bool:
+## Can this monster regroup and merge now? A swarm kind below the top, alive, free of statuses (a held or polymorphed one does
+## not), not resting after a split, near the party.
+func can_join(mon: Node) -> bool:
 	return is_instance_valid(mon) and not mon.dying and str(mon.def.get("merge_into")) != "" and mon.statuses.is_empty() \
 			and mon.merge_rest <= 0 and _near_party(mon.cell)
 
 
-static func _tiles_apart(a: Vector2i, b: Vector2i) -> int:
+## Every swarm slime that could take part now.
+func joiners() -> Array:
+	# filter() keeps each monster the test says true for. By hand it is:
+	#   var out := []
+	#   for mon in get_tree().get_nodes_in_group("monsters"):
+	#       if can_join(mon):
+	#           out.append(mon)
+	#   return out
+	return get_tree().get_nodes_in_group("monsters").filter(func(mon): return can_join(mon))
+
+
+static func _near_party(c: Vector2i) -> bool:
+	return tiles_apart(c, DungeonMap.player_cell) <= AWAKE_RANGE
+
+
+static func tiles_apart(a: Vector2i, b: Vector2i) -> int:
 	return maxi(absi(a.x - b.x), absi(a.y - b.y))
 
 
-static func _tiles_touch(a: Vector2i, b: Vector2i) -> bool:
-	return absi(a.x - b.x) + absi(a.y - b.y) == 1
-
-
-## Can a slime on this tile be part of a cluster? Not in a doorway, and not in a corridor one tile wide.
+## Can a slime on this tile be part of a merge? Not in a doorway, and not in a corridor one tile wide.
 static func open_tile(c: Vector2i) -> bool:
 	if DungeonMap.is_door(c):
 		return false
@@ -130,76 +109,192 @@ static func open_tile(c: Vector2i) -> bool:
 	return not walled_ew and not walled_ns
 
 
-## Groups of slimes of one kind touching side by side, merge_size or more in a group.
-func clusters(slimes: Array) -> Array:
+## The slimes touching `mon` side by side, and the ones touching those, all on open tiles (`mon` first). One slime alone: [mon].
+func touching_group(mon: Node) -> Array:
+	if not open_tile(mon.cell):
+		return [mon]
 	var by_cell := {}
-	for mon in slimes:
-		by_cell[mon.cell] = mon
-	var seen := {}
-	var out := []
-	for mon in slimes:
-		if seen.has(mon):
+	for other in joiners():
+		if open_tile(other.cell):
+			by_cell[other.cell] = other
+	var group := [mon]
+	var seen := {mon: true}
+	var i := 0
+	while i < group.size():  # Spread out from `mon` to every touching slime.
+		var here: Node = group[i]
+		i += 1
+		for dir in DIRS:
+			var other = by_cell.get(here.cell + dir)
+			if other != null and not seen.has(other):
+				seen[other] = true
+				group.append(other)
+	return group
+
+
+## How many steps of walking each tile within `limit` is from `from` (walls and shut doors stop it, the party's tile too; other
+## monsters do not, since a slime can wait for one to move).
+static func walk_steps(from: Vector2i, limit: int) -> Dictionary:
+	var steps := {from: 0}
+	var queue: Array[Vector2i] = [from]
+	var head := 0
+	while head < queue.size():
+		var c: Vector2i = queue[head]
+		head += 1
+		if steps[c] >= limit:
 			continue
-		var group := [mon]
-		seen[mon] = true
-		var i := 0
-		while i < group.size():  # Spread out from the first slime to every touching one of the same kind.
-			var here: Node = group[i]
-			i += 1
-			for dir in DIRS:
-				var other = by_cell.get(here.cell + dir)
-				if other != null and not seen.has(other) and other.def == mon.def:
-					seen[other] = true
-					group.append(other)
-		if group.size() >= int(mon.def.merge_size):
-			out.append(group)
-	return out
+		for dir in DIRS:
+			var n: Vector2i = c + dir
+			if not steps.has(n) and not DungeonMap.is_blocked(n) and n != DungeonMap.player_cell:
+				steps[n] = steps[c] + 1
+				queue.append(n)
+	return steps
 
 
-## The turn before a merge: every slime in a cluster stops, wobbles and glows, and the swarm gloops.
-func warn() -> void:
-	var found := clusters(ready_slimes())
-	for group in found:
-		for mon in group:
-			mon.merge_warned = true
-	if not found.is_empty():
-		get_tree().call_group("audio", "play", "slime_gloop")
+## The regroup cluster: `mon` and every slime it is linked to by walks of REGROUP_RANGE steps or less (a chain: A near B near C
+## puts all three in it), so every slime of a cluster finds the same cluster and the same meeting point.
+func regroup_cluster(mon: Node) -> Array:
+	var others := joiners()
+	var cluster := [mon]
+	var seen := {mon: true}
+	var i := 0
+	while i < cluster.size():
+		var steps := walk_steps(cluster[i].cell, REGROUP_RANGE)
+		i += 1
+		# filter() again: the slimes not yet in the cluster that this one can walk to. By hand:
+		#   var near := []
+		#   for other in others:
+		#       if not seen.has(other) and steps.has(other.cell):
+		#           near.append(other)
+		var near := others.filter(func(other): return not seen.has(other) and steps.has(other.cell))
+		for other in near:
+			seen[other] = true
+			cluster.append(other)
+	return cluster
 
 
-## The merge: the warned slimes that still form a cluster become one of the next tier. Every slime's warning and one turn of
-## its rest after a split are used up.
-func merge() -> void:
-	# filter() again: of the slimes that could merge, only the ones warned last turn. By hand:
-	#   var warned := []
-	#   for mon in ready_slimes():
-	#       if mon.merge_warned:
-	#           warned.append(mon)
-	var warned := ready_slimes().filter(func(mon): return mon.merge_warned)
-	for group in clusters(warned):
-		merge_group(group)
-	for mon in get_tree().get_nodes_in_group("monsters"):
-		if mon.get("merge_warned") != null:
-			mon.merge_warned = false
-			mon.merge_rest = maxi(0, mon.merge_rest - 1)
+## The cluster's meeting point: the tile nearest its average position that can be walked to (from the cluster's top-left slime,
+## so every slime of it measures from the same one), is an open tile (so they can merge there) and is more than PARTY_CLEAR tiles
+## from the party. Ties go to the top, then the left, so every slime picks the same one. null if there is none near.
+func meeting_point(cluster: Array) -> Variant:
+	# reduce() adds up every slime's tile, carried from slime to slime (the accumulator). By hand:
+	#   var sum := Vector2.ZERO
+	#   for mon in cluster:
+	#       sum += Vector2(mon.cell)
+	var sum: Vector2 = cluster.reduce(func(acc: Vector2, mon: Node) -> Vector2: return acc + Vector2(mon.cell), Vector2.ZERO)
+	var middle := sum / float(cluster.size())
+	var centre := Vector2i(roundi(middle.x), roundi(middle.y))
+	# reduce() again, keeping the top-left slime. By hand:
+	#   var anchor = cluster[0]
+	#   for mon in cluster:
+	#       if mon.cell.y < anchor.cell.y or (mon.cell.y == anchor.cell.y and mon.cell.x < anchor.cell.x):
+	#           anchor = mon
+	var anchor: Node = cluster.reduce(func(a: Node, mon: Node) -> Node:
+		return mon if mon.cell.y < a.cell.y or (mon.cell.y == a.cell.y and mon.cell.x < a.cell.x) else a)
+	var reach := walk_steps(anchor.cell, MEET_SEARCH * 3)
+	var best = null
+	var best_d := INF
+	for y in range(centre.y - MEET_SEARCH, centre.y + MEET_SEARCH + 1):
+		for x in range(centre.x - MEET_SEARCH, centre.x + MEET_SEARCH + 1):
+			var c := Vector2i(x, y)
+			if not reach.has(c) or DungeonMap.is_campfire(c) or DungeonMap.is_brazier(c) or DungeonMap.is_altar(c) \
+					or not open_tile(c) or tiles_apart(c, DungeonMap.player_cell) <= PARTY_CLEAR:
+				continue
+			var d := Vector2(c).distance_squared_to(middle)
+			if d < best_d - 0.0001:  # (Scanned top to bottom, left to right: the first of equals wins.)
+				best = c
+				best_d = d
+	return best
 
 
-## Merge one cluster into a monster of the next tier.
+## The first step of the cheapest walk from `mon` to the meeting point (a cheapest-first search). Each step costs 1, and
+## NEAR_PARTY_COST more onto a tile beside the party. When another slime already stands on the meeting point, the free tiles
+## beside it are the goal instead. ZERO when it is there already or no way is found.
+func path_step(mon: Node, target: Vector2i) -> Vector2i:
+	var goals := {}
+	var holder = DungeonMap.occupied.get(target)
+	if holder == null or holder == mon:
+		goals[target] = true
+	else:
+		for dir in DIRS:
+			if target + dir == mon.cell or mon._can_enter(target + dir):
+				goals[target + dir] = true
+	if goals.has(mon.cell):
+		return Vector2i.ZERO
+	var cost := {mon.cell: 0}
+	var first := {mon.cell: Vector2i.ZERO}
+	var open: Array[Vector2i] = [mon.cell]
+	while not open.is_empty():
+		# The cheapest tile not yet looked at (a short list: a plain scan does).
+		var pick := 0
+		for i in range(1, open.size()):
+			if cost[open[i]] < cost[open[pick]]:
+				pick = i
+		var c: Vector2i = open[pick]
+		open.remove_at(pick)
+		if goals.has(c):
+			return first[c]
+		for dir in DIRS:
+			var n: Vector2i = c + dir
+			if not mon._can_enter(n):
+				continue
+			var step_cost := 1 + (NEAR_PARTY_COST if beside_party(n) else 0)
+			var total: int = cost[c] + step_cost
+			if total > PATH_LIMIT or (cost.has(n) and cost[n] <= total):
+				continue
+			if not cost.has(n):
+				open.append(n)
+			cost[n] = total
+			first[n] = dir if c == mon.cell else first[c]
+	return Vector2i.ZERO
+
+
+static func beside_party(c: Vector2i) -> bool:
+	var d := c - DungeonMap.player_cell
+	return absi(d.x) + absi(d.y) == 1
+
+
+## A slime's size: how many small slimes it is made of.
+static func size_of(mon: Node) -> int:
+	return int(mon.swarm_size) if int(mon.swarm_size) > 0 else int(mon.def.swarm_size)
+
+
+## The kind of the family (the one `kind` belongs to) for a slime of `size`: down to the smallest by split_into, then up by
+## merge_into while the next kind's swarm_size still fits.
+static func kind_for_size(kind: Resource, size: int) -> Resource:
+	var k := kind
+	while str(k.split_into) != "":
+		k = load(k.split_into)
+	while str(k.merge_into) != "":
+		var up: Resource = load(k.merge_into)
+		if int(up.swarm_size) > size:
+			break
+		k = up
+	return k
+
+
+## Merge touching slimes into one: their sizes and HP added up, on the tile nearest their middle. The slimes it is made of go
+## without a death (no XP, no loot, no kill news) and leave the tree at the end of the frame.
 func merge_group(group: Array) -> Node:
 	var dungeon := get_parent()
-	var kind: Resource = group[0].def
 	# reduce() folds the whole list into one value, carried from slime to slime (the accumulator, here a dictionary). By hand:
-	#   var total := {"hp": 0, "count": 0, "sum": Vector2.ZERO, "holds": true}
+	#   var total := {"hp": 0, "max": 0, "size": 0, "count": 0, "sum": Vector2.ZERO, "holds": true, "kinds": []}
 	#   for mon in group:
 	#       total.hp += mon.hp
+	#       total.max += mon.max_hp()
+	#       total.size += size_of(mon)
 	#       total.count += 1
 	#       total.sum += Vector2(mon.cell)
 	#       total.holds = total.holds and mon.holds_ground
+	#       total.kinds.append(mon.def)
 	var total: Dictionary = group.reduce(func(acc: Dictionary, mon: Node) -> Dictionary:
 		acc.hp += mon.hp
+		acc.max += mon.max_hp()
+		acc.size += size_of(mon)
 		acc.count += 1
 		acc.sum += Vector2(mon.cell)
 		acc.holds = acc.holds and mon.holds_ground
-		return acc, {"hp": 0, "count": 0, "sum": Vector2.ZERO, "holds": true})
+		acc.kinds.append(mon.def)
+		return acc, {"hp": 0, "max": 0, "size": 0, "count": 0, "sum": Vector2.ZERO, "holds": true, "kinds": []})
 	var middle: Vector2 = total.sum / float(total.count)
 	# reduce() with no starting value begins from the first slime and keeps whichever is nearer the middle. By hand:
 	#   var keeper = group[0]
@@ -209,20 +304,31 @@ func merge_group(group: Array) -> Node:
 	var keeper: Node = group.reduce(func(best: Node, mon: Node) -> Node:
 		return mon if Vector2(mon.cell).distance_to(middle) < Vector2(best.cell).distance_to(middle) else best)
 	var cell: Vector2i = keeper.cell
-	var into: Resource = load(kind.merge_into)
-	var hp := ceili(total.hp * HP_FACTOR - 0.001)
+	var into := kind_for_size(group[0].def, total.size)
 	for mon in group:
-		mon.free()  # Gone at once (its tiles too), with no death: no XP, no loot, no kill news.
+		_retire(mon)
 	var merged: Node = dungeon.spawn_monster(into, cell)
-	merged.max_hp_override = hp
-	merged.hp = hp
+	merged.swarm_size = total.size
+	merged.max_hp_override = total.max
+	merged.hp = total.hp
 	merged.holds_ground = total.holds
-	merges.append({"from": kind, "into": into, "count": total.count, "hp": hp, "cell": cell})
+	merged.wobble_left = MERGE_WOBBLE
+	merges.append({"from": total.kinds, "into": into, "count": total.count, "size": total.size, "hp": total.hp, "cell": cell})
 	get_tree().call_group("audio", "play", "slime_gloop", 0.0, 0.7)
-	get_tree().call_group("hud", "show_message", "%d %ss merge into %s %s." % [total.count, str(kind.display_name).to_lower(),
-			_article(into.display_name), str(into.display_name).to_lower()])
+	get_tree().call_group("hud", "show_message", "%d slimes merge into %s %s." % [total.count, _article(into.display_name),
+			str(into.display_name).to_lower()])
 	get_tree().call_group("banter", "event", "slime_merged", {"monster": into.display_name, "count": total.count})
 	return merged
+
+
+## Take a slime out of play at once without a death: its tiles freed, out of the monster list, hidden, gone at the end of the
+## frame (it may be the one whose turn this is, still running).
+func _retire(mon: Node) -> void:
+	mon.dying = true
+	mon._release_tiles()
+	mon.remove_from_group("monsters")
+	mon.visible = false
+	mon.queue_free()
 
 
 ## A swarm monster with split_into died on `cell`: split_count of the tier below come out of it, on the free tiles nearest.
@@ -234,7 +340,7 @@ func split(kind: Resource, cell: Vector2i) -> Array:
 	var pieces := []
 	for c in _free_tiles_near(cell, int(kind.split_count)):
 		var piece: Node = dungeon.spawn_monster(into, c)
-		piece.merge_rest = REST_CHECKS
+		piece.merge_rest = REST_TURNS
 		pieces.append(piece)
 	if not pieces.is_empty():
 		splits.append({"from": kind, "into": into, "count": pieces.size(), "cell": cell})
@@ -258,6 +364,27 @@ func _free_tiles_near(cell: Vector2i, count: int) -> Array:
 				seen[n] = true
 				queue.append(n)
 	return out
+
+
+## One debug line per slime turn: who, where, its size, what it decided and where it is going.
+func _log(mon: Node, plan: Dictionary) -> void:
+	var target = plan.get("target")
+	var line := "[slime] %s#%d at %s size %d: %s" % [mon.def.display_name, mon.get_instance_id() % 10000, mon.cell, size_of(mon),
+			str(plan.state).to_upper()]
+	if plan.state == "regroup":
+		line += " -> %s step %s" % [target, plan.dir]
+	elif plan.state == "merge" and is_instance_valid(plan.get("merged")):
+		line += " -> %s size %d hp %d at %s" % [plan.merged.def.display_name, size_of(plan.merged), plan.merged.hp, plan.merged.cell]
+	log_lines.append(line)
+	if log_lines.size() > 200:
+		log_lines.pop_front()
+	if debug_log:
+		print(line)
+
+
+## The attack turn (Monster._on_tick, a swarm slime that can strike): logged too, so the debug shows every turn.
+func log_attack(mon: Node) -> void:
+	_log(mon, {"state": "attack", "dir": Vector2i.ZERO, "target": null})
 
 
 static func _article(word: String) -> String:

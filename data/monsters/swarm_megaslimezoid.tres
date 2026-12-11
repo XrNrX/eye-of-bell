@@ -19,6 +19,7 @@ wind_up = 0.5
 flank_after = 3.5
 sight_range = 4
 merge_into = "res://data/monsters/swarm_gloopocalypse.tres"
+swarm_size = 3
 split_into = "res://data/monsters/swarm_ooze.tres"
 split_count = 4
 tint = Color(1, 0.85, 0.45, 1)

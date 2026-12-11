@@ -62,10 +62,11 @@ const SQUEEZE_BULGE := 0.6  # How much wider it gets for each bit it is squashed
 static var _art_height_cache := {}  # Per sheet: the most opaque rows any frame has.
 var _squeeze := 1.0               # Its height as a share of the art's (1: as drawn).
 var _base_scale := Vector3.ONE    # The sprite's resting scale (squeezed under the ceiling, or 1).
-var max_hp_override := 0  # Above 0: its max HP instead of the MonsterDef's (a merged swarm slime: 1.5 x what it was made of). Saved.
-var merge_warned := false  # A swarm slime about to merge (slime_swarm.gd): it stays put and wobbles until the next swarm turn.
-var merge_rest := 0        # Swarm merge checks it sits out (just split off a bigger one).
-var _glow := Color(1, 1, 1)  # The merge warning's pulse, laid over the sprite (PLACEHOLDER: drawn in code, not a VFX sheet).
+var max_hp_override := 0  # Above 0: its max HP instead of the MonsterDef's (a merged swarm slime: what its parts had). Saved.
+var swarm_size := 0        # A merged swarm slime: how many small slimes it is made of (0: its MonsterDef's swarm_size). Saved.
+var wobble_left := 0.0     # Seconds a just-merged swarm slime still wobbles and glows (slime_swarm.gd).
+var merge_rest := 0        # Swarm turns it sits out before it regroups or merges (just split off a bigger one).
+var _glow := Color(1, 1, 1)  # The merge's pulse, laid over the sprite (PLACEHOLDER: drawn in code, not a VFX sheet).
 var disguise_sprite: Sprite3D  # A status's disguise (the polymorph chicken) shown instead of the sprite, or null.
 var cubes: Node3D  # VOX PROTO: the voxel view, or null.
 var _status_tint := Color(1, 1, 1)  # From its statuses (_refresh_tint)...
@@ -136,6 +137,7 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if not _status_flag("freezes_animation"):
 		_animate(delta)
+	wobble_left = maxf(0.0, wobble_left - delta)
 	_merge_wobble()
 	if disguise_sprite != null:  # The chicken hops as it runs.
 		disguise_sprite.position.y = disguise_sprite.pixel_size * disguise_sprite.texture.get_height() / 2.0 \
@@ -156,6 +158,8 @@ func _process(delta: float) -> void:
 		if move_wait <= 0.0:
 			move_wait = def.step_interval
 			_on_tick()
+			if dying:
+				return  # (A swarm slime that merged on its turn is gone.)
 	_was_in_reach = _can_strike()
 	_fight(delta)
 
@@ -219,12 +223,13 @@ func save_state() -> Dictionary:
 	for entry in statuses.values():
 		list.append({"def": entry.def.resource_path, "left": entry.left, "source": entry.source})
 	return {"def": def.resource_path, "cell": [cell.x, cell.y], "hp": hp, "attack_cooldown": attack_cooldown,
-			"statuses": list, "boss_seen": _boss_seen, "holds": holds_ground, "max_hp": max_hp_override}
+			"statuses": list, "boss_seen": _boss_seen, "holds": holds_ground, "max_hp": max_hp_override, "size": swarm_size}
 
 
 ## The part of a saved monster the dungeon's spawn_monster does not set (kind, tile, hp and attack timer it does).
 func load_state(d: Dictionary) -> void:
 	max_hp_override = int(d.get("max_hp", 0))  # (A merged swarm slime's own maximum; an older save has none.)
+	swarm_size = int(d.get("size", 0))
 	holds_ground = bool(d.get("holds", false))  # (An older save has none: it wanders.)
 	_boss_seen = bool(d.get("boss_seen", false))  # (An older save has none: the boss may greet the party again.)
 	for st in d.get("statuses", []):
@@ -334,11 +339,11 @@ func _refresh_tint() -> void:
 	sprite.modulate = _status_tint * _light * _glow
 
 
-## A swarm slime warned of a merge squashes and stretches and pulses pale (PLACEHOLDER, drawn in code); otherwise it is as it was.
+## A swarm slime that has just merged squashes and stretches and pulses pale (PLACEHOLDER, drawn in code); otherwise it is as it was.
 func _merge_wobble() -> void:
 	if sprite == null or dying:
 		return
-	if merge_warned:
+	if wobble_left > 0.0:
 		var t := Time.get_ticks_msec() / 1000.0
 		var s := sin(t * 18.0) * 0.1
 		sprite.scale = _base_scale * Vector3(1.0 + s, 1.0 - s, 1.0)
@@ -781,28 +786,28 @@ func _on_tick() -> void:
 	if dying:
 		return
 	_queued = false
-	if merge_warned:  # About to merge with the slimes it touches: it stays where it is.
-		return
-	if def.merge_into != "":  # A swarm slime with others of its kind near goes to join them, not the party (slime_swarm.gd).
-		var swarm := get_tree().get_first_node_in_group("slime_swarm")
-		var plan: Dictionary = swarm.gather_step(self) if swarm != null else {"gathering": false}
-		if plan.gathering:
-			if plan.dir != Vector2i.ZERO:
-				_swinging = false
-				_step(plan.dir)
-			elif plan.get("back_away", false):
-				_flee()
-			return
 	if _status_flag("flees"):  # A polymorphed chicken: it only runs.
 		_flee()
 		return
 	if _repelled_at(cell) and _back_away():  # The holy light: it will not stay at the party's side (cornered, it fights).
 		return
+	var swarm: Node = get_tree().get_first_node_in_group("slime_swarm") if def.merge_into != "" else null
 	if _can_strike():
 		get_tree().call_group("fight_tracker", "noticed", self)  # (Keeps the fight on while it stands at the party's side.)
 		if _others_at(_around_party()).is_empty():
 			_drop_pass()  # It is simply the one at the party now: another may earn a pass.
+		if swarm != null:
+			swarm.log_attack(self)  # A swarm slime at the party fights: it does not run off to merge mid-fight.
 		return
+	if swarm != null:  # A swarm slime merges with any it touches, or regroups with others a short walk away (slime_swarm.gd).
+		var plan: Dictionary = swarm.take_turn(self)
+		if plan.state == "merge":
+			return  # (It is gone, part of the new slime.)
+		if plan.state == "regroup":
+			if plan.dir != Vector2i.ZERO:
+				_swinging = false
+				_step(plan.dir)
+			return
 	var to_player := DungeonMap.player_cell - cell
 	var distance := absi(to_player.x) + absi(to_player.y)
 	var dir := Vector2i.ZERO
