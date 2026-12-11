@@ -6,6 +6,19 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.37
+  Levelling is your choice. Nothing levels by itself any more: left-click a hero's name over a
+  bedroll, or the campfire, to level them up, spend their points or open their pack.
+  Torches: put one torch onto another and they become one torch with both burn times. Torches
+  and candles in a hero's hand are made new again beside a campfire.
+  Maps: fog of war. Both maps draw only what the party has seen, and it is saved.
+  Click a lever or a closed door in the 3D view to use it, as F does.
+  VOX PROTO (a button on the title screen): floor 1 drawn in small cubes, where every wall breaks.
+  Balance: Healing Potion heals 18 but floor 1 has 10 instead of 19; Dagger 2-6 damage; Fighter
+  fists 1-6; Leather Armour +3 defence and Shield +2; Scroll of Magic Missile 2-6; Horned Knight
+  32 HP and 4-8 damage; Skeleton Guard 28 HP and attack 5; the Red Shaman and the Goblin
+  Halberdier are tougher.
+
 NEW IN v0.36
   Health bars are now red and mana bars blue.
 
