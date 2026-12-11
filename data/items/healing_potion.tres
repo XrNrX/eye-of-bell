@@ -18,6 +18,6 @@ attack_bonus = 0
 damage_min = 0
 damage_max = 0
 defence_bonus = 0
-heal_amount = 12
+heal_amount = 18
 spell_damage_min = 0
 spell_damage_max = 0
