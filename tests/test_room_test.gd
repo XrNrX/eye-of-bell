@@ -353,7 +353,7 @@ func _check_altars(tools: Node, player: Node) -> void:
 	player.world_click()
 	check("one bone of the three goes on", cursor.is_holding() and cursor.held.count == 2 and dungeon.item_at(bone_altar) != null and dungeon.item_at(bone_altar).count == 1)
 	check("and the puzzle is solved: a reliquary rises with its potion", DungeonMap.puzzles_done.has("bone_altar") and DungeonMap.reliquaries.has(Vector2i(8, 27)) and not DungeonMap.puzzles_done.has("skull_altar"))
-	check("it lies on top of the altar", dungeon.items[bone_altar].sprite.position.y > 0.6)
+	check("the offering is gone from sight (nothing floats over the altar) but the altar still holds it", not dungeon.items[bone_altar].sprite.visible and dungeon.item_at(bone_altar) != null)
 	player.world_click()
 	check("a fed altar takes no more", hud.last_message == "The altar will take no more." and cursor.held.count == 2)
 	cursor.release()

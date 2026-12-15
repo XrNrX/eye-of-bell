@@ -995,6 +995,7 @@ func place_item(cell: Vector2i, item) -> void:
 	var height := RELIQUARY_ITEM_HEIGHT if DungeonMap.reliquaries.has(cell) else ITEM_HEIGHT
 	if DungeonMap.is_altar(cell):
 		height = ALTAR_ITEM_HEIGHT
+		sprite.visible = false  # The altar takes the offering: it is kept in the pile (the puzzle, the save and "fed" read it) but nothing floats there.
 	sprite.position = DungeonMap.cell_to_world(cell) + Vector3(0, height, 0)
 	add_child(sprite)
 	var new_entry := {"sprite": sprite, "pile": [stack]}
