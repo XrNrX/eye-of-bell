@@ -21,6 +21,7 @@ const InventorySlotScript := preload("res://scripts/inventory_slot.gd")
 const PartyScript := preload("res://scripts/party.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const CharacterSheet := preload("res://scripts/character_sheet.gd")
+const CharacterDetails := preload("res://scripts/character_details.gd")
 const ItemMenu := preload("res://scripts/item_menu.gd")
 const NAME_MAX_WIDTH := 150.0  # The header name wraps beyond this many units (see refresh).
 
@@ -45,6 +46,7 @@ var armour_slot: Panel
 var quick_slots := []     # QUICK-kind InventorySlot: the member's two quick slots (the ones under their portrait on the party panel).
 var backpack_slots := []  # BACKPACK-kind InventorySlot, likewise re-pointed.
 var sheet: PanelContainer  # The character sheet beside the window (character_sheet.gd).
+var details: PanelContainer  # The rest of the hero's numbers, right of the window, shown with the sheet (character_details.gd).
 var last_pick_slot: Control    # The slot the cursor last picked an item up from, and what it picked (for a double-click: inventory_slot._open_menu).
 var last_pick_stack: RefCounted
 var discard_button: Button  # Under the backpack: drops the item on the cursor on the floor in front.
@@ -66,6 +68,9 @@ func _ready() -> void:
 	sheet = CharacterSheet.new()
 	sheet.visible = false
 	add_child(sheet)
+	details = CharacterDetails.new()
+	details.visible = false
+	add_child(details)
 	# Deferred: siblings declared after us (e.g. Party) haven't necessarily run their
 	# own _ready() yet -- call_deferred waits until this frame's ready pass is done,
 	# correct regardless of node order (see player.gd for the bug this avoided).
@@ -162,9 +167,11 @@ func _on_name_input(event: InputEvent) -> void:
 ## Keep the sheet just left of the inventory window (it follows the window's real
 ## rect, so it stays put whatever the window's size).
 func _process(_delta: float) -> void:
+	details.visible = sheet.visible
 	if sheet.visible:
 		var r := window.get_global_rect()
 		sheet.position = Vector2(maxf(2.0, r.position.x - sheet.size.x - 2.0), r.position.y)
+		details.position = Vector2(minf(r.end.x + 2.0, 638.0 - details.size.x), r.position.y)
 
 
 func focus(member_slot: int) -> void:
@@ -238,6 +245,7 @@ func refresh() -> void:
 		s.refresh()
 	if sheet.visible:
 		sheet.refresh(party, focused_slot)
+		details.refresh(party, focused_slot)
 
 
 ## The item pop-up (item_menu.gd: DROP, COMBINE) for the item in `slot`, beside it. Returns the menu (null if the slot is empty).

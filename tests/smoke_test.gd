@@ -1813,6 +1813,10 @@ func _check_camp() -> void:
 	camp._bed_input(click, 1)
 	var inventory: Node = get_first_node_in_group("inventory")
 	check("camp: the bedroll marks a fallen hero, and clicking a bedroll opens that hero's pack and sheet", shown_note == "FALLEN" and inventory != null and inventory.visible and inventory.focused_slot == 1)
+	inventory._process(0.0)
+	inventory.details.size = inventory.details.get_combined_minimum_size()
+	inventory._process(0.0)
+	check("sheet: the details panel shows beside it with the to-hit, melee, speed and condition rows, on screen", inventory.details.visible and Rect2(0, 0, 640, 360).encloses(inventory.details.get_global_rect()) and inventory.details.rows.hit.value.text.ends_with("%") and inventory.details.condition_label.text != "")
 	inventory.visible = false
 	paused = false
 	camp.stop()
