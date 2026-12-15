@@ -67,13 +67,17 @@ func _find_singletons() -> void:
 ## it). Shift+click sends a floor item to the party instead of the cursor.
 func world_click(shift := false) -> void:
 	var front := cell + DIRS[facing]
+	# A click (or a tap on a phone) on a lever does what F does, and before anything else, as F does: a lever and a wall sconce can share
+	# a wall face (the Demo Level has one), and the sconce must not swallow the click.
+	if not DungeonMap.lever_at(cell, facing).is_empty():
+		_interact()
+		return
 	if _touch_runes():
 		return
 	if _click_sconce():
 		return
-	# A click (or a tap on a phone) on a lever or a closed door does what F does: pulls it, or opens (or unlocks) the door.
-	if not DungeonMap.lever_at(cell, facing).is_empty() or (DungeonMap.is_door(front) and not DungeonMap.open_doors.has(front)
-			and not DungeonMap.is_portcullis(front) and not DungeonMap.is_sealed(front)):
+	# A click on a closed door opens (or unlocks) it, as F does.
+	if DungeonMap.is_door(front) and not DungeonMap.open_doors.has(front) and not DungeonMap.is_portcullis(front) and not DungeonMap.is_sealed(front):
 		_interact()
 		return
 	if DungeonMap.is_sealed(front) and not DungeonMap.open_doors.has(front):

@@ -204,7 +204,7 @@ func _check_tutorial() -> void:
 	await process_frame
 	check("tutorial: Space closes it and the game runs again", tips.current == "" and not paused)
 	await create_timer(1.8).timeout
-	check("tutorial: then the door in front of the start: press F (%s)" % tips.current, tips.current == "door" and "press F" in tips.body.text)
+	check("tutorial: then the door in front of the start: left-click (%s)" % tips.current, tips.current == "door" and "left-click" in tips.body.text)
 	tips.close()
 	player.restore(Vector2i(1, 24), 0)
 	var front: Vector2i = player.cell + player.DIRS[player.facing]
@@ -386,6 +386,25 @@ func _check_game() -> void:
 	var closed_before := 0
 	for gate in DungeonMap.DOOR_IDS:
 		closed_before += 0 if DungeonMap.open_doors.has(gate) else 1
+	# A click pulls a lever even where a wall sconce hangs on the same face (the lever at (18,29) shares its wall with one).
+	var shared := 0
+	var clicked_ok := true
+	for lv in DungeonMap.LEVERS:
+		var sconce_here := false
+		for t in DungeonMap.TORCHES:
+			if t is Vector4i and Vector2i(t.x, t.y) == lv.cell and t.z == int(lv.side):
+				sconce_here = true
+		if not sconce_here:
+			continue
+		shared += 1
+		var lever_key := Vector3i(lv.cell.x, lv.cell.y, int(lv.side))
+		var before: bool = dungeon.lever_on.get(lever_key, false)
+		player.restore(lv.cell, int(lv.side))
+		player.world_click()
+		clicked_ok = clicked_ok and dungeon.lever_on.get(lever_key, false) != before
+		player.world_click()  # And back, so the gate is as it was.
+	check("a click pulls a lever even when a sconce hangs on the same wall (%d such levers)" % shared, shared >= 1 and clicked_ok)
+	player.restore(DungeonMap.START_TILE, DungeonMap.START_FACING)
 	for lv in DungeonMap.LEVERS:
 		dungeon.pull_lever(lv.cell, int(lv.side))
 	await create_timer(2.2).timeout
