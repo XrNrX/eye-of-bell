@@ -6,6 +6,14 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.38
+  Click to use things. The tips now teach it: face a door, a lever or a locked door and left-click it
+  (F still works). A click pulls a lever even when a wall torch hangs on the same wall.
+  Character sheet: a second panel on the right of the pack lists speed, to hit, melee and spell
+  bonuses, charm, trap setting time, mana regeneration and whether the hero is well, eating, sick or shaken.
+  New movement arrows, drawn to match the stone and rusted iron of the rest of the screen.
+  Altars: a bone or skull you offer now disappears from view. The altar still keeps it.
+
 NEW IN v0.37
   Levelling is your choice. Nothing levels by itself any more: left-click a hero's name over a
   bedroll, or the campfire, to level them up, spend their points or open their pack.
