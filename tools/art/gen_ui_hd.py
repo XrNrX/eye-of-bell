@@ -58,11 +58,26 @@ def darken(img, k=0.6):
     return PAL.snap(out)
 
 
+def stone_greys(img):
+    """The PixelLab turn arrow is a flat light grey that the palette has no step for (the nearest snap turns it to tan bone), so its grey
+    pixels are put on the stone steps first, by lightness: the same greys the up arrow's stone ends up with."""
+    ramp = [(170, 169, 180), (123, 122, 136), (80, 79, 94)]
+    out = img.copy()
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            if a and max(r, g, b) - min(r, g, b) < 40 and (r + g + b) / 3 > 100:
+                lum = (r + g + b) / 3
+                px[x, y] = (*(ramp[0] if lum >= 168 else ramp[1] if lum >= 118 else ramp[2]), a)
+    return out
+
+
 def base_tile(name):
     """One PixelLab picture per glyph family; the others are exact turns of it, as on the old buttons (the four PixelLab tries for down, left,
     right and turn right each came out in a different style, so only `up` and `turn_left` are used)."""
     up = PAL.snap(Image.open(PIECES / "arrow_up.png").convert("RGBA"))
-    turn = PAL.snap(Image.open(PIECES / "arrow_turn_left.png").convert("RGBA"))
+    turn = PAL.snap(stone_greys(Image.open(PIECES / "arrow_turn_left.png").convert("RGBA")))
     return {
         "up": up,
         "down": up.transpose(Image.FLIP_TOP_BOTTOM),
