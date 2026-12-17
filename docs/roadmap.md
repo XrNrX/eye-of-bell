@@ -2441,6 +2441,12 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] The slime swarm (test room only): touching slimes merge Slime -> Ooze -> Megaslimezoid -> Gloopocalypse and split when killed, built with filter() and reduce() (`75f9514`)
 - [x] Slime swarm gathering: slimes with others of their kind within 5 tiles walk together to merge and keep away from the party (`be1271e`)
 - [x] Slime swarm regroup: attack > merge on touch > regroup on a shared meeting point clear of the party > normal; sizes Slime 1, Ooze 2, Megaslimezoid 3 (SUPER), Gloopocalypse 6 with combined HP; / prints each slime's state (`4dc6cf1`)
+- [x] Character details panel: to-hit, melee, spell and heal bonuses, charm, speed, trap time, mana regeneration and condition beside the character sheet (`2a09bd3`)
+- [x] New movement arrows from PixelLab, in the style of the old ones (`46ee7d2`)
+- [x] Altar offerings vanish from sight once taken; the pile still holds them for the puzzle and the save (`9e693ca`)
+- [x] Click to use: tips teach left-click for doors, levers and keys, and a click pulls a lever before a sconce on the same wall (`3e2779b`)
+- [x] Quick buttons beside the log: save, load and campfire (uses a Hearth Coal from any pack), PixelLab icons (`e19368c`)
+- [x] Estate tiles: a damp estate look (moss-grown pavers, breeze-block walls, concrete ceiling, drain grate, underpass) as a level theme with an ESTATE menu level, a look prototype (`df6ebd3`, `c465be1`)
 
 ## Ideas inbox
 
