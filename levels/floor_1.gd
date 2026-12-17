@@ -160,6 +160,14 @@ const PLATES := [
 # get arches by rule (data/wall_decor.tres), so list only the spots you want to be sure of.
 const STRUCTURES := [
 	{"cell": Vector2i(8, 13), "kind": "alcove", "side": 0},  # Beside the long first corridor: the first thing a player sees.
+	{"cell": Vector2i(10, 13), "kind": "drain"},  # A drain grate in the floor.
+	{"cell": Vector2i(15, 8), "kind": "drain"},  # A drain grate in the floor.
+	{"cell": Vector2i(18, 12), "kind": "drain"},  # A drain grate in the floor.
+	{"cell": Vector2i(9, 17), "kind": "drain"},  # A drain grate in the floor.
+	{"cell": Vector2i(20, 20), "kind": "drain"},  # A drain grate in the floor.
+	{"cell": Vector2i(18, 15), "kind": "tunnel", "side": 3},  # A tunnel going on into the dark.
+	{"cell": Vector2i(6, 8), "kind": "tunnel", "side": 1},  # A tunnel going on into the dark.
+	{"cell": Vector2i(14, 17), "kind": "tunnel", "side": 3},  # A tunnel going on into the dark.
 ]
 
 # Wall levers: "cell" is the floor tile you stand on, "side" the wall it hangs on
