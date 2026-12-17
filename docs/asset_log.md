@@ -368,3 +368,6 @@ None of these were made with the VFX suite, so they should be replaced.
 
 ## The movement arrows, redone (15 Dec 2026, 30 generations)
 `tools/art/pieces/ui_hd/arrow_up.png` and `arrow_turn_left.png` (72x72) from `create_image_pro_from_style`, style images: the old up arrow (up), the new up arrow and the old turn arrow (turn left); 2 calls of 15 generations, 9 candidates each, the top-left candidate of each kept. `gen_ui_hd.py` turns and mirrors them into the other four arrows and all the pressed ones (new `stone_greys` puts the turn arrow's flat grey on the stone steps so the palette snap does not turn it tan). The old pieces were replaced; the old art is in git history.
+
+## The quick buttons: save, load, campfire (15 Dec 2026, 30 generations)
+`tools/art/pieces/ui_hd/quick_save.png`, `quick_load.png`, `quick_camp.png` (44x44): three `create_image_pro_from_style` jobs (25 candidates each, 10 generations each; jobs 0cef9068, 9e73e761, b05281f5), style image the new up arrow shrunk to 44x44; candidate 0 of each used. The load and campfire pictures came without the rusted border, so the save picture's outer 3 pixels were copied onto them; all snapped to the palette in code, the pressed versions are 62% brightness. They are `art/ui/quick_<name>.png` and `_pressed.png`, shown at 22 units by `quick_buttons.gd`.

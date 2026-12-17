@@ -2473,6 +2473,44 @@ func _hearth_coal(_m: Member) -> Dictionary:
 	return {"used": false, "message": why, "close": false}
 
 
+## Where the party carries a Hearth Coal: {"m", "list", "index"} (a hero's hands, quick slots or backpack, the living first), or {} if none.
+func _find_hearth_coal() -> Dictionary:
+	for m in carry_order():
+		for list in [m.hands, m.quick, m.backpack]:
+			for i in list.size():
+				if list[i] != null and list[i].def.opens_camp_zone:
+					return {"m": m, "list": list, "index": i}
+	return {}
+
+
+## How many Hearth Coals the party carries (the on-screen campfire button greys out at none).
+func hearth_coal_count() -> int:
+	var total := 0
+	for m in members:
+		for list in [m.hands, m.quick, m.backpack]:
+			for stack in list:
+				if stack != null and stack.def.opens_camp_zone:
+					total += stack.count
+	return total
+
+
+## The on-screen campfire button: use a Hearth Coal from wherever the party keeps one, as using the item does. Returns the line to
+## say (the log also gets it). Spent only when the party really goes.
+func use_hearth_coal() -> String:
+	var found := _find_hearth_coal()
+	if found.is_empty():
+		_say("You carry no Hearth Coal.")
+		return "You carry no Hearth Coal."
+	var stack = found.list[found.index]
+	var result := use_item(found.m.slot, stack.def)
+	if result.used:
+		stack.count -= 1
+		if stack.count <= 0:
+			found.list[found.index] = null
+		quick_changed.emit(found.m.slot)
+	return result.message
+
+
 ## A bedroll used by `m` (from a hand, a quick slot or the pack): makes camp if the party may. Spent only when it does. The caller takes
 ## one away when `used`; `close` shuts the inventory so the camp shows.
 func _bedroll(m: Member) -> Dictionary:

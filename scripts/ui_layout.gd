@@ -37,6 +37,7 @@ const VIEW_SOURCE := Vector2(416, 260)  # The SubViewport's size.
 const VIEW := Rect2(112, 8, 416, 260)   # Where the 3D view appears (VIEW_SOURCE * VIEW_SCALE).
 const LOG := Rect2(112, 276, 296, 76)   # The message log.
 const ARROWS := Rect2(416, 276, 112, 76)  # The movement arrows.
+const LOG_BUTTONS_WIDTH := 28.0         # The right end of the log window: a column of three small buttons (quick save, load, campfire; quick_buttons.gd). The log text stops short of it.
 const PARTY_LEFT := Rect2(8, 8, 96, 344)    # The left column of hero panels (positions 0, 2, 4).
 const PARTY_RIGHT := Rect2(536, 8, 96, 344)  # The right column (positions 1, 3, 5).
 const PARTY_SLOTS := 6                  # Panels on screen: three a side.

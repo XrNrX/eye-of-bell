@@ -46,9 +46,9 @@ func _ready() -> void:
 	add_to_group("hud")
 	var well := UiLayout.LOG
 	log_text.position = well.position + PADDING
-	log_text.size = well.size - PADDING * 2.0 - Vector2(0, STATUS_HEIGHT)
+	log_text.size = well.size - PADDING * 2.0 - Vector2(UiLayout.LOG_BUTTONS_WIDTH, STATUS_HEIGHT)
 	message.position = Vector2(well.position.x + PADDING.x, well.end.y - PADDING.y - STATUS_HEIGHT)
-	message.size = Vector2(well.size.x - PADDING.x * 2.0, STATUS_HEIGHT)
+	message.size = Vector2(well.size.x - PADDING.x * 2.0 - UiLayout.LOG_BUTTONS_WIDTH, STATUS_HEIGHT)
 	message.add_theme_color_override("font_color", STATUS)
 	message.text = ""
 	_style_scroll_bar()

@@ -128,6 +128,7 @@ func _init() -> void:
 	_check_map_fog()
 	_check_campfire_recharge()
 	await _check_click_doors()
+	await _check_quick_buttons()
 	_check_vox_proto()
 	await _check_seals()   # (Last: it reloads the scene with made-up areas and puzzles.)
 	_finish()
@@ -158,6 +159,33 @@ func _check_click_doors() -> void:
 	check("a click on a lever pulls it, as F does", dungeon.lever_on.get(key, false) != was)
 	player.world_click()  # And back, so nothing after this finds a gate moved.
 	await create_timer(1.8).timeout
+
+
+## The save, load and campfire buttons beside the arrows: they do what the keys and the Hearth Coal do, and the campfire greys out with no coal.
+func _check_quick_buttons() -> void:
+	var quick: Node = current_scene.get_node_or_null("QuickButtons")
+	check("the quick buttons exist: save, load and campfire", quick != null and quick.buttons.size() == 3)
+	if quick == null:
+		return
+	var cleric = party.members[0]
+	var coal_def: Resource = load("res://data/items/hearth_coal.tres")
+	var before_pack: Array = cleric.backpack.duplicate()
+	for m in party.members:
+		for list in [m.hands, m.quick, m.backpack]:
+			for i in list.size():
+				if list[i] != null and list[i].def.opens_camp_zone:
+					list[i] = null
+	quick._process(0.0)
+	check("no Hearth Coal: the campfire button is greyed and a press only says so", party.hearth_coal_count() == 0 and quick.buttons.camp.self_modulate != Color.WHITE and party.use_hearth_coal() == "You carry no Hearth Coal.")
+	var slot: int = cleric.backpack.find(null)
+	cleric.backpack[slot] = ItemStack.wrap(coal_def)
+	quick._process(0.0)
+	check("a coal in any pack lights the campfire button", party.hearth_coal_count() == 1 and quick.buttons.camp.self_modulate == Color.WHITE and not party._find_hearth_coal().is_empty())
+	cleric.backpack[slot] = null
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	quick.press("save")
+	check("the save button saves, as F5 does", FileAccess.file_exists(SAVE_PATH))
 
 
 func _finish() -> void:

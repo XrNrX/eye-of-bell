@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://scripts/game_view.gd" id="25_view"]
 [ext_resource type="Script" path="res://scripts/ui_frame.gd" id="23_frame"]
 [ext_resource type="Script" path="res://scripts/move_arrows.gd" id="24_arrows"]
+[ext_resource type="Script" path="res://scripts/quick_buttons.gd" id="24_quick"]
 [ext_resource type="PackedScene" path="res://scenes/inventory_screen.tscn" id="15_inventory"]
 [ext_resource type="Script" path="res://scripts/party.gd" id="7_party"]
 [ext_resource type="Resource" path="res://data/party/fighter.tres" id="8_fighter"]
@@ -96,6 +97,9 @@ script = ExtResource("23_frame")
 
 [node name="Arrows" type="CanvasLayer" parent="."]
 script = ExtResource("24_arrows")
+
+[node name="QuickButtons" type="CanvasLayer" parent="."]
+script = ExtResource("24_quick")
 
 [node name="Hud" parent="." instance=ExtResource("5_hud")]
 
