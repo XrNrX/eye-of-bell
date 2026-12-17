@@ -374,3 +374,6 @@ None of these were made with the VFX suite, so they should be replaced.
 
 ## The "damp estate" look, first four pictures (17 Dec 2026, 70 generations)
 Reference: the user's photo collage `tools/art/pieces/reference/dungeonGame.png` (a moss-grown housing-estate walkway: brick pavers, breeze-block walls, a drain grate, underpasses). `create_image_pro_from_style`, one candidate each, style images two crops of the collage: `tools/art/pieces/urban/pavers_floor.png` (384x384, 25 generations, job 681ee167), `breeze_block_wall.png` (256x256, 10, job 842251ab), `drain_grate.png` (384x384, 25, job b4d13340) and `underpass_arch.png` (256x256, 10, job 914ff752). NOT in the game: not palette-snapped (the 33-colour palette has no olive moss) and not imported; they are for the user to judge the look.
+
+## The estate tiles (17 Dec 2026, no new generations)
+`art/tiles/estate_floor.png`, `estate_wall_1..4.png`, `estate_ceiling.png`, `estate_drain.png` and `estate_tunnel.png` (256 px) are made from the four pictures above by `tools/art/gen_estate_tiles.py` (seamless blend, greens and greys adjusted, snapped to the palette); no PixelLab call. The wall and floor tiles have no normal maps yet.

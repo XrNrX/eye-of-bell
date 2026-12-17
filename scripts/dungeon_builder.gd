@@ -38,6 +38,9 @@ const WallDecor := preload("res://scripts/wall_decor.gd")  # The ancient stone l
 const WALL_VARIANTS := ["res://art/tiles/wall.png", "res://art/tiles/wall_2.png", "res://art/tiles/wall_3.png"]
 const WALL_CRACKED_TEXTURE := "res://art/tiles/wall_cracked.png"
 const WALL_CORRUPTED_TEXTURE := "res://art/tiles/wall_corrupted.png"
+const ESTATE_WALLS := ["res://art/tiles/estate_wall_1.png", "res://art/tiles/estate_wall_2.png", "res://art/tiles/estate_wall_3.png", "res://art/tiles/estate_wall_4.png"]
+const ESTATE_FLOOR := "res://art/tiles/estate_floor.png"        # The "damp estate" set (DungeonMap.theme == "estate"): breeze-block walls, brick pavers, a concrete ceiling.
+const ESTATE_CEILING := "res://art/tiles/estate_ceiling.png"
 const FLOOR_TEXTURE := "res://art/tiles/floor.png"
 const CEILING_TEXTURE := "res://art/tiles/ceiling.png"
 const STAIRS_TEXTURE := "res://art/tiles/stairs.png"
@@ -137,7 +140,7 @@ func _ready() -> void:
 
 	# Meshes and materials are shared by every tile.
 	var wall_meshes: Array[Mesh] = []
-	for path in WALL_VARIANTS:
+	for path in _wall_variants():
 		wall_meshes.append(_wall_box(Vector3(s, h, s), _make_material(WALL_COLOR, path)))
 	var wall_mesh: Mesh = wall_meshes[0]
 	_wall_material = wall_mesh.surface_get_material(0)
@@ -148,7 +151,7 @@ func _ready() -> void:
 
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = Vector2(s, s)
-	floor_mesh.material = _make_material(FLOOR_COLOR, FLOOR_TEXTURE)
+	floor_mesh.material = _make_material(FLOOR_COLOR, ESTATE_FLOOR if DungeonMap.theme == "estate" else FLOOR_TEXTURE)
 
 	# The stairs are just a floor tile with a "steps going down" picture on it.
 	var stairs_mesh := PlaneMesh.new()
@@ -157,7 +160,7 @@ func _ready() -> void:
 
 	var ceiling_mesh := PlaneMesh.new()
 	ceiling_mesh.size = Vector2(s, s)
-	ceiling_mesh.material = _make_material(CEILING_COLOR, CEILING_TEXTURE)
+	ceiling_mesh.material = _make_material(CEILING_COLOR, ESTATE_CEILING if DungeonMap.theme == "estate" else CEILING_TEXTURE)
 
 	# Doors show the whole picture on each face (a BoxMesh would show one cell of a 3x2 grid).
 	var door_mesh: Mesh = VoxelBuilder.door_mesh(s, h, DOOR_THICKNESS, false) if voxel else _wall_box(Vector3(s, h, DOOR_THICKNESS), _make_material(DOOR_COLOR, DOOR_TEXTURE))
@@ -1402,9 +1405,14 @@ func dim_curse(amount: float, seconds_in: float, hold: float, seconds_out: float
 	_curse_tween.tween_property(_curse_material, "emission_energy_multiplier", CURSE_GLOW, maxf(0.01, seconds_out))
 
 
+## The plain wall pictures of the level's theme.
+func _wall_variants() -> Array:
+	return ESTATE_WALLS if DungeonMap.theme == "estate" else WALL_VARIANTS
+
+
 ## Which plain wall picture a cell gets (a fixed scatter, the same every run).
 func _wall_variant(cell: Vector2i) -> int:
-	return int(absi(cell.x * 73856093 ^ cell.y * 19349663) % WALL_VARIANTS.size())
+	return int(absi(cell.x * 73856093 ^ cell.y * 19349663) % _wall_variants().size())
 
 
 ## A wall block whose four side faces each show the WHOLE texture (a BoxMesh would give each face

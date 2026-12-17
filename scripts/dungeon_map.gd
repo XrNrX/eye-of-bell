@@ -67,6 +67,7 @@ static var level_path := ""
 static var level_id := FLOOR_1_ID
 static var level_serial := 0  # Goes up each time a level is put in place: a node built for an earlier one (still in the tree until the scene reloads) can tell.
 const TEST_ROOM_PATH := "res://levels/test_room.gd"
+const ESTATE_PATH := "res://levels/estate.gd"  # The menu's ESTATE: a short walkway in the "damp estate" tiles (THEME "estate"; tools/art/gen_estate_tiles.py). A look prototype: it cannot be saved.
 const VOX_PROTO_ID := "vox_proto"  # The menu's VOX PROTO: floor 1 drawn in voxels (voxel_builder.gd). A look prototype: it cannot be saved.
 const DEMO_1_PATH := "res://levels/demo_1.gd"  # Demo level 1 (built from mapBell.png by tools/level/gen_demo_1.py): a real level that can be saved, unlike the test room.
 const EDITOR_PATH := "res://scripts/debug/dungeon_editor.gd"  # F10: the dungeon editor (debug builds only, like the tools).
@@ -114,6 +115,7 @@ static func use_level_data(data: Dictionary, id := FLOOR_1_ID) -> void:
 	level_serial += 1
 	level_id = id
 	voxel_look = id == VOX_PROTO_ID
+	theme = str(data.get("THEME", ""))   # Not one of LEVEL_FIELDS (floor 1 has none): the set of wall, floor and ceiling pictures a level uses ("" the dungeon's own, "estate").
 	level_path = "" if id == FLOOR_1_ID else id
 	var floor_one: Dictionary = load(FLOOR_1_PATH).get_script_constant_map()
 	for f in LEVEL_FIELDS:
@@ -218,6 +220,7 @@ static func use_vox_proto() -> void:
 	use_level_data(load(FLOOR_1_PATH).get_script_constant_map(), VOX_PROTO_ID)
 
 
+static var theme := ""            # The level's tile theme (see use_level_data): the builder and wall_decor.gd pick their textures by it.
 static var voxel_look := false  # The level is drawn in voxels (voxel_builder.gd): set by use_level_data for VOX_PROTO_ID.
 static var explored := {}        # Cells the party has seen, for the maps' fog of war (cell -> true); saved.
 const MAP_SIGHT := 5             # How far ahead the party sees for the map, in tiles.

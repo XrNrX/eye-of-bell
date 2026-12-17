@@ -140,6 +140,17 @@ func _ready() -> void:
 		vox_button.pressed.connect(func():
 			DungeonMap.use_vox_proto()
 			get_tree().change_scene_to_file(MAIN_SCENE))
+		if ResourceLoader.exists(DungeonMap.ESTATE_PATH):  # A look prototype: a short walkway in the "damp estate" tiles.
+			var estate_button: Button = options_button.duplicate()
+			estate_button.unique_name_in_owner = false
+			estate_button.name = "EstateButton"
+			estate_button.text = "ESTATE"
+			menu_box.add_child(estate_button)
+			menu_box.move_child(estate_button, vox_button.get_index() + 1)
+			estate_button.pressed.connect(_click)
+			estate_button.pressed.connect(func():
+				DungeonMap.use_level(DungeonMap.ESTATE_PATH)
+				get_tree().change_scene_to_file(MAIN_SCENE))
 	if DungeonMap.test_room_available():  # Debug builds only (a release export leaves the test room out).
 		DungeonMap.add_editor(get_tree())  # F10: the dungeon editor (at the tree root, once).
 		var room_button: Button = options_button.duplicate()

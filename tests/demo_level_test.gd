@@ -36,10 +36,60 @@ func _init() -> void:
 	_check_monster_scaling()
 	_check_quiver_place()
 	await _check_tutorial()
+	await _check_estate()
 	DungeonMap.use_level("")
 	DirAccess.remove_absolute(SaveGame.path)
 	print("DONE fails=", fails)
 	quit(fails)
+
+
+## The ESTATE look prototype: a level with THEME "estate" builds with the estate's floor, ceiling and breeze-block walls, a drain grate on the plaza
+## floor and the underpass on the end wall of the east corridor; any other level goes back to the dungeon's own tiles.
+func _check_estate() -> void:
+	DungeonMap.use_level(DungeonMap.ESTATE_PATH)
+	var rows: Array = DungeonMap.MAP
+	var square := true
+	for r in rows:
+		square = square and r.size() == rows[0].size()
+	check("estate: the map is a rectangle with a floor start and stairs", square and DungeonMap.MAP[DungeonMap.START_TILE.y][DungeonMap.START_TILE.x] == 0 and rows.any(func(r): return r.has(4)))
+	check("estate: the level names the estate theme", DungeonMap.theme == "estate")
+	var drain := Vector2i(-1, -1)
+	var tunnel := {}
+	for st in DungeonMap.STRUCTURES:
+		if st.kind == "drain":
+			drain = st.cell
+		elif st.kind == "tunnel":
+			tunnel = st
+	var tunnel_wall: Vector2i = tunnel.cell + Vector2i(1, 0) if not tunnel.is_empty() else Vector2i(-1, -1)
+	check("estate: a drain on a floor tile and a tunnel on a wall at the end of a corridor", drain.x >= 0 and DungeonMap.MAP[drain.y][drain.x] == 0 and not tunnel.is_empty() and DungeonMap.MAP[tunnel.cell.y][tunnel.cell.x] == 0 and DungeonMap.MAP[tunnel_wall.y][tunnel_wall.x] == 1)
+	for f in ["estate_floor", "estate_ceiling", "estate_wall_1", "estate_wall_2", "estate_wall_3", "estate_wall_4", "estate_drain", "estate_tunnel"]:
+		check("estate: art/tiles/%s.png is imported and 256 px" % f, ResourceLoader.exists("res://art/tiles/%s.png" % f) and load("res://art/tiles/%s.png" % f).get_width() == 256)
+	if current_scene != null:
+		current_scene.queue_free()
+		await process_frame
+	var scene: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(scene)
+	current_scene = scene
+	await create_timer(1.0).timeout
+	var dungeon := get_first_node_in_group("dungeon")
+	check("estate: the floor and ceiling use the estate pictures", dungeon._floor_mesh.material.albedo_texture.resource_path.ends_with("estate_floor.png"))
+	check("estate: the walls use the breeze-block pictures", dungeon._wall_variants()[0].ends_with("estate_wall_1.png") and dungeon._decor._stones()[0].ends_with("estate_wall_1.png"))
+	var found := {"drain": false, "tunnel": false}
+	var stack: Array = [dungeon]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		if n is MeshInstance3D and n.material_override is StandardMaterial3D and n.material_override.albedo_texture != null:
+			var path: String = n.material_override.albedo_texture.resource_path
+			if path.ends_with("estate_drain.png"):
+				found.drain = true
+			if path.ends_with("estate_tunnel.png"):
+				found.tunnel = true
+		elif n is MeshInstance3D and n.mesh is QuadMesh and n.mesh.material is StandardMaterial3D and n.mesh.material.albedo_texture != null and n.mesh.material.albedo_texture.resource_path.ends_with("estate_tunnel.png"):
+			found.tunnel = true
+	check("estate: the drain and the tunnel are built", found.drain and found.tunnel)
+	DungeonMap.use_level("")
+	check("estate: floor 1 goes back to the dungeon's own tiles", DungeonMap.theme == "")
 
 
 ## Shared XP: awarded from the event bus, levels waiting until a camp or the stairs, saved. The demo takes the short curve.

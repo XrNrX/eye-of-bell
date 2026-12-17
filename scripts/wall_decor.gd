@@ -17,6 +17,7 @@ const TorchLight := preload("res://scripts/torch.gd")
 const NormalMaps := preload("res://scripts/normal_maps.gd")
 
 const PIXEL := 2.0 / 256.0  # World units per wall-texture pixel (a 256 px face is one tile, 2 units, wide; on main it was 128).
+const ESTATE_STONES := ["res://art/tiles/estate_wall_1.png", "res://art/tiles/estate_wall_2.png", "res://art/tiles/estate_wall_3.png", "res://art/tiles/estate_wall_4.png"]  # DungeonMap.theme "estate".
 const PLACEMENT := {"roots": "top", "stain": "top", "blood": "low", "tally": "mid", "web_l": "corner_l", "web_r": "corner_r"}
 
 var cfg: Resource = Config.get_config()
@@ -25,9 +26,19 @@ var _quads := {}       # key -> QuadMesh
 var _vein_materials: Array = []
 
 
+## The level's wall pictures: the config's stones, or the "damp estate" breeze-block (DungeonMap.theme).
+func _stones() -> PackedStringArray:
+	return PackedStringArray(ESTATE_STONES) if DungeonMap.theme == "estate" else cfg.wall_textures
+
+
+## The decals the level's walls may carry: the config's, or on the estate only the plain marks of age (no blood, tally marks, roots or webs on concrete).
+func _decals() -> PackedStringArray:
+	return PackedStringArray(["res://art/decals/crack.png", "res://art/decals/stain.png", "res://art/decals/stain.png"]) if DungeonMap.theme == "estate" else cfg.decal_textures
+
+
 ## Does the builder use this look (config.enabled and a texture list that loads)?
 func active() -> bool:
-	return cfg.enabled and not cfg.wall_textures.is_empty()
+	return cfg.enabled and not _stones().is_empty()
 
 
 ## Build every visible face of this wall cell into `builder` (a Node3D with `_add_mesh`).
@@ -50,7 +61,8 @@ func add_face(builder: Node3D, cell: Vector2i, side: int) -> void:
 	var out := Vector3(dir.x, 0, dir.y)
 	var rot := Vector3(0, atan2(dir.x, dir.y), 0)  # A QuadMesh faces +Z; turn it to face out of the wall.
 	var base := centre + out * (s / 2.0)
-	var texture: String = cfg.wall_textures[rng.randi() % cfg.wall_textures.size()]
+	var stones := _stones()
+	var texture: String = stones[rng.randi() % stones.size()]
 	builder._add_mesh(_quad(Vector2(s, h), texture, false), base, rot)
 	if cfg.grime_enabled:
 		_overlay(builder, _quad(Vector2(s, h), cfg.grime_texture, true), base + out * cfg.grime_offset, rot)
@@ -84,12 +96,13 @@ func _overlay(builder: Node3D, mesh: Mesh, pos: Vector3, rot: Vector3) -> MeshIn
 ## The decal textures this face gets (0, 1 or 2, in the config's chances), drawn from the face's own random stream.
 func decals_for(rng: RandomNumberGenerator) -> Array:
 	var picks := []
-	if cfg.decal_textures.is_empty():
+	var decal_list := _decals()
+	if decal_list.is_empty():
 		return picks
 	var roll := rng.randf()
 	var count := 2 if roll < cfg.decal_chance_two else (1 if roll < cfg.decal_chance_one else 0)
 	for i in count:
-		picks.append(cfg.decal_textures[rng.randi() % cfg.decal_textures.size()])
+		picks.append(decal_list[rng.randi() % decal_list.size()])
 	return picks
 
 
@@ -157,6 +170,10 @@ func add_structures(builder: Node3D) -> void:
 				CampSite.build(builder, cell)
 			"camp_spot":
 				_camp_spot(builder, cell)
+			"drain":
+				_floor_tile(builder, cell, "res://art/tiles/estate_drain.png")
+			"tunnel":
+				_wall_picture(builder, cell, int(entry.get("side", 3)), "res://art/tiles/estate_tunnel.png")
 		placed[cell] = true
 	var reserved := {}
 	for t in DungeonMap.TORCHES:
@@ -182,6 +199,32 @@ func add_structures(builder: Node3D) -> void:
 				continue
 			if before > 0 and after > 0 and (before + cfg.arch_offset) % cfg.arch_spacing == 0:
 				_arch(builder, cell, axis)
+
+
+## A whole floor tile of another picture laid over this cell's floor (the estate's drain grate). Flat, lit by whatever light is there, nothing to click.
+func _floor_tile(builder: Node3D, cell: Vector2i, path: String) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var quad := MeshInstance3D.new()
+	var plane := QuadMesh.new()
+	plane.size = Vector2(DungeonMap.TILE_SIZE, DungeonMap.TILE_SIZE)
+	quad.mesh = plane
+	quad.material_override = _material(path, false)
+	quad.rotation.x = -PI * 0.5
+	quad.position = DungeonMap.cell_to_world(cell) + Vector3(0, 0.008, 0)
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	builder.add_child(quad)
+
+
+## A whole wall face of another picture on the wall beyond `cell`'s `side` (the estate's underpass: a dead end that goes on into the dark).
+func _wall_picture(builder: Node3D, cell: Vector2i, side: int, path: String) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var dir := _dir(side)
+	var out := -Vector3(dir.x, 0, dir.y)  # From the wall back towards the tile.
+	var rot := Vector3(0, atan2(-dir.x, -dir.y), 0)
+	var wall_point := DungeonMap.cell_to_world(cell) + Vector3(dir.x, 0, dir.y) * (DungeonMap.TILE_SIZE / 2.0) + Vector3(0, DungeonMap.WALL_HEIGHT / 2.0, 0)
+	_overlay(builder, _quad(Vector2(DungeonMap.TILE_SIZE, DungeonMap.WALL_HEIGHT), path, false), wall_point + out * (cfg.decal_offset + 0.012), rot)
 
 
 ## A camp spot: a patch of old ash and soot on the floor (art/camp/ash.png), where a rest is rarely disturbed. Flat on the floor, lit by
@@ -227,7 +270,7 @@ func _arch(builder: Node3D, cell: Vector2i, axis: String) -> void:
 	var s := DungeonMap.TILE_SIZE
 	var h := DungeonMap.WALL_HEIGHT
 	var centre := DungeonMap.cell_to_world(cell)
-	var mat := _material(cfg.wall_textures[0], false)
+	var mat := _material(_stones()[0], false)
 	var thick: float = cfg.arch_depth
 	var lintel_h: float = cfg.lintel_height
 	for side in ([0, 2] if axis == "x" else [1, 3]):
@@ -250,7 +293,7 @@ func _pillar(builder: Node3D, cell: Vector2i, side: int) -> void:
 	var width: float = cfg.pillar_width
 	var size := Vector3(depth, h, width) if dir.x != 0 else Vector3(width, h, depth)
 	var pos := DungeonMap.cell_to_world(cell) + Vector3(dir.x, 0, dir.y) * (s / 2.0 - depth / 2.0) + Vector3(0, h / 2.0, 0)
-	builder._add_mesh(builder._wall_box(size, _material(cfg.wall_textures[0], false)), pos)
+	builder._add_mesh(builder._wall_box(size, _material(_stones()[0], false)), pos)
 
 
 ## Start the slow pulse of every vein material (one tween drives them all). Call once, after the walls are built.
