@@ -140,7 +140,7 @@ func _ready() -> void:
 		vox_button.pressed.connect(func():
 			DungeonMap.use_vox_proto()
 			get_tree().change_scene_to_file(MAIN_SCENE))
-		if ResourceLoader.exists(DungeonMap.ESTATE_PATH):  # A look prototype: a short walkway in the "damp estate" tiles.
+		if DungeonMap.test_room_available() and ResourceLoader.exists(DungeonMap.ESTATE_PATH):  # A look prototype (debug builds only; a release export leaves the level out): a short walkway in the "damp estate" tiles.
 			var estate_button: Button = options_button.duplicate()
 			estate_button.unique_name_in_owner = false
 			estate_button.name = "EstateButton"
