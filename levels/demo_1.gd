@@ -144,6 +144,16 @@ const LEVERS := [
 const STRUCTURES := [
 	{"cell": Vector2i(5, 25), "kind": "campfire"},  # A camp in the round room (12): fire, spit and four bedrolls; click it to rest or cook.
 	{"cell": Vector2i(5, 24), "kind": "camp_spot"},  # Old ash where the party rests.
+	{"cell": Vector2i(3, 25), "kind": "drain"},  # A drain grate in the floor (art/tiles/drain_grate.png).
+	{"cell": Vector2i(14, 9), "kind": "drain"},  # A drain grate in the floor (art/tiles/drain_grate.png).
+	{"cell": Vector2i(9, 4), "kind": "drain"},  # A drain grate in the floor (art/tiles/drain_grate.png).
+	{"cell": Vector2i(24, 15), "kind": "drain"},  # A drain grate in the floor (art/tiles/drain_grate.png).
+	{"cell": Vector2i(3, 31), "kind": "drain"},  # A drain grate in the floor (art/tiles/drain_grate.png).
+	{"cell": Vector2i(22, 7), "kind": "drain"},  # A drain grate in the floor (art/tiles/drain_grate.png).
+	{"cell": Vector2i(1, 1), "kind": "tunnel", "side": 1},  # A tunnel going on into the dark at a dead end (art/tiles/tunnel_arch.png).
+	{"cell": Vector2i(1, 7), "kind": "tunnel", "side": 0},  # A tunnel going on into the dark at a dead end (art/tiles/tunnel_arch.png).
+	{"cell": Vector2i(7, 29), "kind": "tunnel", "side": 0},  # A tunnel going on into the dark at a dead end (art/tiles/tunnel_arch.png).
+	{"cell": Vector2i(13, 33), "kind": "tunnel", "side": 1},  # A tunnel going on into the dark at a dead end (art/tiles/tunnel_arch.png).
 ]
 
 # Items by room (the comment names the room). A key's "opens" is the locked door it is meant for (the dungeon editor's link; the game ignores it).

@@ -37,10 +37,45 @@ func _init() -> void:
 	_check_quiver_place()
 	await _check_tutorial()
 	await _check_estate()
+	await _check_scenery()
 	DungeonMap.use_level("")
 	DirAccess.remove_absolute(SaveGame.path)
 	print("DONE fails=", fails)
 	quit(fails)
+
+
+## The demo's drain grates and tunnels (the estate pictures re-coloured for the dungeon): on floor squares and at dead ends, built with the dungeon's own tile pictures.
+func _check_scenery() -> void:
+	DungeonMap.use_level(DungeonMap.DEMO_1_PATH)
+	var drains: Array = DungeonMap.STRUCTURES.filter(func(s): return s.kind == "drain")
+	var tunnels: Array = DungeonMap.STRUCTURES.filter(func(s): return s.kind == "tunnel")
+	check("scenery: the demo has drain grates and tunnels", drains.size() >= 3 and tunnels.size() >= 3)
+	check("scenery: every drain is on a floor square", drains.all(func(s): return DungeonMap.MAP[s.cell.y][s.cell.x] == 0))
+	var dirs := [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]
+	check("scenery: every tunnel is on a wall beside a floor square", tunnels.all(func(s): var w: Vector2i = s.cell + dirs[s.side]; return DungeonMap.MAP[s.cell.y][s.cell.x] == 0 and DungeonMap.MAP[w.y][w.x] == 1))
+	check("scenery: the pictures are imported", ResourceLoader.exists("res://art/tiles/drain_grate.png") and ResourceLoader.exists("res://art/tiles/tunnel_arch.png"))
+	if current_scene != null:
+		current_scene.queue_free()
+		await process_frame
+	var scene: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(scene)
+	current_scene = scene
+	await create_timer(1.0).timeout
+	var found := {"drain": 0, "tunnel": 0}
+	var stack: Array = [get_first_node_in_group("dungeon")]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		if n is MeshInstance3D:
+			var mat: Material = n.material_override if n.material_override != null else n.get_active_material(0)
+			if mat is StandardMaterial3D and mat.albedo_texture != null:
+				var path: String = mat.albedo_texture.resource_path
+				if path.ends_with("drain_grate.png"):
+					found.drain += 1
+				elif path.ends_with("tunnel_arch.png"):
+					found.tunnel += 1
+	check("scenery: every drain and tunnel is built (%d, %d)" % [found.drain, found.tunnel], found.drain == drains.size() and found.tunnel == tunnels.size())
+	DungeonMap.use_level("")
 
 
 ## The ESTATE look prototype: a level with THEME "estate" builds with the estate's floor, ceiling and breeze-block walls, a drain grate on the plaza

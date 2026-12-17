@@ -333,6 +333,11 @@ _link = {"16": (2, 13), "9": (24, 17), "1": (2, 13)}
 for e in _keys:
     e["opens"] = _link[e["room"]]
 
+# Scenery from the estate pictures, in the dungeon's own colours: fixed tiles (x, z), so nothing else in the level moves. A tunnel is on the wall face
+# `side` (0 N, 1 W, 2 S, 3 E) of a dead-end square; a drain lies on a floor square.
+DRAINS = [(3, 25), (14, 9), (9, 4), (24, 15), (3, 31), (22, 7)]
+TUNNELS = [(1, 1, 1), (1, 7, 0), (7, 29, 0), (13, 33, 1)]
+
 # sconces
 SCONCE_LIST = []
 SCONCE_PLAN = {   # room -> (count, how many of them unlit with a torch, how many empty brackets)
@@ -479,6 +484,10 @@ def write():
     w("const STRUCTURES := [")
     w("\t{\"cell\": Vector2i(5, 25), \"kind\": \"campfire\"},  # A camp in the round room (12): fire, spit and four bedrolls; click it to rest or cook.")
     w("\t{\"cell\": Vector2i(5, 24), \"kind\": \"camp_spot\"},  # Old ash where the party rests.")
+    for (x, z) in DRAINS:
+        w("\t{\"cell\": Vector2i(%d, %d), \"kind\": \"drain\"},  # A drain grate in the floor (art/tiles/drain_grate.png)." % (x, z))
+    for (x, z, side) in TUNNELS:
+        w("\t{\"cell\": Vector2i(%d, %d), \"kind\": \"tunnel\", \"side\": %d},  # A tunnel going on into the dark at a dead end (art/tiles/tunnel_arch.png)." % (x, z, side))
     w("]")
     w("")
     w("# Items by room (the comment names the room). A key's \"opens\" is the locked door it is meant for (the dungeon editor's link; the game ignores it).")

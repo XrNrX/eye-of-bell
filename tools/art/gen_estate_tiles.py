@@ -61,6 +61,30 @@ def mossy(img, red=0.7, grey=0.55):
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB")
 
 
+def dungeon_style(img, dark=0.9, moss=0.5):
+    """Re-colour an estate picture for the cursed dungeon: everything goes to the cold blue-grey of the stone (by brightness, a touch of contrast), the
+    olive moss stays only as a dark, dim green (`moss` of its colour kept), so it sits beside the dungeon's own stone without the estate's browns and brights."""
+    a = np.asarray(img.convert("RGB")).astype(float)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255.0
+    lum = np.clip((lum - 0.5) * 1.15 + 0.5, 0, 1) * dark
+    green = (g >= r * 0.85) & (g > b * 1.12)
+    grey = np.stack([lum * 0.92, lum * 0.93, lum * 1.0], axis=-1) * 255
+    mossy_px = np.stack([lum * 0.62, lum * 0.95, lum * 0.7], axis=-1) * 255
+    out = np.where(green[..., None], grey + (mossy_px - grey) * moss * 2, grey)
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB")
+
+
+def build_dungeon():
+    """The grate and the tunnel for the main game's own look (structure kinds "drain" and "tunnel" on a level with no theme)."""
+    grate = Image.open(PIECES / "drain_grate.png").convert("RGB").crop((64, 52, 320, 308))
+    tunnel = Image.open(PIECES / "underpass_arch.png").convert("RGB")
+    written = []
+    for name, img in (("drain_grate", dungeon_style(grate)), ("tunnel_arch", dungeon_style(tunnel, 0.85))):
+        written.append(save_png(PAL.snap(img.convert("RGBA")), f"tiles/{name}.png"))
+    return written
+
+
 def build():
     pavers = Image.open(PIECES / "pavers_floor.png").convert("RGB")
     wall = Image.open(PIECES / "breeze_block_wall.png").convert("RGB")
@@ -82,7 +106,7 @@ def build():
     for name, img in tiles.items():
         assert img.size == (256, 256), (name, img.size)
         written.append(save_png(PAL.snap(img.convert("RGBA")), f"tiles/{name}.png"))
-    return written
+    return written + build_dungeon()
 
 
 if __name__ == "__main__":

@@ -377,3 +377,6 @@ Reference: the user's photo collage `tools/art/pieces/reference/dungeonGame.png`
 
 ## The estate tiles (17 Dec 2026, no new generations)
 `art/tiles/estate_floor.png`, `estate_wall_1..4.png`, `estate_ceiling.png`, `estate_drain.png` and `estate_tunnel.png` (256 px) are made from the four pictures above by `tools/art/gen_estate_tiles.py` (seamless blend, greens and greys adjusted, snapped to the palette); no PixelLab call. The wall and floor tiles have no normal maps yet.
+
+## Drain grate and tunnel for the dungeon (17 Dec 2026, no new generations)
+`art/tiles/drain_grate.png` and `art/tiles/tunnel_arch.png` are the damp-estate drain and underpass pictures re-coloured to the dungeon stone by `tools/art/gen_estate_tiles.py` (`dungeon_style`); used by the Demo Level.

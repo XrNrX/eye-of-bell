@@ -187,9 +187,9 @@ func add_structures(builder: Node3D) -> void:
 			"camp_spot":
 				_camp_spot(builder, cell)
 			"drain":
-				_floor_tile(builder, cell, "res://art/tiles/estate_drain.png")
+				_floor_tile(builder, cell, "res://art/tiles/estate_drain.png" if DungeonMap.theme == "estate" else "res://art/tiles/drain_grate.png")
 			"tunnel":
-				_wall_picture(builder, cell, int(entry.get("side", 3)), "res://art/tiles/estate_tunnel.png")
+				_wall_picture(builder, cell, int(entry.get("side", 3)), "res://art/tiles/estate_tunnel.png" if DungeonMap.theme == "estate" else "res://art/tiles/tunnel_arch.png")
 		placed[cell] = true
 	var reserved := {}
 	for t in DungeonMap.TORCHES:
