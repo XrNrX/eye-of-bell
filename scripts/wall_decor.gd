@@ -11,6 +11,7 @@ extends RefCounted
 ## low or middle, tally marks are at hand height, cobwebs sit in a top corner (web_l / web_r), cracks go anywhere.
 
 const CampSite := preload("res://scripts/camp_site.gd")
+const DrainSite := preload("res://scripts/drain_site.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const Config := preload("res://scripts/wall_decor_config.gd")
 const TorchLight := preload("res://scripts/torch.gd")
@@ -184,6 +185,8 @@ func add_structures(builder: Node3D) -> void:
 				add_alcove(builder, cell, int(entry.get("side", 1)))
 			"campfire":
 				CampSite.build(builder, cell)
+			"tentacle_drain":
+				DrainSite.build(builder, cell, entry)
 			"camp_spot":
 				_camp_spot(builder, cell)
 			"drain":

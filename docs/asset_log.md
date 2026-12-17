@@ -380,3 +380,7 @@ Reference: the user's photo collage `tools/art/pieces/reference/dungeonGame.png`
 
 ## Drain grate and tunnel for the dungeon (17 Dec 2026, no new generations)
 `art/tiles/drain_grate.png` and `art/tiles/tunnel_arch.png` are the damp-estate drain and underpass pictures re-coloured to the dungeon stone by `tools/art/gen_estate_tiles.py` (`dungeon_style`); used by the Demo Level.
+
+## PLACEHOLDER: the floor drain and its tentacle (Stage 1, 17 Dec 2026, 0 generations)
+- The PixelLab MCP was not connected when Stage 1 was built, so ALL of it is code-drawn by `tools/art/gen_drain.py` (palette colours only) and must be replaced with PixelLab art of the same file names and frame counts (`art/drain/info.json` carries `placeholder: true`; clear it when replaced): `art/drain/drain.png` (64x64, the rusted grate in a stone rim over dark water with a green glow; should be generated at the floor texture size and tile with the floor), `art/drain/tentacle_sheet.png` (16 frames of 48x64: emerge 0-5, idle 6-11 looping, retract 12-15; wanted: squid-like, dark and slick, pale suckers on the underside, a curled tip, faint green veins), `art/drain/splash_sheet.png` (6 frames of 48x32; wanted from the VFX suite: splash and drips on emerge and retract).
+- Sounds are synthesised placeholders (`gen_sounds.py`): `drain_gurgle`, `drain_slither`, `drain_slurp`, `drain_drip`.

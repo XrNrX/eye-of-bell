@@ -221,6 +221,8 @@ const LEVERS := [
 const STRUCTURES := [
 	{"cell": Vector2i(3, 21), "kind": "arch", "axis": "z"},  # In the ambush corridor: cast a spell past it and press P to compare shadows.
 	{"cell": Vector2i(21, 21), "kind": "campfire"},  # The campfire station: fire, spit and four bedrolls (scripts/camp_site.gd).
+	{"cell": Vector2i(10, 14), "kind": "tentacle_drain", "tentacle": true},  # Floor drains (scripts/drain_site.gd): this one has a tentacle that pokes up when the party is 2 to 4 tiles away and facing it...
+	{"cell": Vector2i(30, 14), "kind": "tentacle_drain", "tentacle": false},  # ...and this one is only a drain.
 	{"cell": Vector2i(21, 20), "kind": "camp_spot"},  # Old ash where the party rests: a camp here is rarely disturbed (7h.4 will roll for it).
 ]
 
@@ -332,6 +334,9 @@ F12 = LEAVE"},
 V = SPAWN"},
 	{"cell": Vector2i(7, 12), "side": 0, "text": "COMBAT ARENA"},
 	{"cell": Vector2i(18, 12), "side": 0, "text": "WALL TYPES"},
+	{"cell": Vector2i(10, 12), "side": 0, "text": "FLOOR DRAINS
+STAND BACK AND FACE IT"},
+	{"cell": Vector2i(30, 12), "side": 0, "text": "A PLAIN DRAIN"},
 	{"cell": Vector2i(29, 12), "side": 0, "text": "ITEM TABLE"},
 	{"cell": Vector2i(35, 12), "side": 0, "text": "LEGENDARY ITEMS
 AZURE BRAND: FLAME BLADE
@@ -443,6 +448,7 @@ const STATIONS := [
 	{"name": "XP and levels", "cell": Vector2i(28, 18), "facing": 2},
 	{"name": "Traps", "cell": Vector2i(34, 18), "facing": 2},
 	{"name": "Monster pacing", "cell": Vector2i(10, 31), "facing": 3},
+	{"name": "Floor drains", "cell": Vector2i(6, 14), "facing": 3},
 	{"name": "Held monster", "cell": Vector2i(28, 36), "facing": 2},
 	{"name": "Slime swarm", "cell": Vector2i(34, 41), "facing": 1},
 	{"name": "Light and dark", "cell": Vector2i(12, 33), "facing": 2},

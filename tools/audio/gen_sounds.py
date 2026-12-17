@@ -274,6 +274,34 @@ def web_stick():
     return finish(mix(thud, (smack, 0.015)), 0.6)
 
 
+def drain_gurgle():
+    """PLACEHOLDER: something rising in a drain: a low bubbling gurgle that swells and breaks."""
+    bubbles = gain(swell(tremolo(osc(glide(150, 260, 0.7), 0.7, "sine"), 14, 0.7), 0.15, 0.4), 0.5)
+    wet = gain(swell(bandpass(noise(0.7, 101), 200, 1400), 0.2, 0.4), 0.5)
+    return finish(mix(bubbles, wet), 0.5)
+
+
+def drain_slither():
+    """PLACEHOLDER: a long wet slither: filtered noise sliding up and down in pitch."""
+    sl = gain(swell(bandpass(noise(0.8, 102), 600, 3800), 0.25, 0.45), 0.6)
+    low = gain(swell(lowpass(noise(0.8, 103), 260), 0.3, 0.4), 0.5)
+    return finish(mix(sl, low), 0.45)
+
+
+def drain_slurp():
+    """PLACEHOLDER: a tentacle whipping back down: a fast falling whoosh and a wet slurp."""
+    whip = gain(decay(bandpass(noise(0.25, 104), 1200, 6000), 0.07), 0.6)
+    slurp = gain(swell(osc(glide(900, 180, 0.3), 0.3, "sine"), 0.02, 0.22), 0.4)
+    gulp = gain(decay(lowpass(noise(0.3, 105), 400), 0.1), 0.6)
+    return finish(mix(whip, slurp, (gulp, 0.08)), 0.55)
+
+
+def drain_drip():
+    """PLACEHOLDER: a single drip into water."""
+    plink = gain(decay(osc(glide(1500, 700, 0.1), 0.1, "sine"), 0.04), 0.7)
+    return finish(plink, 0.3)
+
+
 def slime_gloop():
     """Slimes about to merge (and merging, played lower): three wet blips sliding down over a low squelch."""
     squelch = gain(decay(lowpass(noise(0.55, 95), 320), 0.2), 0.9)
@@ -419,7 +447,7 @@ SOUNDS = {
     "turn": (turn, None), "bump": (bump, None),
     "door_open": (door_open, None), "door_close": (door_close, None), "door_locked": (door_locked, None),
     "unlock": (unlock, None), "lever": (lever, None), "plate": (plate, None),
-    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None),
+    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
     "pickup": (pickup, None), "drop": (drop, None),
     "swing": (swing, None), "whiff": (whiff, None), "hit": (hit, None), "throw": (throw, None),
     "crit_hit": (crit_hit, None), "crit_hurt": (crit_hurt, None), "fumble": (fumble, None),

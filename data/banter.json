@@ -366,5 +366,6 @@
 			{"speaker": "$actor", "actor": "thief", "text": "Shiny. I will look after it."},
 			{"speaker": "$actor", "actor": "mage", "text": "That is humming. I dislike it."}
 		]
-	}
+	},
+	"drain_tentacle": {"chance": 0.6, "cooldown": 90, "lines": [{"speaker": "mage", "in_fight": false, "text": "Did the drain just... look at me?", "reply": [{"speaker": "fighter", "text": "It's a drain."}]}, {"speaker": "thief", "in_fight": false, "text": "Something just waved at us. From a drain."}]}
 }

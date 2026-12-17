@@ -1,0 +1,15 @@
+{
+ "frame_w": 48,
+ "frame_h": 64,
+ "emerge": 6,
+ "idle": 6,
+ "retract": 4,
+ "emerge_fps": 6.0,
+ "idle_fps": 5.0,
+ "retract_fps": 16.0,
+ "splash_w": 48,
+ "splash_h": 32,
+ "splash_frames": 6,
+ "splash_fps": 14.0,
+ "placeholder": true
+}

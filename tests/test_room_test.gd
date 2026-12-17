@@ -88,6 +88,73 @@ func _check_data() -> void:
 
 
 ## The sealed pen: walking in seals both doors, killing what is inside opens them and raises a reliquary, and H lists the puzzles.
+## Floor drains (scripts/drain_site.gd, Stage 1 of the drain tentacles): two in the hall, one with a tentacle.
+func _check_drains(tools: Node, player: Node) -> void:
+	var drains := get_nodes_in_group("drains")
+	var with_t: Node = null
+	var plain: Node = null
+	for d in drains:
+		if d.tentacle:
+			with_t = d
+		else:
+			plain = d
+	check("the test room has two drains, one with a tentacle and one without (and no tentacle sprite on the plain one)",
+			drains.size() == 2 and with_t != null and plain != null and with_t.cell == Vector2i(10, 14) and plain.cell == Vector2i(30, 14) and plain._sprite == null)
+	var station: Dictionary = DungeonMap.STATIONS.filter(func(s): return s.name == "Floor drains")[0]
+	check("a station faces the tentacle drain from 4 tiles away", with_t.watching(station.cell, station.facing))
+	check("it watches only 2 to 4 tiles away: 5 and 1 do not", not with_t.watching(Vector2i(5, 14), 3) and not with_t.watching(Vector2i(9, 14), 3) and with_t.watching(Vector2i(8, 14), 3))
+	check("it watches only when faced: not with the party's back to it or looking along the hall", not with_t.watching(Vector2i(6, 14), 1) and not with_t.watching(Vector2i(6, 14), 0) and not with_t.watching(Vector2i(6, 14), 2))
+	check("a drain never blocks the way", not DungeonMap.is_blocked(with_t.cell))
+	var from: Vector2i = station.cell
+	with_t.rng.seed = 7
+	with_t.state = with_t.State.HIDDEN
+	with_t.emerges = 0
+	with_t.step(0.1, from, 3)
+	check("seen from the right place it waits a random moment first", with_t.state == with_t.State.WAIT and with_t.timer >= with_t.WAIT_MIN and with_t.timer <= with_t.WAIT_MAX)
+	with_t.step(0.1, Vector2i(6, 14), 0)
+	check("look away and it goes back to hiding", with_t.state == with_t.State.HIDDEN)
+	with_t.step(0.1, from, 3)
+	with_t.step(5.0, from, 3)
+	check("after the delay it emerges, splashing", with_t.state == with_t.State.EMERGE and with_t.emerges == 1 and with_t._sprite.visible and with_t._splash_left > 0.0)
+	for i in 30:
+		with_t.step(0.1, from, 3)
+		if with_t.state == with_t.State.IDLE:
+			break
+	with_t.step(0.1, from, 3)
+	check("it finishes rising and idles on the looping frames", with_t.state == with_t.State.IDLE and with_t._sprite.frame >= 6 and with_t._sprite.frame < 12 and with_t.timer >= with_t.IDLE_MIN)
+	var seen := {}
+	for i in 12:
+		with_t.timer = 99.0
+		with_t.step(0.1, from, 3)
+		seen[with_t._sprite.frame] = true
+	check("the idle loops through several frames", seen.size() >= 4)
+	with_t.step(0.1, Vector2i(9, 14), 3)
+	check("a step onto an adjacent tile whips it back down", with_t.state == with_t.State.RETRACT)
+	for i in 20:
+		with_t.step(0.1, Vector2i(9, 14), 3)
+		if with_t.state == with_t.State.REST:
+			break
+	check("then it is gone and rests for a while before it may show itself again", with_t.state == with_t.State.REST and not with_t._sprite.visible and with_t.timer >= with_t.REST_MIN)
+	with_t.step(0.1, from, 3)
+	check("it does not come back while it rests", with_t.state == with_t.State.REST)
+	with_t.timer = 0.0
+	with_t.step(0.1, from, 3)
+	with_t.step(0.1, from, 3)
+	check("rested, it waits to be seen again", with_t.state == with_t.State.WAIT)
+	with_t.state = with_t.State.IDLE
+	with_t.timer = 99.0
+	get_first_node_in_group("fight_tracker").blow()
+	with_t.step(0.1, from, 3)
+	check("a fight breaking out sends it back down", with_t.state == with_t.State.RETRACT)
+	with_t.state = with_t.State.HIDDEN
+	with_t.emerges = 0
+	plain.step(1.0, from, 3)
+	check("the plain drain does nothing at all", plain.state == plain.State.HIDDEN and plain.emerges == 0)
+	for name in ["drain_gurgle", "drain_slither", "drain_slurp", "drain_drip"]:
+		check("sound %s exists" % name, FileAccess.file_exists("res://audio/sfx/%s.wav" % name) or ResourceLoader.exists("res://audio/sfx/%s.wav" % name))
+	check("the placeholder art is flagged in its info file", JSON.parse_string(FileAccess.get_file_as_string("res://art/drain/info.json")).get("placeholder", false))
+
+
 func _check_pen(tools: Node, player: Node) -> void:
 	var dungeon: Node = get_first_node_in_group("dungeon")
 	var west := Vector2i(29, 26)
@@ -1169,6 +1236,7 @@ func _check_game() -> void:
 	await _check_pacing(tools, press, player)
 	await _check_single_dart()
 	await _check_pen(tools, player)
+	await _check_drains(tools, player)
 	await _check_braziers(tools, player)
 	await _check_runes(tools, player)
 	await _check_altars(tools, player)
