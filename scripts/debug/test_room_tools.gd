@@ -5,7 +5,7 @@ extends CanvasLayer
 ##
 ## Keys (only inside the test room, so they never clash with play): H help, G god mode, R refill HP and mana, X +500 XP,
 ## U level up the party, Z kill all monsters, V spawn a monster in front (a pop-up list), T teleport to a station (a pop-up
-## list), B banter, N fog, J screen shake, P spell and torch shadows. Monster pacing: O picks a value (step interval, reaction
+## list), B banter, N fog, J screen shake, P spell and torch shadows, ` (backtick) the estate look (wall, floor and ceiling pictures) on and off. Monster pacing: O picks a value (step interval, reaction
 ## delay, arrival recovery, flank delay), [ and ] lower or raise it by 0.1 s on every monster kind at once (the loaded
 ## MonsterDefs, so live monsters feel it on their next move; never saved: copy what feels right into data/monsters/*.tres),
 ## Y puts the values from the files back, ; spawns a pack of three skeletons ahead. \\ lifts the light room's curse zone or puts it back. Camp survival: , wounds, drains and sickens the party, . makes camp without a bedroll. Hit effects: - plays the next monster kind's
@@ -181,6 +181,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			if env_node:
 				SpellEffectsConfigScript.apply_environment(env_node.environment, fog_on)  # (Not saved: Settings.fog is untouched.)
 			_say("Fog %s." % ("on" if fog_on else "off"))
+		KEY_QUOTELEFT:  # Backtick: the damp estate's wall, floor and ceiling pictures on and off (the classic dungeon's own otherwise).
+			var dungeon := get_tree().get_first_node_in_group("dungeon")
+			if dungeon != null:
+				dungeon.set_theme("" if DungeonMap.theme == "estate" else "estate")
+				_say("Estate look %s." % ("on" if DungeonMap.theme == "estate" else "off: the classic dungeon"))
 		KEY_J:
 			shake_on = not shake_on
 			_feel().screen_shake_enabled = shake_on
@@ -605,6 +610,7 @@ func _refresh_help() -> void:
 		"N   FOG           %s" % _on(fog_on),
 		"J   SCREEN SHAKE  %s" % _on(shake_on),
 		"P   SHADOWS       %s" % _on(Settings.spell_shadows),
+		"`   ESTATE LOOK   %s" % _on(DungeonMap.theme == "estate"),
 		"",
 		"MONSTER PACING (NOT SAVED)",
 		";   PACK AHEAD    9 HOLD  0 FREE",

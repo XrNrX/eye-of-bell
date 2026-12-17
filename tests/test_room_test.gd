@@ -1251,5 +1251,12 @@ func _check_game() -> void:
 	var shadows_before: bool = Settings.spell_shadows
 	press.call(KEY_P)
 	check("P toggles every shadow light", Settings.spell_shadows != shadows_before and get_nodes_in_group("shadow_lights").size() > 0 and get_nodes_in_group("shadow_lights").all(func(l): return l.shadow_enabled == Settings.spell_shadows))
+	var dungeon_node := get_first_node_in_group("dungeon")
+	var floor_before: Resource = dungeon_node._floor_mesh.material.albedo_texture
+	press.call(KEY_QUOTELEFT)
+	var estate_floor: Resource = dungeon_node._floor_mesh.material.albedo_texture
+	check("backtick puts the estate look on: floor, ceiling and walls take the estate pictures", DungeonMap.theme == "estate" and estate_floor != floor_before and estate_floor.resource_path.ends_with("estate_floor.png") and dungeon_node._ceiling_mesh.material.albedo_texture.resource_path.ends_with("estate_ceiling.png") and dungeon_node._theme_swaps.filter(func(e): return e.mat.albedo_texture == e.estate).size() == dungeon_node._theme_swaps.size())
+	press.call(KEY_QUOTELEFT)
+	check("and a second press brings the classic dungeon back, normal maps included", DungeonMap.theme == "" and dungeon_node._floor_mesh.material.albedo_texture == floor_before and dungeon_node._theme_swaps.all(func(e): return e.mat.albedo_texture == e.classic and e.mat.normal_enabled == e.normal))
 	press.call(KEY_P)
 	check("a test-room save is refused", preload("res://scripts/save_game.gd").save(self) != "")

@@ -90,6 +90,7 @@ var rubble := {}      # Vector2i cell -> the static rubble decoration left where
 var corrupt := {}     # Vector2i cell -> the CorruptWall node (the show) of every corrupted wall still standing
 var _decor: RefCounted  # The ancient wall look (wall_decor.gd): kept so a cell that opens can get the faces beside it
 var _floor_mesh: Mesh
+var _theme_swaps: Array = []   # {"mat", "classic", "estate", "normal"}: see set_theme.
 var _ceiling_mesh: Mesh
 var _wall_material: Material
 var _curse_material: StandardMaterial3D  # The cracked wall's: its green crack glows (emission), and dims in holy light.
@@ -179,6 +180,11 @@ func _ready() -> void:
 	portcullis_mesh.material = _make_grate_material(PORTCULLIS_TEXTURE)
 
 	_floor_mesh = floor_mesh
+	_theme_swaps = []   # What set_theme() can change at run time: every plain wall, the floor and the ceiling, with the picture each theme gives it.
+	for i in wall_meshes.size():
+		_add_swap(wall_meshes[i].surface_get_material(0), WALL_VARIANTS[i % WALL_VARIANTS.size()], ESTATE_WALLS[i % ESTATE_WALLS.size()])
+	_add_swap(floor_mesh.material, FLOOR_TEXTURE, ESTATE_FLOOR)
+	_add_swap(ceiling_mesh.material, CEILING_TEXTURE, ESTATE_CEILING)
 	_ceiling_mesh = ceiling_mesh
 
 	for z in DungeonMap.MAP.size():
@@ -1403,6 +1409,23 @@ func dim_curse(amount: float, seconds_in: float, hold: float, seconds_out: float
 	_curse_tween.tween_property(_curse_material, "emission_energy_multiplier", low, maxf(0.01, seconds_in))
 	_curse_tween.tween_interval(hold)
 	_curse_tween.tween_property(_curse_material, "emission_energy_multiplier", CURSE_GLOW, maxf(0.01, seconds_out))
+
+
+func _add_swap(mat: StandardMaterial3D, classic: String, estate: String) -> void:
+	_theme_swaps.append({"mat": mat, "classic": load(classic), "estate": load(estate), "normal": mat.normal_enabled})
+
+
+## Change the look of the running level between the dungeon's own tiles ("") and the damp estate ("estate"): the pictures of every wall, the floor and
+## the ceiling are swapped in place (the estate has no normal maps, so those go off), and wall faces built from now on follow DungeonMap.theme. For
+## the test room's debug key; a level normally has one theme from the start.
+func set_theme(theme: String) -> void:
+	DungeonMap.theme = theme
+	var estate := theme == "estate"
+	for e in _theme_swaps:
+		e.mat.albedo_texture = e.estate if estate else e.classic
+		e.mat.normal_enabled = e.normal and not estate
+	if _decor != null:
+		_decor.set_theme_textures(estate)
 
 
 ## The plain wall pictures of the level's theme.

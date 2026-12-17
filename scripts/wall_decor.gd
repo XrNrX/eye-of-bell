@@ -26,6 +26,22 @@ var _quads := {}       # key -> QuadMesh
 var _vein_materials: Array = []
 
 
+## Swap the pictures on the wall faces already built (the material of each stone picture, whichever theme it was built under) to the estate's or the
+## dungeon's; the estate has no normal maps, so a stone's goes off.
+func set_theme_textures(estate: bool) -> void:
+	for i in cfg.wall_textures.size():
+		var classic: String = cfg.wall_textures[i]
+		var estate_path: String = ESTATE_STONES[i % ESTATE_STONES.size()]
+		for key in [classic, estate_path]:
+			if not _materials.has(key):
+				continue
+			var m: StandardMaterial3D = _materials[key]
+			if not m.has_meta("normal_was"):
+				m.set_meta("normal_was", m.normal_enabled)
+			m.albedo_texture = load(estate_path if estate else classic)
+			m.normal_enabled = bool(m.get_meta("normal_was")) and not estate
+
+
 ## The level's wall pictures: the config's stones, or the "damp estate" breeze-block (DungeonMap.theme).
 func _stones() -> PackedStringArray:
 	return PackedStringArray(ESTATE_STONES) if DungeonMap.theme == "estate" else cfg.wall_textures
