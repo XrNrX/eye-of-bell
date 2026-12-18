@@ -18,7 +18,7 @@ func _init() -> void:
 	DungeonMap.use_level(DungeonMap.TEST_ROOM_PATH)
 	_check_data()
 	DungeonMap.use_level("")
-	check("floor 1 comes back", DungeonMap.MAP.size() == 25 and DungeonMap.START_TILE == Vector2i(5, 9) and DungeonMap.SIGNS.is_empty() and DungeonMap.MONSTERS.size() == 23)
+	check("floor 1 comes back", DungeonMap.MAP.size() == 25 and DungeonMap.START_TILE == Vector2i(5, 9) and DungeonMap.SIGNS.is_empty() and DungeonMap.MONSTERS.size() == 24)
 	DungeonMap.use_level(DungeonMap.TEST_ROOM_PATH)
 	await _check_game()
 	DungeonMap.use_level("")
@@ -768,6 +768,37 @@ func _check_swarm(player: Node, tools: Node, press: Callable) -> void:
 	mega.take_hit({"hit": true, "damage": 999, "chance": 100, "crit": false, "by": 0})
 	await process_frame
 	check("a Megaslimezoid splits into 4 Oozes", swarm.splits.size() >= 2 and swarm.splits.back().count == 4 and swarm.splits.back().into == ooze)
+	# Once the Gloopocalypse has been killed it can never re-form.
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	check("the Gloopocalypse is not dead yet, so the top kind is still allowed", not swarm.top_dead() and swarm.can_join(dungeon.spawn_monster(mega_def, Vector2i(28, 42))))
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	var big: Node = dungeon.spawn_monster(gloop, Vector2i(28, 42))
+	big.take_hit({"hit": true, "damage": 9999, "chance": 100, "crit": false, "by": 0})
+	await process_frame
+	var megas := get_nodes_in_group("monsters").filter(func(mon): return mon.def == mega_def and not mon.dying)
+	check("the Gloopocalypse splits into 3 Megaslimezoids and the run remembers it is dead", megas.size() == 3 and swarm.top_dead())
+	for m in megas:
+		m.merge_rest = 0
+	check("those Megaslimezoids cannot rejoin: none can join a merge", megas.all(func(m): return not swarm.can_join(m)))
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	var trio := []
+	for x in [27, 28, 29]:
+		trio.append(dungeon.spawn_monster(ooze, Vector2i(x, 42)))
+	var grp: Array = swarm.touching_group(trio[0])
+	var size_total := 0
+	for m in grp:
+		size_total += swarm.size_of(m)
+	check("three Oozes (size 6) in a row are held under it: the group is trimmed to two, never a Gloopocalypse (%d in the group)" % grp.size(), grp.size() == 2 and size_total < 6)
+	DungeonMap.set_flag(swarm.TOP_DEAD_FLAG, false)
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
 	party.god_mode = false
 	for n in get_nodes_in_group("monsters"):
 		n.free()
