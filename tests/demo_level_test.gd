@@ -37,6 +37,7 @@ func _init() -> void:
 	_check_quiver_place()
 	await _check_tutorial()
 	await _check_estate()
+	await _check_sump()
 	await _check_scenery()
 	DungeonMap.use_level("")
 	DirAccess.remove_absolute(SaveGame.path)
@@ -126,6 +127,47 @@ func _check_estate() -> void:
 	DungeonMap.use_level("")
 	check("estate: floor 1 goes back to the dungeon's own tiles", DungeonMap.theme == "")
 
+
+
+## THE SUMP, the slime level: THEME "slime", every floor square reachable from the start (no locked doors or gates), stairs, the giant slugs and
+## drains; built, it uses the slimy floor, ceiling and walls, and the slugs are real monsters; any other level goes back to the dungeon's own tiles.
+func _check_sump() -> void:
+	DungeonMap.use_level(DungeonMap.SUMP_PATH)
+	check("sump: the level names the slime theme and cannot be saved", DungeonMap.theme == "slime" and not DungeonMap.level_saveable())
+	var rows: Array = DungeonMap.MAP
+	var floors := 0
+	for r in rows:
+		for v in r:
+			floors += 1 if v != 1 else 0
+	var seen := {DungeonMap.START_TILE: true}
+	var todo: Array = [DungeonMap.START_TILE]
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_back()
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if rows[n.y][n.x] in [0, 2, 4] and not seen.has(n):
+				seen[n] = true
+				todo.append(n)
+	check("sump: every floor square, the stairs included, can be walked to from the start", seen.size() == floors and rows.any(func(r): return r.has(4)))
+	var slugs: Array = DungeonMap.MONSTERS.filter(func(m): return m.def.ends_with("slug.tres"))  # (for m in MONSTERS: if it is a slug, keep it)
+	check("sump: the giant slugs live here, every monster and item on a floor square", slugs.size() >= 4 and (DungeonMap.MONSTERS + DungeonMap.ITEMS).all(func(e): return rows[e.cell.y][e.cell.x] == 0 and ResourceLoader.exists(e.def)))
+	for f in ["slime_floor", "slime_ceiling", "slime_wall_1", "slime_wall_2", "slime_wall_3", "slime_wall_4"]:
+		check("sump: art/tiles/%s.png is imported and 256 px" % f, ResourceLoader.exists("res://art/tiles/%s.png" % f) and load("res://art/tiles/%s.png" % f).get_width() == 256)
+	if current_scene != null:
+		current_scene.queue_free()
+		await process_frame
+	var scene: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(scene)
+	current_scene = scene
+	await create_timer(1.0).timeout
+	var dungeon := get_first_node_in_group("dungeon")
+	check("sump: the floor and ceiling use the slime pictures", dungeon._floor_mesh.material.albedo_texture.resource_path.ends_with("slime_floor.png") and dungeon._ceiling_mesh.material.albedo_texture.resource_path.ends_with("slime_ceiling.png"))
+	check("sump: the walls use the dripping stone", dungeon._wall_variants()[0].ends_with("slime_wall_1.png") and dungeon._decor._stones()[0].ends_with("slime_wall_1.png"))
+	var live: Array = get_nodes_in_group("monsters").filter(func(m): return m.def.resource_path.ends_with("slug.tres"))
+	check("sump: the slugs are built as monsters", live.size() == slugs.size() and live.all(func(m): return m.hp == m.def.max_hp))
+	check("sump: there are drains, one with a tentacle", get_nodes_in_group("drains").size() == 1)
+	DungeonMap.use_level("")
+	check("sump: floor 1 goes back to the dungeon's own tiles", DungeonMap.theme == "")
 
 ## Shared XP: awarded from the event bus, levels waiting until a camp or the stairs, saved. The demo takes the short curve.
 func _check_levelling() -> void:

@@ -42,6 +42,10 @@ const WALL_CORRUPTED_TEXTURE := "res://art/tiles/wall_corrupted.png"
 const ESTATE_WALLS := ["res://art/tiles/estate_wall_1.png", "res://art/tiles/estate_wall_2.png", "res://art/tiles/estate_wall_3.png", "res://art/tiles/estate_wall_4.png"]
 const ESTATE_FLOOR := "res://art/tiles/estate_floor.png"        # The "damp estate" set (DungeonMap.theme == "estate"): breeze-block walls, brick pavers, a concrete ceiling.
 const ESTATE_CEILING := "res://art/tiles/estate_ceiling.png"
+const SLIME_WALLS := ["res://art/tiles/slime_wall_1.png", "res://art/tiles/slime_wall_2.png", "res://art/tiles/slime_wall_3.png", "res://art/tiles/slime_wall_4.png"]
+const SLIME_FLOOR := "res://art/tiles/slime_floor.png"   # The slime level (DungeonMap.theme == "slime"): the dungeon's own stone, floor and ceiling smothered in slime (gen_slime_tiles.py).
+const SLIME_CEILING := "res://art/tiles/slime_ceiling.png"
+const THEMES := {"estate": {"walls": ESTATE_WALLS, "floor": ESTATE_FLOOR, "ceiling": ESTATE_CEILING}, "slime": {"walls": SLIME_WALLS, "floor": SLIME_FLOOR, "ceiling": SLIME_CEILING}}  # Theme -> its pictures; "" is the dungeon's own.
 const FLOOR_TEXTURE := "res://art/tiles/floor.png"
 const CEILING_TEXTURE := "res://art/tiles/ceiling.png"
 const STAIRS_TEXTURE := "res://art/tiles/stairs.png"
@@ -91,7 +95,7 @@ var rubble := {}      # Vector2i cell -> the static rubble decoration left where
 var corrupt := {}     # Vector2i cell -> the CorruptWall node (the show) of every corrupted wall still standing
 var _decor: RefCounted  # The ancient wall look (wall_decor.gd): kept so a cell that opens can get the faces beside it
 var _floor_mesh: Mesh
-var _theme_swaps: Array = []   # {"mat", "classic", "estate", "normal"}: see set_theme.
+var _theme_swaps: Array = []   # {"mat", "classic", "estate", "slime", "normal"}: see set_theme.
 var _ceiling_mesh: Mesh
 var _wall_material: Material
 var _curse_material: StandardMaterial3D  # The cracked wall's: its green crack glows (emission), and dims in holy light.
@@ -153,7 +157,7 @@ func _ready() -> void:
 
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = Vector2(s, s)
-	floor_mesh.material = _make_material(FLOOR_COLOR, ESTATE_FLOOR if DungeonMap.theme == "estate" else FLOOR_TEXTURE)
+	floor_mesh.material = _make_material(FLOOR_COLOR, _theme_tile("floor", FLOOR_TEXTURE))
 
 	# The stairs are just a floor tile with a "steps going down" picture on it.
 	var stairs_mesh := PlaneMesh.new()
@@ -162,7 +166,7 @@ func _ready() -> void:
 
 	var ceiling_mesh := PlaneMesh.new()
 	ceiling_mesh.size = Vector2(s, s)
-	ceiling_mesh.material = _make_material(CEILING_COLOR, ESTATE_CEILING if DungeonMap.theme == "estate" else CEILING_TEXTURE)
+	ceiling_mesh.material = _make_material(CEILING_COLOR, _theme_tile("ceiling", CEILING_TEXTURE))
 
 	# Doors show the whole picture on each face (a BoxMesh would show one cell of a 3x2 grid).
 	var door_mesh: Mesh = VoxelBuilder.door_mesh(s, h, DOOR_THICKNESS, false) if voxel else _wall_box(Vector3(s, h, DOOR_THICKNESS), _make_material(DOOR_COLOR, DOOR_TEXTURE))
@@ -183,9 +187,9 @@ func _ready() -> void:
 	_floor_mesh = floor_mesh
 	_theme_swaps = []   # What set_theme() can change at run time: every plain wall, the floor and the ceiling, with the picture each theme gives it.
 	for i in wall_meshes.size():
-		_add_swap(wall_meshes[i].surface_get_material(0), WALL_VARIANTS[i % WALL_VARIANTS.size()], ESTATE_WALLS[i % ESTATE_WALLS.size()])
-	_add_swap(floor_mesh.material, FLOOR_TEXTURE, ESTATE_FLOOR)
-	_add_swap(ceiling_mesh.material, CEILING_TEXTURE, ESTATE_CEILING)
+		_add_swap(wall_meshes[i].surface_get_material(0), WALL_VARIANTS[i % WALL_VARIANTS.size()], ESTATE_WALLS[i % ESTATE_WALLS.size()], SLIME_WALLS[i % SLIME_WALLS.size()])
+	_add_swap(floor_mesh.material, FLOOR_TEXTURE, ESTATE_FLOOR, SLIME_FLOOR)
+	_add_swap(ceiling_mesh.material, CEILING_TEXTURE, ESTATE_CEILING, SLIME_CEILING)
 	_ceiling_mesh = ceiling_mesh
 
 	for z in DungeonMap.MAP.size():
@@ -1415,26 +1419,31 @@ func dim_curse(amount: float, seconds_in: float, hold: float, seconds_out: float
 	_curse_tween.tween_property(_curse_material, "emission_energy_multiplier", CURSE_GLOW, maxf(0.01, seconds_out))
 
 
-func _add_swap(mat: StandardMaterial3D, classic: String, estate: String) -> void:
-	_theme_swaps.append({"mat": mat, "classic": load(classic), "estate": load(estate), "normal": mat.normal_enabled})
+func _add_swap(mat: StandardMaterial3D, classic: String, estate: String, slime: String) -> void:
+	_theme_swaps.append({"mat": mat, "classic": load(classic), "estate": load(estate), "slime": load(slime), "normal": mat.normal_enabled})
 
 
-## Change the look of the running level between the dungeon's own tiles ("") and the damp estate ("estate"): the pictures of every wall, the floor and
-## the ceiling are swapped in place (the estate has no normal maps, so those go off), and wall faces built from now on follow DungeonMap.theme. For
-## the test room's debug key; a level normally has one theme from the start.
+## The level theme's picture for `kind` ("floor", "ceiling"), or the dungeon's own.
+func _theme_tile(kind: String, classic: String) -> String:
+	return THEMES[DungeonMap.theme][kind] if THEMES.has(DungeonMap.theme) else classic
+
+
+## Change the look of the running level between the dungeon's own tiles (""), the damp estate ("estate") and the slime level ("slime"): the pictures
+## of every wall, the floor and the ceiling are swapped in place (the themes have no normal maps, so those go off), and wall faces built from now on
+## follow DungeonMap.theme. For the test room's debug key; a level normally has one theme from the start.
 func set_theme(theme: String) -> void:
 	DungeonMap.theme = theme
-	var estate := theme == "estate"
+	var themed := THEMES.has(theme)
 	for e in _theme_swaps:
-		e.mat.albedo_texture = e.estate if estate else e.classic
-		e.mat.normal_enabled = e.normal and not estate
+		e.mat.albedo_texture = e[theme] if themed else e.classic
+		e.mat.normal_enabled = e.normal and not themed
 	if _decor != null:
-		_decor.set_theme_textures(estate)
+		_decor.set_theme_textures(theme)
 
 
 ## The plain wall pictures of the level's theme.
 func _wall_variants() -> Array:
-	return ESTATE_WALLS if DungeonMap.theme == "estate" else WALL_VARIANTS
+	return THEMES[DungeonMap.theme].walls if THEMES.has(DungeonMap.theme) else WALL_VARIANTS
 
 
 ## Which plain wall picture a cell gets (a fixed scatter, the same every run).

@@ -213,6 +213,8 @@ func _check_horror_grab(player: Node) -> void:
 	var facing_dir: Vector2i = [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)][station.facing]
 	var ahead: Vector2i = station.cell + facing_dir * 3
 	check("the station faces the horror three tiles away, with a clear line", ahead == entry.cell and DungeonMap.has_line_of_sight(station.cell, ahead))
+	var slug_station: Dictionary = DungeonMap.STATIONS.filter(func(s): return s.name == "Giant slug").front()
+	check("the Giant slug station faces a slug three tiles away, with a clear line", DungeonMap.MONSTERS.any(func(e): return e.def.ends_with("slug.tres") and e.cell == slug_station.cell + Vector2i(0, 3)) and DungeonMap.has_line_of_sight(slug_station.cell, slug_station.cell + Vector2i(0, 3)))
 	check("he has his own pen behind a door: no other monster stands within 5 tiles of him",
 			DungeonMap.MONSTERS.all(func(e): return e == entry or (e.cell - entry.cell).length() > 5.0) and DungeonMap.is_door(Vector2i(8, 39)))
 	party.god_mode = true
@@ -1544,6 +1546,8 @@ func _check_game() -> void:
 	var estate_floor: Resource = dungeon_node._floor_mesh.material.albedo_texture
 	check("backtick puts the estate look on: floor, ceiling and walls take the estate pictures", DungeonMap.theme == "estate" and estate_floor != floor_before and estate_floor.resource_path.ends_with("estate_floor.png") and dungeon_node._ceiling_mesh.material.albedo_texture.resource_path.ends_with("estate_ceiling.png") and dungeon_node._theme_swaps.filter(func(e): return e.mat.albedo_texture == e.estate).size() == dungeon_node._theme_swaps.size())
 	press.call(KEY_QUOTELEFT)
-	check("and a second press brings the classic dungeon back, normal maps included", DungeonMap.theme == "" and dungeon_node._floor_mesh.material.albedo_texture == floor_before and dungeon_node._theme_swaps.all(func(e): return e.mat.albedo_texture == e.classic and e.mat.normal_enabled == e.normal))
+	check("a second press puts the slime look on: slimy floor, ceiling and walls", DungeonMap.theme == "slime" and dungeon_node._floor_mesh.material.albedo_texture.resource_path.ends_with("slime_floor.png") and dungeon_node._ceiling_mesh.material.albedo_texture.resource_path.ends_with("slime_ceiling.png") and dungeon_node._theme_swaps.all(func(e): return e.mat.albedo_texture == e.slime and not e.mat.normal_enabled))
+	press.call(KEY_QUOTELEFT)
+	check("and a third press brings the classic dungeon back, normal maps included", DungeonMap.theme == "" and dungeon_node._floor_mesh.material.albedo_texture == floor_before and dungeon_node._theme_swaps.all(func(e): return e.mat.albedo_texture == e.classic and e.mat.normal_enabled == e.normal))
 	press.call(KEY_P)
 	check("a test-room save is refused", preload("res://scripts/save_game.gd").save(self) != "")

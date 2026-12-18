@@ -19,6 +19,8 @@ const NormalMaps := preload("res://scripts/normal_maps.gd")
 
 const PIXEL := 2.0 / 256.0  # World units per wall-texture pixel (a 256 px face is one tile, 2 units, wide; on main it was 128).
 const ESTATE_STONES := ["res://art/tiles/estate_wall_1.png", "res://art/tiles/estate_wall_2.png", "res://art/tiles/estate_wall_3.png", "res://art/tiles/estate_wall_4.png"]  # DungeonMap.theme "estate".
+const SLIME_STONES := ["res://art/tiles/slime_wall_1.png", "res://art/tiles/slime_wall_2.png", "res://art/tiles/slime_wall_3.png", "res://art/tiles/slime_wall_4.png"]  # DungeonMap.theme "slime".
+const THEME_STONES := {"estate": ESTATE_STONES, "slime": SLIME_STONES}
 const PLACEMENT := {"roots": "top", "stain": "top", "blood": "low", "tally": "mid", "web_l": "corner_l", "web_r": "corner_r"}
 
 var cfg: Resource = Config.get_config()
@@ -27,25 +29,29 @@ var _quads := {}       # key -> QuadMesh
 var _vein_materials: Array = []
 
 
-## Swap the pictures on the wall faces already built (the material of each stone picture, whichever theme it was built under) to the estate's or the
-## dungeon's; the estate has no normal maps, so a stone's goes off.
-func set_theme_textures(estate: bool) -> void:
+## Swap the pictures on the wall faces already built (the material of each stone picture, whichever theme it was built under) to the theme's
+## ("estate", "slime") or the dungeon's (""); the themes have no normal maps, so a stone's goes off.
+func set_theme_textures(theme: String) -> void:
+	var themed := THEME_STONES.has(theme)
 	for i in cfg.wall_textures.size():
 		var classic: String = cfg.wall_textures[i]
-		var estate_path: String = ESTATE_STONES[i % ESTATE_STONES.size()]
-		for key in [classic, estate_path]:
+		var keys := [classic]
+		for stones in THEME_STONES.values():
+			keys.append(stones[i % stones.size()])
+		var wanted: String = THEME_STONES[theme][i % THEME_STONES[theme].size()] if themed else classic
+		for key in keys:
 			if not _materials.has(key):
 				continue
 			var m: StandardMaterial3D = _materials[key]
 			if not m.has_meta("normal_was"):
 				m.set_meta("normal_was", m.normal_enabled)
-			m.albedo_texture = load(estate_path if estate else classic)
-			m.normal_enabled = bool(m.get_meta("normal_was")) and not estate
+			m.albedo_texture = load(wanted)
+			m.normal_enabled = bool(m.get_meta("normal_was")) and not themed
 
 
-## The level's wall pictures: the config's stones, or the "damp estate" breeze-block (DungeonMap.theme).
+## The level's wall pictures: the config's stones, or the theme's (DungeonMap.theme: the "damp estate" breeze-block, the slime level's dripping stone).
 func _stones() -> PackedStringArray:
-	return PackedStringArray(ESTATE_STONES) if DungeonMap.theme == "estate" else cfg.wall_textures
+	return PackedStringArray(THEME_STONES[DungeonMap.theme]) if THEME_STONES.has(DungeonMap.theme) else cfg.wall_textures
 
 
 ## The decals the level's walls may carry: the config's, or on the estate only the plain marks of age (no blood, tally marks, roots or webs on concrete).

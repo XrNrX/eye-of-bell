@@ -151,6 +151,17 @@ func _ready() -> void:
 			estate_button.pressed.connect(func():
 				DungeonMap.use_level(DungeonMap.ESTATE_PATH)
 				get_tree().change_scene_to_file(MAIN_SCENE))
+			if ResourceLoader.exists(DungeonMap.SUMP_PATH):  # The slime level (debug builds only, like ESTATE): slimy stone and the giant slug.
+				var sump_button: Button = options_button.duplicate()
+				sump_button.unique_name_in_owner = false
+				sump_button.name = "SumpButton"
+				sump_button.text = "THE SUMP"
+				menu_box.add_child(sump_button)
+				menu_box.move_child(sump_button, estate_button.get_index() + 1)
+				sump_button.pressed.connect(_click)
+				sump_button.pressed.connect(func():
+					DungeonMap.use_level(DungeonMap.SUMP_PATH)
+					get_tree().change_scene_to_file(MAIN_SCENE))
 	if DungeonMap.test_room_available():  # Debug builds only (a release export leaves the test room out).
 		DungeonMap.add_editor(get_tree())  # F10: the dungeon editor (at the tree root, once).
 		var room_button: Button = options_button.duplicate()

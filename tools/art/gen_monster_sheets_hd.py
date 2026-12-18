@@ -38,6 +38,7 @@ SPECS = {
               # Indexes into the shout frames (0-5) then the roar frames (6-13): breath in (4), the roar (13: 4, 5, then 6-13, then back down 11, 9, 7), breath out (2).
               "shout_order": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 11, 9, 7, 3, 1], "shout_hit_frame": 4, "shout_roar_frames": 13},
     "horror": {"world_height": 1.8, "fps": {"idle_fps": 4.0, "attack_fps": 8.0, "hurt_fps": 10.0, "walk_fps": 7.0, "grab_fps": 8.0, "death_fps": 10.0}, "grab_hit_frame": 3},  # The tentacled horror (floor 2 boss candidate): squat and wide.
+    "slug": {"world_height": 1.5, "fps": {"idle_fps": 4.0, "attack_fps": 9.0, "hurt_fps": 10.0, "walk_fps": 6.0, "death_fps": 10.0}},  # The giant slug (the slime level): long and low, its head reared up.
     "goblin": {"world_height": 1.1, "fps": {"idle_fps": 5.0, "attack_fps": 12.0, "hurt_fps": 12.0, "walk_fps": 14.0}},
     "red_shaman": {"world_height": 1.25, "fps": {"idle_fps": 4.0, "attack_fps": 10.0, "hurt_fps": 12.0, "walk_fps": 12.0}},
     "warden": {"world_height": 1.9, "fps": {"idle_fps": 4.0, "attack_fps": 9.0, "hurt_fps": 12.0, "walk_fps": 10.0}},

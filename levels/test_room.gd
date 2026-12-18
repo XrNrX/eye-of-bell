@@ -331,7 +331,8 @@ const MONSTERS := [
 	{"cell": Vector2i(31, 46), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
 	{"cell": Vector2i(31, 47), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
 	{"cell": Vector2i(18, 38), "def": "res://data/monsters/slime.tres"},
-	{"cell": Vector2i(8, 44), "def": "res://data/monsters/horror.tres", "holds": true},  # The tentacled horror, alone in his pen behind the door (8,39), away from the arena's crowd: from up to 3 tiles down a clear line his tentacles drag the party in and hold it (T "Tentacled horror" faces him from 3 tiles).  # The light room: it fears fire (a torch's hit makes it recoil).
+	{"cell": Vector2i(8, 44), "def": "res://data/monsters/horror.tres", "holds": true},  # The tentacled horror, alone in his pen behind the door (8,39), away from the arena's crowd: from up to 3 tiles down a clear line his tentacles drag the party in and hold it (T "Tentacled horror" faces him from 3 tiles).
+	{"cell": Vector2i(15, 45), "def": "res://data/monsters/slug.tres", "holds": true},  # The giant slug (the slime level's monster), at the far end of the horror's pen (T "Giant slug" faces him from 3 tiles).  # The light room: it fears fire (a torch's hit makes it recoil).
 ]
 
 const SIGNS := [
@@ -451,6 +452,7 @@ const STATIONS := [
 	{"name": "Combat arena", "cell": Vector2i(6, 10), "facing": 0},
 	{"name": "Troll", "cell": Vector2i(10, 10), "facing": 0},  # Two tiles south of the Troll, facing him: his shout, then his club.
 	{"name": "Tentacled horror", "cell": Vector2i(8, 41), "facing": 2},  # In his pen, just inside the door, three tiles north of him and facing him: his grab drags the party in.
+	{"name": "Giant slug", "cell": Vector2i(15, 42), "facing": 2},  # In the horror's pen, three tiles north of the slug and facing him.
 	{"name": "Blood", "cell": Vector2i(4, 10), "facing": 0},  # Facing a goblin that holds its ground: hit it with a sword (blood on the floor and wall) or the mace (red over the view); the packs hold both.
 	{"name": "Wall types", "cell": Vector2i(17, 10), "facing": 0},
 	{"name": "Item table", "cell": Vector2i(28, 10), "facing": 0},

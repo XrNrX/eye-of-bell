@@ -68,6 +68,7 @@ static var level_id := FLOOR_1_ID
 static var level_serial := 0  # Goes up each time a level is put in place: a node built for an earlier one (still in the tree until the scene reloads) can tell.
 const TEST_ROOM_PATH := "res://levels/test_room.gd"
 const ESTATE_PATH := "res://levels/estate.gd"  # The menu's ESTATE: a short walkway in the "damp estate" tiles (THEME "estate"; tools/art/gen_estate_tiles.py). A look prototype: it cannot be saved.
+const SUMP_PATH := "res://levels/sump.gd"  # The menu's THE SUMP: the slime level (THEME "slime"; tools/art/gen_slime_tiles.py), home of the giant slug. A prototype: it cannot be saved.
 const VOX_PROTO_ID := "vox_proto"  # The menu's VOX PROTO: floor 1 drawn in voxels (voxel_builder.gd). A look prototype: it cannot be saved.
 const DEMO_1_PATH := "res://levels/demo_1.gd"  # Demo level 1 (built from mapBell.png by tools/level/gen_demo_1.py): a real level that can be saved, unlike the test room.
 const EDITOR_PATH := "res://scripts/debug/dungeon_editor.gd"  # F10: the dungeon editor (debug builds only, like the tools).
@@ -115,7 +116,7 @@ static func use_level_data(data: Dictionary, id := FLOOR_1_ID) -> void:
 	level_serial += 1
 	level_id = id
 	voxel_look = id == VOX_PROTO_ID
-	theme = str(data.get("THEME", ""))   # Not one of LEVEL_FIELDS (floor 1 has none): the set of wall, floor and ceiling pictures a level uses ("" the dungeon's own, "estate").
+	theme = str(data.get("THEME", ""))   # Not one of LEVEL_FIELDS (floor 1 has none): the set of wall, floor and ceiling pictures a level uses ("" the dungeon's own, "estate", "slime").
 	level_path = "" if id == FLOOR_1_ID else id
 	var floor_one: Dictionary = load(FLOOR_1_PATH).get_script_constant_map()
 	for f in LEVEL_FIELDS:
