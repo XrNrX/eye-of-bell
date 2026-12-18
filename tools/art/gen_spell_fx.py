@@ -127,7 +127,7 @@ def build(scale=None):
     # hit_fx: what a monster's landed blow leaves across the view (MonsterDef.hit_effect; hit_overlay.gd), drawn normally.
     for spell in ("gas", "fireball", "magic_missile", "heal", "bless", "shield", "resurrection", "hold_monster", "bear_trap", "hit_fx", "light", "curse", "oil", "cooking", "shaman", "web", "lightning", "slime_merge"):
         for name in ("cast", "projectile", "impact", "burst", "ring", "flash", "column", "portrait", "portrait_large",
-                     "bind", "held", "shatter", "snap", "skeleton_claws", "guard_axe", "slime_splat", "acid_splat", "rat_bite", "shaman_bolt", "bolt", "flame", "haze", "flames", "fog", "wisp", "cloud", "sizzle", "merge"):
+                     "bind", "held", "shatter", "snap", "skeleton_claws", "guard_axe", "slime_splat", "acid_splat", "rat_bite", "horror_lash", "shaman_bolt", "bolt", "flame", "haze", "flames", "fog", "wisp", "cloud", "sizzle", "merge"):
             if (PIECES / spell / f"{name}.png").exists():
                 (ART_DIR / "spells" / spell).mkdir(parents=True, exist_ok=True)
                 written += build_sheet(spell, name)

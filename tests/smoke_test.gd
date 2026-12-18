@@ -2696,6 +2696,25 @@ func _check_horror_grab() -> void:
 			and def.grab_frames.size() == 8 and def.grab_hit_frame >= 0 and def.grab_hit_frame < def.grab_frames.size() and def.grab_frames[-1] < def.hframes
 			and ResourceLoader.exists("res://art/ui/grab_tentacles.png") and FileAccess.file_exists("res://audio/sfx/%s.wav" % def.grab_sound)
 			and FileAccess.file_exists("res://audio/sfx/%s.wav" % def.grab_hold_sound))
+	# His landed blow: the tentacle lash across the view; a crit also splashes blood over it.
+	var lash_mon: Node = _monster("horror", Vector2i(9, 13))
+	var overlay: Node = get_first_node_in_group("hit_overlay")
+	var splash: Node = get_first_node_in_group("blood_splash")
+	splash.clear()
+	var lashes: int = overlay.playing.size()
+	party.monster_struck.emit(lash_mon, "front", 3, false)
+	check("horror: his blow plays the tentacle lash across the view, and a plain blow splashes no blood",
+			def.hit_effect == "horror_lash" and ResourceLoader.exists("res://art/spells/hit_fx/horror_lash_sheet.png")
+			and overlay.playing.size() == lashes + 1 and not splash.showing)
+	party.monster_struck.emit(lash_mon, "front", 6, true)
+	check("horror: his crit also splashes blood over the view (held as for a big blow)", def.crit_splash and splash.showing and splash.last_big)
+	splash.clear()
+	var guard_def: Resource = load("res://data/monsters/skeleton_guard.tres")
+	var guard: Node = _monster("skeleton_guard", Vector2i(10, 13))
+	party.monster_struck.emit(guard, "front", 6, true)
+	check("horror: another monster's crit splashes none", not guard_def.crit_splash and not splash.showing)
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
 	var horror: Node = _monster("horror", Vector2i(9, 13))
 	var can_at := func(c: Vector2i) -> bool:
 		horror.cell = c

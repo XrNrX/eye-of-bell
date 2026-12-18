@@ -5,6 +5,8 @@
 
 [resource]
 script = ExtResource("1_def")
+hit_effect = "horror_lash"
+crit_splash = true
 bleeds = true
 display_name = "Tentacled Horror"
 grab_range = 3

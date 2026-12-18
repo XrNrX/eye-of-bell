@@ -53,6 +53,9 @@ extends Resource
 ## A cut or crushing weapon draws blood from it (ItemDef.blood: blood_marks.gd, blood_splash.gd). False for the bloodless: skeletons,
 ## slimes, the zombie.
 @export var bleeds := false
+## A crit of its landed blow also splashes blood over the view (blood_splash.gd, the crushing-blow splash), on top of its
+## hit_effect: the tentacled horror.
+@export var crit_splash := false
 
 @export_group("Ranged attack")
 ## A caster: 0 for a monster that only strikes from the next tile. Above 1, it casts at the party from up to this many tiles away along

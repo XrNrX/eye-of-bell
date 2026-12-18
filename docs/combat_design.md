@@ -229,6 +229,7 @@ When a monster's blow lands, its own effect plays across the 3D view with the re
 | Slime | `slime_splat`: a wet glob slapping across and dripping off |
 | Acid Slime | `acid_splat`: the same in its sicklier acid green, the other way round |
 | Plague Rat | `rat_bite`: two rows of fangs snapping shut, with a few drops |
+| Tentacled Horror | `horror_lash`: a thick green tentacle whips across and bursts into a spray of blood. A crit of his also splashes blood over the whole view (`MonsterDef.crit_splash`: the crushing-blow splash of "Blood on hits", held as for a big blow) |
 
 - **Placement:** centred for a blow from the front, towards that edge for the left or right (mirrored for the right), low for behind, matching the direction glow.
 - **Crits** play 35% bigger and hold their strongest frame 0.12 s longer. **Misses** play nothing, so a landed hit always reads.

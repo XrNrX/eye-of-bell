@@ -39,8 +39,12 @@ func _listen() -> void:
 
 
 func _on_struck(monster: Node, side: String, _damage: int, crit: bool) -> void:
-	if monster != null and is_instance_valid(monster) and monster.def.hit_effect != "":
+	if monster == null or not is_instance_valid(monster):
+		return
+	if monster.def.hit_effect != "":
 		play(monster.def.hit_effect, side, crit)
+	if crit and monster.def.crit_splash:  # Its crit splashes blood over the view too (MonsterDef.crit_splash).
+		get_tree().call_group("blood_splash", "splash", true)
 
 
 ## Play a hit effect by sheet name ("skeleton_claws") from a side ("front", "left", "right", "behind"). Returns whether it played.
