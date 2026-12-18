@@ -2707,7 +2707,7 @@ func _check_horror_grab() -> void:
 			def.hit_effect == "horror_lash" and ResourceLoader.exists("res://art/spells/hit_fx/horror_lash_sheet.png")
 			and overlay.playing.size() == lashes + 1 and not splash.showing)
 	party.monster_struck.emit(lash_mon, "front", 6, true)
-	check("horror: his crit also splashes blood over the view (held as for a big blow)", def.crit_splash and splash.showing and splash.last_big)
+	check("horror: he crits 6% of the time, and his crit also splashes blood over the view (held as for a big blow)", def.crit_chance == 6 and def.crit_splash and splash.showing and splash.last_big)
 	splash.clear()
 	var guard_def: Resource = load("res://data/monsters/skeleton_guard.tres")
 	var guard: Node = _monster("skeleton_guard", Vector2i(10, 13))
