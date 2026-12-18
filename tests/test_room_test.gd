@@ -196,6 +196,37 @@ func _check_troll_shout(player: Node) -> void:
 	DungeonMap.occupied.clear()
 
 
+## The tentacled horror's station: three tiles from him down a clear line, his grab drags the party to his side and holds it.
+func _check_horror_grab(player: Node) -> void:
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	DungeonMap.occupied.clear()
+	var dungeon: Node = get_first_node_in_group("dungeon")
+	var party: Node = get_first_node_in_group("party")
+	var matches := DungeonMap.STATIONS.filter(func(s): return s.name == "Tentacled horror")
+	check("the test room has a Tentacled horror station", matches.size() == 1)
+	if matches.is_empty():
+		return
+	var station: Dictionary = matches[0]
+	var entry: Dictionary = DungeonMap.MONSTERS.filter(func(e): return str(e.def).ends_with("horror.tres"))[0]
+	var ahead: Vector2i = station.cell + Vector2i(0, -3)
+	check("the station is three tiles from the arena's horror, with a clear line", ahead == entry.cell and DungeonMap.has_line_of_sight(station.cell, ahead))
+	party.god_mode = true
+	player.restore(station.cell, station.facing)
+	await create_timer(0.2).timeout
+	var horror: Node = dungeon.spawn_monster(load("res://data/monsters/horror.tres"), ahead)
+	horror.move_wait = 0.0
+	horror._on_tick()
+	await create_timer(1.0).timeout
+	check("he grabs: the party is dragged to his side and held, the tentacles over the view",
+			party.is_grabbed() and player.cell == ahead + Vector2i(0, 1) and get_first_node_in_group("grab_overlay").rect.visible)
+	party.release_grab()
+	horror.free()
+	party.god_mode = false
+	DungeonMap.occupied.clear()
+
+
 func _check_pen(tools: Node, player: Node) -> void:
 	var dungeon: Node = get_first_node_in_group("dungeon")
 	var west := Vector2i(29, 26)
@@ -1392,6 +1423,7 @@ func _check_game() -> void:
 	await _check_pen(tools, player)
 	await _check_drains(tools, player)
 	await _check_troll_shout(player)
+	await _check_horror_grab(player)
 	await _check_braziers(tools, player)
 	await _check_runes(tools, player)
 	await _check_altars(tools, player)

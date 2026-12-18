@@ -132,6 +132,19 @@ the first web at first sight, then one every 10 seconds (`web_interval`), never 
 - **Why it matters:** it takes away the step-back dance: the spider webs you down a corridor and closes while you cannot back off. A bear trap set in front of you still works on it.
 - **Not built:** no banter for it yet, no way to cut free early (fire or a weapon), and only the spider uses it.
 
+## The tentacle grab
+
+A monster with `MonsterDef.grab_range` above 1 (the tentacled horror, `data/monsters/horror.tres`: range 3; a floor 2 boss candidate, not placed on a level yet, and with no stats of its own yet) can grab. It does so instead of closing in whenever it has a clear straight line to the party from 2 to 3 tiles away, **every tile between is one the party could be dragged onto** (no monster, wall, closed door, brazier, altar, campfire or seal), and its grab is ready: the first at first sight, then one every 12 seconds (`grab_interval`). Never while the party is already held, webbed or camping, and never while the monster is held.
+
+- **The reach:** it plays its grab animation; on the grab frame (`grab_hit_frame`) the tentacles take hold, if the line is still clear. A party that stepped out of line, or a monster that died or was held meanwhile, is not grabbed.
+- **The haul:** the party is dragged along the line to the tile in front of the monster, `grab_pull_seconds` (0.16 s) a tile. Every tile counts as a step taken: plates, the party's own armed traps, the map and `party_moved` all react; a step or turn under way is cut short.
+- **The crush:** one living front-row hero takes `grab_damage_min`-`grab_damage_max` (1-3), through `Party.hurt` (source `monster`).
+- **The hold:** `grab_seconds` (3 s) from the end of the haul, as the web: no stepping ("The tentacles hold you fast."), but turning, attacking, throwing and casting work. Meanwhile it stands next to the party and attacks as usual.
+- **Letting go:** when the time is up; when the party has done `grab_break_damage` (8) to it since it took hold ("The tentacles recoil and let go."); when it dies; when it is held (Hold Monster, a bear trap). `GameEvents.party_grabbed(monster)` and `grab_ended(reason)` (`time`, `broken`, `dead`, `slack`). Not saved.
+- **Feedback:** "Tentacles seize the party and drag it in.", the sounds `drain_slither` (the reach) and `drain_slurp` (the hold), and tentacles laid over the 3D view that blink off just before the hold ends (the web's overlay with another picture).
+- **Why it matters:** the step-back dance and keeping a monster at reach both fail: he pulls you into his maw. A party can stand out of his line, keep something between, or hit him hard to break free.
+- **Not built:** no banter, no other monster uses it, his stats.
+
 ## Monster tiers
 
 Every monster has a tier (`MonsterDef.tier`), and every status effect reads one table by it: `data/tiers.tres` (`scripts/monster_tiers.gd`). **Rule of thumb: on tier 1 a spell almost always works; on tier 4 it is a gamble.**

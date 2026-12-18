@@ -6,6 +6,12 @@
 [resource]
 script = ExtResource("1_def")
 display_name = "Tentacled Horror"
+grab_range = 3
+grab_interval = 12.0
+grab_seconds = 3.0
+grab_damage_min = 1
+grab_damage_max = 3
+grab_break_damage = 8
 grab_sound = "drain_slither"
 grab_hold_sound = "drain_slurp"
 sheet = ExtResource("2_sheet")

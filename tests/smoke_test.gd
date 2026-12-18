@@ -95,6 +95,7 @@ func _init() -> void:
 	await _check_goblin()
 	await _check_knight()
 	await _check_spider()
+	await _check_horror_grab()
 	_check_robes()
 	await _check_halberdier()
 	await _check_troll()
@@ -2554,6 +2555,105 @@ func _check_spider() -> void:
 	party.webbed_left = 0.0
 	dungeon.clear_monsters()
 	DungeonMap.occupied.clear()
+
+
+## The tentacled horror's grab (data/monsters/horror.tres, MonsterDef "Tentacle grab"): from 2 to 3 tiles down a clear line with nothing in the
+## way it drags the party to the tile in front of it and holds it (no stepping, turning free); hurting it enough, its death, being held, or time
+## lets go.
+func _check_horror_grab() -> void:
+	_rest_everyone()
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	player.restore(SPOT, EAST)
+	await create_timer(0.2).timeout
+	var def: Resource = load("res://data/monsters/horror.tres")
+	check("horror: a grab (range 3, 3 s, crush 1-3, torn loose by 8 damage) with its own frames, a grab frame inside them, the overlay picture and both sounds",
+			def.grab_range == 3 and is_equal_approx(def.grab_seconds, 3.0) and def.grab_damage_min == 1 and def.grab_damage_max == 3 and def.grab_break_damage == 8
+			and def.grab_frames.size() == 8 and def.grab_hit_frame >= 0 and def.grab_hit_frame < def.grab_frames.size() and def.grab_frames[-1] < def.hframes
+			and ResourceLoader.exists("res://art/ui/grab_tentacles.png") and FileAccess.file_exists("res://audio/sfx/%s.wav" % def.grab_sound)
+			and FileAccess.file_exists("res://audio/sfx/%s.wav" % def.grab_hold_sound))
+	var horror: Node = _monster("horror", Vector2i(9, 13))
+	var can_at := func(c: Vector2i) -> bool:
+		horror.cell = c
+		return horror._can_grab()
+	check("horror: three tiles away on its row it may grab; next to the party, off the line or four tiles away it may not",
+			can_at.call(Vector2i(9, 13)) and not can_at.call(AHEAD_1) and not can_at.call(Vector2i(8, 11)) and not can_at.call(Vector2i(10, 13)))
+	horror.cell = Vector2i(9, 13)
+	var blocker: Node = _monster("skeleton", AHEAD_1)
+	var blocked: bool = not horror._can_grab()
+	blocker._release_tiles()
+	blocker.queue_free()
+	await process_frame
+	horror.grab_wait = 5.0
+	var cooling: bool = not horror._can_grab()
+	horror.grab_wait = 0.0
+	party.webbed_left = 1.0
+	var webbed: bool = not horror._can_grab()
+	party.webbed_left = 0.0
+	check("horror: not with a monster in the way, not while its grab is cooling, not on a webbed party", blocked and cooling and webbed and horror._can_grab())
+	var bus: Node = root.get_node("GameEvents")
+	var grabbed_news := []
+	var ended_news := []
+	var on_grabbed := func(m: Node): grabbed_news.append(m)
+	var on_ended := func(r: String): ended_news.append(r)
+	bus.party_grabbed.connect(on_grabbed)
+	bus.grab_ended.connect(on_ended)
+	var front_hp: int = party.members[0].hp + party.members[1].hp
+	horror.move_wait = 0.0
+	horror._on_tick()
+	check("horror: seeing the party down the corridor it grabs instead of stepping closer, and its next grab is 12 s away",
+			horror.cell == Vector2i(9, 13) and is_equal_approx(horror.grab_wait, 12.0) and not party.is_grabbed())
+	await create_timer(1.0).timeout
+	var lost: int = front_hp - (party.members[0].hp + party.members[1].hp)
+	check("horror: the tentacles land: the party is hauled to the tile in front of it, a front-row hero crushed for 1-3, told once, the tentacles over the view",
+			party.is_grabbed() and player.cell == Vector2i(8, 13) and DungeonMap.player_cell == Vector2i(8, 13) and lost >= 1 and lost <= 3
+			and grabbed_news.size() == 1 and grabbed_news[0] == horror and horror.gripping
+			and get_first_node_in_group("grab_overlay") != null and get_first_node_in_group("grab_overlay").rect.visible)
+	var faced: int = player.facing
+	player.command("back")
+	player.command("turn_left")
+	check("horror: held, nobody can step away, but they can turn", player.cell == Vector2i(8, 13) and player.facing != faced)
+	player.restore(Vector2i(8, 13), EAST)
+	horror.take_hit({"hit": true, "damage": 5})
+	var still: bool = party.is_grabbed()
+	horror.take_hit({"hit": true, "damage": 3})
+	check("horror: 5 damage is not enough; 8 in all tears the grip loose (news 'broken'), and the overlay goes",
+			still and not party.is_grabbed() and not horror.gripping and ended_news == ["broken"] and not get_first_node_in_group("grab_overlay").rect.visible)
+	player.command("back")
+	check("horror: ...and the party can step back", player.cell == Vector2i(7, 13))
+	# Time runs out.
+	horror.hp = horror.max_hp()
+	player.restore(SPOT, EAST)
+	party.grab_party(horror, AHEAD_1)
+	party._process(4.0)
+	check("horror: the hold lets go by itself once its time is up (news 'time')", not party.is_grabbed() and ended_news.size() == 2 and ended_news[1] == "time")
+	# Held by Hold Monster: the grip goes slack.
+	await create_timer(0.4).timeout
+	party.grab_party(horror, player.cell)
+	horror.gripping = true
+	horror.add_status(load("res://data/statuses/held.tres"), 5.0, 1)
+	horror._process(0.01)
+	check("horror: a held horror's grip goes slack (news 'slack') and a held horror does not grab", not party.is_grabbed() and ended_news[-1] == "slack" and not horror._can_grab())
+	horror.remove_status("held")
+	# Its death lets go.
+	party.grab_party(horror, player.cell)
+	horror.gripping = true
+	horror.take_hit({"hit": true, "damage": 100})
+	check("horror: its death lets go (news 'dead')", not party.is_grabbed() and ended_news[-1] == "dead")
+	await create_timer(0.8).timeout
+	# One that dies before its tentacles land grabs nobody.
+	player.restore(SPOT, EAST)
+	var dying_one: Node = _monster("horror", Vector2i(9, 13))
+	dying_one._begin_grab()
+	dying_one.dying = true
+	await create_timer(0.8).timeout
+	check("horror: one that dies before the tentacles land grabs nobody", not party.is_grabbed() and player.cell == SPOT and grabbed_news.size() == 4)
+	bus.party_grabbed.disconnect(on_grabbed)
+	bus.grab_ended.disconnect(on_ended)
+	party.release_grab()
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	player.restore(SPOT, EAST)
 
 
 ## The Wool Robes (data/items/threadbare_robes.tres): the Mage's armour. Dull wool, +1 defence, casters only (Leather Armour is still not for him).
