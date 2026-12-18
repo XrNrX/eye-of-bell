@@ -57,16 +57,16 @@ const MAP := [
 	[1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 36
 	[1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 37
 	[1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 38
-	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 39
-	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1],  # 40  The slime swarm: a door down from the held room.
-	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 41  The slime swarm (rows 41-49).
-	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 42
-	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 43
-	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 44
-	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 45
-	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1],  # 46  A door (25,46) and a one-tile corridor (31,46): merging stops at both.
-	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 47
-	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 48
+	[1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 39
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1],  # 40  The slime swarm: a door down from the held room.
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 41  The slime swarm (rows 41-49).
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 42
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 43
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 44
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 45
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1],  # 46  A door (25,46) and a one-tile corridor (31,46): merging stops at both.
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 47
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 48
 	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 49
 	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 50
 ]
@@ -77,6 +77,9 @@ const START_FACING := 0
 # Wall sconces as Vector4i(x, z, side, state): 0 lit, 1 unlit with a torch, 2 an empty bracket (see DungeonMap.TORCHES). The light room's
 # are at the end: two of each dark kind and a lit one, for lighting, taking and hanging torches.
 const TORCHES := [
+	Vector4i(4, 44, 1, 0),   # The horror's pen (south of the light room): lit, so he can be watched.
+	Vector4i(18, 44, 3, 0),
+	Vector4i(11, 48, 2, 0),
 	Vector4i(3, 12, 0, 0),
 	Vector4i(9, 12, 0, 0),
 	Vector4i(14, 12, 0, 0),
@@ -303,7 +306,7 @@ const MONSTERS := [
 	{"cell": Vector2i(3, 8), "def": "res://data/monsters/spider.tres"},  # Fast, a venomous bite (the food sickness, 25%).
 	{"cell": Vector2i(10, 3), "def": "res://data/monsters/knight.tres"},  # The heavy one: slow, armoured (defence 5), a greatsword chop.
 	{"cell": Vector2i(10, 8), "def": "res://data/monsters/troll.tres"},  # The Troll: a huge club, slow; he shouts when he sees the party (T "Troll" faces him from 2 tiles), and at a quarter health his belly bursts and sprays acid.
-	{"cell": Vector2i(2, 3), "def": "res://data/monsters/horror.tres", "holds": true},  # The tentacled horror: from up to 3 tiles down a clear line his tentacles drag the party in and hold it (T "Tentacled horror" faces him from 3 tiles).
+
 	{"cell": Vector2i(7, 3), "def": "res://data/monsters/red_shaman.tres"},
 	{"cell": Vector2i(4, 9), "def": "res://data/monsters/goblin.tres", "holds": true},  # Blood on hits (T "Blood" faces him): a blade marks the floor and wall, a mace splashes the view.  # A caster: a bolt from up to 4 tiles away down a clear line.
 	# The held-monster room: different hold resistances (skeleton 35%, guard 45%, slime immune).
@@ -327,7 +330,8 @@ const MONSTERS := [
 	{"cell": Vector2i(31, 45), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
 	{"cell": Vector2i(31, 46), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
 	{"cell": Vector2i(31, 47), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
-	{"cell": Vector2i(18, 38), "def": "res://data/monsters/slime.tres"},  # The light room: it fears fire (a torch's hit makes it recoil).
+	{"cell": Vector2i(18, 38), "def": "res://data/monsters/slime.tres"},
+	{"cell": Vector2i(8, 44), "def": "res://data/monsters/horror.tres", "holds": true},  # The tentacled horror, alone in his pen behind the door (8,39), away from the arena's crowd: from up to 3 tiles down a clear line his tentacles drag the party in and hold it (T "Tentacled horror" faces him from 3 tiles).  # The light room: it fears fire (a torch's hit makes it recoil).
 ]
 
 const SIGNS := [
@@ -446,8 +450,8 @@ const STATIONS := [
 	{"name": "Hall", "cell": Vector2i(20, 14), "facing": 0},
 	{"name": "Combat arena", "cell": Vector2i(6, 10), "facing": 0},
 	{"name": "Troll", "cell": Vector2i(10, 10), "facing": 0},  # Two tiles south of the Troll, facing him: his shout, then his club.
-	{"name": "Tentacled horror", "cell": Vector2i(2, 6), "facing": 0},
-	{"name": "Blood", "cell": Vector2i(4, 10), "facing": 0},  # Facing a goblin that holds its ground: hit it with a sword (blood on the floor and wall) or the mace (red over the view); the packs hold both.  # Three tiles south of the horror, facing him: his grab drags the party in.
+	{"name": "Tentacled horror", "cell": Vector2i(8, 41), "facing": 2},  # In his pen, just inside the door, three tiles north of him and facing him: his grab drags the party in.
+	{"name": "Blood", "cell": Vector2i(4, 10), "facing": 0},  # Facing a goblin that holds its ground: hit it with a sword (blood on the floor and wall) or the mace (red over the view); the packs hold both.
 	{"name": "Wall types", "cell": Vector2i(17, 10), "facing": 0},
 	{"name": "Item table", "cell": Vector2i(28, 10), "facing": 0},
 	{"name": "Legendary items", "cell": Vector2i(36, 10), "facing": 0},

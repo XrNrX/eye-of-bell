@@ -210,8 +210,11 @@ func _check_horror_grab(player: Node) -> void:
 		return
 	var station: Dictionary = matches[0]
 	var entry: Dictionary = DungeonMap.MONSTERS.filter(func(e): return str(e.def).ends_with("horror.tres"))[0]
-	var ahead: Vector2i = station.cell + Vector2i(0, -3)
-	check("the station is three tiles from the arena's horror, with a clear line", ahead == entry.cell and DungeonMap.has_line_of_sight(station.cell, ahead))
+	var facing_dir: Vector2i = [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)][station.facing]
+	var ahead: Vector2i = station.cell + facing_dir * 3
+	check("the station faces the horror three tiles away, with a clear line", ahead == entry.cell and DungeonMap.has_line_of_sight(station.cell, ahead))
+	check("he has his own pen behind a door: no other monster stands within 5 tiles of him",
+			DungeonMap.MONSTERS.all(func(e): return e == entry or (e.cell - entry.cell).length() > 5.0) and DungeonMap.is_door(Vector2i(8, 39)))
 	party.god_mode = true
 	player.restore(station.cell, station.facing)
 	await create_timer(0.2).timeout
@@ -220,7 +223,7 @@ func _check_horror_grab(player: Node) -> void:
 	horror._on_tick()
 	await create_timer(1.0).timeout
 	check("he grabs: the party is dragged to his side and held, the tentacles over the view",
-			party.is_grabbed() and player.cell == ahead + Vector2i(0, 1) and get_first_node_in_group("grab_overlay").rect.visible)
+			party.is_grabbed() and player.cell == ahead - facing_dir and get_first_node_in_group("grab_overlay").rect.visible)
 	party.release_grab()
 	horror.free()
 	party.god_mode = false
