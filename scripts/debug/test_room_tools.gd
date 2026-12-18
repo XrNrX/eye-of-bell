@@ -539,6 +539,11 @@ func _open_menu(title: String, rows: Array) -> void:
 	head.add_theme_color_override("font_color", TORCH_300)
 	box.add_child(head)
 	rows.append(["CANCEL", Callable()])
+	var grid := GridContainer.new()  # A long list (the spawn and teleport lists) goes in two columns so it stays inside the 360-high screen.
+	grid.columns = 2 if rows.size() > 12 else 1
+	grid.add_theme_constant_override("h_separation", 2)
+	grid.add_theme_constant_override("v_separation", 2)
+	box.add_child(grid)
 	for row in rows:
 		var b := Button.new()
 		b.text = row[0]
@@ -556,7 +561,8 @@ func _open_menu(title: String, rows: Array) -> void:
 			_close_menu()
 			if action.is_valid():
 				action.call())
-		box.add_child(b)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(b)
 	menu = panel
 	popups.open_popup(panel, func(size: Vector2): return Vector2((640.0 - size.x) / 2.0, (360.0 - size.y) / 2.0))
 

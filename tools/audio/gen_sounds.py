@@ -187,6 +187,17 @@ def rumble():
     return finish(mix(gain(low, 0.9), gain(boom, 0.8), *[(s, t) for s, t in stones]), 0.8)
 
 
+def troll_roar():
+    """The Troll's shout (a synthesised stand-in for a recorded roar): a ragged breath in, then a long low bellow, a saw growl
+    with a fast wobble, a fifth above it, and a rasp of noise on top, sagging in pitch as the breath runs out."""
+    breath = swell(bandpass(noise(0.4, 701), 200, 1100), 0.3, 0.08)
+    growl = tremolo(lowpass(osc(glide(150, 62, 1.3, 1.3), 1.3, "saw", vibrato=0.05, vib_rate=26), 950), 24, 0.45)
+    upper = lowpass(osc(glide(225, 95, 1.3, 1.3), 1.3, "saw", vibrato=0.06, vib_rate=31), 1500)
+    rasp = tremolo(bandpass(noise(1.3, 702), 300, 2200), 24, 0.5)
+    body = swell(mix(gain(growl, 1.0), gain(upper, 0.45), gain(rasp, 0.5)), 0.06, 0.7)
+    return finish(mix(gain(breath, 0.35), (body, 0.35)), 0.9)
+
+
 def thunder():
     """A placeholder for the intro's storm: a sharp crack, then a long low roll that dies away."""
     crack = decay(bandpass(noise(0.25, 301), 900, 5000), 0.06)
@@ -447,7 +458,7 @@ SOUNDS = {
     "turn": (turn, None), "bump": (bump, None),
     "door_open": (door_open, None), "door_close": (door_close, None), "door_locked": (door_locked, None),
     "unlock": (unlock, None), "lever": (lever, None), "plate": (plate, None),
-    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
+    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "troll_roar": (troll_roar, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
     "pickup": (pickup, None), "drop": (drop, None),
     "swing": (swing, None), "whiff": (whiff, None), "hit": (hit, None), "throw": (throw, None),
     "crit_hit": (crit_hit, None), "crit_hurt": (crit_hurt, None), "fumble": (fumble, None),

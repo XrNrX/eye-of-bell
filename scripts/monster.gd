@@ -582,11 +582,18 @@ func _can_shout(distance: int) -> bool:
 	return not (_status_flag("stops_attacking") or _status_flag("stops_moving"))
 
 
-## Stand and bellow: a pause, then the view shakes and speed lines rush at the camera. It deals no damage.
+## Stand and bellow: the shout animation (rearing back, then the roar), and on the roar frame the sound, the shake and the speed lines. It deals no damage.
 func _begin_shout() -> void:
 	shout_wait = def.shout_interval
-	move_wait = maxf(move_wait, def.shout_seconds + 0.6)
-	get_tree().create_timer(def.shout_seconds).timeout.connect(_shout)
+	var delay: float = def.shout_seconds  # Until the roar itself; the animation (if any) leads it, as an attack's does.
+	var total: float = def.shout_seconds
+	if not def.shout_frames.is_empty():
+		_play(def.shout_frames, def.shout_fps)
+		var hit: int = def.shout_hit_frame if def.shout_hit_frame >= 0 else def.shout_frames.size() / 2
+		delay = float(clampi(hit, 0, def.shout_frames.size() - 1)) / maxf(def.shout_fps, 0.01)
+		total = float(def.shout_frames.size()) / maxf(def.shout_fps, 0.01)
+	move_wait = maxf(move_wait, total + 0.4)
+	get_tree().create_timer(delay).timeout.connect(_shout)
 
 
 func _shout() -> void:

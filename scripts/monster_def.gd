@@ -98,6 +98,11 @@ extends Resource
 @export var shout_seconds := 0.7
 @export var shout_shake := 0.09
 @export var shout_sound := "rumble"
+## The shout animation (frames of the sheet played in order, `shout_fps`): `shout_hit_frame` (an index into the list) is the moment the roar starts, when the
+## sound, shake and speed lines arrive; with no frames the pause is `shout_seconds` and the monster just stands.
+@export var shout_frames := PackedInt32Array()
+@export var shout_fps := 8.0
+@export var shout_hit_frame := -1
 
 @export_group("Belly burst")
 ## When its HP first falls to this share of its maximum (1..99; 0 = never) it bursts and sprays acid once: every living hero when the party is

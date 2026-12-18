@@ -20,7 +20,7 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 from palette import Palette  # noqa: E402
 
-ANIMS = ["idle", "attack", "hurt", "walk"]
+ANIMS = ["idle", "attack", "hurt", "walk", "shout"]  # (shout: only the troll has one; the others find no files and get none)
 
 # Height in world units of each monster's standing figure (old bbox height x old pixel_size): what the new pixel_size preserves.
 SPECS = {
@@ -32,7 +32,8 @@ SPECS = {
     "halberdier": {"world_height": 1.3, "fps": {"idle_fps": 4.0, "attack_fps": 10.0, "hurt_fps": 12.0, "walk_fps": 12.0}},
     "spider": {"world_height": 1.0, "fps": {"idle_fps": 5.0, "attack_fps": 10.0, "hurt_fps": 12.0, "walk_fps": 16.0}},
     "knight": {"world_height": 1.75, "fps": {"idle_fps": 3.5, "attack_fps": 9.0, "hurt_fps": 10.0, "walk_fps": 8.0}},
-    "troll": {"world_height": 1.85, "fps": {"idle_fps": 3.0, "attack_fps": 8.0, "hurt_fps": 10.0, "walk_fps": 6.0}},
+    "troll": {"world_height": 1.85, "fps": {"idle_fps": 3.0, "attack_fps": 8.0, "hurt_fps": 10.0, "walk_fps": 6.0, "shout_fps": 8.0},
+              "shout_order": [0, 1, 2, 3, 4, 5, 4, 5, 3, 1, 0], "shout_hit_frame": 4},
     "goblin": {"world_height": 1.1, "fps": {"idle_fps": 5.0, "attack_fps": 12.0, "hurt_fps": 12.0, "walk_fps": 14.0}},
     "red_shaman": {"world_height": 1.25, "fps": {"idle_fps": 4.0, "attack_fps": 10.0, "hurt_fps": 12.0, "walk_fps": 12.0}},
     "warden": {"world_height": 1.9, "fps": {"idle_fps": 4.0, "attack_fps": 9.0, "hurt_fps": 12.0, "walk_fps": 10.0}},
@@ -98,6 +99,10 @@ def patch_tres(name, spec, starts, counts, total, pixel_size):
         "walk_frames": arr([starts["walk"] + i for i in range(counts["walk"])]),
         "pixel_size": "%.5f" % pixel_size,
     }
+    if counts.get("shout"):  # A shout animation: the listed order of its frames (breath in, roar held, breath out) and the frame the roar starts on.
+        order = spec.get("shout_order", list(range(counts["shout"])))
+        fields["shout_frames"] = arr([starts["shout"] + i for i in order])
+        fields["shout_hit_frame"] = str(spec.get("shout_hit_frame", len(order) // 2))
     fields.update({k: str(v) for k, v in spec["fps"].items()})
     for key, value in fields.items():
         if re.search(rf"^{key} = ", text, re.M):

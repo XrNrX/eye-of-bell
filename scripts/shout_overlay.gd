@@ -8,9 +8,9 @@ const UiLayout := preload("res://scripts/ui_layout.gd")
 const Settings := preload("res://scripts/settings.gd")
 
 const STEPS := 7
-const STEP_TIME := 0.09
-const LINES := 30
-const COLOURS := [Color(0.788, 0.753, 0.643), Color(0.788, 0.753, 0.643), Color(0.612, 0.573, 0.471), Color(0.612, 0.573, 0.471), Color(0.612, 0.573, 0.471), Color(0.4, 0.37, 0.3), Color(0.4, 0.37, 0.3)]  # bone_300, bone_500, then a darker bone
+const STEP_TIME := 0.1
+const LINES := 22
+const COLOURS := [Color(0.788, 0.753, 0.643), Color(0.788, 0.753, 0.643), Color(0.788, 0.753, 0.643), Color(0.788, 0.753, 0.643), Color(0.612, 0.573, 0.471), Color(0.612, 0.573, 0.471), Color(0.4, 0.37, 0.3)]  # bone_300, bone_500, then a darker bone
 
 var canvas: Control
 var step := -1  # -1 = nothing showing.
@@ -25,8 +25,11 @@ class Lines extends Control:
 		var s: int = owner_layer.step
 		if s < 0:
 			return
-		for l in owner_layer._lines[s]:
-			draw_line(l[0], l[1], owner_layer.COLOURS[s], 2.0 if s < 4 else 1.0)
+		var wide: float = 5.0 if s < 3 else (3.0 if s < 5 else 2.0)
+		for l in owner_layer._lines[s]:  # Each line is a thin sliver, widest at its outer end: it widens as it rushes at the lens.
+			var dir: Vector2 = (l[1] - l[0]).normalized()
+			var side: Vector2 = dir.orthogonal() * wide * 0.5
+			draw_colored_polygon(PackedVector2Array([l[0], l[1] + side, l[1] - side]), owner_layer.COLOURS[s])
 
 
 func _ready() -> void:
@@ -52,10 +55,10 @@ func play() -> void:
 		for i in LINES:
 			var a := _rng.randf() * TAU
 			var dir := Vector2.from_angle(a)
-			var squash := Vector2(1.0, 0.7)  # The view is wider than tall: keep the lines' ends spread over it.
-			var r0 := 36.0 + s * 26.0 + _rng.randf() * 20.0
-			var len := 16.0 + s * 9.0 + _rng.randf() * 18.0
-			out.append([(centre + dir * r0 * squash * 1.6).round(), (centre + dir * (r0 + len) * squash * 1.6).round()])
+			var squash := Vector2(1.5, 1.0)  # The view is wider than tall: spread the lines over an ellipse.
+			var r0 := 22.0 + s * 22.0 + _rng.randf() * 16.0  # Close to the middle at first, then out toward the edges.
+			var len := 40.0 + s * 14.0 + _rng.randf() * 30.0
+			out.append([(centre + dir * r0 * squash).round(), (centre + dir * (r0 + len) * squash).round()])
 		_lines.append(out)
 	if _tween != null:
 		_tween.kill()
