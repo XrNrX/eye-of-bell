@@ -20,7 +20,8 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 from palette import Palette  # noqa: E402
 
-ANIMS = ["idle", "attack", "hurt", "walk", "shout", "roar"]  # (shout and roar: only the troll has them, roar straight after shout so a shout order can run on into it)
+ANIMS = ["idle", "attack", "hurt", "walk", "shout", "roar", "form"]  # (shout and roar: only the troll has them, roar straight after shout so a shout order can run on into it;
+# form: a merged swarm slime rising out of a puddle, only the three bigger swarm tiers have it, last so the other frames keep their places)
 
 # Height in world units of each monster's standing figure (old bbox height x old pixel_size): what the new pixel_size preserves.
 SPECS = {
@@ -41,9 +42,9 @@ SPECS = {
     "slime_acid": {"world_height": 1.70, "fps": {"idle_fps": 8.0, "attack_fps": 14.0, "hurt_fps": 14.0, "walk_fps": 16.0}},
     # The slime swarm's four tiers (11 Dec 2026, 128px PixelLab frames): each wider than tall, so these heights keep them inside a tile.
     "swarm_slime": {"world_height": 0.6, "fps": {"idle_fps": 8.0, "attack_fps": 14.0, "hurt_fps": 14.0, "walk_fps": 14.0}},
-    "swarm_ooze": {"world_height": 1.15, "fps": {"idle_fps": 7.0, "attack_fps": 13.0, "hurt_fps": 14.0, "walk_fps": 12.0}},
-    "swarm_megaslimezoid": {"world_height": 1.6, "fps": {"idle_fps": 6.0, "attack_fps": 12.0, "hurt_fps": 13.0, "walk_fps": 11.0}},
-    "swarm_gloopocalypse": {"world_height": 1.8, "fps": {"idle_fps": 5.0, "attack_fps": 11.0, "hurt_fps": 12.0, "walk_fps": 10.0}},
+    "swarm_ooze": {"form_fps": 13.0, "world_height": 1.15, "fps": {"idle_fps": 7.0, "attack_fps": 13.0, "hurt_fps": 14.0, "walk_fps": 12.0}},
+    "swarm_megaslimezoid": {"form_fps": 12.0, "world_height": 1.6, "fps": {"idle_fps": 6.0, "attack_fps": 12.0, "hurt_fps": 13.0, "walk_fps": 11.0}},
+    "swarm_gloopocalypse": {"form_fps": 11.0, "world_height": 1.8, "fps": {"idle_fps": 5.0, "attack_fps": 11.0, "hurt_fps": 12.0, "walk_fps": 10.0}},
 }
 
 
@@ -105,6 +106,9 @@ def patch_tres(name, spec, starts, counts, total, pixel_size):
         fields["shout_roar_frames"] = str(spec.get("shout_roar_frames", 0))
         fields["shout_frames"] = arr([starts["shout"] + i for i in order])
         fields["shout_hit_frame"] = str(spec.get("shout_hit_frame", len(order) // 2))
+    if counts.get("form"):  # A forming animation (a swarm slime rising out of a puddle after a merge): played in order.
+        fields["form_frames"] = arr([starts["form"] + i for i in range(counts["form"])])
+        fields["form_fps"] = str(spec.get("form_fps", 12.0))
     fields.update({k: str(v) for k, v in spec["fps"].items()})
     for key, value in fields.items():
         if re.search(rf"^{key} = ", text, re.M):

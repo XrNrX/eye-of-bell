@@ -41,6 +41,7 @@ static var debug_log := false  # Print each slime's state and target every turn 
 var merges: Array = []     # For tests: {"from": [kinds], "into": kind, "count", "size", "hp", "cell"} per merge.
 var splits: Array = []     # For tests: {"from": kind, "into": kind, "count", "cell"} per split.
 var log_lines: Array = []  # For tests: the debug lines (kept whether or not they are printed), last 200.
+var last_merged: Node = null  # For tests: the slime the last merge made.
 
 
 func _ready() -> void:
@@ -49,7 +50,8 @@ func _ready() -> void:
 
 ## A swarm slime's move turn (Monster._on_tick asks, once it is sure it cannot strike the party). Returns what it decided:
 ## {"state": "merge" | "regroup" | "normal" | "rest", "dir": the step to take (ZERO: stay), "target": the meeting point or null,
-## "merged": the new monster after a merge}. After a "merge" the slime that asked is gone: it must do nothing more.
+## "leader": the slime that will perform the merge}. After a "merge" the slime that asked is part of a merge that happens at the end of
+## the frame (request_merge): it must do nothing more.
 func take_turn(mon: Node) -> Dictionary:
 	var plan := _decide(mon)
 	_log(mon, plan)
@@ -57,6 +59,8 @@ func take_turn(mon: Node) -> Dictionary:
 
 
 func _decide(mon: Node) -> Dictionary:
+	if mon.is_merging:  # Already part of a merge waiting for the end of the frame: it does nothing else.
+		return {"state": "merge", "dir": Vector2i.ZERO, "target": null}
 	if mon.merge_rest > 0:
 		mon.merge_rest -= 1
 		return {"state": "rest", "dir": Vector2i.ZERO, "target": null}
@@ -65,7 +69,9 @@ func _decide(mon: Node) -> Dictionary:
 	# b. Touching others: merge now.
 	var group := touching_group(mon)
 	if group.size() >= 2:
-		return {"state": "merge", "dir": Vector2i.ZERO, "target": null, "merged": merge_group(group)}
+		var leader = request_merge(group)
+		if leader != null:
+			return {"state": "merge", "dir": Vector2i.ZERO, "target": null, "leader": leader}
 	# c. Others a short walk away: regroup.
 	var cluster := regroup_cluster(mon)
 	if cluster.size() < 2:
@@ -79,7 +85,7 @@ func _decide(mon: Node) -> Dictionary:
 ## Can this monster regroup and merge now? A swarm kind below the top, alive, free of statuses (a held or polymorphed one does
 ## not), not resting after a split, near the party.
 func can_join(mon: Node) -> bool:
-	return is_instance_valid(mon) and not mon.dying and str(mon.def.get("merge_into")) != "" and mon.statuses.is_empty() \
+	return is_instance_valid(mon) and not mon.dying and not mon.is_merging and str(mon.def.get("merge_into")) != "" and mon.statuses.is_empty() \
 			and mon.merge_rest <= 0 and _near_party(mon.cell) and not top_dead()
 
 
@@ -297,9 +303,46 @@ static func kind_for_size(kind: Resource, size: int) -> Resource:
 	return k
 
 
+## THE way to merge slimes (a slime's own turn and any forced merge, a test's or a debug key's, all come here). Idempotent: a slime
+## already in a merge, dying or freed is left out, and with fewer than two left nothing happens. Every slime in it is marked
+## `is_merging` (it then does nothing, and no other merge can take it), and the merge itself runs once, deferred to the end of the
+## frame, performed by the slime with the lowest instance id. Returns that leader, or null when there is nothing to merge.
+func request_merge(group: Array) -> Node:
+	# filter() keeps each slime the test says true for. By hand it is:
+	#   var members := []
+	#   for mon in group:
+	#       if is_instance_valid(mon) and not mon.dying and not mon.is_merging:
+	#           members.append(mon)
+	var members := group.filter(func(mon): return is_instance_valid(mon) and not mon.dying and not mon.is_merging)
+	if members.size() < 2:
+		return null
+	# reduce() keeps whichever slime has the lower instance id. By hand:
+	#   var leader = members[0]
+	#   for mon in members:
+	#       if mon.get_instance_id() < leader.get_instance_id():
+	#           leader = mon
+	var leader: Node = members.reduce(func(best: Node, mon: Node) -> Node:
+		return mon if mon.get_instance_id() < best.get_instance_id() else best)
+	for mon in members:
+		mon.is_merging = true
+	_perform_merge.call_deferred(leader, members)
+	return leader
+
+
+## The deferred half of request_merge: only the leader performs it, and only with the slimes still there (one killed in the
+## meantime is left out; with fewer than two left the rest are released and nothing merges).
+func _perform_merge(leader: Node, members: Array) -> void:
+	var group := members.filter(func(mon): return is_instance_valid(mon) and not mon.dying)  # (The ones still in play.)
+	if not is_instance_valid(leader) or leader.dying or group.size() < 2 or not group.has(leader):
+		for mon in group:
+			mon.is_merging = false
+		return
+	_merge_now(group)
+
+
 ## Merge touching slimes into one: their sizes and HP added up, on the tile nearest their middle. The slimes it is made of go
-## without a death (no XP, no loot, no kill news) and leave the tree at the end of the frame.
-func merge_group(group: Array) -> Node:
+## without a death (no XP, no loot, no kill news) and leave the tree at the end of the frame. Only _perform_merge calls it.
+func _merge_now(group: Array) -> Node:
 	var dungeon := get_parent()
 	# reduce() folds the whole list into one value, carried from slime to slime (the accumulator, here a dictionary). By hand:
 	#   var total := {"hp": 0, "max": 0, "size": 0, "count": 0, "sum": Vector2.ZERO, "holds": true, "kinds": []}
@@ -338,6 +381,7 @@ func merge_group(group: Array) -> Node:
 	merged.hp = total.hp
 	merged.holds_ground = total.holds
 	_show_merge(merged, cell)
+	last_merged = merged
 	merges.append({"from": total.kinds, "into": into, "count": total.count, "size": total.size, "hp": total.hp, "cell": cell})
 	get_tree().call_group("audio", "play", "slime_gloop", 0.0, 0.7)
 	get_tree().call_group("hud", "show_message", "%d slimes merge into %s %s." % [total.count, _article(into.display_name),
@@ -356,12 +400,15 @@ func _show_merge(merged: Node, cell: Vector2i) -> void:
 	merged.visible = false
 	get_tree().create_timer(MERGE_REVEAL, false).timeout.connect(func():
 		if is_instance_valid(merged):
-			merged.visible = true)
+			merged.visible = true
+			merged.rise_from_puddle())
 
 
 ## Take a slime out of play at once without a death: its tiles freed, out of the monster list, hidden, gone at the end of the
 ## frame (it may be the one whose turn this is, still running).
 func _retire(mon: Node) -> void:
+	if not is_instance_valid(mon) or mon.is_queued_for_deletion():
+		return
 	mon.dying = true
 	mon._release_tiles()
 	mon.remove_from_group("monsters")
@@ -417,8 +464,8 @@ func _log(mon: Node, plan: Dictionary) -> void:
 			str(plan.state).to_upper()]
 	if plan.state == "regroup":
 		line += " -> %s step %s" % [target, plan.dir]
-	elif plan.state == "merge" and is_instance_valid(plan.get("merged")):
-		line += " -> %s size %d hp %d at %s" % [plan.merged.def.display_name, size_of(plan.merged), plan.merged.hp, plan.merged.cell]
+	elif plan.state == "merge" and is_instance_valid(plan.get("leader")):
+		line += " -> led by #%d" % (plan.leader.get_instance_id() % 10000)
 	log_lines.append(line)
 	if log_lines.size() > 200:
 		log_lines.pop_front()

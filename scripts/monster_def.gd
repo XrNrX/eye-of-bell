@@ -145,6 +145,9 @@ extends Resource
 ## tools/art/import_pixellab.py, can do it from a layout file).
 @export var sheet: Texture2D
 @export var hframes := 1
+## Played once when a merged swarm slime appears (slime_swarm.gd `_show_merge`): it rises out of a puddle. Empty: it just appears.
+@export var form_frames := PackedInt32Array()
+@export var form_fps := 12.0
 @export var idle_frames := PackedInt32Array([0])    # Looped.
 @export var attack_frames := PackedInt32Array()     # Played in order when it attacks.
 ## Played when it is hit. Exactly two frames means [hurt, hurt flash]: they alternate

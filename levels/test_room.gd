@@ -315,9 +315,10 @@ const MONSTERS := [
 	{"cell": Vector2i(23, 42), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
 	{"cell": Vector2i(24, 42), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
 	{"cell": Vector2i(23, 43), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
-	{"cell": Vector2i(29, 48), "def": "res://data/monsters/swarm_ooze.tres", "holds": true},
-	{"cell": Vector2i(30, 48), "def": "res://data/monsters/swarm_ooze.tres", "holds": true},
-	{"cell": Vector2i(29, 49), "def": "res://data/monsters/swarm_ooze.tres", "holds": true},
+	# The three Oozes start apart (they used to touch and merged into a Gloopocalypse half a second in): they regroup and merge only once the party is near.
+	{"cell": Vector2i(23, 49), "def": "res://data/monsters/swarm_ooze.tres", "holds": true},
+	{"cell": Vector2i(29, 47), "def": "res://data/monsters/swarm_ooze.tres", "holds": true},
+	{"cell": Vector2i(35, 49), "def": "res://data/monsters/swarm_ooze.tres", "holds": true},
 	{"cell": Vector2i(25, 45), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
 	{"cell": Vector2i(26, 45), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
 	{"cell": Vector2i(25, 47), "def": "res://data/monsters/swarm_slime.tres", "holds": true},

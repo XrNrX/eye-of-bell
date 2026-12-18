@@ -704,13 +704,20 @@ func _check_swarm(player: Node, tools: Node, press: Callable) -> void:
 			and str(swarm.log_lines.back()).contains("ATTACK"))
 	var fx: Node = get_first_node_in_group("spell_effects")
 	var live_before: int = fx.live
+	var merges_before: int = swarm.merges.size()
 	partner._on_tick()
-	check("its partner on its own turn merges with it at once", not is_instance_valid(partner) or partner.dying)
+	check("its partner on its own turn asks to merge: both are marked, and the merge waits for the end of the frame", partner.is_merging
+			and fighter.is_merging and not partner.dying and swarm.merges.size() == merges_before)
+	await process_frame
+	check("then merges with it, once", (not is_instance_valid(partner) or partner.dying) and swarm.merges.size() == merges_before + 1)
 	var ooze_made: Node = swarm_now.call().filter(func(mon): return mon.def == ooze).front() if swarm_now.call().any(func(mon): return mon.def == ooze) else null
 	check("the merge plays its PixelLab effect and the new slime waits for the splat", fx.live == live_before + 1
 			and ooze_made != null and not ooze_made.visible)
 	await create_timer(swarm.MERGE_REVEAL + 0.1).timeout
 	check("then it appears", is_instance_valid(ooze_made) and ooze_made.visible)
+	check("and rises out of a puddle: its PixelLab forming clip plays, and it holds still until it has risen", is_instance_valid(ooze_made)
+			and ooze_made._one_shot == ooze.form_frames and ooze.form_frames.size() == 9 and ooze_made.move_wait > 0.3
+			and [ooze, mega_def, gloop].all(func(d): return d.form_frames.size() == 9 and d.form_frames[8] < d.hframes))
 	check("each tier has its own sheet", [slime, ooze, mega_def, gloop].all(func(d): return str(d.sheet.resource_path).contains(d.resource_path.get_file().get_basename())))
 	await process_frame
 	for n in get_nodes_in_group("monsters"):
@@ -774,8 +781,50 @@ func _check_swarm(player: Node, tools: Node, press: Callable) -> void:
 	await process_frame
 	var s_a: Node = dungeon.spawn_monster(slime, Vector2i(28, 42), 3)
 	var s_b: Node = dungeon.spawn_monster(slime, Vector2i(29, 42), 2)
-	var joined: Node = swarm.merge_group([s_a, s_b])
+	swarm.request_merge([s_a, s_b])
+	await process_frame
+	var joined: Node = swarm.last_merged
 	check("two Slimes of 3 and 2 HP merge into an Ooze of 5 HP whose maximum is 5: merging builds no spare HP", joined.hp == 5 and joined.max_hp() == 5)
+	# Merging is idempotent: four Oozes touching at once, every one of them taking its turn (and forced merges on top), make ONE slime.
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	var quad: Array = []
+	for c in [Vector2i(27, 42), Vector2i(28, 42), Vector2i(29, 42), Vector2i(28, 43)]:
+		quad.append(spawn.call(ooze, c))
+	var hp_in := 0
+	for m in quad:
+		hp_in += m.hp
+	var merges_at: int = swarm.merges.size()
+	var leaders := []
+	for m in quad:
+		leaders.append(swarm.take_turn(m).get("leader"))
+	var forced_again = swarm.request_merge(quad)
+	var forced_part = swarm.request_merge([quad[1], quad[3]])
+	var lowest: Node = quad[0]
+	for m in quad:
+		if m.get_instance_id() < lowest.get_instance_id():
+			lowest = m
+	check("four touching Oozes all take their turn: one merge is asked for, led by the lowest instance id; the other turns and forced merges ask nothing",
+			leaders[0] == lowest and leaders.slice(1).all(func(l): return l == null) and forced_again == null and forced_part == null
+			and quad.all(func(m): return m.is_merging and not m.dying) and swarm.merges.size() == merges_at)
+	await process_frame
+	await process_frame
+	var after_quad: Array = get_nodes_in_group("monsters").filter(func(mon): return not mon.dying)  # (Four Oozes make a Gloopocalypse.)
+	check("at the end of the frame exactly one slime is made of them, with exactly their HP (%d slimes, %d merges)" % [after_quad.size(), swarm.merges.size() - merges_at],
+			swarm.merges.size() == merges_at + 1 and after_quad.size() == 1 and after_quad[0].hp == hp_in and swarm.size_of(after_quad[0]) == 8 and after_quad[0].def == gloop
+			and get_nodes_in_group("monsters").size() == 1)
+	# One killed before the end of the frame is left out; with only one left nothing merges and it is free again.
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	var pair: Array = [spawn.call(ooze, Vector2i(27, 42)), spawn.call(ooze, Vector2i(28, 42))]
+	swarm.request_merge(pair)
+	pair[1].take_hit({"hit": true, "damage": 999, "chance": 100, "crit": false, "by": 0})
+	merges_at = swarm.merges.size()
+	await process_frame
+	check("an Ooze killed while its merge waits is left out: nothing merges, and the other is free to merge again",
+			swarm.merges.size() == merges_at and is_instance_valid(pair[0]) and not pair[0].dying and not pair[0].is_merging)
 	# Once the biggest slime has been killed, the swarm grows no bigger.
 	for n in get_nodes_in_group("monsters"):
 		n.free()

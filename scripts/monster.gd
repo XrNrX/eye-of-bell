@@ -66,6 +66,7 @@ var _base_scale := Vector3.ONE    # The sprite's resting scale (squeezed under t
 var max_hp_override := 0  # Above 0: its max HP instead of the MonsterDef's (a merged swarm slime: what its parts had). Saved.
 var swarm_size := 0        # A merged swarm slime: how many small slimes it is made of (0: its MonsterDef's swarm_size). Saved.
 var wobble_left := 0.0     # Seconds a just-merged swarm slime still wobbles and glows (slime_swarm.gd).
+var is_merging := false    # A swarm slime in a merge waiting for the end of the frame (SlimeSwarm.request_merge): it does nothing else. Not saved.
 var merge_rest := 0        # Swarm turns it sits out before it regroups or merges (just split off a bigger one).
 var _glow := Color(1, 1, 1)  # The merge's pulse, laid over the sprite (PLACEHOLDER: drawn in code, not a VFX sheet).
 var disguise_sprite: Sprite3D  # A status's disguise (the polymorph chicken) shown instead of the sprite, or null.
@@ -156,6 +157,8 @@ func _process(delta: float) -> void:
 	if _was_in_reach and not in_reach:
 		move_wait = maxf(move_wait, def.reaction_delay)
 	held_back = held_back + delta if _queued else 0.0
+	if is_merging:
+		return  # (Part of a merge that happens at the end of this frame: no step, no blow.)
 	if not _status_flag("stops_moving"):  # Held: the move clock pauses.
 		move_wait -= delta / _status_scale("move_time_scale")
 		if move_wait <= 0.0:
@@ -484,6 +487,17 @@ func _foot_gaps() -> PackedInt32Array:
 ## sheet doesn't have shows the nearest one instead of erroring).
 func _frame(i: int) -> int:
 	return clampi(i, 0, maxi(0, def.hframes - 1))
+
+
+## A merged swarm slime appearing: its PixelLab forming clip (MonsterDef.form_frames, a puddle rising into the slime) plays, and it
+## neither moves nor strikes until it has risen.
+func rise_from_puddle() -> void:
+	if def.form_frames.is_empty():
+		return
+	_play(def.form_frames, def.form_fps)
+	var seconds: float = def.form_frames.size() / maxf(1.0, def.form_fps)
+	move_wait = maxf(move_wait, seconds)
+	attack_cooldown = maxf(attack_cooldown, seconds + _hit_delay())
 
 
 func _play(frames: PackedInt32Array, fps: float) -> void:
@@ -870,7 +884,7 @@ func _on_tick() -> void:
 	if swarm != null:  # A swarm slime merges with any it touches, or regroups with others a short walk away (slime_swarm.gd).
 		var plan: Dictionary = swarm.take_turn(self)
 		if plan.state == "merge":
-			return  # (It is gone, part of the new slime.)
+			return  # (It is part of a merge that happens at the end of the frame.)
 		if plan.state == "regroup":
 			if plan.dir != Vector2i.ZERO:
 				_swinging = false
