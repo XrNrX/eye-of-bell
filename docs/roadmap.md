@@ -2381,6 +2381,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Goblin Halberdier: a tier 2 armoured goblin whose halberd reaches two tiles (the ranged mechanism with no projectile), PixelLab art, in floor 1's north-east room and the test room (`0a1a7a7`)
 - [x] Drain tentacle, Stage 1: floor drains with an ambient, harmless tentacle (placeholder art until PixelLab is back; Stages 2 to 4 not built) (`703d2bf`)
 - [x] Troll: slow, 7-12 damage, belly burst of acid once at 25% HP (placeholder art until PixelLab is back; test room only so far) (`a92bfe0`)
+- [x] Troll shout: it stops and bellows from 2-4 tiles away, the view shakes and speed lines rush at the camera (every 14 s, no damage; `MonsterDef` "Shout" group, `shout_overlay.gd`; lines and sound are placeholders) (`9a16112`)
 - [x] Message log scrolls back: mouse wheel or a thin bar, 200 lines of history, your place kept when a new line arrives (`7d784c5`)
 - [x] Hover tooltips restyled: 8 px text in a stone-black box with a rust edge, from one project theme (`12baaf0`)
 - [x] Camp beds made rounded: soft mat, puffy quilt, rounder pillow and a rolled blanket at the foot (`fa43a54`)

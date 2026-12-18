@@ -388,3 +388,7 @@ Reference: the user's photo collage `tools/art/pieces/reference/dungeonGame.png`
 ## The Troll (18 Dec 2026, 14 generations)
 - `tools/art/pieces/troll_picture.png` (256x256, transparent): `create_image_pro_from_style` (seed 7, 10 generations, gallery asset `90b4ef5a-035f-568c-80f0-0ebb6c0fac5b`) in the style of the Horned Knight picture (`knight_picture.png`): a grey-green hulk with a swollen belly and a spiked club.
 - Frames in `tools/art/pieces/monsters_hd/troll_256/` from `animate_image_pixminimax`, 1 generation each, south: idle (4, seed 81), attack (8, seed 82: club overhead then a slam), walk (8, seed 83), hurt (4, seed 84: NOT used, two frames have painted red splashes; the hurt is made in code). `tools/art/gen_troll.py` builds `art/monsters/troll/troll_sheet.png` (22 frames of 128x128: idle 5, attack 7 with `attack_hit_frame` 5, hurt 2, walk 8) through `gen_monster_sheets_hd.py` (spec `troll`, world height 1.85). Replaces the recoloured-Knight placeholder (`gen_troll_placeholder.py`, removed). Still missing: a distinct belly-burst frame.
+
+## PLACEHOLDER: the Troll's shout (18 Dec 2026, 0 generations)
+- The speed lines that rush at the camera are code-drawn by `scripts/shout_overlay.gd` (`draw_line` in bone colours, seven stepped pictures, no PixelLab). Wanted: a PixelLab VFX sheet (radial speed lines or a shock burst, stepped, no smooth alpha) played over the view in its place.
+- The sound is the placeholder `rumble` (`gen_sounds.py`); a proper roar is wanted (`MonsterDef.shout_sound`).

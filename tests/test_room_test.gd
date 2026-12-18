@@ -155,6 +155,47 @@ func _check_drains(tools: Node, player: Node) -> void:
 	check("the placeholder art is flagged in its info file", JSON.parse_string(FileAccess.get_file_as_string("res://art/drain/info.json")).get("placeholder", false))
 
 
+## The Troll station: two tiles south of him, facing him. He bellows once (shout_wait), the speed lines run, and he does not shout again at once.
+func _check_troll_shout(player: Node) -> void:
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	var dungeon: Node = get_first_node_in_group("dungeon")
+	var party: Node = get_first_node_in_group("party")
+	var matches := DungeonMap.STATIONS.filter(func(s): return s.name == "Troll")
+	check("the test room has a Troll station", matches.size() == 1)
+	if matches.is_empty():
+		return
+	var station: Dictionary = matches[0]
+	var troll_entry: Dictionary = DungeonMap.MONSTERS.filter(func(e): return str(e.def).ends_with("troll.tres"))[0]
+	var ahead: Vector2i = station.cell + Vector2i(0, -2)
+	check("the station is two tiles from the arena's Troll, with a clear line", ahead == troll_entry.cell and DungeonMap.has_line_of_sight(station.cell, ahead))
+	party.god_mode = true
+	player.restore(station.cell, station.facing)
+	await create_timer(0.2).timeout
+	var troll: Node = dungeon.spawn_monster(load("res://data/monsters/troll.tres"), ahead)
+	var overlay: Node = get_first_node_in_group("shout_overlay")
+	check("the shout overlay is in the game", overlay != null)
+	check("the Troll has a shout ready", troll.def.shout_range > 0 and troll.shout_wait == 0.0)
+	troll._on_tick()
+	check("he stops to bellow: the shout is spent and his next step waits", troll.shout_wait > 10.0 and troll.move_wait >= troll.def.shout_seconds)
+	var lines := false
+	var t := 0.0
+	while t < 1.6 and not lines:
+		await create_timer(0.05).timeout
+		t += 0.05
+		lines = overlay != null and overlay.step >= 0
+	check("after the pause the speed lines rush out", lines)
+	await create_timer(0.9).timeout
+	check("they are gone again afterwards", overlay.step == -1)
+	var spent: float = troll.shout_wait
+	troll._on_tick()
+	check("he does not shout again until it is ready", troll.shout_wait <= spent)
+	troll.free()
+	party.god_mode = false
+	DungeonMap.occupied.clear()
+
+
 func _check_pen(tools: Node, player: Node) -> void:
 	var dungeon: Node = get_first_node_in_group("dungeon")
 	var west := Vector2i(29, 26)
@@ -1237,6 +1278,7 @@ func _check_game() -> void:
 	await _check_single_dart()
 	await _check_pen(tools, player)
 	await _check_drains(tools, player)
+	await _check_troll_shout(player)
 	await _check_braziers(tools, player)
 	await _check_runes(tools, player)
 	await _check_altars(tools, player)

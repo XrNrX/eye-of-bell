@@ -98,6 +98,7 @@ func _init() -> void:
 	_check_robes()
 	await _check_halberdier()
 	await _check_troll()
+	await _check_troll_shout()
 	await _check_log_scroll()
 	_check_tooltip_theme()
 	await _check_music()
@@ -2674,6 +2675,24 @@ func _check_troll() -> void:
 	DungeonMap.occupied.clear()
 	_rest_everyone()
 	CombatRules.rng().state = dice_state
+
+
+## The Troll's shout: a pause, then the shake and speed lines; spent for shout_interval; never from beside the party or out of range.
+func _check_troll_shout() -> void:
+	_rest_everyone()
+	dungeon.clear_monsters()
+	party.fight.in_fight = false
+	player.restore(SPOT, EAST)
+	await create_timer(0.2).timeout
+	var near: Node = _monster("troll", Vector2i(8, 13), 40)  # Two tiles away.
+	check("troll shout: ready, 2 tiles away, it can shout; 1 tile or 5 away it cannot", near._can_shout(2) and not near._can_shout(1) and not near._can_shout(5))
+	near._on_tick()
+	check("troll shout: he stops and bellows: the shout is spent for its interval and his step waits", near.shout_wait > 13.0 and near.move_wait >= near.def.shout_seconds)
+	check("troll shout: no second shout while it recharges", not near._can_shout(2))
+	near.free()
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	await create_timer(0.1).timeout
 
 
 ## The background music: Walen's "Dark Heart", one looping player under the tree root so it survives scene changes.

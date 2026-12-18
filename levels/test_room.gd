@@ -302,7 +302,7 @@ const MONSTERS := [
 	{"cell": Vector2i(6, 8), "def": "res://data/monsters/halberdier.tres"},  # Reach: it stabs from two tiles away down a clear line.
 	{"cell": Vector2i(3, 8), "def": "res://data/monsters/spider.tres"},  # Fast, a venomous bite (the food sickness, 25%).
 	{"cell": Vector2i(10, 3), "def": "res://data/monsters/knight.tres"},  # The heavy one: slow, armoured (defence 5), a greatsword chop.
-	{"cell": Vector2i(10, 8), "def": "res://data/monsters/troll.tres"},  # The Troll: a huge club, slow, and at a quarter health its belly bursts and sprays acid (PLACEHOLDER art).
+	{"cell": Vector2i(10, 8), "def": "res://data/monsters/troll.tres"},  # The Troll: a huge club, slow; he shouts when he sees the party (T "Troll" faces him from 2 tiles), and at a quarter health his belly bursts and sprays acid.
 	{"cell": Vector2i(7, 3), "def": "res://data/monsters/red_shaman.tres"},  # A caster: a bolt from up to 4 tiles away down a clear line.
 	# The held-monster room: different hold resistances (skeleton 35%, guard 45%, slime immune).
 	{"cell": Vector2i(25, 39), "def": "res://data/monsters/skeleton.tres"},
@@ -334,6 +334,8 @@ F12 = LEAVE"},
 	{"cell": Vector2i(38, 14), "side": 3, "text": "T = TELEPORT
 V = SPAWN"},
 	{"cell": Vector2i(7, 12), "side": 0, "text": "COMBAT ARENA"},
+	{"cell": Vector2i(10, 10), "side": 2, "text": "THE TROLL
+HE SHOUTS WHEN HE SEES YOU"},
 	{"cell": Vector2i(18, 12), "side": 0, "text": "WALL TYPES"},
 	{"cell": Vector2i(10, 12), "side": 0, "text": "FLOOR DRAINS
 STAND BACK AND FACE IT"},
@@ -440,6 +442,7 @@ const AMBUSHES := [
 const STATIONS := [
 	{"name": "Hall", "cell": Vector2i(20, 14), "facing": 0},
 	{"name": "Combat arena", "cell": Vector2i(6, 10), "facing": 0},
+	{"name": "Troll", "cell": Vector2i(10, 10), "facing": 0},  # Two tiles south of the Troll, facing him: his shout, then his club.
 	{"name": "Wall types", "cell": Vector2i(17, 10), "facing": 0},
 	{"name": "Item table", "cell": Vector2i(28, 10), "facing": 0},
 	{"name": "Legendary items", "cell": Vector2i(36, 10), "facing": 0},
