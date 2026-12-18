@@ -279,6 +279,9 @@ const MONSTERS := [
 	{"cell": Vector2i(8, 17), "def": "res://data/monsters/plague_rat.tres"},
 	{"cell": Vector2i(7, 18), "def": "res://data/monsters/plague_rat.tres"},
 	{"cell": Vector2i(8, 18), "def": "res://data/monsters/plague_rat.tres"},
+	# The Troll (tier 3, 42 HP, shouts before he swings): in the east room (x 18-20, y 7-9) behind door (17,9), guarding the way to the portcullis (20,6).
+	# From the doorway he stands three tiles off in the same row, so he shouts as the party comes in.
+	{"cell": Vector2i(20, 9), "def": "res://data/monsters/troll.tres"},
 ]
 
 # Wall signs: {"cell": the floor tile you stand on, "side": the wall it hangs on (0 north, 1 west, 2 south, 3 east), "text": String}.

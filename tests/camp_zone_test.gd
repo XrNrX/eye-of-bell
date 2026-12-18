@@ -39,7 +39,7 @@ func _init() -> void:
 	var party := get_first_node_in_group("party")
 	var player := get_first_node_in_group("player")
 	var dungeon := get_first_node_in_group("dungeon")
-	# Floor 1 has 23 monsters and no tile is out of sight of all of them: keep one (a skeleton at the far dead end) and rest at the other end.
+	# Floor 1 has 24 monsters and no tile is out of sight of all of them: keep one (a skeleton at the far dead end) and rest at the other end.
 	dungeon.clear_monsters()
 	var kept: Node = dungeon.spawn_monster(load("res://data/monsters/skeleton.tres"), Vector2i(20, 22), 2)
 	var spot := Vector2i(6, 7)
