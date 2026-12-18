@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/monster_def.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://art/monsters/horror/horror_sheet.png" id="2_sheet"]
+
+[resource]
+script = ExtResource("1_def")
+display_name = "Tentacled Horror"
+sheet = ExtResource("2_sheet")
+hframes = 25
+attack_hit_frame = 1
+idle_frames = PackedInt32Array(0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1)
+attack_frames = PackedInt32Array(8, 9, 10, 11, 12, 13, 14)
+hurt_frames = PackedInt32Array(15, 16)
+walk_frames = PackedInt32Array(17, 18, 19, 20, 21, 22, 23, 24)
+idle_fps = 4.0
+attack_fps = 8.0
+hurt_fps = 10.0
+walk_fps = 7.0
+pixel_size = 0.01646
