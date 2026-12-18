@@ -2651,6 +2651,20 @@ func _check_horror_grab() -> void:
 	bus.party_grabbed.disconnect(on_grabbed)
 	bus.grab_ended.disconnect(on_ended)
 	party.release_grab()
+	# His death: the clip plays through (tentacles bursting, blood), the body lies there, then it goes.
+	check("horror: a death clip of 12 frames on his sheet, and a skeleton still has none (it squashes flat as before)",
+			def.death_frames.size() == 12 and def.death_frames[-1] < def.hframes and load("res://data/monsters/skeleton.tres").death_frames.is_empty())
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	var corpse: Node = _monster("horror", Vector2i(9, 13))
+	corpse.take_hit({"hit": true, "damage": 999})
+	var lasts: float = def.death_frames.size() / def.death_fps + def.death_linger
+	await create_timer(0.5).timeout
+	var mid: bool = is_instance_valid(corpse) and corpse.sprite.frame in def.death_frames
+	await create_timer(lasts - 0.5).timeout
+	var lying: bool = is_instance_valid(corpse) and corpse.sprite.frame == def.death_frames[-1]
+	await create_timer(0.6).timeout
+	check("horror: dying, he plays his death frames, lies there as the last one, then is gone", mid and lying and not is_instance_valid(corpse))
 	dungeon.clear_monsters()
 	DungeonMap.occupied.clear()
 	player.restore(SPOT, EAST)

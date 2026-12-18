@@ -20,9 +20,9 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 from palette import Palette  # noqa: E402
 
-ANIMS = ["idle", "attack", "hurt", "walk", "shout", "roar", "form", "grab"]  # (shout and roar: only the troll has them, roar straight after shout so a shout order can run on into it;
+ANIMS = ["idle", "attack", "hurt", "walk", "shout", "roar", "form", "grab", "death"]  # (shout and roar: only the troll has them, roar straight after shout so a shout order can run on into it;
 # form: a merged swarm slime rising out of a puddle, only the three bigger swarm tiers have it, last so the other frames keep their places;
-# grab: a tentacle grab, only the tentacled horror has it, after form for the same reason)
+# grab: a tentacle grab, only the tentacled horror has it, after form for the same reason; death: played once as it dies, last again)
 
 # Height in world units of each monster's standing figure (old bbox height x old pixel_size): what the new pixel_size preserves.
 SPECS = {
@@ -37,7 +37,7 @@ SPECS = {
     "troll": {"world_height": 1.85, "fps": {"idle_fps": 3.0, "attack_fps": 8.0, "hurt_fps": 10.0, "walk_fps": 6.0, "shout_fps": 10.0},
               # Indexes into the shout frames (0-5) then the roar frames (6-13): breath in (4), the roar (13: 4, 5, then 6-13, then back down 11, 9, 7), breath out (2).
               "shout_order": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 11, 9, 7, 3, 1], "shout_hit_frame": 4, "shout_roar_frames": 13},
-    "horror": {"world_height": 1.8, "fps": {"idle_fps": 4.0, "attack_fps": 8.0, "hurt_fps": 10.0, "walk_fps": 7.0, "grab_fps": 8.0}, "grab_hit_frame": 3},  # The tentacled horror (floor 2 boss candidate): squat and wide.
+    "horror": {"world_height": 1.8, "fps": {"idle_fps": 4.0, "attack_fps": 8.0, "hurt_fps": 10.0, "walk_fps": 7.0, "grab_fps": 8.0, "death_fps": 10.0}, "grab_hit_frame": 3},  # The tentacled horror (floor 2 boss candidate): squat and wide.
     "goblin": {"world_height": 1.1, "fps": {"idle_fps": 5.0, "attack_fps": 12.0, "hurt_fps": 12.0, "walk_fps": 14.0}},
     "red_shaman": {"world_height": 1.25, "fps": {"idle_fps": 4.0, "attack_fps": 10.0, "hurt_fps": 12.0, "walk_fps": 12.0}},
     "warden": {"world_height": 1.9, "fps": {"idle_fps": 4.0, "attack_fps": 9.0, "hurt_fps": 12.0, "walk_fps": 10.0}},
@@ -114,6 +114,8 @@ def patch_tres(name, spec, starts, counts, total, pixel_size):
     if counts.get("grab"):  # A tentacle grab: played in order, the party seized on `grab_hit_frame`.
         fields["grab_frames"] = arr([starts["grab"] + i for i in range(counts["grab"])])
         fields["grab_hit_frame"] = str(spec.get("grab_hit_frame", counts["grab"] // 2))
+    if counts.get("death"):  # A death animation: played once, the last frame left lying (Monster._die).
+        fields["death_frames"] = arr([starts["death"] + i for i in range(counts["death"])])
     fields.update({k: str(v) for k, v in spec["fps"].items()})
     for key, value in fields.items():
         if re.search(rf"^{key} = ", text, re.M):

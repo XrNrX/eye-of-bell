@@ -855,7 +855,10 @@ func _die(big := false, killer := -1) -> void:
 		get_tree().call_group("slime_swarm", "split", def, cell, max_hp())
 	get_tree().call_group("dungeon", "refresh")
 	var tween := create_tween()
-	if big:  # A crit that kills: it swells a little and hangs there before it goes down.
+	if not def.death_frames.is_empty():  # Its own death: played through, the body left lying a moment, then gone.
+		_play(def.death_frames, def.death_fps)
+		tween.tween_interval(def.death_frames.size() / maxf(def.death_fps, 0.01) + def.death_linger)
+	elif big:  # A crit that kills: it swells a little and hangs there before it goes down.
 		tween.tween_property(sprite, "scale", sprite.scale * feel_cfg.crit_death_swell, 0.08).set_ease(Tween.EASE_OUT)
 		tween.tween_interval(feel_cfg.crit_death_hold)
 	else:

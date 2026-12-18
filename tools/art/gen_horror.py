@@ -4,12 +4,13 @@
 idle (input + 8, seed 101: the tentacles writhe, the body breathes, the maw works), attack (input + 8, seed 104, last frame pinned to the
 picture: the tentacles fling back, he lunges down at the viewer with the maw gaping, then settles back), walk (input + 8, seed 103: a heavy
 heave forward on his arm, tentacles swaying), grab (input + 8, seed 106, last frame pinned to the picture: two tentacles stretch straight at
-the viewer, curl shut to grip, then haul back in; seed 107 was the spare). Seeds 102 and 105 (attack) were rejected: the tentacles vanished, he turned, painted smears.
+the viewer, curl shut to grip, then haul back in; seed 107 was the spare), death (input + 12, seed 109, 2 generations: he convulses, the
+tentacles burst and spray blood everywhere, then he sags into a heap in a pool of it; seed 108 was the spare). Seeds 102 and 105 (attack) were rejected: the tentacles vanished, he turned, painted smears.
 
 Frames kept: idle 0-7 (played forward and back); attack 1, 3, 4, 5, 6, 7, 8 (frame 2 has painted white slash marks and is skipped: the one
 cut from the wind-up to the bite; list position 1, the first gaping frame, is `attack_hit_frame`); walk 0-7; hurt made in code (a lean and a
 flash from idle 0, as gen_troll does), so two frames [hurt, flash]. Painted art: no outline pass. Lifted LIFT times before the palette snap,
-halved to 128. Grab 1-8 (`grab_hit_frame` 3: the tentacles close, the party is hauled in over the frames after). gen_monster_sheets_hd.py (spec "horror") writes the sheet and the frame lists, fps and pixel_size into data/monsters/horror.tres.
+halved to 128. Death 1-12, the last left lying. Grab 1-8 (`grab_hit_frame` 3: the tentacles close, the party is hauled in over the frames after). gen_monster_sheets_hd.py (spec "horror") writes the sheet and the frame lists, fps and pixel_size into data/monsters/horror.tres.
 
     python tools/art/gen_horror.py        # 128 px frames
     python tools/art/gen_horror.py 256    # the native 256 px
@@ -25,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 LIFT = 1.2
 SRC = HERE / "pieces" / "monsters_hd" / "horror_256"
 OUT = HERE / "pieces" / "monsters_hd" / "horror"
-KEEP = {"idle": [0, 1, 2, 3, 4, 5, 6, 7], "attack": [1, 3, 4, 5, 6, 7, 8], "walk": [0, 1, 2, 3, 4, 5, 6, 7], "grab": [1, 2, 3, 4, 5, 6, 7, 8]}
+KEEP = {"idle": [0, 1, 2, 3, 4, 5, 6, 7], "attack": [1, 3, 4, 5, 6, 7, 8], "walk": [0, 1, 2, 3, 4, 5, 6, 7], "grab": [1, 2, 3, 4, 5, 6, 7, 8], "death": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}
 
 
 def _load(anim, i):

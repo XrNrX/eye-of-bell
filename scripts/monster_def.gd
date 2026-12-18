@@ -185,5 +185,10 @@ extends Resource
 ## the screen shake are one beat (monster.gd: _begin_swing). -1: the middle frame. Set it for every new or redone attack animation.
 @export var attack_hit_frame := -1
 @export var hurt_fps := 14.0
+## Played once when it dies (monster.gd `_die`), then the last frame (the body) lies there `death_linger` seconds before it goes. Empty: the
+## old way, the hurt flash and then the sprite squashed flat in code.
+@export var death_frames := PackedInt32Array()
+@export var death_fps := 10.0
+@export var death_linger := 1.2
 ## World units per sprite pixel (48x64 frame at 0.028 is about 1.3 x 1.8 units).
 @export var pixel_size := 0.028
