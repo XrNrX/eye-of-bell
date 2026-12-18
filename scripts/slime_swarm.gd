@@ -80,42 +80,21 @@ func _decide(mon: Node) -> Dictionary:
 ## not), not resting after a split, near the party.
 func can_join(mon: Node) -> bool:
 	return is_instance_valid(mon) and not mon.dying and str(mon.def.get("merge_into")) != "" and mon.statuses.is_empty() \
-			and mon.merge_rest <= 0 and _near_party(mon.cell) and not _would_be_top(mon)
+			and mon.merge_rest <= 0 and _near_party(mon.cell) and not top_dead()
 
 
-## Once the Gloopocalypse (the top kind) has been killed it is gone for the run: the swarm never merges into one again.
+## Once the Gloopocalypse (the top kind) has been killed, the swarm is broken for the run: no swarm slime merges or regroups again, so what is
+## left of it stays split and every piece can simply be killed.
 const TOP_DEAD_FLAG := "swarm.top_dead"
+
+
+## The Gloopocalypse has died (Monster._die): nothing spawns from him, and from now on no swarm slime merges or regroups for the run.
+func top_killed() -> void:
+	DungeonMap.set_flag(TOP_DEAD_FLAG, true)
 
 
 static func top_dead() -> bool:
 	return bool(DungeonMap.flag(TOP_DEAD_FLAG, false))
-
-
-## The biggest kind of `kind`'s family (the one with nothing to merge into).
-static func top_of(kind: Resource) -> Resource:
-	var k := kind
-	while str(k.merge_into) != "":
-		k = load(k.merge_into)
-	return k
-
-
-## A slime whose next merge would make the top kind (a Megaslimezoid), with the top dead: it stays as it is.
-static func _would_be_top(mon: Node) -> bool:
-	return top_dead() and str(mon.def.merge_into) != "" and str(load(mon.def.merge_into).merge_into) == ""
-
-
-## With the top dead, a group may not add up to the top's size: slimes are dropped from the end of the group (the farthest touching ones) until it is
-## under it, keeping at least `mon` and one other. A group already small enough is as it was.
-func _fit(group: Array) -> Array:
-	if not top_dead() or group.is_empty():
-		return group
-	var limit: int = int(top_of(group[0].def).swarm_size)
-	var total := 0
-	for m in group:
-		total += size_of(m)
-	while total >= limit and group.size() > 2:
-		total -= size_of(group.pop_back())
-	return group
 
 
 ## Every swarm slime that could take part now.
@@ -165,7 +144,7 @@ func touching_group(mon: Node) -> Array:
 			if other != null and not seen.has(other):
 				seen[other] = true
 				group.append(other)
-	return _fit(group)
+	return group
 
 
 ## How many steps of walking each tile within `limit` is from `from` (walls and shut doors stop it, the party's tile too; other
@@ -346,7 +325,7 @@ func merge_group(group: Array) -> Node:
 		_retire(mon)
 	var merged: Node = dungeon.spawn_monster(into, cell)
 	merged.swarm_size = total.size
-	merged.max_hp_override = total.max
+	merged.max_hp_override = total.hp  # (Its maximum is what it holds: merging heals nothing and builds no spare HP.)
 	merged.hp = total.hp
 	merged.holds_ground = total.holds
 	_show_merge(merged, cell)
@@ -382,16 +361,20 @@ func _retire(mon: Node) -> void:
 
 
 ## A swarm monster with split_into died on `cell`: split_count of the tier below come out of it, on the free tiles nearest.
-func split(kind: Resource, cell: Vector2i) -> Array:
+func split(kind: Resource, cell: Vector2i, parent_max := 0) -> Array:
 	if str(kind.get("split_into")) == "" or int(kind.split_count) <= 0:
 		return []
 	var dungeon := get_parent()
 	var into: Resource = load(kind.split_into)
 	var pieces := []
-	if str(kind.merge_into) == "":  # The top kind has died: the Gloopocalypse can never re-form (can_join, _fit).
-		DungeonMap.set_flag(TOP_DEAD_FLAG, true)
-	for c in _free_tiles_near(cell, int(kind.split_count)):
-		var piece: Node = dungeon.spawn_monster(into, c)
+	# The pieces share split_hp_percent of the parent's maximum (never more than their own kind's maximum each, at least 1): no HP out of nothing.
+	var count := int(kind.split_count)
+	var pool: int = maxi(count, ceili(float(parent_max if parent_max > 0 else int(kind.max_hp)) * float(kind.split_hp_percent) / 100.0))
+	var tiles := _free_tiles_near(cell, count)
+	for i in tiles.size():
+		var share: int = mini(int(into.max_hp), maxi(1, pool / count + (1 if i < pool % count else 0)))
+		var piece: Node = dungeon.spawn_monster(into, tiles[i], share)
+		piece.max_hp_override = share
 		piece.merge_rest = REST_TURNS
 		pieces.append(piece)
 	if not pieces.is_empty():

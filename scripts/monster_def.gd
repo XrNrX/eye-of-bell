@@ -131,6 +131,10 @@ extends Resource
 @export var swarm_size := 1
 @export var split_into := ""
 @export var split_count := 0
+## HP is never made out of nothing: the pieces share only this percentage of the dying slime's MAXIMUM HP between them (split evenly, at least 1 each,
+## never above a piece's own kind maximum), and each piece's maximum is the HP it starts with. A merge adds up current HP and sets its maximum to
+## that sum. So the swarm's total HP at least halves every generation (at 50) and it always runs out, however fast it re-merges.
+@export var split_hp_percent := 50
 
 @export_group("Sprite")
 ## A colour laid over the whole sprite (multiplied in; 1,1,1 = none): the swarm tiers share one slime sheet in different tints.
