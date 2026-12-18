@@ -44,6 +44,7 @@ var def: Resource  # The MonsterDef.
 var move_wait := 0.0       # Seconds until its next move, on its own clock.
 var recovery_left := 0.0   # Arrival recovery left: its attack can't start until this runs out.
 var held_back := 0.0       # Seconds it has been queued behind a monster already at the party (flank_after unlocks a pass).
+var shout_wait := 0.0      # Seconds until it may shout again (MonsterDef.shout_range).
 var web_wait := 0.0        # Seconds until it may spit another web (MonsterDef.web_range).
 var blows_struck := 0      # Attacks it has made (read by tests).
 var _was_in_reach := false
@@ -149,6 +150,7 @@ func _process(delta: float) -> void:
 	if dying:
 		return  # (A damage-over-time tick killed it.)
 	web_wait = maxf(0.0, web_wait - delta)
+	shout_wait = maxf(0.0, shout_wait - delta)
 	# The party slipped out of reach: a beat before it follows. This only ever pushes the next move later.
 	var in_reach := _can_strike()
 	if _was_in_reach and not in_reach:
@@ -573,6 +575,29 @@ func _can_web() -> bool:
 	return tiles >= 2 and tiles <= def.web_range and DungeonMap.has_line_of_sight(cell, DungeonMap.player_cell)
 
 
+## A shout is ready and the party is in earshot but not yet at its side (not held, not stopped).
+func _can_shout(distance: int) -> bool:
+	if def.shout_range <= 0 or shout_wait > 0.0 or _walking or dying or distance < 2 or distance > def.shout_range:
+		return false
+	return not (_status_flag("stops_attacking") or _status_flag("stops_moving"))
+
+
+## Stand and bellow: a pause, then the view shakes and speed lines rush at the camera. It deals no damage.
+func _begin_shout() -> void:
+	shout_wait = def.shout_interval
+	move_wait = maxf(move_wait, def.shout_seconds + 0.6)
+	get_tree().create_timer(def.shout_seconds).timeout.connect(_shout)
+
+
+func _shout() -> void:
+	if dying or not is_inside_tree():
+		return
+	if def.shout_sound != "":
+		get_tree().call_group("audio", "play", def.shout_sound)
+	get_tree().call_group("combat_feel", "shake_by", def.shout_shake, 0.9)
+	get_tree().call_group("shout_overlay", "play")
+
+
 ## Start a web: the attack animation, and the web leaves on its impact frame (_spit_web). It does not step meanwhile.
 func _begin_web() -> void:
 	web_wait = def.web_interval
@@ -837,6 +862,9 @@ func _on_tick() -> void:
 		if def.boss and not _boss_seen:  # The party's first look at a boss: one quick exchange before the fight (banter "boss_seen").
 			_boss_seen = true
 			get_tree().call_group("banter", "event", "boss_seen", {"monster": def.display_name})
+		if _can_shout(distance):
+			_begin_shout()
+			return
 		if _can_web():  # A clear line to the party and a web ready: spit it instead of stepping.
 			_begin_web()
 			return

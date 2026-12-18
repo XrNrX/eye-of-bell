@@ -21,6 +21,7 @@ sight_range = 5
 tier = 3
 crit_chance = 6
 hit_effect = "guard_axe"
+shout_range = 4
 burst_hp_percent = 25
 burst_damage_min = 2
 burst_damage_max = 4

@@ -17,6 +17,7 @@ const PaletteFilter := preload("res://scripts/palette_filter.gd")
 const Shockwave := preload("res://scripts/shockwave.gd")
 const CurseVignette := preload("res://scripts/curse_vignette.gd")
 const WebOverlay := preload("res://scripts/web_overlay.gd")
+const ShoutOverlay := preload("res://scripts/shout_overlay.gd")
 const EnemyBars := preload("res://scripts/enemy_bars.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const UiScale := preload("res://scripts/ui_scale.gd")
@@ -52,6 +53,7 @@ func _ready() -> void:
 	# by path instead of preloading them.
 	(owner if owner != null else get_tree().root).add_child.call_deferred(Camp.new())  # The camp screen (a bedroll), over the view and under the frame.
 	(owner if owner != null else get_tree().root).add_child.call_deferred(WebOverlay.new())  # The webbing over the view while the party is stuck in a web.
+	(owner if owner != null else get_tree().root).add_child.call_deferred(ShoutOverlay.new())  # Speed lines for a monster's shout.
 	(owner if owner != null else get_tree().root).add_child.call_deferred(CurseVignette.new())  # The curse zone's edge glow (over the view, under the frame).
 	if LevelIntro.take(DungeonMap.level_id):  # A level just started from the menu may open with a short intro card.
 		(owner if owner != null else get_tree().root).add_child.call_deferred(LevelIntro.new())

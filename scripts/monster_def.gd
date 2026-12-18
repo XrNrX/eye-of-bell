@@ -89,6 +89,16 @@ extends Resource
 @export var death_gas_chance := 0.0
 @export var death_gas_radius := 1
 
+@export_group("Shout")
+## With `shout_range` above 0, while this monster sees the party from 2 to `shout_range` tiles away (a straight line not needed, only sight) and
+## its shout is ready, it stops and bellows instead of stepping: after `shout_seconds` the view shakes (`shout_shake`) and speed lines rush toward
+## the camera (shout_overlay.gd). No damage. The next is ready `shout_interval` seconds later (the first at once). A monster that dies first shouts nothing.
+@export var shout_range := 0
+@export var shout_interval := 14.0
+@export var shout_seconds := 0.7
+@export var shout_shake := 0.09
+@export var shout_sound := "rumble"
+
 @export_group("Belly burst")
 ## When its HP first falls to this share of its maximum (1..99; 0 = never) it bursts and sprays acid once: every living hero when the party is
 ## within `burst_radius` tiles takes `burst_damage_min`..`burst_damage_max` (source "acid"), and a cloud of gas is left on the tiles around it
