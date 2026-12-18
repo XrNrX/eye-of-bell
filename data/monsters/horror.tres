@@ -6,8 +6,10 @@
 [resource]
 script = ExtResource("1_def")
 display_name = "Tentacled Horror"
+grab_sound = "drain_slither"
+grab_hold_sound = "drain_slurp"
 sheet = ExtResource("2_sheet")
-hframes = 25
+hframes = 33
 attack_hit_frame = 1
 idle_frames = PackedInt32Array(0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1)
 attack_frames = PackedInt32Array(8, 9, 10, 11, 12, 13, 14)
@@ -17,4 +19,7 @@ idle_fps = 4.0
 attack_fps = 8.0
 hurt_fps = 10.0
 walk_fps = 7.0
+grab_frames = PackedInt32Array(25, 26, 27, 28, 29, 30, 31, 32)
+grab_hit_frame = 3
+grab_fps = 8.0
 pixel_size = 0.01646

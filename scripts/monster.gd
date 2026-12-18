@@ -46,6 +46,9 @@ var recovery_left := 0.0   # Arrival recovery left: its attack can't start until
 var held_back := 0.0       # Seconds it has been queued behind a monster already at the party (flank_after unlocks a pass).
 var shout_wait := 0.0      # Seconds until it may shout again (MonsterDef.shout_range).
 var web_wait := 0.0        # Seconds until it may spit another web (MonsterDef.web_range).
+var grab_wait := 0.0       # Seconds until it may grab again (MonsterDef.grab_range).
+var gripping := false      # Its tentacles hold the party now (Party.grab_party); Party.release_grab clears it.
+var grip_damage := 0       # Damage the party has done to it since it took hold (MonsterDef.grab_break_damage).
 var blows_struck := 0      # Attacks it has made (read by tests).
 var _was_in_reach := false
 var _queued := false       # Its last move found it held back (see _chase_dir).
@@ -151,6 +154,9 @@ func _process(delta: float) -> void:
 	if dying:
 		return  # (A damage-over-time tick killed it.)
 	web_wait = maxf(0.0, web_wait - delta)
+	grab_wait = maxf(0.0, grab_wait - delta)
+	if gripping and (_status_flag("stops_attacking") or _status_flag("stops_moving")):  # Held (Hold Monster, a trap): the grip goes slack.
+		get_tree().call_group("party", "release_grab", "slack")
 	shout_wait = maxf(0.0, shout_wait - delta)
 	# The party slipped out of reach: a beat before it follows. This only ever pushes the next move later.
 	var in_reach := _can_strike()
@@ -632,6 +638,69 @@ func shout_roar_seconds() -> float:
 	return 0.9
 
 
+## May it grab now (MonsterDef.grab_range): a grab ready, the party 2 to grab_range tiles away on its row or column with a clear line and every tile
+## between free to be dragged over, the party not already held or webbed, and nothing holding the monster still or stopping its attacks.
+func _can_grab() -> bool:
+	if def.grab_range <= 1 or grab_wait > 0.0 or _walking or dying or gripping:
+		return false
+	if _status_flag("stops_attacking") or _status_flag("stops_moving"):
+		return false
+	var party := get_tree().get_first_node_in_group("party")
+	if party != null and party.has_method("is_grabbed") and (party.is_grabbed() or party.is_webbed() or party.camping):
+		return false
+	return _grab_line_clear()
+
+
+## The party in line 2 to grab_range tiles away, in sight, and every tile from the party to the one in front of the monster one it could be dragged onto.
+func _grab_line_clear() -> bool:
+	var d := DungeonMap.player_cell - cell
+	if d.x != 0 and d.y != 0:
+		return false
+	var tiles := absi(d.x) + absi(d.y)
+	if tiles < 2 or tiles > def.grab_range or not DungeonMap.has_line_of_sight(cell, DungeonMap.player_cell):
+		return false
+	var step := Vector2i(signi(d.x), signi(d.y))
+	for i in range(1, tiles):
+		var c := cell + step * i
+		if DungeonMap.is_blocked(c) or DungeonMap.is_occupied(c) or DungeonMap.is_sealed(c) or DungeonMap.is_brazier(c) \
+				or DungeonMap.is_altar(c) or DungeonMap.is_campfire(c):
+			return false
+	return true
+
+
+## Start a grab: the grab animation (else the attack's), and the tentacles take hold on its grab frame (_grab_lands). It does not step meanwhile.
+func _begin_grab() -> void:
+	grab_wait = def.grab_interval
+	if def.grab_sound != "":
+		get_tree().call_group("audio", "play", def.grab_sound)
+	var frames: PackedInt32Array = def.grab_frames if not def.grab_frames.is_empty() else def.attack_frames
+	var fps: float = def.grab_fps if not def.grab_frames.is_empty() else def.attack_fps
+	var delay := _hit_delay()
+	var total := delay
+	if not frames.is_empty():
+		_play(frames, fps)
+		if not def.grab_frames.is_empty():
+			var hit: int = def.grab_hit_frame if def.grab_hit_frame >= 0 else frames.size() / 2
+			delay = float(clampi(hit, 0, frames.size() - 1)) / maxf(fps, 0.01)
+		total = float(frames.size()) / maxf(fps, 0.01)
+	move_wait = maxf(move_wait, total + 0.4)
+	get_tree().create_timer(delay).timeout.connect(_grab_lands)
+
+
+## The tentacles reach the party, if it is still in line with nothing in the way (a party that stepped aside, or a monster that died or was held,
+## grabs nobody): the party is dragged to the tile in front of the monster and held (Party.grab_party).
+func _grab_lands() -> void:
+	if dying or not is_inside_tree() or _status_flag("stops_attacking") or _status_flag("stops_moving"):
+		return
+	if not _grab_line_clear():
+		return
+	var d := DungeonMap.player_cell - cell
+	var party := get_tree().get_first_node_in_group("party")
+	if party != null and party.has_method("grab_party") and party.grab_party(self, cell + Vector2i(signi(d.x), signi(d.y))):
+		gripping = true
+		grip_damage = 0
+
+
 ## Start a web: the attack animation, and the web leaves on its impact frame (_spit_web). It does not step meanwhile.
 func _begin_web() -> void:
 	web_wait = def.web_interval
@@ -713,6 +782,10 @@ func take_hit(result: Dictionary) -> void:
 		try_status(load(BURNING), c.burning_seconds, int(result.get("by", -1)))
 	hp -= result.damage
 	get_tree().call_group("enemy_bars", "monster_hit", self, result.damage, crit)
+	if gripping and hp > 0:  # Hurt it enough and the tentacles let go (MonsterDef.grab_break_damage).
+		grip_damage += result.damage
+		if def.grab_break_damage > 0 and grip_damage >= def.grab_break_damage:
+			get_tree().call_group("party", "release_grab", "broken")
 	if crit and feel_cfg.crit_text_enabled:
 		_float_text(str(result.damage), feel_cfg.crit_colour, 0.0, feel_cfg.crit_number_size, true)
 		_float_text("CRITICAL!", feel_cfg.crit_colour, 0.5, feel_cfg.crit_text_size, true)
@@ -768,6 +841,8 @@ func _held(frames: PackedInt32Array, extra: int) -> PackedInt32Array:
 ## last blow (`by` in the result given to take_hit), or -1.
 func _die(big := false, killer := -1) -> void:
 	dying = true
+	if gripping:  # Its tentacles go limp with it.
+		get_tree().call_group("party", "release_grab", "dead")
 	for id in statuses.keys():
 		remove_status(id, false)  # It dies held: no "released" news and no shatter.
 	Events.send(get_tree(), "monster_killed", [def, cell, killer])
@@ -903,6 +978,9 @@ func _on_tick() -> void:
 			return
 		if _can_web():  # A clear line to the party and a web ready: spit it instead of stepping.
 			_begin_web()
+			return
+		if _can_grab():  # A clear line, nothing in the way, a grab ready: drag the party in instead of stepping.
+			_begin_grab()
 			return
 		dir = _chase_dir()
 	else:

@@ -69,6 +69,8 @@ var _item_where := {}   # ItemStack -> {"where": "worn" | "pack", "member": Memb
 var holy_light_left := 0.0  # Holy Light (SpellDef.light_seconds): seconds it still shines from the party. Saved.
 var holy_light_stack: RefCounted = null  # Its light, as a held light: brightest_light and party_light.gd read it like a torch.
 var last_polymorph: Array = []  # Polymorph All's last cast (_cast_status_all): {monster, cell, hp_percent, outcome} per monster it tried, for tests.
+var grabbed_left := 0.0  # Seconds the party is held by a monster's tentacles (grab_party): like a web, no stepping. Not saved.
+var grabbed_by: Node     # The monster holding it (its `gripping` is cleared when it lets go).
 var webbed_left := 0.0  # Seconds the party is stuck in a spider's web (web_party): they can turn, fight and cast but not step (Player._try_move). Not saved.
 var camping := false   # The party is resting at a camp (camp.gd): burn timers, meals and slow mana regeneration wait.
 var god_mode := false  # Debug (the test room's G key): monsters' blows land on nobody.
@@ -213,6 +215,10 @@ func _process(delta: float) -> void:
 		holy_light_stack.burn_left = holy_light_left
 		if holy_light_left <= 0.0:
 			end_holy_light()
+	if grabbed_left > 0.0:
+		grabbed_left = maxf(0.0, grabbed_left - delta)
+		if grabbed_left <= 0.0 or not is_instance_valid(grabbed_by):  # Its time is up, or the monster has gone (cleared away).
+			release_grab("time")
 	if webbed_left > 0.0:
 		webbed_left = maxf(0.0, webbed_left - delta)
 		if webbed_left <= 0.0:
@@ -3055,6 +3061,50 @@ func web_party(monster: Node, seconds := -1.0) -> void:
 	_cue("web_stick")
 	get_tree().call_group("web_overlay", "show_web", webbed_left)
 	Events.send(get_tree(), "party_webbed", [monster])
+
+
+## Is the party held by a monster's tentacles?
+func is_grabbed() -> bool:
+	return grabbed_left > 0.0
+
+
+## A monster's tentacles take hold (Monster._grab_lands): the party is dragged to `to_cell` (the tile in front of it) and held there for its
+## MonsterDef.grab_seconds, and one living front-row hero is crushed for grab_damage_min..max. Refused (false) if the party is already held,
+## webbed or camping.
+func grab_party(monster: Node, to_cell: Vector2i) -> bool:
+	if grabbed_left > 0.0 or webbed_left > 0.0 or camping:
+		return false
+	var d: Resource = monster.def
+	var tiles: int = absi(to_cell.x - DungeonMap.player_cell.x) + absi(to_cell.y - DungeonMap.player_cell.y)
+	grabbed_by = monster
+	grabbed_left = float(d.grab_seconds) + tiles * float(d.grab_pull_seconds)  # (The hold starts once the party has been hauled in.)
+	_say("Tentacles seize the party and drag it in.")
+	if d.grab_hold_sound != "":
+		_cue(d.grab_hold_sound)
+	get_tree().call_group("player", "drag_to", to_cell, float(d.grab_pull_seconds))
+	get_tree().call_group("grab_overlay", "show_web", grabbed_left)
+	get_tree().call_group("fight_tracker", "blow")
+	if d.grab_damage_max > 0:
+		var front := members.filter(func(m): return m.slot < 2 and m.hp > 0)  # (for m in members: if front row and alive: keep it)
+		if not front.is_empty():
+			var hero: Member = front[CombatRules.rng().randi_range(0, front.size() - 1)]
+			hurt(hero, CombatRules.roll_damage(int(d.grab_damage_min), int(d.grab_damage_max)), "monster")
+	Events.send(get_tree(), "party_grabbed", [monster])
+	return true
+
+
+## The tentacles let go: "time" (the hold ran out, or the monster was cleared away), "broken" (the party hurt it enough), "dead" (it died),
+## "slack" (it was held). Nothing happens if nothing holds the party.
+func release_grab(reason := "time") -> void:
+	if grabbed_left <= 0.0 and grabbed_by == null:
+		return
+	grabbed_left = 0.0
+	if is_instance_valid(grabbed_by):
+		grabbed_by.gripping = false
+	grabbed_by = null
+	get_tree().call_group("grab_overlay", "clear")
+	_say("The tentacles recoil and let go." if reason == "broken" else "The tentacles let go.")
+	Events.send(get_tree(), "grab_ended", [reason])
 
 
 ## Play a sound from that side of the party (see Audio.play_from).

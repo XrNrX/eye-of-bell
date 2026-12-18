@@ -443,6 +443,12 @@ func _try_move(dir: Vector2i) -> void:
 			_web_msg_at = Time.get_ticks_msec()
 			_say("You are stuck fast in the web.")
 		return
+	if party_node != null and party_node.has_method("is_grabbed") and party_node.is_grabbed():  # Held by a monster's tentacles: the same, no stepping.
+		_cue("bump")
+		if Time.get_ticks_msec() - _web_msg_at > 1500:
+			_web_msg_at = Time.get_ticks_msec()
+			_say("The tentacles hold you fast.")
+		return
 	var target := cell + dir
 	if DungeonMap.is_blocked(target) or DungeonMap.is_occupied(target):  # Walls, closed doors, monsters.
 		_cue("bump")  # (audio.gd limits how often, so holding W against a wall isn't a drum roll.)
@@ -476,6 +482,29 @@ func _try_move(dir: Vector2i) -> void:
 	get_tree().call_group("traps", "party_entered", cell)  # The party steps over its own armed traps (trap_field.gd).
 	tween = create_tween()
 	tween.tween_property(self, "position", DungeonMap.cell_to_world(cell), MOVE_TIME)
+	tween.tween_callback(_arrive)
+
+
+## A monster's tentacles haul the party in a straight line to `target` (Party.grab_party), `per_tile` seconds a tile. Each tile counts as a step
+## taken (plates, traps, the map, `party_moved`), without the step sound. A step or turn under way is cut short; commands wait until it ends.
+func drag_to(target: Vector2i, per_tile: float) -> void:
+	var d := target - cell
+	if d == Vector2i.ZERO or (d.x != 0 and d.y != 0):
+		return
+	if tween and tween.is_running():
+		tween.kill()
+	rotation_degrees.y = yaw_degrees  # (A turn cut short lands where it was going.)
+	position = DungeonMap.cell_to_world(cell)
+	var step := Vector2i(signi(d.x), signi(d.y))
+	tween = create_tween()
+	for i in absi(d.x) + absi(d.y):
+		var next := cell + step * (i + 1)
+		tween.tween_callback(func():
+			cell = next
+			_report_position()
+			Events.send(get_tree(), "party_moved", [cell])
+			get_tree().call_group("traps", "party_entered", cell))
+		tween.tween_property(self, "position", DungeonMap.cell_to_world(next), per_tile).set_ease(Tween.EASE_IN)
 	tween.tween_callback(_arrive)
 
 

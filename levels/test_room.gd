@@ -303,6 +303,7 @@ const MONSTERS := [
 	{"cell": Vector2i(3, 8), "def": "res://data/monsters/spider.tres"},  # Fast, a venomous bite (the food sickness, 25%).
 	{"cell": Vector2i(10, 3), "def": "res://data/monsters/knight.tres"},  # The heavy one: slow, armoured (defence 5), a greatsword chop.
 	{"cell": Vector2i(10, 8), "def": "res://data/monsters/troll.tres"},  # The Troll: a huge club, slow; he shouts when he sees the party (T "Troll" faces him from 2 tiles), and at a quarter health his belly bursts and sprays acid.
+	{"cell": Vector2i(2, 3), "def": "res://data/monsters/horror.tres", "holds": true},  # The tentacled horror: from up to 3 tiles down a clear line his tentacles drag the party in and hold it (T "Tentacled horror" faces him from 3 tiles).
 	{"cell": Vector2i(7, 3), "def": "res://data/monsters/red_shaman.tres"},  # A caster: a bolt from up to 4 tiles away down a clear line.
 	# The held-monster room: different hold resistances (skeleton 35%, guard 45%, slime immune).
 	{"cell": Vector2i(25, 39), "def": "res://data/monsters/skeleton.tres"},
@@ -444,6 +445,7 @@ const STATIONS := [
 	{"name": "Hall", "cell": Vector2i(20, 14), "facing": 0},
 	{"name": "Combat arena", "cell": Vector2i(6, 10), "facing": 0},
 	{"name": "Troll", "cell": Vector2i(10, 10), "facing": 0},  # Two tiles south of the Troll, facing him: his shout, then his club.
+	{"name": "Tentacled horror", "cell": Vector2i(2, 6), "facing": 0},  # Three tiles south of the horror, facing him: his grab drags the party in.
 	{"name": "Wall types", "cell": Vector2i(17, 10), "facing": 0},
 	{"name": "Item table", "cell": Vector2i(28, 10), "facing": 0},
 	{"name": "Legendary items", "cell": Vector2i(36, 10), "facing": 0},

@@ -76,6 +76,27 @@ extends Resource
 @export var web_effect := ""
 @export var web_sound := ""
 
+@export_group("Tentacle grab")
+## A tentacle grab: with `grab_range` above 1, while this monster has a clear straight line to the party from 2 to `grab_range` tiles away, every tile
+## between free to be dragged over, and its grab is ready, it grabs instead of coming closer: its grab animation (`grab_frames` at `grab_fps`, else
+## the attack's) plays and on `grab_hit_frame` the party is dragged along the line to the tile in front of it (`grab_pull_seconds` a tile) and held
+## there for `grab_seconds`: they can turn, fight and cast but not step (Party.grab_party). `grab_damage_min`-`grab_damage_max` crushes one
+## front-row hero (0 = none). The grip lets go when its time is up, when the monster dies or is held, or once the party has done `grab_break_damage`
+## to it (0 = never). The next grab is ready `grab_interval` seconds after the last (the first at once).
+@export var grab_range := 0
+@export var grab_interval := 12.0
+@export var grab_seconds := 3.0
+@export var grab_pull_seconds := 0.16
+@export var grab_damage_min := 0
+@export var grab_damage_max := 0
+@export var grab_break_damage := 0
+@export var grab_frames := PackedInt32Array()
+@export var grab_fps := 8.0
+@export var grab_hit_frame := -1
+## Sounds (names in audio/sfx, "" for none): as the tentacles lash out, and as they take hold.
+@export var grab_sound := ""
+@export var grab_hold_sound := ""
+
 @export_group("Bite")
 ## A landed blow may leave the hero sick (the food sickness: Member.sick_*: `sick_damage` HP over `sick_seconds`, never kills): the
 ## chance is 0..1. 0 for most monsters. The plague rat's is 0.2.
