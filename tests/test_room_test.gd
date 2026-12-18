@@ -802,7 +802,32 @@ func _check_swarm(player: Node, tools: Node, press: Callable) -> void:
 		pool = ceili(pool * 0.5)
 		generations += 1
 	check("the swarm's HP at least halves every generation, so it ends (%d generations from a Gloopocalypse)" % generations, pool <= 6 and generations < 12)
-	# Once the Gloopocalypse has been killed it can never re-form.
+	# Once the biggest slime has been killed, the swarm grows no bigger.
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	DungeonMap.set_flag(swarm.TOP_DEAD_FLAG, false)  # (The Megaslimezoids killed above were each the biggest alive.)
+	var small_a: Node = dungeon.spawn_monster(slime, Vector2i(27, 42))
+	var mid_b: Node = dungeon.spawn_monster(ooze, Vector2i(29, 42))
+	small_a.take_hit({"hit": true, "damage": 99, "chance": 100, "crit": false, "by": 0})
+	mid_b.take_hit({"hit": true, "damage": 99, "chance": 100, "crit": false, "by": 0})
+	await process_frame
+	check("killing small slimes (a Slime, an Ooze) does not stop the swarm growing", not swarm.top_dead())
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	var mega_small: Node = dungeon.spawn_monster(mega_def, Vector2i(27, 42))
+	var mega_big: Node = dungeon.spawn_monster(mega_def, Vector2i(29, 46))
+	mega_big.swarm_size = 5
+	mega_small.take_hit({"hit": true, "damage": 999, "chance": 100, "crit": false, "by": 0})
+	await process_frame
+	check("killing a Megaslimezoid while a bigger one lives does not stop it either", not swarm.top_dead())
+	mega_big.take_hit({"hit": true, "damage": 999, "chance": 100, "crit": false, "by": 0})
+	await process_frame
+	var after_big := get_nodes_in_group("monsters").filter(func(mon): return not mon.dying)
+	check("killing the biggest (a size-5 Megaslimezoid) does: the swarm grows no bigger, and its Oozes cannot merge (%d pieces)" % after_big.size(),
+			swarm.top_dead() and after_big.size() > 0 and after_big.all(func(m): m.merge_rest = 0; return not swarm.can_join(m)))
+	DungeonMap.set_flag(swarm.TOP_DEAD_FLAG, false)
 	for n in get_nodes_in_group("monsters"):
 		n.free()
 	await process_frame

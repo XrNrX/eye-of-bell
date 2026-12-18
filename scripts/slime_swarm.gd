@@ -83,13 +83,22 @@ func can_join(mon: Node) -> bool:
 			and mon.merge_rest <= 0 and _near_party(mon.cell) and not top_dead()
 
 
-## Once the Gloopocalypse (the top kind) has been killed, the swarm is broken for the run: no swarm slime merges or regroups again, so what is
-## left of it stays split and every piece can simply be killed.
+## Once the biggest slime of the swarm has been killed, the swarm grows no bigger for the run: no swarm slime merges or regroups again, so
+## what is left of it can only shrink (pieces still split off as they die) and every piece can simply be killed.
 const TOP_DEAD_FLAG := "swarm.top_dead"
+## "The biggest" must be a grown slime, a Megaslimezoid's size or more: killing one small slime among equals does not end the merging.
+const GROWN_SIZE := 3
 
 
-## The Gloopocalypse has died (Monster._die): nothing spawns from him, and from now on no swarm slime merges or regroups for the run.
-func top_killed() -> void:
+## A swarm slime has died (Monster._die, before any pieces come out of it). If it was grown and nothing alive in the swarm is bigger, the
+## swarm is broken: from now on nothing merges or regroups. (The Gloopocalypse, the biggest kind, always is.)
+func slime_died(mon: Node) -> void:
+	var size := size_of(mon)
+	if size < GROWN_SIZE:
+		return
+	for other in get_tree().get_nodes_in_group("monsters"):
+		if other != mon and is_instance_valid(other) and not other.dying and str(other.def.resource_path).contains("swarm_") and size_of(other) > size:
+			return  # A bigger one is still alive: that one is the biggest.
 	DungeonMap.set_flag(TOP_DEAD_FLAG, true)
 
 

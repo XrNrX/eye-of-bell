@@ -760,10 +760,10 @@ func _die(big := false, killer := -1) -> void:
 	_drop_loot()
 	_release_gas()
 	_release_tiles()
-	if def.split_into != "":  # A merged swarm slime breaks into the tier below (slime_swarm.gd).
+	if def.merge_into != "" or def.split_into != "" or def.swarm_size > 1:  # A swarm slime: if it was the biggest, the swarm grows no more (slime_swarm.gd).
+		get_tree().call_group("slime_swarm", "slime_died", self)
+	if def.split_into != "":  # A merged swarm slime breaks into the tier below (slime_swarm.gd). (The Gloopocalypse has none: nothing comes out of him.)
 		get_tree().call_group("slime_swarm", "split", def, cell, max_hp())
-	elif def.swarm_size > 1 and def.merge_into == "":  # The top of the swarm (the Gloopocalypse) dies for good: nothing comes out of him, and the swarm is broken.
-		get_tree().call_group("slime_swarm", "top_killed")
 	get_tree().call_group("dungeon", "refresh")
 	var tween := create_tween()
 	if big:  # A crit that kills: it swells a little and hangs there before it goes down.
