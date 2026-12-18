@@ -615,7 +615,7 @@ func _check_polymorph(player: Node) -> void:
 
 ## The slime swarm (scripts/slime_swarm.gd). On each slime's turn: touching slimes merge at once (sizes and HP added up: two small
 ## make an Ooze, three a Megaslimezoid, the SUPER slime); others a short WALK away regroup on one meeting point clear of the party,
-## going round the party; a doorway or a one-tile corridor keeps them apart; a merged one splits when it dies; the / key logs it.
+## going round the party; a doorway or a one-tile corridor keeps them apart; nothing splits when it dies; the / key logs it.
 func _check_swarm(player: Node, tools: Node, press: Callable) -> void:
 	for n in get_nodes_in_group("monsters"):
 		n.free()
@@ -755,39 +755,20 @@ func _check_swarm(player: Node, tools: Node, press: Callable) -> void:
 	for n in get_nodes_in_group("monsters"):
 		n.free()
 	await process_frame
-	# Death splits.
+	# Nothing splits: every swarm slime dies for good when killed, and no new slime comes out of it.
 	player.restore(Vector2i(34, 43), 1)
 	await create_timer(0.3).timeout
-	var ooze_one: Node = dungeon.spawn_monster(ooze, Vector2i(28, 42))
-	ooze_one.take_hit({"hit": true, "damage": 99, "chance": 100, "crit": false, "by": 0})
-	await process_frame
-	var pieces := get_nodes_in_group("monsters").filter(func(mon): return mon.def == slime and not mon.dying and mon.merge_rest > 0)
-	check("killed, an Ooze splits into 3 slimes that rest before regrouping", pieces.size() == 3
-			and swarm.take_turn(pieces[0]).state == "rest")
-	var mega: Node = dungeon.spawn_monster(mega_def, Vector2i(28, 48))
-	mega.take_hit({"hit": true, "damage": 999, "chance": 100, "crit": false, "by": 0})
-	await process_frame
-	check("a Megaslimezoid splits into 4 Oozes", swarm.splits.size() >= 2 and swarm.splits.back().count == 4 and swarm.splits.back().into == ooze)
-	# HP is never made out of nothing: a split shares only half the parent's maximum, and a merge keeps just what its parts held.
-	for n in get_nodes_in_group("monsters"):
-		n.free()
-	await process_frame
-	var ooze_hp: Node = dungeon.spawn_monster(ooze, Vector2i(28, 42))
-	ooze_hp.take_hit({"hit": true, "damage": 99, "chance": 100, "crit": false, "by": 0})
-	await process_frame
-	var bits_hp := get_nodes_in_group("monsters").filter(func(mon): return mon.def == slime and not mon.dying)
-	var hp_sum := 0
-	for m in bits_hp:
-		hp_sum += m.hp
-	check("an Ooze (9 HP) splits into 3 Slimes holding 5 HP between them, not 18 (%d)" % hp_sum, bits_hp.size() == 3 and hp_sum == 5 and bits_hp.all(func(m): return m.hp >= 1 and m.max_hp() == m.hp))
-	var mega_hp: Node = dungeon.spawn_monster(mega_def, Vector2i(28, 46))
-	mega_hp.take_hit({"hit": true, "damage": 999, "chance": 100, "crit": false, "by": 0})
-	await process_frame
-	var oozes_hp := get_nodes_in_group("monsters").filter(func(mon): return mon.def == ooze and not mon.dying)
-	hp_sum = 0
-	for m in oozes_hp:
-		hp_sum += m.hp
-	check("a Megaslimezoid (41 HP) splits into 4 Oozes holding 21 HP between them, not 36 (%d)" % hp_sum, oozes_hp.size() == 4 and hp_sum == 21)
+	for kind in [slime, ooze, mega_def, gloop]:
+		check("%s has nothing to split into" % kind.display_name, str(kind.split_into) == "" and int(kind.split_count) == 0)
+		var one: Node = dungeon.spawn_monster(kind, Vector2i(28, 42))
+		one.take_hit({"hit": true, "damage": 9999, "chance": 100, "crit": false, "by": 0})
+		await process_frame
+		var left := get_nodes_in_group("monsters").filter(func(mon): return not mon.dying)
+		check("killed, a %s dies for good: nothing spawns from it (%d left)" % [kind.display_name, left.size()], one.dying and left.is_empty())
+		for x in get_nodes_in_group("monsters"):
+			x.free()
+		await process_frame
+	DungeonMap.set_flag(swarm.TOP_DEAD_FLAG, false)  # (The Megaslimezoid and Gloopocalypse just killed were the biggest alive.)
 	for n in get_nodes_in_group("monsters"):
 		n.free()
 	await process_frame
@@ -795,13 +776,6 @@ func _check_swarm(player: Node, tools: Node, press: Callable) -> void:
 	var s_b: Node = dungeon.spawn_monster(slime, Vector2i(29, 42), 2)
 	var joined: Node = swarm.merge_group([s_a, s_b])
 	check("two Slimes of 3 and 2 HP merge into an Ooze of 5 HP whose maximum is 5: merging builds no spare HP", joined.hp == 5 and joined.max_hp() == 5)
-	# However it is killed and re-merged, the total only falls: 185 -> 93 -> 47 -> ... until only Slimes (which do not split) are left.
-	var pool := 185
-	var generations := 0
-	while pool > 6 and generations < 40:
-		pool = ceili(pool * 0.5)
-		generations += 1
-	check("the swarm's HP at least halves every generation, so it ends (%d generations from a Gloopocalypse)" % generations, pool <= 6 and generations < 12)
 	# Once the biggest slime has been killed, the swarm grows no bigger.
 	for n in get_nodes_in_group("monsters"):
 		n.free()
@@ -825,8 +799,9 @@ func _check_swarm(player: Node, tools: Node, press: Callable) -> void:
 	mega_big.take_hit({"hit": true, "damage": 999, "chance": 100, "crit": false, "by": 0})
 	await process_frame
 	var after_big := get_nodes_in_group("monsters").filter(func(mon): return not mon.dying)
-	check("killing the biggest (a size-5 Megaslimezoid) does: the swarm grows no bigger, and its Oozes cannot merge (%d pieces)" % after_big.size(),
-			swarm.top_dead() and after_big.size() > 0 and after_big.all(func(m): m.merge_rest = 0; return not swarm.can_join(m)))
+	var fresh: Node = dungeon.spawn_monster(ooze, Vector2i(28, 42))
+	check("killing the biggest (a size-5 Megaslimezoid) does: nothing spawns, the swarm grows no bigger, and an Ooze cannot merge (%d left)" % after_big.size(),
+			swarm.top_dead() and after_big.is_empty() and not swarm.can_join(fresh))
 	DungeonMap.set_flag(swarm.TOP_DEAD_FLAG, false)
 	for n in get_nodes_in_group("monsters"):
 		n.free()
