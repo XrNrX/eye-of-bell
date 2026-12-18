@@ -8,6 +8,7 @@
 
 [resource]
 script = ExtResource("1_def")
+blood = "cut"
 display_name = "Azure Brand"
 type = 0
 icon = ExtResource("2_icon")

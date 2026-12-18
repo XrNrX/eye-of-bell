@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1_def")
+bleeds = true
 display_name = "Troll"
 max_hp = 42
 attack = 5

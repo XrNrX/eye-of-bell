@@ -145,6 +145,17 @@ A monster with `MonsterDef.grab_range` above 1 (the tentacled horror, `data/mons
 - **Why it matters:** the step-back dance and keeping a monster at reach both fail: he pulls you into his maw. A party can stand out of his line, keep something between, or hit him hard to break free.
 - **Not built:** no banter, no other monster uses it, his stats.
 
+## Blood on hits
+
+A landed weapon blow on a monster that bleeds draws blood. It is feedback only: no rule or number of the fight changes.
+
+- **Who bleeds** (`MonsterDef.bleeds`): the goblin, the goblin halberdier, the red shaman, the horned knight, the troll, the plague rat, the bone spider, the tentacled horror and the Cursed Warden. Skeletons, slimes, the swarm slimes and the zombie do not.
+- **What the weapon draws** (`ItemDef.blood`; a launcher's shot uses its ammo's kind):
+  - **cut** (the short sword, long sword, Azure Brand, dagger, darts, arrows): a splat on the floor under the monster and one on the nearest wall (the wall straight behind it, away from the party, first; then the walls beside it; none on open floor). A crit or a kill leaves a bigger splat and a pool. The marks are decals like the Fireball's scorch marks: solid for most of their 45 seconds, then they dissolve in four dithered steps; no more than 40 at once, the oldest going first; not saved.
+  - **crush** (the mace, the war hammer, the flail, sling stones): red splashed over the 3D view, held a moment (longer on a crit or a kill), then it blinks off in steps. With Reduce flashing the splats are smaller, kept to the corners of the view, and it goes without blinking.
+  - **none**: fists, torches, the shield, everything else, and every spell.
+- Numbers: the "Blood" group of `data/combat_feel.tres`.
+
 ## Monster tiers
 
 Every monster has a tier (`MonsterDef.tier`), and every status effect reads one table by it: `data/tiers.tres` (`scripts/monster_tiers.gd`). **Rule of thumb: on tier 1 a spell almost always works; on tier 4 it is a gamble.**

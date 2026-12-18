@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1_def")
+bleeds = true
 display_name = "Horned Knight"
 max_hp = 32
 attack = 4

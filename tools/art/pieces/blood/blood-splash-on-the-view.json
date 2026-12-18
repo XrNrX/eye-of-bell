@@ -1,0 +1,287 @@
+{
+ "frames": [
+  {
+   "filename": "blood-splash-on-the-view 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 130
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 130
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 130
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "blood-splash-on-the-view 1.png",
+   "frame": {
+    "x": 208,
+    "y": 0,
+    "w": 208,
+    "h": 130
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 130
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 130
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "blood-splash-on-the-view 2.png",
+   "frame": {
+    "x": 416,
+    "y": 0,
+    "w": 208,
+    "h": 130
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 130
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 130
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "blood-splash-on-the-view 3.png",
+   "frame": {
+    "x": 624,
+    "y": 0,
+    "w": 208,
+    "h": 130
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 130
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 130
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "blood-splash-on-the-view 4.png",
+   "frame": {
+    "x": 0,
+    "y": 130,
+    "w": 208,
+    "h": 130
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 130
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 130
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "blood-splash-on-the-view 5.png",
+   "frame": {
+    "x": 208,
+    "y": 130,
+    "w": 208,
+    "h": 130
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 130
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 130
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "blood-splash-on-the-view 6.png",
+   "frame": {
+    "x": 416,
+    "y": 130,
+    "w": 208,
+    "h": 130
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 130
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 130
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "blood-splash-on-the-view 7.png",
+   "frame": {
+    "x": 624,
+    "y": 130,
+    "w": 208,
+    "h": 130
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 130
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 130
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "blood-splash-on-the-view 8.png",
+   "frame": {
+    "x": 0,
+    "y": 260,
+    "w": 208,
+    "h": 130
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 130
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 130
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  },
+  {
+   "filename": "blood-splash-on-the-view 9.png",
+   "frame": {
+    "x": 208,
+    "y": 260,
+    "w": 208,
+    "h": 130
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 130
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 130
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "blood-splash-on-the-view.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 832,
+   "h": 390
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 104,
+   "y": 65
+  },
+  "frameTags": [
+   {
+    "name": "blood-splash-on-the-view",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ]
+ }
+}

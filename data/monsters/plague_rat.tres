@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1_def")
+bleeds = true
 display_name = "Plague Rat"
 max_hp = 5
 attack = 2

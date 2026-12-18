@@ -986,6 +986,7 @@ func _fire(m: Member, hand: int) -> void:
 	var helpless: bool = target.is_helpless()
 	var result := CombatRules.resolve_attack(s, target.scaled(), CombatRules.crit_chance(stats(m), weapon, 0, helpless), CombatRules.CRIT_MULT, stats(m).hit_bonus - dark_penalty())
 	result.by = m.hero_index  # Who struck: GameEvents.monster_killed names the killer.
+	result.blood = weapon.ammo.blood  # An arrow cuts, a sling stone crushes (only a monster that bleeds shows it).
 	var shot_with = _item_hit(m, weapon, -1, target, result)  # (An item behaviour may change the damage.)
 	target.take_hit(result)
 	_item_kill(m, shot_with, target)
@@ -1223,6 +1224,7 @@ func _do_throw(m: Member, source: Dictionary) -> bool:
 	var result := CombatRules.resolve_attack(s, target.scaled(), CombatRules.crit_chance(stats(m), def, 0, helpless), CombatRules.CRIT_MULT, stats(m).hit_bonus - dark_penalty())
 	result.fail = not result.hit and CombatRules.roll_fumble()
 	result.by = m.hero_index  # Who struck: GameEvents.monster_killed names the killer.
+	result.blood = def.blood  # A dagger or darts cut (only a monster that bleeds shows it).
 	var flame: bool = def.is_light() and result.hit  # A thrown torch burns what it hits: fire (a doused monster catches), and a monster that fears fire flinches.
 	if flame:
 		result.fire = true
@@ -2840,6 +2842,7 @@ func _melee(m: Member, hand: int) -> void:
 	var result := CombatRules.resolve_attack(stats(m, hand), target.scaled(), CombatRules.crit_chance(stats(m), weapon, 0, helpless), CombatRules.CRIT_MULT, stats(m).hit_bonus - dark_penalty())  # Dexterity; no light on the tile: -10 to hit.
 	result.fail = not result.hit and CombatRules.roll_fumble()
 	result.by = m.hero_index  # Who struck: GameEvents.monster_killed names the killer.
+	result.blood = weapon.blood if weapon != null else ""  # A blade cuts, a mace crushes, fists draw none (Monster.take_hit, if it bleeds).
 	var fire := 0  # A torch's flame adds a little to a landed blow.
 	if result.hit and weapon != null and weapon.is_light() and weapon.fire_damage_max > 0:
 		fire = CombatRules.rng().randi_range(weapon.fire_damage_min, weapon.fire_damage_max)

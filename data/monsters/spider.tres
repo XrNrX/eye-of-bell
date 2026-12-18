@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1_def")
+bleeds = true
 display_name = "Bone Spider"
 max_hp = 14
 attack = 4

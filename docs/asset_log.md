@@ -414,3 +414,8 @@ Reference: the user's photo collage `tools/art/pieces/reference/dungeonGame.png`
 
 ## The tentacled horror's death (18 Dec 2026, 4 generations)
 - `tools/art/pieces/monsters_hd/horror_256/death_0..12.png`: `animate_image_pixminimax` on `horror_picture.png` (12 frames + the input, seed 109, 2 generations, job `5f65e26d-2396-48c5-bb12-d69f82d5a959`): he convulses, the tentacles burst and spray blood everywhere, then he sags into a heap of torn flesh in a pool of blood (the open maw still shows). Spare: seed 108 (2 generations, job `6dad28d4-b107-4b8a-a905-dbc8832d0090`, a flatter heap; not used). `gen_horror.py` keeps frames 1-12 as the `death` animation (sheet now 45 frames); the palette snap takes the bright red to the dark `blood_*` reds.
+
+## Blood on hits (18 Dec 2026, 0 generations)
+- `tools/art/pieces/blood/blood-splash-on-the-view.png` + `.json`: the VFX tool (`vfx_workbench`, free), effect "Blood splash on the view" (effect id `f5822381-efb5-4c64-9780-7bfb330f2ca4`), 208x130, 10 frames at 12 fps, one-shot: four splats thrown onto the edges of the view (shape layers growing in), satellite drops, a spray of droplets and drips running down, ramp ink / `blood_700` / `blood_500`. `tools/art/gen_blood.py` slices it into `art/blood/splash_sheet.png` (shown at 2x over the view by `blood_splash.gd`) and `splash_small_sheet.png` (each quarter shrunk to 60% toward its own corner, for Reduce flashing).
+- `art/blood/splat_1..3.png` (32x32) and `pool.png` (48x48): still floor and wall decals drawn by `gen_blood.py` (like the Fireball's scorch mark: static marks, not animated effects).
+

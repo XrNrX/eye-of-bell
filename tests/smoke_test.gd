@@ -96,6 +96,7 @@ func _init() -> void:
 	await _check_knight()
 	await _check_spider()
 	await _check_horror_grab()
+	await _check_blood()
 	_check_robes()
 	await _check_halberdier()
 	await _check_troll()
@@ -2368,6 +2369,129 @@ func _check_goblin() -> void:
 	check("goblin: two tiles away it cannot strike; next to the party it can", not goblin._can_strike())
 	goblin.cell = AHEAD_1
 	check("goblin: ...next to the party it can", goblin._can_strike())
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+
+
+## Blood on hits: a cut (ItemDef.blood) on a monster that bleeds (MonsterDef.bleeds) marks the floor and the nearest wall, bigger with a
+## pool on a crit or a kill; a crushing blow splashes the view (smaller with Reduce flashing) and blinks off; bloodless monsters, fists,
+## torches and spells draw none.
+func _check_blood() -> void:
+	_rest_everyone()
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	player.restore(SPOT, EAST)
+	await create_timer(0.2).timeout
+	var bleeders := ["goblin", "halberdier", "red_shaman", "knight", "troll", "plague_rat", "spider", "horror", "warden"]
+	var dry := ["skeleton", "skeleton_guard", "slime", "slime_acid", "swarm_slime", "swarm_ooze", "swarm_megaslimezoid", "swarm_gloopocalypse", "zombie"]
+	check("blood: the living bleed, the bones, slimes and the zombie don't",
+			bleeders.all(func(n): return load("res://data/monsters/%s.tres" % n).bleeds) and dry.all(func(n): return not load("res://data/monsters/%s.tres" % n).bleeds))
+	var cuts := ["short_sword", "long_sword", "azure_brand", "dagger", "darts", "arrow"]
+	var crushes := ["mace", "war_hammer", "stone", "flail"]
+	check("blood: blades, arrows and darts cut; the mace, hammer, flail and stones crush; a torch, the bow and the sling draw none themselves",
+			cuts.all(func(n): return load("res://data/items/%s.tres" % n).blood == "cut") and crushes.all(func(n): return load("res://data/items/%s.tres" % n).blood == "crush")
+			and ["torch", "bow", "slingshot", "shield"].all(func(n): return load("res://data/items/%s.tres" % n).blood == ""))
+	var marks: Node = get_first_node_in_group("blood_marks")
+	var splash: Node = get_first_node_in_group("blood_splash")
+	check("blood: the marks node and the view splash are there", marks != null and splash != null)
+	if marks == null or splash == null:
+		return
+	var fighter = party.members.filter(func(m): return m.class_id() == "fighter")[0]
+	var kept_hand = fighter.hands[0]
+	var swing := func(target: Node) -> bool:  # Swing until a blow lands.
+		for i in 60:
+			fighter.cooldown_left = 0.0
+			var before: int = target.hp
+			party._melee(fighter, 0)
+			if target.hp < before:
+				return true
+		return false
+	# A cut on a goblin in the corridor: the floor under it and a wall beside it (open floor behind it).
+	fighter.hands[0] = ItemStack.of(load("res://data/items/long_sword.tres"), 1)
+	var goblin: Node = _monster("goblin", AHEAD_1, 500)
+	var n0: int = marks.marks.size()
+	var hit: bool = swing.call(goblin)
+	var fresh: Array = marks.marks.slice(n0)
+	check("blood: a sword cut marks the floor under the goblin and the wall beside it (%s)" % [fresh.map(func(e): return e.kind)],
+			hit and fresh.any(func(e): return e.kind == "floor" and e.cell == AHEAD_1)
+			and fresh.any(func(e): return e.kind == "wall" and DungeonMap.is_wall(e.cell) and (e.cell - AHEAD_1).length() == 1))
+	var crit_hit: bool = hit and fresh.any(func(e): return e.kind == "floor" and is_equal_approx(e.decal.size.x, marks.cfg.blood_big_size))
+	check("blood: a plain cut leaves no pool", crit_hit or not fresh.any(func(e): return e.kind == "pool"))
+	var behind_ok := false  # A floor tile with a wall east and floor west: struck from the west, the blood flies onto the east wall.
+	var open_ok := true     # A floor tile with no wall on any side: no wall mark.
+	for y in DungeonMap.MAP.size():
+		for x in DungeonMap.MAP[y].size():
+			var c := Vector2i(x, y)
+			if DungeonMap.is_wall(c) or DungeonMap.is_door(c):
+				continue
+			if not behind_ok and DungeonMap.is_wall(c + Vector2i(1, 0)) and not DungeonMap.is_wall(c - Vector2i(1, 0)):
+				behind_ok = marks.wall_side(c, c - Vector2i(1, 0)) == Vector2i(1, 0)
+			if [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)].all(func(d): return not DungeonMap.is_wall(c + d)):
+				open_ok = open_ok and marks.wall_side(c, c - Vector2i(1, 0)) == Vector2i.ZERO
+	check("blood: the wall behind the monster, away from the party, comes first; open floor all round marks no wall", behind_ok and open_ok)
+	n0 = marks.marks.size()
+	goblin.take_hit({"hit": true, "damage": 2, "chance": 100, "crit": true, "by": fighter.hero_index, "blood": "cut"})
+	fresh = marks.marks.slice(n0)
+	check("blood: a crit leaves a bigger splat and a pool", fresh.any(func(e): return e.kind == "pool")
+			and fresh.any(func(e): return e.kind == "floor" and is_equal_approx(e.decal.size.x, marks.cfg.blood_big_size)))
+	n0 = marks.marks.size()
+	goblin.take_hit({"hit": true, "damage": 9999, "chance": 100, "by": fighter.hero_index, "blood": "cut"})
+	check("blood: a kill leaves a pool", marks.marks.slice(n0).any(func(e): return e.kind == "pool"))
+	await create_timer(0.1).timeout
+	# Bloodless: a skeleton cut, fists, a torch and a spell draw nothing.
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	var skeleton: Node = _monster("skeleton", AHEAD_1, 500)
+	n0 = marks.marks.size()
+	hit = swing.call(skeleton)
+	check("blood: a cut on a skeleton draws none", hit and marks.marks.size() == n0)
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	goblin = _monster("goblin", AHEAD_1, 500)
+	fighter.hands[0] = null
+	var shield_kept = fighter.hands[1]
+	fighter.hands[1] = null
+	n0 = marks.marks.size()
+	hit = swing.call(goblin)
+	check("blood: fists draw none", hit and marks.marks.size() == n0 and not splash.showing)
+	fighter.hands[0] = ItemStack.of(load("res://data/items/torch.tres"), 1)
+	hit = swing.call(goblin)
+	check("blood: a torch draws none", hit and marks.marks.size() == n0 and not splash.showing)
+	goblin.take_hit({"hit": true, "damage": 2, "chance": 100, "crit": true, "by": fighter.hero_index, "fire": true})
+	check("blood: a spell's hit (no blood kind) draws none", marks.marks.size() == n0 and not splash.showing)
+	# A crushing blow: the view splash, which plays, holds and blinks off; smaller with Reduce flashing.
+	var calm: bool = Settings.reduce_flashing
+	Settings.reduce_flashing = false
+	fighter.hands[0] = ItemStack.of(load("res://data/items/mace.tres"), 1)
+	hit = swing.call(goblin)
+	check("blood: a mace blow splashes the view with the full sheet and leaves no floor mark",
+			hit and splash.showing and splash.sheet_used == splash.SHEET and marks.marks.size() == n0)
+	var frames: int = splash._frames
+	await create_timer(frames / splash._fps + 0.1).timeout
+	check("blood: the splash holds its last frame a moment", splash.showing and splash.sprite.frame == frames - 1)
+	var blinked := false
+	for i in 40:
+		await process_frame
+		if splash.showing and not splash.sprite.visible:
+			blinked = true
+		if not splash.showing:
+			break
+	await create_timer(1.0).timeout
+	check("blood: then it blinks off in steps and is gone", blinked and not splash.showing and not splash.sprite.visible)
+	Settings.reduce_flashing = true
+	goblin.take_hit({"hit": true, "damage": 1, "chance": 100, "by": fighter.hero_index, "blood": "crush"})
+	check("blood: with Reduce flashing the splash is the smaller sheet", splash.showing and splash.sheet_used == splash.SMALL_SHEET)
+	Settings.reduce_flashing = calm
+	splash.clear()
+	var skel2: Node = _monster("skeleton", AHEAD_2, 500)
+	skel2.take_hit({"hit": true, "damage": 1, "chance": 100, "by": fighter.hero_index, "blood": "crush"})
+	check("blood: a crushing blow on a skeleton splashes nothing", not splash.showing)
+	# The marks are capped, oldest first.
+	for i in 60:
+		marks.cut(AHEAD_1, SPOT, i % 5 == 0)
+	check("blood: no more than blood_max_marks marks at once (%d)" % marks.marks.size(), marks.marks.size() <= marks.cfg.blood_max_marks)
+	fighter.hands[0] = kept_hand
+	fighter.hands[1] = shield_kept
 	dungeon.clear_monsters()
 	DungeonMap.occupied.clear()
 

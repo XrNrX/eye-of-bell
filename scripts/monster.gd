@@ -804,10 +804,24 @@ func take_hit(result: Dictionary) -> void:
 		_play(_held(PackedInt32Array([flash, hurt, flash, hurt]), hold), def.hurt_fps)
 	elif not def.hurt_frames.is_empty():  # Any other number of frames: play them as drawn.
 		_play(_held(def.hurt_frames, hold), def.hurt_fps)
+	_bleed(str(result.get("blood", "")), crit or hp <= 0)
 	if hp <= 0:
 		_die(crit and feel_cfg.crit_death_enabled, int(result.get("by", -1)))
 	elif def.burst_hp_percent > 0 and not burst_done and hp * 100 <= def.burst_hp_percent * max_hp():
 		_belly_burst()
+
+
+## A landed weapon blow draws blood from a monster that bleeds (MonsterDef.bleeds): a cut (ItemDef.blood "cut") marks the floor
+## and the nearest wall (blood_marks.gd), a crushing blow ("crush") splashes red over the view (blood_splash.gd). `big` (a crit or
+## a kill) makes a bigger mark and a pool. Spells set no blood kind, so they draw none.
+func _bleed(kind: String, big: bool) -> void:
+	if not def.bleeds or kind == "":
+		return
+	match kind:
+		"cut":
+			get_tree().call_group("blood_marks", "cut", cell, DungeonMap.player_cell, big)
+		"crush":
+			get_tree().call_group("blood_splash", "splash", big)
 
 
 ## A torch's fire struck a monster that fears it (MonsterDef.fears_fire): it flinches from the flame. A swing it had started is

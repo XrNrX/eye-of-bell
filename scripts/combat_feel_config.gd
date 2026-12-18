@@ -96,3 +96,24 @@ static func get_config() -> Resource:
 @export var hit_fx_behind_offset := 60.0 # A blow from behind is drawn this far down.
 @export var hit_fx_reduced_scale := 0.75 # With Reduce flashing: smaller...
 @export var hit_fx_reduced_speed := 1.5  # ...and quicker.
+
+@export_group("Blood")
+## A landed weapon blow on a monster that bleeds (MonsterDef.bleeds), by the weapon's ItemDef.blood. Spells draw none.
+## Cut: blood decals on the floor under the monster and on the nearest wall (blood_marks.gd), in the scorch marks' manner.
+@export var blood_enabled := true
+@export var blood_splat_size := 0.9        # World units across a splat decal on the floor.
+@export var blood_big_size := 1.4          # A crit or a kill: a bigger splat...
+@export var blood_pool_size := 1.25        # ...and a pool under it.
+@export var blood_wall_size := 0.8         # A splat on the wall.
+@export var blood_wall_height := 0.7       # How high up the wall it lands (world units above the floor).
+@export var blood_floor_strength := 1.0    # Share of a decal's pixels shown when fresh.
+@export var blood_wall_strength := 0.85
+@export var blood_seconds := 45.0          # How long a mark lasts...
+@export var blood_hold := 0.7              # ...solid for this share of it, then it dissolves...
+@export var blood_steps := 4               # ...in this many dithered steps.
+@export var blood_max_marks := 40          # The oldest marks go first beyond this many.
+## Crush: red splashed over the 3D view (blood_splash.gd, a PixelLab VFX sheet), held a moment, then it blinks off in steps.
+@export var blood_splash_hold := 0.35      # Seconds the last frame stays up...
+@export var blood_splash_big_hold := 0.6   # ...on a crit or a kill.
+@export var blood_splash_blinks := 3       # Blinks off and on before it goes.
+@export var blood_splash_blink_time := 0.07

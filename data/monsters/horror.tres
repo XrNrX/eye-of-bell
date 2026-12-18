@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1_def")
+bleeds = true
 display_name = "Tentacled Horror"
 grab_range = 3
 grab_interval = 12.0

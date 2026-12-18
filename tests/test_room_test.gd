@@ -227,6 +227,34 @@ func _check_horror_grab(player: Node) -> void:
 	DungeonMap.occupied.clear()
 
 
+func _check_blood(player: Node) -> void:
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	DungeonMap.occupied.clear()
+	var dungeon: Node = get_first_node_in_group("dungeon")
+	var matches := DungeonMap.STATIONS.filter(func(s): return s.name == "Blood")
+	check("the test room has a Blood station", matches.size() == 1)
+	if matches.is_empty():
+		return
+	var station: Dictionary = matches[0]
+	var ahead: Vector2i = station.cell + Vector2i(0, -1)
+	var entry: Array = DungeonMap.MONSTERS.filter(func(e): return e.cell == ahead)
+	check("a goblin that holds its ground stands one tile ahead of it", entry.size() == 1 and str(entry[0].def).ends_with("goblin.tres") and entry[0].get("holds", false))
+	player.restore(station.cell, station.facing)
+	await create_timer(0.2).timeout
+	var goblin: Node = dungeon.spawn_monster(load("res://data/monsters/goblin.tres"), ahead, 500)
+	var marks: Node = get_first_node_in_group("blood_marks")
+	var before: int = marks.marks.size()
+	goblin.take_hit({"hit": true, "damage": 1, "chance": 100, "by": 0, "blood": "cut"})
+	check("a cut there marks the floor", marks.marks.size() > before)
+	goblin.take_hit({"hit": true, "damage": 1, "chance": 100, "by": 0, "blood": "crush"})
+	check("a crushing blow there splashes the view", get_first_node_in_group("blood_splash").showing)
+	get_first_node_in_group("blood_splash").clear()
+	goblin.free()
+	DungeonMap.occupied.clear()
+
+
 func _check_pen(tools: Node, player: Node) -> void:
 	var dungeon: Node = get_first_node_in_group("dungeon")
 	var west := Vector2i(29, 26)
@@ -1424,6 +1452,7 @@ func _check_game() -> void:
 	await _check_drains(tools, player)
 	await _check_troll_shout(player)
 	await _check_horror_grab(player)
+	await _check_blood(player)
 	await _check_braziers(tools, player)
 	await _check_runes(tools, player)
 	await _check_altars(tools, player)

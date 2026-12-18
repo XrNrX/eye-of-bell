@@ -50,6 +50,9 @@ extends Resource
 ## What its landed blow leaves across the 3D view with the red flash (hit_overlay.gd): a sheet in art/spells/hit_fx/, e.g.
 ## "skeleton_claws". "" for none (the red flash alone).
 @export var hit_effect := ""
+## A cut or crushing weapon draws blood from it (ItemDef.blood: blood_marks.gd, blood_splash.gd). False for the bloodless: skeletons,
+## slimes, the zombie.
+@export var bleeds := false
 
 @export_group("Ranged attack")
 ## A caster: 0 for a monster that only strikes from the next tile. Above 1, it casts at the party from up to this many tiles away along

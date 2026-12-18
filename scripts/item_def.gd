@@ -49,6 +49,10 @@ enum Magic { NONE, ARCANE, DIVINE }
 @export var crit_bonus := 0          # Points added to the wielder's crit chance.
 @export var finesse := false         # A light weapon: the wielder's finesse_crit counts (daggers).
 @export var never_slips := false     # A critical fail can't knock it out of the hand (Grudge refuses to let go).
+## What its landed blow on a monster that bleeds (MonsterDef.bleeds) draws: "cut" (blades, arrows, darts: blood on the floor and the
+## nearest wall, blood_marks.gd), "crush" (the mace, the war hammer, sling stones: red splashed over the view, blood_splash.gd) or ""
+## (none). A launcher's shot uses its ammo's kind. Spells draw none.
+@export var blood := ""  # "", "cut" or "crush".
 
 @export_group("Ammo")
 ## A weapon with `ammo` set (the slingshot) is fired, not swung or thrown: a click on its hand takes one `ammo` item (type AMMO, e.g. a
