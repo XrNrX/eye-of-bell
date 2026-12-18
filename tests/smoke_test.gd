@@ -97,6 +97,7 @@ func _init() -> void:
 	await _check_spider()
 	_check_robes()
 	await _check_halberdier()
+	await _check_troll()
 	await _check_log_scroll()
 	_check_tooltip_theme()
 	await _check_music()
@@ -2619,6 +2620,56 @@ func _check_halberdier() -> void:
 			break
 	party.monster_struck.disconnect(on_struck)
 	check("halberdier: its stab from two tiles hurts the party from the front, with nothing flying", not struck.is_empty() and struck[0][0] == h and struck[0][1] == "front" and bolts_seen == 0)
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	_rest_everyone()
+	CombatRules.rng().state = dice_state
+
+
+## The Troll (data/monsters/troll.tres): slow, a huge club, and at a quarter health its belly bursts and sprays acid, once.
+func _check_troll() -> void:
+	var dice_state: int = CombatRules.rng().state
+	_rest_everyone()
+	dungeon.clear_monsters()
+	party.fight.in_fight = false
+	party.god_mode = false
+	player.restore(SPOT, EAST)
+	await create_timer(0.2).timeout
+	var def: Resource = load("res://data/monsters/troll.tres")
+	check("troll: tier 3, 42 HP, damage 7-12, slow (step 2 s, blow 3.4 s), a belly burst at 25%, and a full set of frames",
+			def.tier == 3 and def.max_hp == 42 and def.damage_min == 7 and def.damage_max == 12 and def.step_interval >= 2.0 and def.attack_interval >= 3.4
+			and def.burst_hp_percent == 25 and def.hframes == 24 and def.walk_frames.size() == 8 and def.attack_hit_frame < def.attack_frames.size())
+	var t: Node = _monster("troll", AHEAD_1, 20)
+	CombatRules.seed_rng(31)
+	var before := []
+	for m in party.members:
+		before.append(m.hp)
+	t.take_hit({"hit": true, "damage": 5, "crit": false})
+	check("troll: a blow that leaves it above a quarter does not burst it", not t.burst_done and t.hp == 15)
+	t.take_hit({"hit": true, "damage": 5, "crit": false})
+	var all_hurt := true
+	for i in party.members.size():
+		var lost: int = before[i] - party.members[i].hp
+		if lost < def.burst_damage_min or lost > def.burst_damage_max:
+			all_hurt = false
+	check("troll: falling to a quarter bursts its belly: acid hurts every hero beside it for 2-4", t.burst_done and t.hp == 10 and all_hurt)
+	var after := []
+	for m in party.members:
+		after.append(m.hp)
+	t.take_hit({"hit": true, "damage": 2, "crit": false})
+	var same := true
+	for i in party.members.size():
+		if after[i] != party.members[i].hp:
+			same = false
+	check("troll: it bursts only once", same and t.hp == 8)
+	check("troll: the burst is saved", t.save_state().get("burst", false) == true)
+	t.free()
+	var killed: Node = _monster("troll", AHEAD_1, 5)
+	killed.take_hit({"hit": true, "damage": 99, "crit": false})
+	check("troll: a blow that kills it outright does not burst it", not killed.burst_done)
+	for c in dungeon.gas.clouds:
+		dungeon.gas.clouds[c].left = 0.0  # The burst's cloud is no part of the gas checks that follow.
+	await create_timer(0.1).timeout
 	dungeon.clear_monsters()
 	DungeonMap.occupied.clear()
 	_rest_everyone()

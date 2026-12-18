@@ -89,6 +89,16 @@ extends Resource
 @export var death_gas_chance := 0.0
 @export var death_gas_radius := 1
 
+@export_group("Belly burst")
+## When its HP first falls to this share of its maximum (1..99; 0 = never) it bursts and sprays acid once: every living hero when the party is
+## within `burst_radius` tiles takes `burst_damage_min`..`burst_damage_max` (source "acid"), and a cloud of gas is left on the tiles around it
+## (gas_field.gd). The Troll's is 25. A blow that kills it outright does not burst it.
+@export var burst_hp_percent := 0
+@export var burst_damage_min := 2
+@export var burst_damage_max := 4
+@export var burst_radius := 2
+@export var burst_sound := "slime_gloop"
+
 @export_group("Drops")
 ## What it leaves on its tile when it dies, and how often (0..1): a skeleton guard may leave its rations.
 @export var drop_item: Resource

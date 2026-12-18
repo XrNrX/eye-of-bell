@@ -77,6 +77,7 @@ var _walk_time := 0.0
 var _one_shot := PackedInt32Array()  # Frames of an attack/hurt animation playing now.
 var _one_shot_time := 0.0
 var _one_shot_fps := 10.0
+var burst_done := false  # The belly burst (MonsterDef.burst_hp_percent) has happened; saved as "burst".
 var holds_ground := false  # It does not wander: it stands where it is until it sees the party (a level entry with "holds": true; saved).
 var _swinging := false  # The attack animation is playing and the blow lands when attack_cooldown runs out (see _begin_swing).
 
@@ -223,13 +224,14 @@ func save_state() -> Dictionary:
 	for entry in statuses.values():
 		list.append({"def": entry.def.resource_path, "left": entry.left, "source": entry.source})
 	return {"def": def.resource_path, "cell": [cell.x, cell.y], "hp": hp, "attack_cooldown": attack_cooldown,
-			"statuses": list, "boss_seen": _boss_seen, "holds": holds_ground, "max_hp": max_hp_override, "size": swarm_size}
+			"statuses": list, "boss_seen": _boss_seen, "holds": holds_ground, "burst": burst_done, "max_hp": max_hp_override, "size": swarm_size}
 
 
 ## The part of a saved monster the dungeon's spawn_monster does not set (kind, tile, hp and attack timer it does).
 func load_state(d: Dictionary) -> void:
 	max_hp_override = int(d.get("max_hp", 0))  # (A merged swarm slime's own maximum; an older save has none.)
 	swarm_size = int(d.get("size", 0))
+	burst_done = bool(d.get("burst", false))
 	holds_ground = bool(d.get("holds", false))  # (An older save has none: it wanders.)
 	_boss_seen = bool(d.get("boss_seen", false))  # (An older save has none: the boss may greet the party again.)
 	for st in d.get("statuses", []):
@@ -672,6 +674,8 @@ func take_hit(result: Dictionary) -> void:
 		_play(_held(def.hurt_frames, hold), def.hurt_fps)
 	if hp <= 0:
 		_die(crit and feel_cfg.crit_death_enabled, int(result.get("by", -1)))
+	elif def.burst_hp_percent > 0 and not burst_done and hp * 100 <= def.burst_hp_percent * max_hp():
+		_belly_burst()
 
 
 ## A torch's fire struck a monster that fears it (MonsterDef.fears_fire): it flinches from the flame. A swing it had started is
@@ -735,6 +739,23 @@ func _drop_loot() -> void:
 		return
 	dungeon.place_item(cell, ItemStack.wrap(def.drop_item))
 	get_tree().call_group("hud", "show_message", "The %s leaves %s." % [def.display_name.to_lower(), def.drop_item.display_name.to_lower()])
+
+
+## Its belly bursts (MonsterDef.burst_hp_percent, once): acid sprays every living hero if the party is near, and gas is left round it.
+func _belly_burst() -> void:
+	burst_done = true
+	get_tree().call_group("hud", "show_message", "The %s's belly bursts. Acid sprays!" % def.display_name.to_lower())
+	get_tree().call_group("audio", "play", def.burst_sound)
+	_float_text("ACID!", Color(0.5, 0.72, 0.4), 0.3)
+	var party := get_tree().get_first_node_in_group("party")
+	var d: Vector2i = DungeonMap.player_cell - cell
+	if party != null and maxi(absi(d.x), absi(d.y)) <= def.burst_radius:
+		for m in party.members:
+			if m.is_alive():
+				party.hurt(m, CombatRules.rng().randi_range(def.burst_damage_min, def.burst_damage_max), "acid")
+	var dungeon := get_tree().get_first_node_in_group("dungeon")
+	if dungeon != null and dungeon.get("gas") != null:
+		dungeon.gas.release(cell, 1)
 
 
 ## Maybe let off toxic gas where it fell (MonsterDef.death_gas_chance and death_gas_radius), rolled with the combat dice.
