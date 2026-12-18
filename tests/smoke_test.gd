@@ -2639,7 +2639,7 @@ func _check_troll() -> void:
 	var def: Resource = load("res://data/monsters/troll.tres")
 	check("troll: tier 3, 42 HP, damage 7-12, slow (step 2 s, blow 3.4 s), a belly burst at 25%, and a full set of frames",
 			def.tier == 3 and def.max_hp == 42 and def.damage_min == 7 and def.damage_max == 12 and def.step_interval >= 2.0 and def.attack_interval >= 3.4
-			and def.burst_hp_percent == 25 and def.hframes == 28 and def.walk_frames.size() == 8 and def.attack_hit_frame < def.attack_frames.size())
+			and def.burst_hp_percent == 25 and def.hframes == 36 and def.walk_frames.size() == 8 and def.attack_hit_frame < def.attack_frames.size())
 	var t: Node = _monster("troll", AHEAD_1, 20)
 	CombatRules.seed_rng(31)
 	var before := []
@@ -2686,7 +2686,12 @@ func _check_troll_shout() -> void:
 	await create_timer(0.2).timeout
 	var near: Node = _monster("troll", Vector2i(8, 13), 40)  # Two tiles away.
 	check("troll shout: ready, 2 tiles away, it can shout; 1 tile or 5 away it cannot", near._can_shout(2) and not near._can_shout(1) and not near._can_shout(5))
-	check("troll shout: it has a shout animation (breath in, roar, breath out, all inside the sheet), its own roar sound and a stronger shake", near.def.shout_frames.size() == 11 and near.def.shout_hit_frame == 4
+	var real_cell: Vector2i = DungeonMap.player_cell
+	DungeonMap.player_cell = near.cell + Vector2i(-2, -1)  # Close and in earshot, but not squarely in line: a diagonal.
+	var from_diagonal: bool = near._can_shout(3)
+	DungeonMap.player_cell = real_cell
+	check("troll shout: he does not shout from a diagonal, only squarely in line with the party", not from_diagonal and near._can_shout(2))
+	check("troll shout: it has a shout animation (breath in, roar, breath out, all inside the sheet), its own roar sound and a stronger shake", near.def.shout_frames.size() == 19 and near.def.shout_hit_frame == 4 and near.def.shout_roar_frames == 13 and absf(near.shout_roar_seconds() - 1.3) < 0.01
 			and near.def.shout_frames.size() > 0 and near.def.shout_frames.get(near.def.shout_frames.size() - 1) < near.def.hframes and near.def.shout_sound == "troll_roar" and FileAccess.file_exists("res://audio/sfx/troll_roar.wav") and near.def.shout_shake >= 0.15)
 	near._on_tick()
 	check("troll shout: he stops and bellows: the shout is spent for its interval and his step waits", near.shout_wait > 13.0 and near.move_wait >= near.def.shout_seconds)

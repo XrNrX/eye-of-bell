@@ -575,16 +575,23 @@ func _can_web() -> bool:
 	return tiles >= 2 and tiles <= def.web_range and DungeonMap.has_line_of_sight(cell, DungeonMap.player_cell)
 
 
-## A shout is ready and the party is in earshot but not yet at its side (not held, not stopped).
+## A shout is ready and the party is in earshot but not yet at its side, and he is squarely in line with it (the same row or column, a clear line: he
+## roars AT the party, never from a diagonal or round a corner) (not held, not stopped).
 func _can_shout(distance: int) -> bool:
 	if def.shout_range <= 0 or shout_wait > 0.0 or _walking or dying or distance < 2 or distance > def.shout_range:
+		return false
+	var d := DungeonMap.player_cell - cell
+	if (d.x != 0 and d.y != 0) or not DungeonMap.has_line_of_sight(cell, DungeonMap.player_cell):
 		return false
 	return not (_status_flag("stops_attacking") or _status_flag("stops_moving"))
 
 
-## Stand and bellow: the shout animation (rearing back, then the roar), and on the roar frame the sound, the shake and the speed lines. It deals no damage.
+## Stand and bellow: the shout animation (rearing back, then the roar held), the sound starting with the rearing (its own breath in leads to the bellow),
+## and from the roar frame the shake and the speed lines for as long as the roar lasts. It deals no damage.
 func _begin_shout() -> void:
 	shout_wait = def.shout_interval
+	if def.shout_sound != "":
+		get_tree().call_group("audio", "play", def.shout_sound)
 	var delay: float = def.shout_seconds  # Until the roar itself; the animation (if any) leads it, as an attack's does.
 	var total: float = def.shout_seconds
 	if not def.shout_frames.is_empty():
@@ -599,10 +606,16 @@ func _begin_shout() -> void:
 func _shout() -> void:
 	if dying or not is_inside_tree():
 		return
-	if def.shout_sound != "":
-		get_tree().call_group("audio", "play", def.shout_sound)
-	get_tree().call_group("combat_feel", "shake_by", def.shout_shake, 0.9)
-	get_tree().call_group("shout_overlay", "play")
+	var seconds := shout_roar_seconds()
+	get_tree().call_group("combat_feel", "shake_by", def.shout_shake, seconds)
+	get_tree().call_group("shout_overlay", "play", seconds)
+
+
+## How long the roar itself lasts: the frames from the roar frame on (`shout_roar_frames`) at `shout_fps`, else 0.9 s.
+func shout_roar_seconds() -> float:
+	if def.shout_roar_frames > 0:
+		return float(def.shout_roar_frames) / maxf(def.shout_fps, 0.01)
+	return 0.9
 
 
 ## Start a web: the attack animation, and the web leaves on its impact frame (_spit_web). It does not step meanwhile.

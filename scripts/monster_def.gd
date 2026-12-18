@@ -90,7 +90,7 @@ extends Resource
 @export var death_gas_radius := 1
 
 @export_group("Shout")
-## With `shout_range` above 0, while this monster sees the party from 2 to `shout_range` tiles away (a straight line not needed, only sight) and
+## With `shout_range` above 0, while this monster is squarely in line with the party (the same row or column, a clear line, never a diagonal) 2 to `shout_range` tiles away and
 ## its shout is ready, it stops and bellows instead of stepping: after `shout_seconds` the view shakes (`shout_shake`) and speed lines rush toward
 ## the camera (shout_overlay.gd). No damage. The next is ready `shout_interval` seconds later (the first at once). A monster that dies first shouts nothing.
 @export var shout_range := 0
@@ -103,6 +103,8 @@ extends Resource
 @export var shout_frames := PackedInt32Array()
 @export var shout_fps := 8.0
 @export var shout_hit_frame := -1
+## How many frames of the list, from `shout_hit_frame` on, are the roar itself: the shake and speed lines last that long (0 = 0.9 s).
+@export var shout_roar_frames := 0
 
 @export_group("Belly burst")
 ## When its HP first falls to this share of its maximum (1..99; 0 = never) it bursts and sprays acid once: every living hero when the party is

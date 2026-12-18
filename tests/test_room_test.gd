@@ -186,7 +186,7 @@ func _check_troll_shout(player: Node) -> void:
 		t += 0.05
 		lines = overlay != null and overlay.step >= 0
 	check("after the pause the speed lines rush out", lines)
-	await create_timer(0.9).timeout
+	await create_timer(troll.shout_roar_seconds() + 0.3).timeout  # (The lines last as long as the roar.)
 	check("they are gone again afterwards", overlay.step == -1)
 	var spent: float = troll.shout_wait
 	troll._on_tick()
