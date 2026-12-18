@@ -2638,7 +2638,7 @@ func _check_troll() -> void:
 	var def: Resource = load("res://data/monsters/troll.tres")
 	check("troll: tier 3, 42 HP, damage 7-12, slow (step 2 s, blow 3.4 s), a belly burst at 25%, and a full set of frames",
 			def.tier == 3 and def.max_hp == 42 and def.damage_min == 7 and def.damage_max == 12 and def.step_interval >= 2.0 and def.attack_interval >= 3.4
-			and def.burst_hp_percent == 25 and def.hframes == 24 and def.walk_frames.size() == 8 and def.attack_hit_frame < def.attack_frames.size())
+			and def.burst_hp_percent == 25 and def.hframes == 22 and def.walk_frames.size() == 8 and def.attack_hit_frame < def.attack_frames.size())
 	var t: Node = _monster("troll", AHEAD_1, 20)
 	CombatRules.seed_rng(31)
 	var before := []

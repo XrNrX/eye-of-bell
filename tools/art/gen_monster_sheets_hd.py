@@ -32,6 +32,7 @@ SPECS = {
     "halberdier": {"world_height": 1.3, "fps": {"idle_fps": 4.0, "attack_fps": 10.0, "hurt_fps": 12.0, "walk_fps": 12.0}},
     "spider": {"world_height": 1.0, "fps": {"idle_fps": 5.0, "attack_fps": 10.0, "hurt_fps": 12.0, "walk_fps": 16.0}},
     "knight": {"world_height": 1.75, "fps": {"idle_fps": 3.5, "attack_fps": 9.0, "hurt_fps": 10.0, "walk_fps": 8.0}},
+    "troll": {"world_height": 1.85, "fps": {"idle_fps": 3.0, "attack_fps": 8.0, "hurt_fps": 10.0, "walk_fps": 6.0}},
     "goblin": {"world_height": 1.1, "fps": {"idle_fps": 5.0, "attack_fps": 12.0, "hurt_fps": 12.0, "walk_fps": 14.0}},
     "red_shaman": {"world_height": 1.25, "fps": {"idle_fps": 4.0, "attack_fps": 10.0, "hurt_fps": 12.0, "walk_fps": 12.0}},
     "warden": {"world_height": 1.9, "fps": {"idle_fps": 4.0, "attack_fps": 9.0, "hurt_fps": 12.0, "walk_fps": 10.0}},
