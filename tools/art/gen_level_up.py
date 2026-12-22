@@ -70,7 +70,7 @@ def page():
     for y in range(PAGE_H):
         for x in range(PAGE_W):
             c = px[x, y]
-            if c[3] and c[:3] in fade and BAYER[y % 4][x % 4] < (9 if c[:3] == PAL["bone_700"] else 12):  # Lighter paper, fainter stains.
+            if c[3] and c[:3] in fade and BAYER[y % 4][x % 4] < (13 if c[:3] == PAL["bone_700"] else 14):  # Lighter paper, fainter stains.
                 px[x, y] = (*fade[c[:3]], c[3])
     return save_png(img, "ui/level_up/page.png")
 

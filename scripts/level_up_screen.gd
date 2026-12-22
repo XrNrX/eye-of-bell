@@ -43,6 +43,10 @@ const BONE_300 := Color("c9c0a4")
 const STONE_900 := Color("14131b")
 const STONE_700 := Color("31303c")
 const BLOOD_500 := Color("7a2224")
+## Text on the parchment: dark enough to read over its stains. Gains and the level in the darkest blood red; the class, arrows,
+## the hero's line and the hint in dark wood brown.
+const PAPER_RED := Color("4a1418")    # Palette blood_700
+const PAPER_BROWN := Color("33261c")  # Palette wood_700
 const TORCH_300 := Color("f5cf80")
 const DIM := Color(0.043, 0.039, 0.063, 0.72)  # ink over the camp view
 const WARM := [Color(1.0, 1.0, 1.0), Color(1.15, 1.05, 0.88), Color(1.3, 1.13, 0.82), Color(1.15, 1.05, 0.88)]  # Stepped, never smooth.
@@ -273,7 +277,7 @@ func _refresh() -> void:
 		if landed and not r.tick.visible:
 			get_tree().call_group("audio", "play", "level_tick")
 		r.tick.visible = landed
-		r.new.add_theme_color_override("font_color", BLOOD_500 if int(r.to) != int(r.from) else INK)
+		r.new.add_theme_color_override("font_color", PAPER_RED if int(r.to) != int(r.from) else INK)
 		end_of_rows = maxf(end_of_rows, float(r.at) + ROW_SECONDS)
 	var perk_at := end_of_rows + PERK_DELAY
 	var was_done := done
@@ -303,7 +307,7 @@ func _fill_rows(list: Array) -> void:
 		old.position = Vector2(72, y)
 		old.size = Vector2(32, 10)
 		old.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		var arrow := _label("->", RUST_500)
+		var arrow := _label("->", PAPER_BROWN)
 		arrow.position = Vector2(108, y)
 		var new := _label(str(r.old), INK)
 		new.position = Vector2(124, y)
@@ -348,7 +352,7 @@ func _fill_perks(list: Array) -> void:
 		col.add_theme_constant_override("separation", 3)
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(col)
-		var head := _label(("NEW PERK: " if list.size() == 1 else "") + str(p.name).to_upper(), BLOOD_500)
+		var head := _label(("NEW PERK: " if list.size() == 1 else "") + str(p.name).to_upper(), PAPER_RED)
 		col.add_child(head)
 		var text := _label(str(p.text), INK)
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -417,8 +421,8 @@ func _build() -> void:
 	fx[-1].rect.modulate = Color(0.6, 0.5, 0.35)  # Softer, and toward torch gold: added straight it reads pink.
 	_add_fx(EMBERS, Vector2(80, 84), 1.0, false)  # Rising from the portrait's foot.
 	name_label = _centred(INK, 92)
-	class_label = _centred(RUST_700, 104)
-	level_label = _centred(BLOOD_500, 118)
+	class_label = _centred(PAPER_BROWN, 104)
+	level_label = _centred(PAPER_RED, 118)
 
 	# Right: the numbers.
 	stats_box = Control.new()
@@ -436,7 +440,7 @@ func _build() -> void:
 	perk_box.add_theme_constant_override("separation", 8)
 	perk_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(perk_box)
-	line_label = _label("", RUST_700)
+	line_label = _label("", PAPER_BROWN)
 	line_label.position = Vector2(12, 180)
 	line_label.size = Vector2(336, 10)
 	line_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -459,7 +463,7 @@ func _build() -> void:
 	points.hint_label.position = Vector2(12, 196)
 	points.hint_label.size = Vector2(336, 10)
 	points.hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	points.hint_label.add_theme_color_override("font_color", RUST_700)
+	points.hint_label.add_theme_color_override("font_color", PAPER_BROWN)
 	for b in points.find_children("*", "Button", true, false):
 		_style(b)
 	_set_mode("level")

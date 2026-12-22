@@ -35,9 +35,9 @@ const IDLE_HINT := "Gold marks the scores that suit the class."
 func _ready() -> void:
 	if paper:
 		TEXT = Color("0b0a10")      # Palette ink
-		MUTED = Color("7c4426")     # Palette rust_500
+		MUTED = Color("33261c")     # Palette wood_700
 		GOLD = Color("d99a36")      # Palette torch_500 (the key marker)
-		BETTER = Color("7a2224")    # Palette blood_500 (what has moved)
+		BETTER = Color("4a1418")    # Palette blood_700 (what has moved): dark enough for the stains
 		KEY_NAME = TEXT             # On paper the gold marker alone says which scores suit the class.
 		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	else:
