@@ -30,7 +30,8 @@ var wisdom := 10
 var charisma := 10
 # What the scores add, worked out by Party.stats (never saved: they follow from the scores).
 var hit_bonus := 0           # Percentage points to hit with any weapon (Dexterity).
-var melee_bonus := 0         # Melee and thrown damage (Strength).
+var melee_bonus := 0         # Melee and thrown damage, added to the minimum (Strength).
+var melee_max_bonus := 0     # ...and to the maximum (Strength's cycle raises the maximum first).
 var spell_damage_bonus := 0  # Damage spells (Intelligence, a Mage).
 var heal_bonus := 0          # Heal spells (Wisdom, a Cleric).
 var charm := 0               # Charisma spent: monsters that could hit two heroes pick the other one more often.

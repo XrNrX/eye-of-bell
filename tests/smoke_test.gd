@@ -3753,6 +3753,8 @@ func _check_xp() -> void:
 	pts.rows.wisdom.name.mouse_entered.emit()
 	check("camp levels: the hovered score's hint shows across the page", pts.hint_label.visible and pts.hint_label.text == Levelling.SCORE_HINTS.wisdom)
 	pts.rows.wisdom.name.mouse_exited.emit()
+	check("camp levels: each score says what its next point gives", pts.rows.strength.next.text == "Next: +1 max damage"
+			and pts.rows.intelligence.next.text.begins_with("No use"))
 	check("camp levels: the numbers sit in the page's left column", pts.derived_box.get_parent() == screen.page and pts.derived_box.visible)
 	var con_before: int = int(first.base.constitution)
 	var hp_text: String = pts.derived.hp.text
@@ -3974,6 +3976,7 @@ func _check_perks() -> void:
 
 
 func _check_points() -> void:
+	var Levelling := load("res://scripts/levelling.gd")
 	var by := {}
 	for m in party.members:
 		party._set_level(m, 1)
@@ -3989,16 +3992,45 @@ func _check_points() -> void:
 	check("points: a level gives 5", f.points == 5 and by.mage.points == 5)
 	check("points: no more than you have", party.allocate(f, {"strength": 6}) != "" and f.points == 5)
 	f.points = 200
-	check("points: never past 100", party.allocate(f, {"strength": 87}) != "" and f.base.strength == 14)
+	check("points: never past the starting score + 40 (Strength 54)", party.allocate(f, {"strength": 41}) != "" and f.base.strength == 14
+			and Levelling.score_cap(f.def, "strength") == 54 and Levelling.score_cap(by.mage.def, "intelligence") == 55)
+	var every := true  # Every single point moves exactly something, for every score and class.
+	for m in party.members:
+		for key in Levelling.SCORES:
+			var useless: bool = (key == "intelligence" and m.def.magic != 1) or (key == "wisdom" and m.def.magic != 2)
+			for n in range(1, Levelling.SCORE_ROOM + 1):
+				var a: Dictionary = Levelling.score_gains(key, n - 1, m.def.magic == 1, m.def.magic == 2)
+				var b: Dictionary = Levelling.score_gains(key, n, m.def.magic == 1, m.def.magic == 2)
+				var grew := 0
+				for g in b:
+					grew += int(b[g]) - int(a.get(g, 0))
+				if grew != (0 if useless else 1):
+					every = false
+	check("points: every point is one small step (none for a score the class can't use)", every)
+	check("points: the panel's next step (Strength, 0 then 1 then 2 spent)", Levelling.next_step("strength", 0, false, false, false) == "Next: +1 max damage"
+			and Levelling.next_step("strength", 1, false, false, false) == "Next: +1 min damage" and Levelling.next_step("strength", 2, false, false, false) == "Next: +1% to hit")
+	check("points: at the limit, or of no use", Levelling.next_step("dexterity", 40, true, false, false) == "At its limit."
+			and Levelling.next_step("wisdom", 0, false, true, false) == "No use: not a cleric.")
+	var fits := true
+	for key in Levelling.SCORES:
+		for n in 3:
+			for kind in [[false, false], [true, false], [false, true]]:
+				fits = fits and Levelling.next_step(key, n, false, kind[0], kind[1]).length() <= 21
+	check("points: every next step fits its line (21 characters)", fits)
 	f.points = 10
 	var hp_before: int = f.hp
 	check("points: spent", party.allocate(f, {"strength": 5, "dexterity": 5}) == "" and f.points == 0 and f.base.strength == 19 and f.base.dexterity == 16)
 	var now = party.stats(f, -1, false)
-	check("points: 5 Strength is +1 damage, 5 Dexterity is +2% to hit and +1% crit", now.melee_bonus == 1 and now.damage_max == plain.damage_max + 1
-			and now.hit_bonus == 2 and CombatRules.crit_chance(now) == CombatRules.crit_chance(plain) + 1)
+	check("points: 5 Strength is +2/+2 damage and +1% to hit, 5 Dexterity +3% to hit and +2% crit", now.melee_bonus == 2 and now.melee_max_bonus == 2
+			and now.damage_min == plain.damage_min + 2 and now.damage_max == plain.damage_max + 2
+			and now.hit_bonus == 4 and CombatRules.crit_chance(now) == CombatRules.crit_chance(plain) + 2)
+	var one = party.stats(f, -1, false, {"strength": 1})
+	var two = party.stats(f, -1, false, {"strength": 2})
+	check("points: the 6th Strength point is +1% to hit, the 7th +1 max damage", one.hit_bonus == now.hit_bonus + 1 and one.damage_max == now.damage_max
+			and two.damage_max == now.damage_max + 1 and two.damage_min == now.damage_min)
 	check("points: the class file is untouched", f.def.strength == 14)
 	var preview = party.stats(by.mage, -1, false, {"intelligence": 5, "constitution": 2})
-	check("points: a preview changes nothing (mage 5 Intelligence and 2 Constitution: +2 mana, +1 spell damage, +2 HP)", preview.max_mana == party.stats(by.mage).max_mana + 2
+	check("points: a preview changes nothing (mage 5 Intelligence and 2 Constitution: +4 mana, +1 spell damage, +2 HP)", preview.max_mana == party.stats(by.mage).max_mana + 4
 			and preview.spell_damage_bonus == 1 and preview.max_hp == party.stats(by.mage).max_hp + 2 and by.mage.base.intelligence == 15)
 	var cleric = by.cleric
 	var hp_c: int = cleric.hp
@@ -4016,7 +4048,17 @@ func _check_points() -> void:
 	for m in party.members:
 		party._set_level(m, 1)
 	party.load_state(saved)
-	check("points: loading gives back what was spent and what was not", f.base.strength == 19 and f.points == 0 and by.mage.points == 4 and by.mage.base.strength == 9)
+	check("points: loading gives back what was spent and what was not", f.base.strength == 19 and f.points == 0 and by.mage.points == 4 and by.mage.base.strength == 9
+			and saved.heroes.all(func(h): return int(h.get("scores", 0)) == Levelling.SCORES_VERSION))
+	var before_rules: Dictionary = saved.duplicate(true)  # Saved under the per-5 rules: no "scores" mark.
+	for h in before_rules.heroes:
+		h.erase("scores")
+	party.load_state(before_rules)
+	check("points: a save from before the per-point rules gets every spent point back", f.base.strength == 14 and f.base.dexterity == 11
+			and f.points == 10 and by.mage.base.strength == 8 and by.mage.points == 5 and cleric.base.wisdom == 14 and cleric.points == 7)
+	await process_frame
+	check("points: and the log says so", get_first_node_in_group("hud").lines.any(func(l): return "rules for ability points have changed" in str(l)))
+	party.load_state(saved)
 	var older: Dictionary = saved.duplicate(true)
 	for h in older.heroes:
 		h.erase("points")

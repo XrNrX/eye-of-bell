@@ -373,10 +373,10 @@ Roadmap 7l.5; the numbers are in `docs/design/expansion_design.md` section 2 and
 
 **Changed 9 Dec 2026 (replaces the numbers in the tables below where they differ):** levels go to **20**, about four a dungeon
 floor over five planned floors. One XP curve everywhere: 0, 100, 250, 450, 700, then 250 more for each level (level 20 at 4450).
-Each level gives **5 ability points** (95 by level 20) and a score can reach **100**. The "each level" gains apply at every
-level; the level 2 extras come again at 6, 10, 14, 18 and the level 4 extras at 8, 12, 16, 20. Bonuses are smaller, counted from
-the hero's starting score: Strength +1 melee damage per 5 points; Dexterity +2% to hit and +1% crit per 5; Constitution +1 HP per
-point; Intelligence (Mage) and Wisdom (Cleric) +2 mana and +1 spell damage or healing per 5; Charisma moves 5% of blows per 5.
+Each level gives **5 ability points** (95 by level 20). The "each level" gains apply at every
+level; the level 2 extras come again at 6, 10, 14, 18 and the level 4 extras at 8, 12, 16, 20. What a point does and the cap on
+a score were changed again on 23 Dec 2026: see "Ability scores and points" (every point a small step, a score at most its
+starting value + 40).
 Monsters follow the old table up to level 5, then gently: +10% HP a level, +1 attack every fourth level, +1 damage every third,
 +1 defence every sixth (a skeleton at 20: 38 HP, attack 8, defence 5, damage 8-13).
 
@@ -471,28 +471,34 @@ hero has all six (`CharacterDef`, copied into `Member.base` and saved per hero),
 generator (8b) rolls a score, the difference from these starting values counts in the same way (a rolled Constitution of 16 on
 the Fighter is +2). This replaces the generator design's modifier table ((score - 10) / 2): one rule for rolled and spent points.
 
-**Points**
+**Points** (changed 23 Dec 2026 so that every point does something: until then bonuses came every 5 points and a score could
+reach 100, so 4 points in a score showed nothing)
 
 - **5 points a level** (`Levelling.POINTS_PER_LEVEL`): 20 by level 5, 95 by level 20.
-- **A score can go no higher than 100** (`Levelling.SCORE_CAP`): at most 84 to 92 points in any one score, so a level 20 hero
-  cannot put everything in one place. Points only go up; no score is ever lowered.
-- **Points can be saved.** Unspent points stay with the hero, shown as a small mark on the portrait, and can be spent at any
-  later camp. Once confirmed they are never taken back.
+- **A score can rise at most 40 above the hero's starting value** (`Levelling.SCORE_ROOM`, `Levelling.score_cap`): the Fighter's
+  Strength stops at 54, the Mage's Intelligence at 55, a rolled 16 (8b) at 56. 95 points fill two scores and leave 15 for a
+  third, so every level 20 build is a mix. Points only go up; no score is ever lowered.
+- **Points can be saved** for a later camp (LATER), shown by a mark on the portrait.
 
-**What the points do** (counted above the starting score; "per 5" means whole fives only, so 4 points in Strength do nothing yet):
+**What the points do: a small step on every point, in a repeating cycle** (`Levelling.score_gains`, applied in
+`Party._score_effects`; counted above the starting score):
 
-| Score | Bonus | Notes |
-|---|---|---|
-| Strength | +1 melee and thrown damage per 5 | Bows, slings and spells get nothing. The game has no carry weight. |
-| Dexterity | +2% to hit and +1% crit per 5 | Any weapon, bows too. Hit stays within 10-95%, crit under its 40% cap. There is no trap disarming to improve. |
-| Constitution | +1 max HP per point | The only score that pays for every point. |
-| Intelligence | Mage only: +2 max mana and +1 spell damage per 5 | Nothing for a hero without arcane spells. |
-| Wisdom | Cleric only: +2 max mana and +1 healing per 5 | Heal spells only, not potions or food. Nothing for a hero without holy spells. |
-| Charisma | Per 5, a monster that can reach two heroes sends 5% more of its blows to the one with less, at most 80 / 20 | Never lets a monster reach past the front row. Worth keeping: the one score that protects without hitting harder. There are no shops, and rest is not changed by it. |
+| Score | Point 1 | Point 2 | Point 3 | then again | At the cap (+40) |
+|---|---|---|---|---|---|
+| Strength | +1 max damage | +1 min damage | +1% to hit | ... | +14 max, +13 min damage, +13% to hit |
+| Dexterity | +1% to hit | +1% crit | | (a 2-point cycle) | +20% to hit, +20% crit (crit still capped at 40%) |
+| Constitution | +1 max HP | | | every point | +40 HP |
+| Intelligence (Mage) | +1 max mana | +1 max mana | +1 spell damage | ... | +27 mana, +13 spell damage |
+| Wisdom (Cleric) | +1 max mana | +1 max mana | +1 healing | ... | +27 mana, +13 healing |
+| Charisma | 1% of a monster's blows moved to the other hero it can reach | | | every point | the 80 / 20 limit is reached at 30 |
+
+Intelligence and Wisdom do nothing for a hero without that kind of magic (the panel says "No use"). Strength's damage goes
+on melee blows, fists and throws; bows, slings and spells get nothing. Hit stays within 10-95%, crit under its 40% cap,
+healing applies to heal spells only. The game has no carry weight, shops or disarming, so Charisma stays a quiet score.
 
 **At the camp fire:** the points are spent on the level-up screen's own page. After a hero's gains, NEXT turns the page to
 "Allocate points" for that hero: their portrait on the left with HP, mana (casters), damage, to hit and crit under it, changing
-as the points move; on the right the six scores with - and + (Shift+click moves 5), the class's key scores marked with a small
+as the points move; on the right the six scores with - and + (Shift+click moves 5), each with what its next point gives under it ("Next: +1 min damage", "At its limit.", "No use: not a mage."), the class's key scores marked with a small
 gold square (a suggestion, nothing more), and the points left; across the foot, the hovered score's one-line hint. Nothing is
 spent until CONFIRM (or Enter; a stray Space spends nothing); RESET puts the points back; LATER keeps them. Then the next hero's
 level, or the next hero with points. A bed click or SPEND POINTS opens the same page for saved points. The rest waits meanwhile.
@@ -500,25 +506,30 @@ A point in an odd score gets a remark (banter event `odd_score`). The character 
 colour) and the allocated total ("Spent 10 Left 5"). Numbers: `scripts/levelling.gd`; effects: `Party._score_effects`; the page:
 `scripts/points_panel.gd` on `scripts/level_up_screen.gd`.
 
-**Checked against the game** (measured with `Party.stats`; monsters as they scale with the party's level: at level 5 HP x1.6,
-attack +2, defence +1, damage +2; at level 20 HP x3.1, attack +5, defence +3, damage +7):
+**Checked against the game** (monsters as they scale: level 5 HP x1.6, defence +1, damage +2; level 20 HP x3.1,
+attack +5, defence +3, damage +7):
 
-| Level | Build | What it gets | Against what |
-|---|---|---|---|
-| 5 | Fighter, 20 in Strength | +4 damage: long sword 8-13, Azure Brand 9-15 plus 2-5 fire | Warden (128 HP, defence 5): about 12 landed blows instead of 20. |
-| 5 | Fighter, 20 in Constitution | 74 HP instead of 54 | A level 5 troll (9-14 a blow): one more blow taken. |
-| 5 | Thief, 20 in Dexterity | +8% to hit, crit 18% (26% with a dagger) | Fodder already dies in 1 to 2 blows. |
-| 5 | Mage, 20 in Intelligence | 32 mana instead of 24, Fireball 9-15 | One more Fireball a pool; the splash is half of that. |
-| 5 | Cleric, 20 in Wisdom | 26 mana instead of 18, Heal 8-14 | Two more Heals a pool. |
-| 20 | Fighter, all in Strength (86) | +17 damage: long sword 21-26 | Warden at 20 (248 HP, defence 7): about 11 blows; a skeleton (38 HP) in 2. |
-| 20 | Fighter, half and half | 191 HP, +9 damage | A level 20 troll (14-19 a blow) needs 11 blows to fell him. |
-| 20 | Thief, all in Dexterity (84) | +32% to hit, crit 30% (38% with a dagger) | Under the 40% cap; most hits already at 95%, so Strength pays better late. |
-| 20 | Mage, all in Intelligence (85) | 103 mana, +17 spell damage: Fireball 22-28 | The strongest dump: about 10 Fireballs fell the Warden, but each waits for the cooldown. |
-| 20 | Cleric, all in Wisdom (86) | 82 mana, Heal 21-27 | About 20 Heals a pool; a party of about 100 to 230 HP each. |
+| Level | Build | What it gets | Against what | The old rules |
+|---|---|---|---|---|
+| 5 | Fighter, 20 in Strength | Long sword 11-16, +6% to hit | Warden (128 HP): about 10 blows | 8-13: about 12 |
+| 5 | Thief, 20 in Dexterity | +10% to hit, crit 24% (32% with a dagger) | Fodder dies in 1 to 2 blows anyway | crit 18% / 26% |
+| 5 | Mage, 20 in Intelligence | 38 mana, Fireball 11-17 | 6 Fireballs a pool | 32 mana (5 Fireballs), 9-15 |
+| 5 | Cleric, 20 in Wisdom | 32 mana, Heal 10-16 | 8 Heals a pool | 26 mana (6 Heals), 8-14 |
+| 20 | Fighter: Str 40, Con 40, Dex 15 | Long sword 17-23, to hit capped at 95% vs the Warden, 184 HP | Warden (248 HP): about 13 blows; troll (14-19 a blow): 11 blows to fell him | all Str: 21-26, 144 HP |
+| 20 | Fighter with the Azure Brand | 18-25 plus 2-5 fire | Warden: about 11 blows | 22-28 plus fire |
+| 20 | Thief: Dex 40, Str 40, Con 15 | Dagger 15-20, +33% to hit, crit 34% (40% with a dagger, the cap) | Skeleton (38 HP): 2 to 3 blows | crit 30% / 38% |
+| 20 | Mage: Int 40, Con 40, 15 spare | 96 mana, Fireball 18-24, 111 HP | Warden: about 12 Fireballs | all Int: 103 mana, 22-28, 71 HP |
+| 20 | Cleric: Wis 40, Con 40, 15 spare | 75 mana, Heal 17-23, 159 HP | About 18 Heals a pool | all Wis: 82 mana, 21-27 |
 
-No build reaches 100% to hit or passes the crit cap, and none makes a monster harmless: monsters keep pace in HP and damage.
-The strongest single choice is a caster pouring everything into their key score; it is still slower than a Fighter's blade and
-spends mana. No change to monsters, tiers, legendaries or the Warden is needed.
+The early levels get a little stronger per point (the point of the change), the top end a little weaker in any one score and
+sturdier overall, because the cap forces a mix. No build reaches 100% to hit or passes the 40% crit cap, and nothing makes a
+monster, legendary or the Warden harmless. No change to monsters is needed.
+
+**Old saves.** A save made before 23 Dec 2026 (each hero saved without `scores` 2, `Levelling.SCORES_VERSION`) gives every
+spent point back on loading (`Party._refund_scores`): the scores return to the starting values, the points wait unspent, and
+the log says "The rules for ability points have changed. Spend them again at a camp." A point now buys something different,
+so handing them back is the only conversion that is fair to every build; nothing is lost.
+
 
 ## Making camp
 

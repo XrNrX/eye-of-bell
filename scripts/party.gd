@@ -426,7 +426,7 @@ func save_state() -> Dictionary:
 			"food": {"left": m.food_left, "rate": m.food_rate, "sick_left": m.sick_left, "sick_rate": m.sick_rate},
 			"hands": m.hands.map(SaveData.stack_to_data), "armour": SaveData.stack_to_data(m.armour),
 			"backpack": m.backpack.map(SaveData.stack_to_data), "quick": m.quick.map(SaveData.stack_to_data),
-			"buffs": buffs, "base": m.base.to_data(), "level": m.level, "points": m.points, "perk_choices": _choices_data(m),
+			"buffs": buffs, "base": m.base.to_data(), "level": m.level, "points": m.points, "scores": Levelling.SCORES_VERSION, "perk_choices": _choices_data(m),
 		})
 	return {"formation": formation.duplicate(), "heroes": heroes, "xp": xp, "holy_light": holy_light_left}
 
@@ -478,6 +478,8 @@ static func validate_state(d, count := -1) -> String:
 		if problem == "":
 			problem = SaveData.maybe(h, "points", "number", "saved hero")
 		if problem == "":
+			problem = SaveData.maybe(h, "scores", "number", "saved hero")
+		if problem == "":
 			problem = SaveData.maybe(h, "perk_choices", "dict", "saved hero")
 		if problem != "":
 			return problem
@@ -496,6 +498,17 @@ static func validate_state(d, count := -1) -> String:
 
 
 ## Put a saved party (already checked with validate_state) onto this one.
+## A hero saved under the old score rules (a bonus every 5 points, cap 100) gets every spent point back: the scores return to
+## the starting values and the points wait to be spent again at a camp. Returns how many came back.
+func _refund_scores(m: Member) -> int:
+	var back := 0
+	for key in Levelling.SCORES:
+		back += maxi(0, int(m.base.get(key)) - int(m.def.get(key)))
+		m.base.set(key, int(m.def.get(key)))
+	m.points += back
+	return back
+
+
 func load_state(d: Dictionary) -> void:
 	xp = maxi(0, int(d.get("xp", 0)))
 	if float(d.get("holy_light", 0.0)) > 0.0:  # (An older save has none.)
@@ -505,6 +518,7 @@ func load_state(d: Dictionary) -> void:
 	var by_hero := {}
 	for m in members:
 		by_hero[m.hero_index] = m
+	var refunded := false
 	for h in d.heroes:
 		var m = by_hero[int(h.hero)]
 		# Their levels and numbers first: HP and mana are held to these maximums. (A v0.16 save has XP but no level: it applied
@@ -512,6 +526,8 @@ func load_state(d: Dictionary) -> void:
 		_set_level(m, int(h.get("level", earned_level())))
 		m.base.from_data(h.get("base", {}))
 		m.points = maxi(0, int(h.get("points", m.points)))  # (An older save: the points its levels earned, unspent.)
+		if int(h.get("scores", 1)) < Levelling.SCORES_VERSION and _refund_scores(m) > 0:
+			refunded = true
 		m.perk_choices.clear()  # (An older save has none.)
 		for key in h.get("perk_choices", {}):
 			if str(key).is_valid_int():
@@ -542,6 +558,8 @@ func load_state(d: Dictionary) -> void:
 		for b in h.buffs:
 			if ResourceLoader.exists(str(b.spell)):
 				m.buffs.append({"spell": load(b.spell), "left": float(b.left)})
+	if refunded:  # Said after the load's own messages.
+		_say.call_deferred("The rules for ability points have changed. Spend them again at a camp.")
 	var order := []
 	for h in d.formation:
 		order.append(int(h))
@@ -687,19 +705,22 @@ func member_by_hero(hero_index: int) -> Member:
 ## What the ability scores add (docs/combat_design.md "Ability scores and points"), each counted from the class's starting
 ## score, so an untouched hero is unchanged. Most bonuses come in steps of five points. (`s` is a throwaway copy.)
 func _score_effects(m: Member, s: HeroStats) -> void:
-	var up := func(key: String) -> int: return maxi(0, int(s.get(key)) - int(m.def.get(key)))
-	var five := func(key: String) -> int: return up.call(key) / 5
-	s.max_hp += up.call("constitution")
-	s.hit_bonus = 2 * five.call("dexterity")
-	s.melee_bonus = five.call("strength")
-	s.charm = five.call("charisma")
-	if m.def.magic == ItemDef.Magic.ARCANE:
-		s.max_mana += 2 * five.call("intelligence")
-		s.spell_damage_bonus = five.call("intelligence")
-	elif m.def.magic == ItemDef.Magic.DIVINE:
-		s.max_mana += 2 * five.call("wisdom")
-		s.heal_bonus = five.call("wisdom")
-	s.dexterity = m.def.dexterity + five.call("dexterity")  # Crit reads Dexterity: +1% for every five spent.
+	var arcane: bool = m.def.magic == ItemDef.Magic.ARCANE
+	var divine: bool = m.def.magic == ItemDef.Magic.DIVINE
+	var spent := func(key: String) -> int: return maxi(0, int(s.get(key)) - int(m.def.get(key)))
+	var str_up: Dictionary = Levelling.score_gains("strength", spent.call("strength"), arcane, divine)
+	var dex_up: Dictionary = Levelling.score_gains("dexterity", spent.call("dexterity"), arcane, divine)
+	s.max_hp += int(Levelling.score_gains("constitution", spent.call("constitution"), arcane, divine).get("hp", 0))
+	s.melee_bonus = int(str_up.min_damage)
+	s.melee_max_bonus = int(str_up.max_damage)
+	s.hit_bonus = int(str_up.hit) + int(dex_up.hit)
+	s.charm = int(Levelling.score_gains("charisma", spent.call("charisma"), arcane, divine).charm)
+	var int_up: Dictionary = Levelling.score_gains("intelligence", spent.call("intelligence"), arcane, divine)
+	var wis_up: Dictionary = Levelling.score_gains("wisdom", spent.call("wisdom"), arcane, divine)
+	s.max_mana += int(int_up.get("mana", 0)) + int(wis_up.get("mana", 0))
+	s.spell_damage_bonus = int(int_up.get("spell", 0))
+	s.heal_bonus = int(wis_up.get("heal", 0))
+	s.dexterity = m.def.dexterity + int(dex_up.crit)  # Crit reads Dexterity: +1% for every crit step spent.
 
 
 ## Spend ability points: `adds` is score -> points. "" when done, else why not (nothing changes). The living gain the new HP and
@@ -710,8 +731,9 @@ func allocate(m: Member, adds: Dictionary) -> String:
 		var n := int(adds[key])
 		if not key in Levelling.SCORES or n < 0:
 			return "That is not a score."
-		if int(m.base.get(key)) + n > Levelling.SCORE_CAP:
-			return "%s can go no higher than %d." % [Levelling.SCORE_NAMES[key], Levelling.SCORE_CAP]
+		var cap: int = Levelling.score_cap(m.def, key)
+		if int(m.base.get(key)) + n > cap:
+			return "%s can go no higher than %d." % [Levelling.SCORE_NAMES[key], cap]
 		total += n
 	if total > m.points:
 		return "Not enough points."
@@ -825,7 +847,7 @@ func stats(m: Member, hand := -1, with_buffs := true, extra := {}) -> HeroStats:
 		s.damage_max = weapon.damage_max
 	if weapon == null or weapon.melee or weapon.is_light():  # Strength: melee and fists (throws add it in _do_throw).
 		s.damage_min += s.melee_bonus
-		s.damage_max += s.melee_bonus
+		s.damage_max += s.melee_max_bonus
 	if m.armour != null:
 		s.defence += m.armour.def.defence_bonus
 	for h in m.hands:  # A shield held in a hand (the Fighter's): its defence counts as long as it is held.
@@ -1274,7 +1296,7 @@ func _do_throw(m: Member, source: Dictionary) -> bool:
 	for buff in m.buffs:
 		s.attack += buff.spell.buff_attack
 	s.damage_min = def.throw_damage_min + stats(m).melee_bonus
-	s.damage_max = def.throw_damage_max + stats(m).melee_bonus
+	s.damage_max = def.throw_damage_max + stats(m).melee_max_bonus
 	var helpless: bool = target.is_helpless()
 	var result := CombatRules.resolve_attack(s, target.scaled(), CombatRules.crit_chance(stats(m), def, 0, helpless), CombatRules.CRIT_MULT, stats(m).hit_bonus - dark_penalty())
 	result.fail = not result.hit and CombatRules.roll_fumble()
@@ -3078,12 +3100,12 @@ func cue_attack_from(monster: Node) -> void:
 
 
 ## Which of the heroes a monster can reach it hits: evenly, unless two of them have spent different amounts on Charisma (each
-## point moves 5% of the blows to the other, at most 80 / 20). An untouched party rolls exactly as it always has.
+## point moves 1% of the blows to the other, at most 80 / 20). An untouched party rolls exactly as it always has.
 func _pick_target(targets: Array) -> Member:
 	if targets.size() == 2:
 		var gap: int = stats(targets[1]).charm - stats(targets[0]).charm
 		if gap != 0:
-			var first := clampf(0.5 + 0.05 * gap, 0.2, 0.8)
+			var first := clampf(0.5 + 0.01 * gap, 0.2, 0.8)
 			return targets[0] if CombatRules.rng().randf() < first else targets[1]
 	return targets[CombatRules.rng().randi_range(0, targets.size() - 1)]
 

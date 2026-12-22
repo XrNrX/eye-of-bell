@@ -44,7 +44,7 @@ func _ready() -> void:
 		add_theme_stylebox_override("panel", StonePanel.make())
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	col.add_theme_constant_override("separation", 4 if paper else 6)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
 	var head := HBoxContainer.new()
@@ -60,10 +60,8 @@ func _ready() -> void:
 	body.add_theme_constant_override("separation", 14)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(body)
-	var grid := GridContainer.new()
-	grid.columns = 5
-	grid.add_theme_constant_override("h_separation", 4)
-	grid.add_theme_constant_override("v_separation", 3)
+	var grid := VBoxContainer.new()  # A score a block: its line, then what the next point gives under it.
+	grid.add_theme_constant_override("separation", 2)
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(grid)
 	for key in Levelling.SCORES:
@@ -84,9 +82,24 @@ func _ready() -> void:
 		var minus := _button("-", _move.bind(key, -1))
 		var plus := _button("+", _move.bind(key, 1))
 		plus.tooltip_text = "Shift+click: 5 at once."
+		var block := VBoxContainer.new()
+		block.add_theme_constant_override("separation", 0)
+		block.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		grid.add_child(block)
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 4)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		block.add_child(line)
 		for c in [marker, name_label, value, minus, plus]:
-			grid.add_child(c)
-		rows[key] = {"marker": marker, "name": name_label, "value": value, "minus": minus, "plus": plus}
+			line.add_child(c)
+		var next := _label("", MUTED)  # "Next: +1 min damage": what one more point does.
+		next.custom_minimum_size.x = 168
+		var indent := MarginContainer.new()
+		indent.add_theme_constant_override("margin_left", 8)
+		indent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		indent.add_child(next)
+		block.add_child(indent)
+		rows[key] = {"marker": marker, "name": name_label, "value": value, "minus": minus, "plus": plus, "next": next}
 		for c in [name_label, value, minus, plus]:
 			c.mouse_entered.connect(_show_hint.bind(key))
 			c.mouse_exited.connect(_show_hint.bind(""))
@@ -162,7 +175,7 @@ func _move(key: String, by: int) -> void:
 	var had: int = pending.get(key, 0)
 	if Input.is_key_pressed(KEY_SHIFT):
 		by *= 5  # Shift+click moves five at once.
-	by = clampi(by, -had, mini(member.points - spent(), Levelling.SCORE_CAP - int(member.base.get(key)) - had))
+	by = clampi(by, -had, mini(member.points - spent(), Levelling.score_cap(member.def, key) - int(member.base.get(key)) - had))
 	if by == 0:
 		return
 	pending[key] = had + by
@@ -209,7 +222,11 @@ func refresh() -> void:
 		r.value.text = str(score)
 		r.value.add_theme_color_override("font_color", BETTER if moved > 0 else TEXT)
 		r.minus.disabled = moved <= 0
-		r.plus.disabled = left <= 0 or score >= Levelling.SCORE_CAP
+		var cap: int = Levelling.score_cap(member.def, key)
+		r.plus.disabled = left <= 0 or score >= cap
+		r.next.text = Levelling.next_step(key, score - int(member.def.get(key)), score >= cap,
+				member.def.magic == 1, member.def.magic == 2)  # (ItemDef.Magic ARCANE, DIVINE)
+		r.value.tooltip_text = "%s Limit %d." % [Levelling.SCORE_HINTS[key], cap]
 	var now = party.stats(member, -1, false)
 	var then = party.stats(member, -1, false, pending)
 	_derived("hp", "HP %d" % then.max_hp, then.max_hp != now.max_hp)

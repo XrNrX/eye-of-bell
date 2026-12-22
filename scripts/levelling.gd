@@ -28,18 +28,68 @@ const GAINS := {
 
 ## Ability scores and points (7i.6; docs/combat_design.md "Ability scores and points").
 const POINTS_PER_LEVEL := 5
-const SCORE_CAP := 100
+## A score can rise this far above the hero's starting value (rolled or the class's): the cap is score_cap(). 23 Dec 2026.
+const SCORE_ROOM := 40
+## Saves record this; a hero saved before it (the per-5 rules, cap 100) gets every spent point back once (Party.load_state).
+const SCORES_VERSION := 2
 const SCORES := ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]
 const SCORE_NAMES := {"strength": "Strength", "dexterity": "Dexterity", "constitution": "Constitution",
 		"intelligence": "Intelligence", "wisdom": "Wisdom", "charisma": "Charisma"}
+## The highest this hero's score may reach: their starting value + SCORE_ROOM.
+static func score_cap(class_def: Resource, key: String) -> int:
+	return int(class_def.get(key)) + SCORE_ROOM
+
+
+## What `n` points spent on a score give (docs/combat_design.md "Ability scores and points"): every point a small step, in a
+## repeating cycle. Strength: +1 max damage, +1 min damage, +1% to hit. Dexterity: +1% to hit, +1% crit. Constitution: +1 HP.
+## Intelligence (arcane casters) and Wisdom (divine): +1 mana, +1 mana, +1 spell damage / healing. Charisma: 1% of blows each.
+## Keys: max_damage, min_damage, hit, crit, hp, mana, spell, heal, charm.
+static func score_gains(key: String, n: int, arcane: bool, divine: bool) -> Dictionary:
+	n = maxi(0, n)
+	match key:
+		"strength":
+			return {"max_damage": (n + 2) / 3, "min_damage": (n + 1) / 3, "hit": n / 3}
+		"dexterity":
+			return {"hit": (n + 1) / 2, "crit": n / 2}
+		"constitution":
+			return {"hp": n}
+		"intelligence":
+			return {"mana": n - n / 3, "spell": n / 3} if arcane else {}
+		"wisdom":
+			return {"mana": n - n / 3, "heal": n / 3} if divine else {}
+		"charisma":
+			return {"charm": n}
+	return {}
+
+
+## What the next point in this score would give, for the points panel ("Next: +1 min damage"); at most 21 characters.
+static func next_step(key: String, n: int, at_cap: bool, arcane: bool, divine: bool) -> String:
+	if at_cap:
+		return "At its limit."
+	match key:
+		"strength":
+			return "Next: " + ["+1 max damage", "+1 min damage", "+1% to hit"][n % 3]
+		"dexterity":
+			return "Next: " + ["+1% to hit", "+1% crit"][n % 2]
+		"constitution":
+			return "Next: +1 HP"
+		"intelligence":
+			return "Next: " + ["+1 mana", "+1 mana", "+1 spell damage"][n % 3] if arcane else "No use: not a mage."
+		"wisdom":
+			return "Next: " + ["+1 mana", "+1 mana", "+1 healing"][n % 3] if divine else "No use: not a cleric."
+		"charisma":
+			return "Next: 1% fewer blows"
+	return ""
+
+
 ## One line each, the narrator's voice: what a point does. At most 42 characters: it fits across the level-up page.
 const SCORE_HINTS := {
-	"strength": "Hits harder up close. +1 damage per 5.",
-	"dexterity": "Every 5 points: +2% to hit, +1% crit.",
+	"strength": "Hits harder up close, and lands more.",
+	"dexterity": "Better aim, nastier hits. Any weapon.",
 	"constitution": "+1 HP. Harder to kill, slower to bury.",
-	"intelligence": "Mage only. Every 5: +2 mana, +1 to spells.",
-	"wisdom": "Cleric only. Every 5: +2 mana, +1 healing.",
-	"charisma": "Every 5, monsters would rather hit others.",
+	"intelligence": "Mage only. More mana, harder spells.",
+	"wisdom": "Cleric only. More mana, better healing.",
+	"charisma": "Monsters would rather hit someone else.",
 }
 const KEY_SCORES := {"fighter": ["strength", "constitution"], "cleric": ["wisdom", "constitution"],
 		"thief": ["dexterity", "strength"], "mage": ["intelligence", "constitution"]}

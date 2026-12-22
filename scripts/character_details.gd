@@ -34,7 +34,7 @@ func _ready() -> void:
 	col.add_child(_label("Details", TITLE))
 	_row(col, "speed", "Speed", "Action speed. Higher is quicker (see Atk spd on the sheet)")
 	_row(col, "hit", "To hit", "Percentage points added to every weapon's chance to hit (Dexterity)")
-	_row(col, "melee", "Melee", "Damage added to melee blows and throws (Strength)")
+	_row(col, "melee", "Melee", "Damage added to melee blows and throws, low/high end (Strength)")
 	_row(col, "spell", "Spell dmg", "Damage added to damage spells (Intelligence)")
 	_row(col, "heal", "Heal", "Hit points added to healing spells (Wisdom)")
 	_row(col, "charm", "Charm", "Charisma spent: a monster that could hit two heroes picks the other one more often")
@@ -97,10 +97,11 @@ func refresh(a_party: Node, slot: int) -> void:
 	var caster: bool = s.max_mana > 0
 	_set_row("speed", str(s.speed))
 	_set_row("hit", _signed(s.hit_bonus, "%"), true, BETTER if s.hit_bonus > 0 else (WORSE if s.hit_bonus < 0 else TEXT))
-	_set_row("melee", _signed(s.melee_bonus), true, BETTER if s.melee_bonus > 0 else (WORSE if s.melee_bonus < 0 else TEXT))
+	var melee := _signed(s.melee_bonus) if s.melee_bonus == s.melee_max_bonus else "%s/%s" % [_signed(s.melee_bonus), _signed(s.melee_max_bonus)]
+	_set_row("melee", melee, true, BETTER if s.melee_max_bonus > 0 else (WORSE if s.melee_max_bonus < 0 else TEXT))
 	_set_row("spell", _signed(s.spell_damage_bonus), m.def.magic == 1, BETTER if s.spell_damage_bonus > 0 else TEXT)
 	_set_row("heal", _signed(s.heal_bonus), caster and (s.heal_bonus != 0 or m.def.magic == 2), BETTER if s.heal_bonus > 0 else TEXT)
-	_set_row("charm", str(s.charm), s.charm != 0)
+	_set_row("charm", "%d%%" % s.charm, s.charm != 0)
 	_set_row("helpless", "%d%%" % s.helpless_crit)
 	_set_row("trap", "x%.1f" % s.trap_set_time, true, BETTER if s.trap_set_time < 1.0 else TEXT)
 	var regen_scale: float = 1.0 + (party.perk_value(m, "mana_faster") if party.has_method("perk_value") else 0.0)  # Deep breath
