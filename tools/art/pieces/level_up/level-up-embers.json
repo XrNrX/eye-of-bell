@@ -1,0 +1,651 @@
+{
+ "frames": [
+  {
+   "filename": "level-up-embers 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 1.png",
+   "frame": {
+    "x": 81,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 2.png",
+   "frame": {
+    "x": 162,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 3.png",
+   "frame": {
+    "x": 243,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 4.png",
+   "frame": {
+    "x": 324,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 5.png",
+   "frame": {
+    "x": 0,
+    "y": 77,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 6.png",
+   "frame": {
+    "x": 81,
+    "y": 77,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 7.png",
+   "frame": {
+    "x": 162,
+    "y": 77,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 8.png",
+   "frame": {
+    "x": 243,
+    "y": 77,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 9.png",
+   "frame": {
+    "x": 324,
+    "y": 77,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 10.png",
+   "frame": {
+    "x": 0,
+    "y": 154,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 11.png",
+   "frame": {
+    "x": 81,
+    "y": 154,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 12.png",
+   "frame": {
+    "x": 162,
+    "y": 154,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 13.png",
+   "frame": {
+    "x": 243,
+    "y": 154,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 14.png",
+   "frame": {
+    "x": 324,
+    "y": 154,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 15.png",
+   "frame": {
+    "x": 0,
+    "y": 231,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 16.png",
+   "frame": {
+    "x": 81,
+    "y": 231,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 17.png",
+   "frame": {
+    "x": 162,
+    "y": 231,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 18.png",
+   "frame": {
+    "x": 243,
+    "y": 231,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 19.png",
+   "frame": {
+    "x": 324,
+    "y": 231,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 20.png",
+   "frame": {
+    "x": 0,
+    "y": 308,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 21.png",
+   "frame": {
+    "x": 81,
+    "y": 308,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 22.png",
+   "frame": {
+    "x": 162,
+    "y": 308,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  },
+  {
+   "filename": "level-up-embers 23.png",
+   "frame": {
+    "x": 243,
+    "y": 308,
+    "w": 81,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.16049382716049382,
+    "y": 0.06493506493506493
+   },
+   "duration": 100
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "level-up-embers.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 405,
+   "h": 385
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 13,
+   "y": 5
+  },
+  "frameTags": [
+   {
+    "name": "level-up-embers",
+    "from": 0,
+    "to": 23,
+    "direction": "forward"
+   }
+  ]
+ }
+}

@@ -1464,6 +1464,7 @@ func _check_game() -> void:
 	await _check_plate(player)
 	await _check_polymorph(player)
 	await _check_swarm(player, tools, press)
+	_check_fake_level_up(tools, press)
 	press.call(KEY_X)
 	press.call(KEY_U)
 	# The ambush: walk onto the trigger.
@@ -1551,3 +1552,31 @@ func _check_game() -> void:
 	check("and a third press brings the classic dungeon back, normal maps included", DungeonMap.theme == "" and dungeon_node._floor_mesh.material.albedo_texture == floor_before and dungeon_node._theme_swaps.all(func(e): return e.mat.albedo_texture == e.classic and e.mat.normal_enabled == e.normal))
 	press.call(KEY_P)
 	check("a test-room save is refused", preload("res://scripts/save_game.gd").save(self) != "")
+
+
+## ' opens the fake level-up list: each class through the same level-up screen, faked up to level 3, changing nothing.
+func _check_fake_level_up(tools: Node, press: Callable) -> void:
+	var party: Node = get_first_node_in_group("party")
+	var levels: Array = party.members.map(func(m): return m.level)
+	var hp: Array = party.members.map(func(m): return m.base.max_hp)
+	press.call(KEY_APOSTROPHE)
+	var popups := get_first_node_in_group("popups")
+	check("' opens the fake level-up list", tools.has_method("_open_fake_level_list") and popups != null)
+	tools._close_menu()
+	var seen := []
+	tools._fake_level_up(party.members.duplicate())
+	var screen: Control = tools.fake_screen
+	for i in party.members.size():
+		var m = party.members[i]
+		check("fake level-up: %s on the screen" % m.name(), screen != null and screen.visible and screen.name_label.text == m.name()
+				and screen.data.to == (3 if levels[i] < 3 else levels[i] + 1))
+		screen.finish()
+		if levels[i] < 3:
+			check("fake level-up: %s's perk shows (%s)" % [m.name(), screen.data.perks[0].name if not screen.data.perks.is_empty() else "none"],
+					screen.perk_boxes.size() == 1 and screen.perk_box.visible and screen.data.perks[0].icon != null)
+		check("fake level-up: %s says something (%s)" % [m.name(), screen.line_label.text], screen.line_label.text.begins_with(m.name() + ": "))
+		seen.append(screen.data.class)
+		screen.press_next()
+	check("fake level-up: every class went through the one template (%s)" % ", ".join(seen), seen.size() == 4 and not screen.visible)
+	check("fake level-up: nobody really levelled", party.members.map(func(m): return m.level) == levels and party.members.map(func(m): return m.base.max_hp) == hp)
+

@@ -3709,20 +3709,51 @@ func _check_xp() -> void:
 	check("camp levels: a camp is made", camp != null and camp.begin())
 	camp._process(5.0)
 	check("camp levels: nobody levels by themselves, however long they rest", party.members.all(func(m): return m.level == 1) and not camp.levelling() and camp.waiting().size() == 4)
+	var audio: Node = get_first_node_in_group("audio")
+	var heard_from: int = audio.played.size() if audio != null else 0
 	camp.level_all()  # The main fire.
 	var first = party.members[0]
-	check("camp levels: the first hero takes theirs, the rest still wait", first.level == 2 and party.members[1].level == 1 and camp.cards[0].root.visible and camp.beds[0].note.text == "")
-	check("camp levels: the card counts up from nothing", camp.cards[0].title.text == "LEVEL 2" and camp.cards[0].hp.text == "HP +0")
-	camp._process(0.6)
-	var halfway: String = camp.cards[0].hp.text
-	camp._process(0.8)
-	check("camp levels: to the full gain (%s then %s)" % [halfway, camp.cards[0].hp.text], halfway != "HP +0" and camp.cards[0].hp.text == "HP +%d" % (first.base.max_hp - hp_before[0]) and halfway != camp.cards[0].hp.text)
-	camp._process(0.5)
-	camp._process(1.0)
-	check("camp levels: then the next hero, one at a time", party.members[1].level == 2 and party.members[2].level == 1)
-	camp.skip_levels()
-	check("camp levels: a click gives everyone left theirs at once", party.members.all(func(m): return m.level == 2) and not camp.levelling() and camp.cards[3].root.visible)
-	check("camp levels: no perk panel while there are no perks", not camp.perk_panel.visible)
+	var screen: Control = camp.screen
+	check("camp levels: the first hero takes theirs on the level-up screen, the rest still wait", first.level == 2 and party.members[1].level == 1
+			and screen.visible and screen.name_label.text == first.name() and screen.level_label.text == "LEVEL 1 -> LEVEL 2")
+	var hp_row: Dictionary = screen.rows[0]
+	check("camp levels: HP old -> new (%d -> %d), counting from the old" % [hp_row.from, hp_row.to], hp_row.label.text == "HP" and hp_row.from == hp_before[0]
+			and hp_row.to == first.base.max_hp and hp_row.new.text == str(hp_before[0]) and not hp_row.tick.visible)
+	screen._process(0.45)
+	var halfway: String = hp_row.new.text
+	screen._process(0.4)
+	check("camp levels: the gain rolls up, then its tick lands (%s then %s)" % [halfway, hp_row.new.text], halfway != str(hp_row.from) and halfway != str(hp_row.to)
+			and hp_row.new.text == str(hp_row.to) and hp_row.tick.visible)
+	var rest_at: float = camp.elapsed
+	camp._process(20.0)
+	check("camp levels: the screen waits for NEXT, and the rest waits with it", screen.visible and party.members[1].level == 1 and camp.elapsed == rest_at)
+	check("camp levels: no perk at level 2", screen.perk_boxes.is_empty())
+	screen._process(2.0)
+	check("camp levels: the hero's line at the end (%s)" % screen.line_label.text, screen.line_label.text.begins_with(first.name() + ": ") and screen.line_label.visible)
+	var heard: Array = audio.played.slice(heard_from) if audio != null else []
+	check("camp levels: a soft tick as each number lands, one low chime at the end, no jingle (%s)" % [heard], audio == null or (heard.has("level_tick")
+			and heard.count("level_chime") == 1 and not heard.has("level_complete")))
+	check("camp levels: the embers and the warm pool are on the page", screen.fx.size() == 2)
+	var settings_script: Script = load("res://scripts/settings.gd")
+	var was_reduced: bool = settings_script.reduce_flashing
+	settings_script.reduce_flashing = true
+	var looks := []
+	for i in 6:
+		screen._process(0.17)
+		looks.append([screen.portrait.self_modulate, screen.fx[0].atlas.region])
+	check("camp levels: Reduce flashing holds the warmth and the pool still", looks.all(func(l): return l == looks[0]))
+	settings_script.reduce_flashing = was_reduced
+	screen.press_next()
+	check("camp levels: NEXT brings the next hero", party.members[1].level == 2 and party.members[2].level == 1 and screen.visible and screen.name_label.text == party.members[1].name())
+	var space := InputEventKey.new()
+	space.physical_keycode = KEY_SPACE
+	space.pressed = true
+	screen._unhandled_input(space)
+	check("camp levels: Space first finishes the count", screen.done and screen.visible and party.members[2].level == 1)
+	screen._unhandled_input(space)
+	check("camp levels: then moves on", party.members[2].level == 2 and screen.name_label.text == party.members[2].name())
+	screen.press_skip()
+	check("camp levels: SKIP ALL gives everyone left theirs at once", party.members.all(func(m): return m.level == 2) and not camp.levelling() and not screen.visible)
 	camp.end(false)
 
 	# An interrupted rest keeps its levels.
@@ -3738,22 +3769,50 @@ func _check_xp() -> void:
 	camp.level_all()
 	camp.end(true)
 	check("camp levels: once asked for, a rest broken mid-show still gives them", party.members.all(func(m): return m.level == 3))
-	# The perk panel, which holds the next hero back until it is closed.
+	# A perk level: the perk's panel at the foot of the screen.
 	for m in party.members:
 		party._set_level(m, 2)
 	camp.begin()
 	camp.level_all()
 	var first_perk: Dictionary = Levelling.perk_at(first.def, 3)
-	check("camp levels: a new perk shows its panel (%s)" % first_perk.get("name", "none"), not first_perk.is_empty() and camp.perk_panel.visible
-			and camp.perk_title.text.ends_with(first_perk.name) and camp.perk_text.text == first_perk.text)
-	camp._process(5.0)
-	check("camp levels: and the next hero waits for it", party.members[1].level == 2)
-	var click := InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	click.pressed = true
-	camp._background_input(click)
-	check("camp levels: a click closes it", not camp.perk_panel.visible and party.members[1].level == 2)
+	screen.finish()
+	check("camp levels: a new perk shows on the screen (%s)" % first_perk.get("name", "none"), not first_perk.is_empty() and screen.perk_boxes.size() == 1
+			and screen.perk_box.visible and screen.perk_box.get_child(0) != null and screen.data.perks[0].text == first_perk.text and screen.data.perks[0].icon != null)
+	check("camp levels: and the next hero waits for NEXT", party.members[1].level == 2)
 	camp.end(false)
+	check("camp levels: a rest ended mid-screen still gives the levels asked for", party.members.all(func(m): return m.level == 3) and not screen.visible)
+
+	# A choice of two perks at a level: both show, NEXT waits for a pick, and the pick is kept (and saved).
+	var real_def: Resource = first.def
+	var two: Resource = real_def.duplicate()
+	var other_perk: Resource = load("res://data/perks/firm_hand.tres").duplicate()
+	other_perk.id = "test_choice"
+	other_perk.display_name = "Test choice"
+	other_perk.level = 3
+	var both: Array[Resource] = real_def.perks.duplicate()
+	both.append(other_perk)
+	two.perks = both
+	first.def = two
+	party._set_level(first, 2)
+	party.xp = maxi(party.xp, party.curve()[2])
+	camp.begin()
+	camp.click_hero(0)
+	screen.finish()
+	check("camp levels: a choice shows both perks and holds NEXT", screen.perk_boxes.size() == 2 and screen.needs_choice() and screen.next_button.disabled)
+	screen.press_next()
+	check("camp levels: NEXT does nothing until a perk is picked", screen.visible)
+	screen.choose("test_choice")
+	check("camp levels: once picked, NEXT is free", not screen.next_button.disabled)
+	screen.press_next()
+	check("camp levels: the picked perk is the hero's, the other is not", party.perks_of(first).size() == 1 and party.perks_of(first)[0].id == "test_choice"
+			and first.perk_choices.get(3) == "test_choice")
+	camp.end(false)
+	var with_choice: Dictionary = JSON.parse_string(JSON.stringify(party.save_state()))
+	first.perk_choices.clear()
+	party.load_state(with_choice)
+	check("camp levels: the choice is saved", first.perk_choices.get(3) == "test_choice" and party.perks_of(first)[0].id == "test_choice")
+	first.perk_choices.clear()
+	first.def = real_def
 
 	for m in party.members:
 		party._set_level(m, 1)

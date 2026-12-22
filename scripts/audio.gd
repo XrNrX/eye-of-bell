@@ -33,6 +33,8 @@ const VOICES := 12  # How many effects can sound at once; a new one takes over t
 ##   gap    the shortest time before the same sound may play again (stops a held key machine-gunning it)
 const CUES := {
 	"step": {"db": -7.0, "pitch": 0.08, "gap": 0.12},
+	"level_tick": {"db": -8.0, "gap": 0.05},
+	"level_chime": {"db": -6.0, "gap": 0.5},
 	"turn": {"db": -10.0, "gap": 0.1},
 	"bump": {"db": -4.0, "gap": 0.45},
 	"fireball": {"db": -3.0},

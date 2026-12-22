@@ -21,6 +21,7 @@ extends CanvasLayer
 const SlimeSwarm := preload("res://scripts/slime_swarm.gd")
 const Puzzles := preload("res://scripts/puzzles.gd")
 const ItemDef := preload("res://scripts/item_def.gd")
+const UiLayout := preload("res://scripts/ui_layout.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const Events := preload("res://scripts/game_events.gd")
 const Settings := preload("res://scripts/settings.gd")
@@ -163,6 +164,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_party().add_xp(500, "test")
 		KEY_U:
 			_party().grant_level()
+		KEY_APOSTROPHE:
+			_open_fake_level_list()
 		KEY_Z:
 			_kill_all()
 		KEY_V:
@@ -516,6 +519,52 @@ func _open_spawn_list() -> void:
 	_open_menu("SPAWN AHEAD", rows)
 
 
+## ' (apostrophe): the level-up screen for a hero, faked: up to level 3 (the perk) or one level on, changing nothing.
+func _open_fake_level_list() -> void:
+	var rows := []
+	var party := _party()
+	if party == null:
+		return
+	for m in party.members:
+		rows.append(["%s (%s)" % [m.name().to_upper(), m.def.display_name.to_upper()], _fake_level_up.bind([m])])
+	rows.append(["ALL FOUR", _fake_level_up.bind(party.members.duplicate())])
+	_open_menu("FAKE LEVEL-UP", rows)
+
+
+var fake_screen: Control  # The level-up screen the fake uses, over the 3D view (made on first use).
+var _fake_queue := []
+
+
+func _fake_level_up(members: Array) -> void:
+	_close_menu()
+	if fake_screen == null:
+		var layer := CanvasLayer.new()
+		layer.layer = 17
+		add_child(layer)
+		var holder := Control.new()
+		holder.position = UiLayout.VIEW.position
+		holder.size = UiLayout.VIEW.size
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(holder)
+		fake_screen = load("res://scenes/level_up_screen.tscn").instantiate()
+		holder.add_child(fake_screen)
+		fake_screen.size = holder.size
+		fake_screen.next_pressed.connect(func(_perk): _fake_next())
+		fake_screen.skip_all_pressed.connect(func(): _fake_queue.clear())
+	_fake_queue = members.duplicate()
+	_fake_next()
+
+
+func _fake_next() -> void:
+	if _fake_queue.is_empty():
+		return
+	var m = _fake_queue.pop_front()
+	var to_level: int = 3 if m.level < 3 else m.level + 1
+	var banter := get_tree().get_first_node_in_group("banter")
+	var line: String = banter.pick_line("hero_levelled", {"actor": m.class_id(), "level": to_level, "perk": false, "after": ""}) if banter != null else ""
+	fake_screen.present(fake_screen.preview(_party(), m, to_level, line), not _fake_queue.is_empty())
+
+
 func _open_teleport_list() -> void:
 	var rows := []
 	for entry in DungeonMap.STATIONS:
@@ -610,6 +659,7 @@ func _refresh_help() -> void:
 		"R   REFILL HP AND MANA",
 		"X   +500 XP",
 		"U   +1 LEVEL (CAMP: . KEY)",
+		"'   FAKE LEVEL-UP SCREEN",
 		"Z   KILL ALL MONSTERS",
 		"V   SPAWN MONSTER AHEAD",
 		"T   TELEPORT TO STATION",

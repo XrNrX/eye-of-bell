@@ -85,7 +85,7 @@ static func monster_stats(def: Resource) -> Scaled:
 ## Perks (7i.4) are data on the class: CharacterDef.perks, PerkDef files in data/perks/. A placeholder (the level 5 ones,
 ## named only) is never unlocked or shown.
 
-## The perk this class unlocks at exactly `level` as {"id", "name", "text"} (the camp's perk panel), or nothing.
+## The perk this class unlocks at exactly `level` as {"id", "name", "text"} (the character sheet), or nothing.
 static func perk_at(class_def: Resource, level: int) -> Dictionary:
 	for perk in _perks_of(class_def):
 		if perk.level == level:
@@ -93,9 +93,22 @@ static func perk_at(class_def: Resource, level: int) -> Dictionary:
 	return {}
 
 
-## Every perk a hero of this class has at `level` (PerkDefs, lowest level first).
-static func perks_at(class_def: Resource, level: int) -> Array:
-	return _perks_of(class_def).filter(func(p): return p.level <= level)  # for p in perks: if p.level <= level: keep it
+## Every perk a hero of this class has at `level` (PerkDefs, lowest level first). Where the class offers a choice at a level (two
+## perks there), only the one in `choices` (level -> perk id) counts, and none until one is picked.
+static func perks_at(class_def: Resource, level: int, choices := {}) -> Array:
+	var out := []
+	for p in _perks_of(class_def):
+		if p.level > level:
+			continue
+		if perk_options(class_def, p.level).size() > 1 and str(choices.get(p.level, "")) != p.id:
+			continue  # A choice not taken (or not yet made).
+		out.append(p)
+	return out
+
+
+## The perks this class offers at exactly `level`: none, one, or two to choose from.
+static func perk_options(class_def: Resource, level: int) -> Array:
+	return _perks_of(class_def).filter(func(p): return p.level == level)  # for p in perks: if p.level == level: keep it
 
 
 static func _perks_of(class_def: Resource) -> Array:

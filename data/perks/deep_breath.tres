@@ -1,6 +1,7 @@
-[gd_resource type="Resource" load_steps=2 format=3]
+[gd_resource type="Resource" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/deep_breath.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_perk")
@@ -10,3 +11,4 @@ level = 3
 text = "Mana returns a quarter faster."
 placeholder = false
 effects = {"mana_faster": 0.25}
+icon = ExtResource("2_icon")

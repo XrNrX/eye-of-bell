@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "level-up-warm-pulse 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 22
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 167
+  },
+  {
+   "filename": "level-up-warm-pulse 1.png",
+   "frame": {
+    "x": 50,
+    "y": 0,
+    "w": 50,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 22
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 167
+  },
+  {
+   "filename": "level-up-warm-pulse 2.png",
+   "frame": {
+    "x": 100,
+    "y": 0,
+    "w": 50,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 22
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 167
+  },
+  {
+   "filename": "level-up-warm-pulse 3.png",
+   "frame": {
+    "x": 150,
+    "y": 0,
+    "w": 50,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 22
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 167
+  },
+  {
+   "filename": "level-up-warm-pulse 4.png",
+   "frame": {
+    "x": 0,
+    "y": 22,
+    "w": 50,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 22
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 167
+  },
+  {
+   "filename": "level-up-warm-pulse 5.png",
+   "frame": {
+    "x": 50,
+    "y": 22,
+    "w": 50,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 22
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 167
+  },
+  {
+   "filename": "level-up-warm-pulse 6.png",
+   "frame": {
+    "x": 100,
+    "y": 22,
+    "w": 50,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 22
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 167
+  },
+  {
+   "filename": "level-up-warm-pulse 7.png",
+   "frame": {
+    "x": 150,
+    "y": 22,
+    "w": 50,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 22
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 167
+  },
+  {
+   "filename": "level-up-warm-pulse 8.png",
+   "frame": {
+    "x": 0,
+    "y": 44,
+    "w": 50,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 22
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 167
+  },
+  {
+   "filename": "level-up-warm-pulse 9.png",
+   "frame": {
+    "x": 50,
+    "y": 44,
+    "w": 50,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 22
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 167
+  },
+  {
+   "filename": "level-up-warm-pulse 10.png",
+   "frame": {
+    "x": 100,
+    "y": 44,
+    "w": 50,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 22
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 167
+  },
+  {
+   "filename": "level-up-warm-pulse 11.png",
+   "frame": {
+    "x": 150,
+    "y": 44,
+    "w": 50,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 22
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 167
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "level-up-warm-pulse.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 200,
+   "h": 66
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 25,
+   "y": 11
+  },
+  "frameTags": [
+   {
+    "name": "level-up-warm-pulse",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}

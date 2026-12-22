@@ -424,6 +424,17 @@ def bless():
     return finish(swell(a, 0.25, 0.55), 0.5)
 
 
+def level_tick():
+    """The level-up screen: a number lands. A soft, low wooden tap with a faint warm ring, quieter than a UI click."""
+    return finish(mix(decay(osc(330, 0.12), 0.03), gain(decay(osc(660, 0.12), 0.05), 0.25)), 0.3)
+
+
+def level_chime():
+    """The level-up screen: the last number has landed. One low warm chime (a soft open fifth that fades), no fanfare."""
+    a = mix(osc(196, 1.6), gain(osc(293.66, 1.6), 0.6), gain(osc(392, 1.6), 0.25))
+    return finish(decay(a, 0.55, attack=0.02), 0.42)
+
+
 def ui_click():
     return finish(mix(decay(osc(1200, 0.05), 0.012), gain(decay(osc(800, 0.05), 0.012), 0.5)), 0.35)
 
@@ -465,6 +476,7 @@ SOUNDS = {
     "monster_attack": (monster_attack, None), "monster_hurt": (monster_hurt, None), "monster_die": (monster_die, None),
     "hero_hurt": (hero_hurt, None), "hero_die": (hero_die, None),
     "potion": (potion, None), "zap": (zap, None), "heal": (heal, None), "shield": (shield, None), "bless": (bless, None), "rumble": (rumble, None), "thunder": (thunder, None), "lightning": (lightning, None),"portcullis": (portcullis, None), "fireball": (fireball, None), "explosion": (explosion, None),
+    "level_tick": (level_tick, None), "level_chime": (level_chime, None),
     "ui_click": (ui_click, None), "ui_swap": (ui_swap, None), "save": (save, None), "load": (load, None),
     "level_complete": (level_complete, None), "game_over": (game_over, None),
 }

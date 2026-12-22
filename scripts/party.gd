@@ -93,6 +93,7 @@ class Member:
 	var hp: int
 	var level := 1       # The level applied to this hero (see level_up).
 	var points := 0      # Ability points earned and not yet spent (Party.allocate, at a camp).
+	var perk_choices := {}  # Level -> perk id, where the class offers two perks at a level (Party.choose_perk; saved).
 	var cooldown_left := 0.0
 
 	# Inventory: an ItemStack or null per slot. Hands and armour hold one item, except
@@ -425,7 +426,7 @@ func save_state() -> Dictionary:
 			"food": {"left": m.food_left, "rate": m.food_rate, "sick_left": m.sick_left, "sick_rate": m.sick_rate},
 			"hands": m.hands.map(SaveData.stack_to_data), "armour": SaveData.stack_to_data(m.armour),
 			"backpack": m.backpack.map(SaveData.stack_to_data), "quick": m.quick.map(SaveData.stack_to_data),
-			"buffs": buffs, "base": m.base.to_data(), "level": m.level, "points": m.points,
+			"buffs": buffs, "base": m.base.to_data(), "level": m.level, "points": m.points, "perk_choices": _choices_data(m),
 		})
 	return {"formation": formation.duplicate(), "heroes": heroes, "xp": xp, "holy_light": holy_light_left}
 
@@ -476,6 +477,8 @@ static func validate_state(d, count := -1) -> String:
 			problem = SaveData.maybe(h, "level", "number", "saved hero")
 		if problem == "":
 			problem = SaveData.maybe(h, "points", "number", "saved hero")
+		if problem == "":
+			problem = SaveData.maybe(h, "perk_choices", "dict", "saved hero")
 		if problem != "":
 			return problem
 		var index := int(h.hero)
@@ -509,6 +512,10 @@ func load_state(d: Dictionary) -> void:
 		_set_level(m, int(h.get("level", earned_level())))
 		m.base.from_data(h.get("base", {}))
 		m.points = maxi(0, int(h.get("points", m.points)))  # (An older save: the points its levels earned, unspent.)
+		m.perk_choices.clear()  # (An older save has none.)
+		for key in h.get("perk_choices", {}):
+			if str(key).is_valid_int():
+				m.perk_choices[int(key)] = str(h.perk_choices[key])
 		m.hp = clampi(int(h.hp), 0, stats(m).max_hp)
 		m.mana = clampf(float(h.mana), 0.0, float(stats(m).max_mana))
 		var alive: bool = m.hp > 0
@@ -632,7 +639,15 @@ func apply_waiting_levels(with_sound := true) -> void:
 
 ## Class perks (7i.4; scripts/perk_def.gd): the PerkDefs this hero's class has unlocked at the level they have taken.
 func perks_of(m: Member) -> Array:
-	return Levelling.perks_at(m.def, m.level) if m != null else []
+	return Levelling.perks_at(m.def, m.level, m.perk_choices) if m != null else []
+
+
+## Take one of the perks offered at `level` (the level-up screen's choice). False if the class offers no such perk there.
+func choose_perk(m: Member, level: int, perk_id: String) -> bool:
+	if m == null or not Levelling.perk_options(m.def, level).any(func(p): return p.id == perk_id):
+		return false
+	m.perk_choices[level] = perk_id
+	return true
 
 
 ## One perk effect for this hero: the sum of `key` over their unlocked perks, 0 if none has it. Every perk hook asks this,
@@ -651,6 +666,14 @@ func party_perk_value(key: String) -> float:
 		if m.is_alive():
 			best = maxf(best, perk_value(m, key))
 	return best
+
+
+## Perk choices for the save: JSON keys are strings.
+func _choices_data(m: Member) -> Dictionary:
+	var out := {}
+	for level in m.perk_choices:
+		out[str(level)] = m.perk_choices[level]
+	return out
 
 
 ## The hero in this party with this hero_index (a trap's setter), or null.

@@ -157,6 +157,22 @@ func event(event_name: String, context := {}) -> Array:
 	return out
 
 
+## One line that fits this event and context, its text filled in, WITHOUT saying it (no chance, cooldown, gap or quiet): what the
+## level-up screen shows when the log had nothing for it. "" if no line fits.
+func pick_line(event_name: String, context := {}) -> String:
+	var all_lines: Array = events.get(event_name, {}).get("lines", [])
+	var fits := []
+	for i in all_lines.size():
+		if _fits(all_lines[i], context, event_name, str(i)) and not all_lines[i].get("always", false):
+			fits.append(all_lines[i])
+	if fits.is_empty():
+		return ""
+	var top := int(fits.map(func(l): return int(l.get("priority", 0))).max())
+	var best := fits.filter(func(l): return int(l.get("priority", 0)) == top)  # for l in fits: keep the top priority
+	var line: Dictionary = best[CombatRules.rng().randi_range(0, best.size() - 1)]
+	return _fill(str(line.get("text", "")), context, _speaker_of(line, context))
+
+
 ## Say one line now: the log, `said`, the gap clock and (for a once-line) the run flag. Returns what was shown.
 func _say(line: Dictionary, context: Dictionary, event_name: String, path: String) -> String:
 	var speaker := _speaker_of(line, context)

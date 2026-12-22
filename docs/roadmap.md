@@ -2373,6 +2373,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Click to use: tips teach left-click for doors, levers and keys, and a click pulls a lever before a sconce on the same wall (`3e2779b`)
 - [x] Quick buttons beside the log: save, load and campfire (uses a Hearth Coal from any pack), PixelLab icons (`e19368c`)
 - [x] Estate tiles: a damp estate look (moss-grown pavers, breeze-block walls, concrete ceiling, drain grate, underpass) as a level theme with an ESTATE menu level, a look prototype (`df6ebd3`, `c465be1`)
+- [x] The level-up screen: one template every hero goes through at camp (parchment page in the iron frame, portrait lit by the fire, old -> new numbers rolling up with a gold tick, the perk panel with a choice of two where a class offers one, a line from the hero, NEXT and SKIP ALL, embers and a warm pulse from PixelLab's VFX tool, a low chime), and the test room's ' key that fakes one for each class (the commit "Level-up screen: ...")
 
 ## Ideas inbox
 
