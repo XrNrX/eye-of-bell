@@ -12,7 +12,7 @@ Updated 18 Nov from docs/design/expansion\_design.md (sections 2 and 3 "7i"): le
 - [x] 7i.2 Shared XP
 - [x] 7i.3 Level up at the campfire
 - [x] 7i.4 Class perks
-- [x] 7i.6 Ability scores and points (built on request: 3 points a level, spent at the camp fire)
+- [x] 7i.6 Ability scores and points (built on request: 5 points a level (3 when first built), spent at the camp fire)
 - [x] 7i.5 Banter, character sheet and saving
 
 **7i.1 prompt (Levelling rules into the combat page)**

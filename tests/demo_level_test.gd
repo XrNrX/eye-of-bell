@@ -169,7 +169,7 @@ func _check_sump() -> void:
 	DungeonMap.use_level("")
 	check("sump: floor 1 goes back to the dungeon's own tiles", DungeonMap.theme == "")
 
-## Shared XP: awarded from the event bus, levels waiting until a camp or the stairs, saved. The demo takes the short curve.
+## Shared XP: awarded from the event bus, levels waiting until the player asks at a camp, saved. One curve everywhere.
 func _check_levelling() -> void:
 	var party: Node = get_first_node_in_group("party")
 	var dungeon: Node = get_first_node_in_group("dungeon")

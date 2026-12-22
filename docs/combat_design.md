@@ -380,7 +380,7 @@ point; Intelligence (Mage) and Wisdom (Cleric) +2 mana and +1 spell damage or he
 Monsters follow the old table up to level 5, then gently: +10% HP a level, +1 attack every fourth level, +1 damage every third,
 +1 defence every sixth (a skeleton at 20: 38 HP, attack 8, defence 5, damage 8-13).
 
-Roadmap phase 7i. **Built:** shared XP, the curve, the gains, levels that wait for a camp or the stairs (7i.2), levelling up by the fire (7i.3), the level 3 perks (7i.4), and level-up banter with the perks on the character sheet (7i.5). The level 5 perks are names only. The source is `docs/design/expansion_design.md` sections 2 and 3 "7i".
+Roadmap phase 7i. **Built:** shared XP, the curve, the gains, levels that wait until the player asks for them at a camp (7i.2), levelling up by the fire (7i.3), the level 3 perks (7i.4), and level-up banter with the perks on the character sheet (7i.5). The level 5 perks are names only. The source is `docs/design/expansion_design.md` sections 2 and 3 "7i".
 
 **XP** is one number for the whole party, shared by everyone, dead or alive. Clever play earns as much as fighting.
 
@@ -393,13 +393,13 @@ Roadmap phase 7i. **Built:** shared XP, the curve, the gains, levels that wait f
 | Legendary found | 30 |
 | Remains searched | 5 |
 
-**Level curve** (the cap is 5):
+**Level curve** (levels 1 to 20, one curve everywhere, `Levelling.CURVE`):
 
-| Level | 1 | 2 | 3 | 4 | 5 |
-|---|---|---|---|---|---|
-| Total XP | 0 | 150 | 400 | 800 | 1400 |
+| Level | 1 | 2 | 3 | 4 | 5 | 6 and on |
+|---|---|---|---|---|---|---|
+| Total XP | 0 | 100 | 250 | 450 | 700 | +250 a level (4450 at 20) |
 
-Floor 1 as designed holds 930 XP: level 2 on the critical path, 3 with the north-east rooms (the aim for most parties at the stairs), 4 for a thorough party. Level 5 cannot be reached there; it waits for floor 2.
+Floor 1 as designed holds about 930 XP: level 5 for a thorough party. Each floor after it is meant to give about four levels, over five planned floors.
 
 **Gains** (fixed, never rolled; the "Each level" column applies at every level, the others are added at that level):
 
@@ -422,10 +422,10 @@ How they work in the game: Follow-through is rolled on each landed melee blow (n
 **Rules**
 
 - Each XP award is its own short log line, under the line for the event.
-- A level waits until the next camp, shown as a small warm mark on the portrait, and is applied one hero at a time. A waiting level is also applied at the stairs, so XP is never lost.
+- A level waits, shown as a small warm mark on the portrait, until the player asks for it at a camp fire (a hero's bed, the fire itself, or LEVEL UP in a campfire's pop-up). Nothing levels by itself: not at the stairs, not by resting. XP is shared and kept, so waiting loses nothing.
 - An interrupted rest keeps its levels.
 
-**In the game:** XP is earned in every level. The Demo Level and test room use a lower curve of 0 / 100 / 250 / 450 / 700, so that level 5 can be reached there. A secret is a cracked or corrupted wall that the level lists in `SECRETS` (floor 1: the west closet and the nook above room 3). At a camp the waiting levels land during the rest, one hero at a time, with the gains counting up on the bedroll; a click skips, and a rest cut short (stopped, walked out of, or broken by a fight) still keeps them all. The stairs apply whatever is waiting. Remains (7j) and real ambushes (7d) do not exist yet; the test room's stand-in ambush pays its 60. Numbers: `scripts/levelling.gd`.
+**In the game:** XP is earned in every level, on the same curve. A secret is a cracked or corrupted wall that the level lists in `SECRETS` (floor 1: the west closet and the nook above room 3). At a camp the levels asked for land one hero at a time, with the gains counting up on the bedroll; a click skips, and a rest cut short (stopped, walked out of, or broken by a fight) still keeps every level already asked for. The stairs apply nothing: waiting levels go with the party. Remains (7j) and real ambushes (7d) do not exist yet; the test room's stand-in ambush pays its 60. Numbers: `scripts/levelling.gd`.
 
 ## Holy Light (the Cleric)
 
@@ -455,7 +455,7 @@ points), so levelling still helps, but it no longer outruns the dungeon. Numbers
 
 *Numbers changed on 9 Dec 2026: see the note at the top of "Levelling".*
 
-Roadmap 7i.6. **Built.** Every level from 2 to 5 gives points to spend on ability scores at the camp fire, on top
+Roadmap 7i.6. **Built.** Every level gives points to spend on ability scores at the camp fire, on top
 of the fixed gains above.
 
 **The six scores** are the character generator's (8b): Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma, 3 to
@@ -477,8 +477,8 @@ rolled and spent points, and every point does something.
 
 **Points**
 
-- **3 points a level**, so 12 by level 5. They arrive with the level, at the camp fire.
-- **A score can go no higher than 18** (the generator's top). Points only go up: no score is ever lowered.
+- **5 points a level** (`Levelling.POINTS_PER_LEVEL`), so 20 by level 5 and 95 by level 20. They arrive with the level, at the camp fire.
+- **A score can go no higher than 100** (`Levelling.SCORE_CAP`). Points only go up: no score is ever lowered.
 - **Points can be saved.** Unspent points stay with the hero, shown as a small marker on the portrait, and can be spent at
   any later camp. Once confirmed, points are never taken back.
 

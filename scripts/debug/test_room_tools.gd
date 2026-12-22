@@ -10,8 +10,8 @@ extends CanvasLayer
 ## MonsterDefs, so live monsters feel it on their next move; never saved: copy what feels right into data/monsters/*.tres),
 ## Y puts the values from the files back, ; spawns a pack of three skeletons ahead. \\ lifts the light room's curse zone or puts it back. Camp survival: , wounds, drains and sickens the party, . makes camp without a bedroll. Hit effects: - plays the next monster kind's
 ## hit effect (MonsterDef.hit_effect) across the view, from the front, the left, the right and behind in turn, with no damage. Held monster: 9 holds the monster in front
-## (Hold Monster's status and time, with no resistance roll and no mana), 0 frees every held monster. X and U call Party.add_xp / Party.level_up_party;
-## those exist and say so in the log until then. A new system gets a station in levels/test_room.gd and, if it needs one, a key here.
+## (Hold Monster's status and time, with no resistance roll and no mana), 0 frees every held monster. X calls Party.add_xp (+500 XP), U Party.grant_level
+## (just enough XP for the next level, which waits for the camp fire). A new system gets a station in levels/test_room.gd and, if it needs one, a key here.
 ##
 ## On arriving, every item in data/items is put in the heroes' backpacks (one of each, full stacks of stackables, shared round the
 ## party; their hands are left alone), for quick access. The item table still has one of each on the floor.

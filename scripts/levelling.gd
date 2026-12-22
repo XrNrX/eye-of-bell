@@ -1,6 +1,6 @@
 extends RefCounted
 ## LEVELLING (levels 1 to 20, about four a dungeon floor over five floors; roadmap phase 7i). The numbers and nothing else: Party holds the XP and awards it from the event bus
-## (Party.add_xp), and each hero's level is applied at a camp or the stairs (Party.level_up). The table is
+## (Party.add_xp), and each hero's level is applied when the player asks for it at a camp fire (Party.level_up). The table is
 ## docs/design/expansion_design.md section 2. Perks are data on the class (7i.4, below). Not built yet: banter (7i.5).
 
 const DungeonMap := preload("res://scripts/dungeon_map.gd")

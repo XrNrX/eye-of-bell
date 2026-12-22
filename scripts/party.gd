@@ -619,7 +619,7 @@ func level_up(m: Member) -> Dictionary:
 	return add
 
 
-## Every waiting level at once, in party order (the stairs, and what is left when a rest ends). The camp is quiet about it.
+## Every waiting level at once, in party order: for tests and debug only (nothing in play levels by itself).
 func apply_waiting_levels(with_sound := true) -> void:
 	var any := false
 	for m in members:
@@ -716,7 +716,7 @@ func grant_level() -> void:
 		add_xp(curve()[earned_level()] - xp, "test")
 
 
-## The test room's U key: give enough XP for the next level if none waits, then apply what waits.
+## For tests and debug: give enough XP for the next level if none waits, then apply what waits (the U key uses grant_level).
 func level_up_party() -> void:
 	var waiting := members.any(func(m): return level_up_ready(m))
 	if not waiting and earned_level() < curve().size():
