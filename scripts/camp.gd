@@ -21,7 +21,6 @@ extends CanvasLayer
 
 const UiLayout := preload("res://scripts/ui_layout.gd")
 const StonePanel := preload("res://scripts/stone_panel.gd")
-const PointsPanel := preload("res://scripts/points_panel.gd")
 const Settings := preload("res://scripts/settings.gd")
 const Events := preload("res://scripts/game_events.gd")
 const SaveGame := preload("res://scripts/save_game.gd")
@@ -53,7 +52,7 @@ const LevelUpScreen := preload("res://scripts/level_up_screen.gd")
 var level_queue := []   # Members with a level still to take in this rest, in party order.
 var level_member = null  # The hero the level-up screen is showing (their perk choice lands on them).
 var screen: Control      # The level-up screen (scenes/level_up_screen.tscn), over the dimmed camp.
-var points_panel: PanelContainer  # Allocate points (points_panel.gd), after the level-ups.
+var points_panel: PanelContainer  # Allocate points (points_panel.gd): the level-up screen's points page (screen.points).
 var points_offered := {}  # Members already offered the panel this rest (LATER means not again unasked).
 var spend_button: Button
 var hint: Label  # The line under the beds: what a click does now.
@@ -180,8 +179,9 @@ func end(interrupted := false) -> void:
 	level_member = null
 	if screen != null:
 		screen.visible = false
-	if points_panel != null:
-		points_panel.visible = false  # Unconfirmed points stay unspent.
+	if screen != null and screen.mode == "points":
+		screen.visible = false
+		screen._set_mode("level")  # Unconfirmed points stay unspent.
 	active = false
 	party.camping = false
 	start_hp.clear()
@@ -309,17 +309,13 @@ func _build_screen() -> void:
 	spend_button.tooltip_text = "Spend ability points."
 	spend_button.pressed.connect(func(): points_offered.clear(); _offer_points())
 	root.add_child(spend_button)
-	points_panel = PointsPanel.new()
-	points_panel.position = Vector2(36, 24)
-	points_panel.custom_minimum_size = Vector2(344, 0)
-	points_panel.visible = false
-	points_panel.closed.connect(func(_confirmed): _offer_points())
-	root.add_child(points_panel)
 	screen = LEVEL_SCREEN.instantiate()
 	root.add_child(screen)  # Last: over the beds, the fire and every button.
 	screen.size = root.size
 	screen.next_pressed.connect(_on_level_next)
 	screen.skip_all_pressed.connect(skip_levels)
+	screen.points_closed.connect(_on_points_closed)
+	points_panel = screen.points
 
 
 func _label(text: String, colour: Color) -> Label:
@@ -412,7 +408,7 @@ func click_hero(slot: int) -> void:
 			_next_level()
 	elif active and m.points > 0 and not levelling():
 		points_offered[m] = true
-		points_panel.open(party, m)
+		screen.open_points(party, m)
 	elif not (active and levelling() and m.points > 0):
 		get_tree().call_group("inventory", "show_screen", slot, true)
 
@@ -580,12 +576,26 @@ func _settle_choice(m, perk_id: String, level := -1) -> void:
 			party.choose_perk(m, l, perk_id if options.any(func(p): return p.id == perk_id) else options[0].id)
 
 
-## NEXT on the screen: keep the perk picked, then the next hero waiting.
+## NEXT on the screen: keep the perk picked; then that hero's points, straight after their gains, if they have any; then the
+## next hero waiting.
 func _on_level_next(perk_id: String) -> void:
-	_settle_choice(level_member, perk_id)
+	var m = level_member
+	_settle_choice(m, perk_id)
 	level_member = null
+	if m != null and m.points > 0:
+		points_offered[m] = true
+		screen.open_points(party, m)
+	elif not level_queue.is_empty():
+		_next_level()
+	_refresh_beds()
+
+
+## The points page closed (CONFIRM or LATER): the next hero's level, else the next hero with points not yet offered.
+func _on_points_closed(_confirmed: bool) -> void:
 	if not level_queue.is_empty():
 		_next_level()
+	else:
+		_offer_points()
 	_refresh_beds()
 
 
@@ -596,7 +606,7 @@ func _offer_points() -> void:
 	for m in party.members:
 		if m.points > 0 and not points_offered.has(m):
 			points_offered[m] = true
-			points_panel.open(party, m)
+			screen.open_points(party, m)
 			return
 
 

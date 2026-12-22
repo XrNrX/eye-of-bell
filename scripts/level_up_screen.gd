@@ -14,9 +14,11 @@ extends Control
 
 signal next_pressed(perk_id: String)  # The perk chosen where there was a choice, else "".
 signal skip_all_pressed
+signal points_closed(confirmed: bool)  # The "Allocate points" page was confirmed or put off (LATER).
 
 const Settings := preload("res://scripts/settings.gd")
 const Levelling := preload("res://scripts/levelling.gd")
+const PointsPanel := preload("res://scripts/points_panel.gd")
 
 const PAGE := "res://art/ui/level_up/page.png"
 const TICK := "res://art/ui/level_up/tick.png"
@@ -46,6 +48,9 @@ const DIM := Color(0.043, 0.039, 0.063, 0.72)  # ink over the camp view
 const WARM := [Color(1.0, 1.0, 1.0), Color(1.15, 1.05, 0.88), Color(1.3, 1.13, 0.82), Color(1.15, 1.05, 0.88)]  # Stepped, never smooth.
 
 var data := {}
+var mode := "level"        # "level": the gains; "points": the hero's "Allocate points" page (open_points).
+var points: PanelContainer # The allocation panel (points_panel.gd) on the page's right; its numbers in the left column.
+var gains_head: Label
 var more := false
 var t := 0.0
 var done := false          # Every number has landed.
@@ -135,6 +140,7 @@ func _ready() -> void:
 
 ## Show one hero's level-up. `more`: another hero waits after this one (NEXT says so).
 func present(d: Dictionary, more_after := false) -> void:
+	_set_mode("level")
 	data = d
 	more = more_after
 	t = 0.0
@@ -150,6 +156,42 @@ func present(d: Dictionary, more_after := false) -> void:
 	line_label.visible = false
 	visible = true
 	_refresh()
+
+
+## The same page for spending a hero's points: their portrait on the left with what the points make of them (HP, mana, damage,
+## to hit, crit, changing as they move), the six scores on the right with - and +, the key scores marked in gold, a hint on
+## hover. Nothing is spent until CONFIRM (Enter); RESET puts them back; LATER keeps them.
+func open_points(party: Node, m) -> void:
+	data = {}
+	t = 0.0
+	done = true
+	portrait.texture = m.def.portrait
+	name_label.text = m.name()
+	class_label.text = m.def.display_name
+	level_label.text = "LEVEL %d" % m.level
+	_set_mode("points")
+	visible = true
+	points.open(party, m)
+	_refresh()
+
+
+func _set_mode(which: String) -> void:
+	mode = which
+	var on := which == "points"
+	points.visible = on
+	points.derived_box.visible = on
+	points.hint_label.visible = on
+	for n in [stats_box, gains_head, next_button, skip_button]:
+		n.visible = not on
+	if on:
+		perk_box.visible = false
+		line_label.visible = false
+
+
+func _on_points_closed(confirmed: bool) -> void:
+	visible = false
+	_set_mode("level")
+	points_closed.emit(confirmed)
 
 
 ## Jump to the end: every number landed, the perk and the line shown.
@@ -169,6 +211,9 @@ func needs_choice() -> bool:
 func press_next() -> void:
 	if not visible:
 		return
+	if mode == "points":
+		points.confirm()
+		return
 	if not done:
 		finish()
 		return
@@ -179,7 +224,7 @@ func press_next() -> void:
 
 
 func press_skip() -> void:
-	if not visible:
+	if not visible or mode == "points":
 		return
 	visible = false
 	skip_all_pressed.emit()
@@ -201,9 +246,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+		if event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER] or (event.physical_keycode == KEY_SPACE and mode == "level"):
 			get_viewport().set_input_as_handled()
-			press_next()
+			press_next()  # On the points page only Enter confirms: a stray Space spends nothing.
 
 
 # --------------------------------------------------------------------------
@@ -215,6 +260,9 @@ func _refresh() -> void:
 	for f in fx:
 		var i := 0 if still and f.still else int(t * float(f.fps)) % int(f.frames)
 		f.atlas.region = Rect2(i * f.size.x, 0, f.size.x, f.size.y)
+	if mode == "points":
+		portrait.self_modulate = WARM[1] if still else WARM[int(t * 4.0) % WARM.size()]
+		return
 	portrait.self_modulate = WARM[1] if still else WARM[int(t * 4.0) % WARM.size()]
 	var end_of_rows := 0.0
 	for r in rows:
@@ -378,9 +426,9 @@ func _build() -> void:
 	stats_box.size = Vector2(172, 96)
 	stats_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(stats_box)
-	var head := _label("GAINS", INK)
-	head.position = Vector2(176, 18)
-	page.add_child(head)
+	gains_head = _label("GAINS", INK)
+	gains_head.position = Vector2(176, 18)
+	page.add_child(gains_head)
 
 	# Foot: the perk, the line, the buttons.
 	perk_box = HBoxContainer.new()
@@ -397,6 +445,24 @@ func _build() -> void:
 	skip_button.pressed.connect(press_skip)
 	next_button = _button("NEXT", Vector2(256, 194), Vector2(92, 16))
 	next_button.pressed.connect(press_next)
+
+	# The points page: the panel on the right, its numbers in the left column under the hero.
+	points = PointsPanel.new()
+	points.paper = true
+	points.position = Vector2(170, 12)
+	points.custom_minimum_size = Vector2(180, 0)
+	page.add_child(points)
+	points.closed.connect(_on_points_closed)
+	page.add_child(points.derived_box)
+	points.derived_box.position = Vector2(46, 136)
+	page.add_child(points.hint_label)  # The hovered score's hint, across the foot of the page.
+	points.hint_label.position = Vector2(12, 196)
+	points.hint_label.size = Vector2(336, 10)
+	points.hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	points.hint_label.add_theme_color_override("font_color", RUST_700)
+	for b in points.find_children("*", "Button", true, false):
+		_style(b)
+	_set_mode("level")
 	_place_page()
 
 
@@ -452,7 +518,14 @@ func _button(text: String, at: Vector2, button_size: Vector2) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.position = at
+	_style(b)
+	page.add_child(b)
 	b.size = button_size
+	return b
+
+
+## The page's dark stone buttons.
+func _style(b: Button) -> void:
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", 8)
 	b.add_theme_color_override("font_color", BONE_300)
@@ -464,9 +537,6 @@ func _button(text: String, at: Vector2, button_size: Vector2) -> Button:
 	b.add_theme_stylebox_override("disabled", _box(STONE_700, STONE_700, 1))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.clip_text = true
-	page.add_child(b)
-	b.size = button_size
-	return b
 
 
 func _box(fill: Color, edge: Color, width := 1) -> StyleBoxFlat:

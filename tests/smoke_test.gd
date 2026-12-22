@@ -3744,14 +3744,42 @@ func _check_xp() -> void:
 	check("camp levels: Reduce flashing holds the warmth and the pool still", looks.all(func(l): return l == looks[0]))
 	settings_script.reduce_flashing = was_reduced
 	screen.press_next()
-	check("camp levels: NEXT brings the next hero", party.members[1].level == 2 and party.members[2].level == 1 and screen.visible and screen.name_label.text == party.members[1].name())
+	var pts: Node = screen.points
+	check("camp levels: NEXT turns the page to that hero's points", screen.visible and screen.mode == "points" and pts.visible
+			and pts.member == first and screen.name_label.text == first.name() and party.members[1].level == 1 and not screen.next_button.visible)
+	var keys: Array = Levelling.KEY_SCORES[first.class_id()]
+	check("camp levels: the key scores carry the gold marker, the rest none", Levelling.SCORES.all(func(k): return (pts.rows[k].marker.modulate.a > 0.0) == (k in keys)))
+	check("camp levels: a hint on hover, in a line", Levelling.SCORES.all(func(k): return pts.rows[k].name.tooltip_text == Levelling.SCORE_HINTS[k] and Levelling.SCORE_HINTS[k].length() <= 42))
+	pts.rows.wisdom.name.mouse_entered.emit()
+	check("camp levels: the hovered score's hint shows across the page", pts.hint_label.visible and pts.hint_label.text == Levelling.SCORE_HINTS.wisdom)
+	pts.rows.wisdom.name.mouse_exited.emit()
+	check("camp levels: the numbers sit in the page's left column", pts.derived_box.get_parent() == screen.page and pts.derived_box.visible)
+	var con_before: int = int(first.base.constitution)
+	var hp_text: String = pts.derived.hp.text
+	pts._move("constitution", 1)
+	check("camp levels: a point moved shows at once, and nothing is spent (%s -> %s)" % [hp_text, pts.derived.hp.text], pts.derived.hp.text != hp_text
+			and int(first.base.constitution) == con_before and first.points == Levelling.POINTS_PER_LEVEL)
+	pts.reset()
+	check("camp levels: RESET puts it back", pts.pending.is_empty() and pts.derived.hp.text == hp_text)
 	var space := InputEventKey.new()
 	space.physical_keycode = KEY_SPACE
 	space.pressed = true
+	pts._move("constitution", 1)
+	screen._unhandled_input(space)
+	check("camp levels: a stray Space spends nothing", screen.mode == "points" and first.points == Levelling.POINTS_PER_LEVEL)
+	var enter := InputEventKey.new()
+	enter.physical_keycode = KEY_ENTER
+	enter.pressed = true
+	screen._unhandled_input(enter)
+	check("camp levels: Enter confirms, and the next hero's level comes", int(first.base.constitution) == con_before + 1 and first.points == Levelling.POINTS_PER_LEVEL - 1
+			and party.members[1].level == 2 and screen.mode == "level" and screen.name_label.text == party.members[1].name())
 	screen._unhandled_input(space)
 	check("camp levels: Space first finishes the count", screen.done and screen.visible and party.members[2].level == 1)
 	screen._unhandled_input(space)
-	check("camp levels: then moves on", party.members[2].level == 2 and screen.name_label.text == party.members[2].name())
+	check("camp levels: then NEXT opens their points", screen.mode == "points" and pts.member == party.members[1])
+	pts.later()
+	check("camp levels: LATER keeps them and moves on", party.members[1].points == Levelling.POINTS_PER_LEVEL and party.members[2].level == 2
+			and screen.name_label.text == party.members[2].name() and screen.mode == "level")
 	screen.press_skip()
 	check("camp levels: SKIP ALL gives everyone left theirs at once", party.members.all(func(m): return m.level == 2) and not camp.levelling() and not screen.visible)
 	camp.end(false)

@@ -32,14 +32,14 @@ const SCORE_CAP := 100
 const SCORES := ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]
 const SCORE_NAMES := {"strength": "Strength", "dexterity": "Dexterity", "constitution": "Constitution",
 		"intelligence": "Intelligence", "wisdom": "Wisdom", "charisma": "Charisma"}
-## One line each, the narrator's voice: what a point does.
+## One line each, the narrator's voice: what a point does. At most 42 characters: it fits across the level-up page.
 const SCORE_HINTS := {
-	"strength": "Hits harder up close. Every 5 points, +1 damage.",
+	"strength": "Hits harder up close. +1 damage per 5.",
 	"dexterity": "Every 5 points: +2% to hit, +1% crit.",
 	"constitution": "+1 HP. Harder to kill, slower to bury.",
-	"intelligence": "Mage only. Every 5 points: +2 mana, +1 spell damage.",
-	"wisdom": "Cleric only. Every 5 points: +2 mana, +1 healing.",
-	"charisma": "Every 5 points, monsters would rather hit others.",
+	"intelligence": "Mage only. Every 5: +2 mana, +1 to spells.",
+	"wisdom": "Cleric only. Every 5: +2 mana, +1 healing.",
+	"charisma": "Every 5, monsters would rather hit others.",
 }
 const KEY_SCORES := {"fighter": ["strength", "constitution"], "cleric": ["wisdom", "constitution"],
 		"thief": ["dexterity", "strength"], "mage": ["intelligence", "constitution"]}

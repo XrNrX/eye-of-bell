@@ -232,15 +232,17 @@ func refresh(a_party: Node, slot: int) -> void:
 	spell_crit_row.visible = party.stats(m).spell_crit > 0
 	_show(rows.spell_crit, "%d%%" % party.stats(m).spell_crit, "", TEXT, "Chance a damage spell is critical")
 
+	var spent_total := 0
 	for key in Levelling.SCORES:
 		var l: Label = score_labels[key]
 		var spent: int = int(m.base.get(key)) - int(m.def.get(key))
+		spent_total += maxi(0, spent)
 		l.text = "%s %d" % [key.substr(0, 3).to_upper(), int(m.base.get(key))]
 		l.add_theme_color_override("font_color", BETTER if spent > 0 else TEXT)
 		l.tooltip_text = "%s. %s%s" % [Levelling.SCORE_NAMES[key], Levelling.SCORE_HINTS[key], " (+%d spent)" % spent if spent > 0 else ""]
-	points_label.visible = m.points > 0
-	points_label.text = "Points %d" % m.points
-	points_label.tooltip_text = "To spend at a camp fire."
+	points_label.visible = m.points > 0 or spent_total > 0  # The allocated total, and what waits.
+	points_label.text = "Spent %d Left %d" % [spent_total, m.points] if m.points > 0 else "Spent %d" % spent_total
+	points_label.tooltip_text = "Points put into scores, and those still to spend at a camp fire."
 
 	var hands: Array = m.hands
 	gear_labels[0].text = "L " + _item_name(hands[0])

@@ -1,7 +1,9 @@
 extends PanelContainer
 ## "Allocate points" (roadmap 7i.6, docs/combat_design.md "Ability scores and points"): one hero's six scores with - and +, the
 ## points left, and what they would make of the hero (HP, mana, damage, to hit, crit) as the points move. Nothing changes until
-## CONFIRM (Party.allocate); RESET puts the points back; LATER keeps them for another camp. The camp (camp.gd) opens it.
+## CONFIRM (Party.allocate); RESET puts the points back; LATER keeps them for another camp. It lives on the level-up screen's
+## parchment page (level_up_screen.gd, `paper` true: dark ink, and the derived numbers in `derived_box` for the page's left
+## column); the camp (camp.gd) opens it there after a hero's gains, from a bed or from SPEND POINTS.
 
 const Levelling := preload("res://scripts/levelling.gd")
 const CombatRules := preload("res://scripts/combat_rules.gd")
@@ -9,10 +11,12 @@ const StonePanel := preload("res://scripts/stone_panel.gd")
 
 signal closed(confirmed: bool)
 
-const TEXT := Color("9c9278")    # Palette bone_500
-const MUTED := Color("7b7a88")   # Palette stone_300
-const GOLD := Color("f5cf80")    # Palette torch_300
-const BETTER := Color("86a672")  # Palette slime_300
+var paper := false  # Set before it joins the tree: drawn on parchment (no panel of its own, ink-dark text).
+var TEXT := Color("9c9278")    # Palette bone_500
+var MUTED := Color("7b7a88")   # Palette stone_300
+var GOLD := Color("f5cf80")    # Palette torch_300
+var BETTER := Color("86a672")  # Palette slime_300
+var KEY_NAME := Color("f5cf80")  # A key score's name. Palette torch_300
 const SAMPLE_DEFENCE := 2        # "To hit" is shown against a skeleton's defence.
 
 var party: Node
@@ -22,10 +26,22 @@ var title: Label
 var left_label: Label
 var rows := {}          # score -> {marker, name, value, minus, plus}
 var derived := {}       # "hp", "mana", "damage", "hit", "crit" -> Label
+var derived_box: VBoxContainer  # Those labels; on paper the screen places it (it is not in this panel then).
+var buttons: HBoxContainer
+var hint_label: Label  # On paper: the hovered score's hint, on the page (the screen places it). Tooltips still work as well.
+const IDLE_HINT := "Gold marks the scores that suit the class."
 
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", StonePanel.make())
+	if paper:
+		TEXT = Color("0b0a10")      # Palette ink
+		MUTED = Color("7c4426")     # Palette rust_500
+		GOLD = Color("d99a36")      # Palette torch_500 (the key marker)
+		BETTER = Color("7a2224")    # Palette blood_500 (what has moved)
+		KEY_NAME = TEXT             # On paper the gold marker alone says which scores suit the class.
+		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	else:
+		add_theme_stylebox_override("panel", StonePanel.make())
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
@@ -34,7 +50,7 @@ func _ready() -> void:
 	var head := HBoxContainer.new()
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(head)
-	title = _label("", GOLD)
+	title = _label("", TEXT if paper else GOLD)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	left_label = _label("", TEXT)
@@ -57,7 +73,7 @@ func _ready() -> void:
 		marker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var name_label := _label(Levelling.SCORE_NAMES[key].to_upper(), TEXT)
-		name_label.custom_minimum_size.x = 100
+		name_label.custom_minimum_size.x = 96 if paper else 100
 		name_label.tooltip_text = Levelling.SCORE_HINTS[key]
 		name_label.mouse_filter = Control.MOUSE_FILTER_STOP
 		var value := _label("", TEXT)
@@ -71,11 +87,17 @@ func _ready() -> void:
 		for c in [marker, name_label, value, minus, plus]:
 			grid.add_child(c)
 		rows[key] = {"marker": marker, "name": name_label, "value": value, "minus": minus, "plus": plus}
+		for c in [name_label, value, minus, plus]:
+			c.mouse_entered.connect(_show_hint.bind(key))
+			c.mouse_exited.connect(_show_hint.bind(""))
 
 	var stats := VBoxContainer.new()
 	stats.add_theme_constant_override("separation", 3)
 	stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_child(stats)
+	derived_box = stats
+	hint_label = _label(IDLE_HINT, MUTED)
+	if not paper:
+		body.add_child(stats)
 	for key in ["hp", "mana", "damage", "hit", "crit"]:
 		derived[key] = _label("", TEXT)
 		stats.add_child(derived[key])
@@ -84,16 +106,20 @@ func _ready() -> void:
 	derived.damage.tooltip_text = "Fists or the weapon in hand."
 	derived.damage.mouse_filter = Control.MOUSE_FILTER_STOP
 
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 6)
+	buttons = HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 4 if paper else 6)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(buttons)
 	for b in [["RESET", reset], ["LATER", later], ["CONFIRM", confirm]]:
 		var button := _button(b[0], b[1])
-		button.custom_minimum_size = Vector2(72, 16)
+		button.custom_minimum_size = Vector2((68 if b[0] == "CONFIRM" else 52) if paper else 72, 16)
 		buttons.add_child(button)
 	buttons.get_child(1).tooltip_text = "Keep the points for another camp."
+
+
+func _show_hint(key: String) -> void:
+	hint_label.text = Levelling.SCORE_HINTS.get(key, IDLE_HINT)
 
 
 func _label(text: String, colour: Color) -> Label:
@@ -120,6 +146,7 @@ func open(a_party: Node, m) -> void:
 	party = a_party
 	member = m
 	pending.clear()
+	_show_hint("")
 	visible = true
 	refresh()
 
@@ -168,17 +195,17 @@ func confirm() -> void:
 func refresh() -> void:
 	if member == null:
 		return
-	title.text = member.name()
+	title.text = "ALLOCATE POINTS" if paper else member.name()
 	var left: int = member.points - spent()
-	left_label.text = "POINTS %d" % left
-	left_label.add_theme_color_override("font_color", GOLD if left > 0 else MUTED)
+	left_label.text = "LEFT %d" % left if paper else "POINTS %d" % left
+	left_label.add_theme_color_override("font_color", (BETTER if paper else GOLD) if left > 0 else MUTED)
 	var keys: Array = Levelling.KEY_SCORES.get(member.class_id(), [])
 	for key in Levelling.SCORES:
 		var r: Dictionary = rows[key]
 		var moved: int = pending.get(key, 0)
 		var score: int = int(member.base.get(key)) + moved
 		r.marker.modulate.a = 1.0 if key in keys else 0.0
-		r.name.add_theme_color_override("font_color", GOLD if key in keys else TEXT)
+		r.name.add_theme_color_override("font_color", KEY_NAME if key in keys else TEXT)
 		r.value.text = str(score)
 		r.value.add_theme_color_override("font_color", BETTER if moved > 0 else TEXT)
 		r.minus.disabled = moved <= 0
