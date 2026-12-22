@@ -380,7 +380,7 @@ point; Intelligence (Mage) and Wisdom (Cleric) +2 mana and +1 spell damage or he
 Monsters follow the old table up to level 5, then gently: +10% HP a level, +1 attack every fourth level, +1 damage every third,
 +1 defence every sixth (a skeleton at 20: 38 HP, attack 8, defence 5, damage 8-13).
 
-Roadmap phase 7i. **Built:** shared XP, the curve, the gains, levels that wait for a camp or the stairs (7i.2), and levelling up by the fire (7i.3). **Not built:** perks (7i.4), banter (7i.5). The source is `docs/design/expansion_design.md` sections 2 and 3 "7i".
+Roadmap phase 7i. **Built:** shared XP, the curve, the gains, levels that wait for a camp or the stairs (7i.2), levelling up by the fire (7i.3), and the level 3 perks (7i.4). **Not built:** banter (7i.5); the level 5 perks are names only. The source is `docs/design/expansion_design.md` sections 2 and 3 "7i".
 
 **XP** is one number for the whole party, shared by everyone, dead or alive. Clever play earns as much as fighting.
 
@@ -416,6 +416,8 @@ Floor 1 as designed holds 930 XP: level 2 on the critical path, 3 with the north
 - **Firm hand** (Cleric): Heal restores half as much again.
 - **Light fingers** (Thief): monsters drop loot half as often again; her traps never break.
 - **Deep breath** (Mage): his mana returns a quarter faster.
+
+How they work in the game: Follow-through is rolled on each landed melee blow (not throws or shots) and the log says "{hero} follows through."; Firm hand multiplies every healing spell the Cleric casts, Wisdom bonus included, rounded up; Light fingers raises every monster's drop chance by half while the Thief is alive (whoever lands the kill), and a bear trap she set never snaps its spring; Deep breath shortens the Mage's 6 s a point to 4.8 s. Each is data (`data/perks/`), shown on the camp's perk panel and on the character details panel.
 
 **Rules**
 

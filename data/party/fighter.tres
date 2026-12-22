@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=7 format=3]
+[gd_resource type="Resource" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/character_def.gd" id="1_def"]
 [ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="2_hand"]
@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" path="res://art/portraits/fighter/portrait_hurt.png" id="4_hurt"]
 [ext_resource type="Texture2D" path="res://art/portraits/fighter/portrait_dead.png" id="5_dead"]
 [ext_resource type="Resource" path="res://data/items/shield.tres" id="30_shield"]
+[ext_resource type="Resource" path="res://data/perks/follow_through.tres" id="60_perk0"]
+[ext_resource type="Resource" path="res://data/perks/stand_fast.tres" id="60_perk1"]
 
 [resource]
 script = ExtResource("1_def")
@@ -33,3 +35,4 @@ crit_base = 4
 finesse_crit = 0
 helpless_crit = 10
 spell_crit = 0
+perks = Array[Resource]([ExtResource("60_perk0"), ExtResource("60_perk1")])

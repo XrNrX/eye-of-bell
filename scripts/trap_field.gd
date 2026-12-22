@@ -186,7 +186,7 @@ func monster_entered(monster: Node) -> void:
 		_say("Something snaps shut nearby.")
 	if seen != "":
 		Events.send(get_tree(), "trap_triggered", [def, monster])
-	if def.break_chance > 0.0 and CombatRules.rng().randf() < def.break_chance:
+	if def.break_chance > 0.0 and not _setter_keeps_traps(entry.setter) and CombatRules.rng().randf() < def.break_chance:
 		if seen == "seen":
 			_say("The trap's spring snaps.")
 			get_tree().call_group("banter", "event", "trap_broke", {})
@@ -194,6 +194,14 @@ func monster_entered(monster: Node) -> void:
 	var dungeon := get_tree().get_first_node_in_group("dungeon")
 	if dungeon != null:
 		dungeon.place_item(cell, ItemStack.of(def, 1))  # Closed, it lies there to be picked up and set again.
+
+
+## Light fingers (a perk, traps_hold): a trap this hero set never breaks its spring.
+func _setter_keeps_traps(setter: int) -> bool:
+	var party := get_tree().get_first_node_in_group("party")
+	if party == null or not party.has_method("member_by_hero"):
+		return false
+	return party.perk_value(party.member_by_hero(setter), "traps_hold") > 0.0
 
 
 ## For the save: every armed trap (and any being set, as if it were done).

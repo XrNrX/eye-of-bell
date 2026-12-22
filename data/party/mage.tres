@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=8 format=3]
+[gd_resource type="Resource" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/character_def.gd" id="1_def"]
 [ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="2_hand"]
@@ -7,6 +7,8 @@
 [ext_resource type="Texture2D" path="res://art/portraits/mage/portrait_dead.png" id="5_dead"]
 [ext_resource type="Resource" path="res://data/items/spellbook.tres" id="20_kit"]
 [ext_resource type="Resource" path="res://data/items/dagger.tres" id="21_kit"]
+[ext_resource type="Resource" path="res://data/perks/deep_breath.tres" id="60_perk0"]
+[ext_resource type="Resource" path="res://data/perks/fifth_spell.tres" id="60_perk1"]
 
 [resource]
 script = ExtResource("1_def")
@@ -36,3 +38,4 @@ crit_base = 1
 finesse_crit = 0
 helpless_crit = 8
 spell_crit = 8
+perks = Array[Resource]([ExtResource("60_perk0"), ExtResource("60_perk1")])

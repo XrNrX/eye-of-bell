@@ -885,7 +885,13 @@ func _die(big := false, killer := -1) -> void:
 ## Maybe leave something on this tile (MonsterDef.drop_item, drop_chance), rolled with the combat dice so tests
 ## can seed it. The dungeon puts it on the floor (a pile if something is already there).
 func _drop_loot() -> void:
-	if def.drop_item == null or def.drop_chance <= 0.0 or CombatRules.rng().randf() >= def.drop_chance:
+	if def.drop_item == null or def.drop_chance <= 0.0:
+		return
+	var chance: float = def.drop_chance
+	var party := get_tree().get_first_node_in_group("party")
+	if party != null and party.has_method("party_perk_value"):
+		chance = minf(1.0, chance * (1.0 + party.party_perk_value("drop_more")))  # Light fingers: half as often again.
+	if CombatRules.rng().randf() >= chance:
 		return
 	var dungeon := get_tree().get_first_node_in_group("dungeon")
 	if dungeon == null:

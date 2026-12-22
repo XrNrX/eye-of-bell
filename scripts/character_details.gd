@@ -2,7 +2,7 @@ extends PanelContainer
 ## The rest of a hero's numbers: a second panel on the right of the inventory window (built and positioned by inventory_screen.gd,
 ## shown with the character sheet). The sheet has the main stats; this has what the ability scores, the class and the hero's
 ## condition add that the sheet has no room for: to-hit, melee and spell bonuses, charm, speed, trap setting time, mana regeneration
-## and what is wrong with them right now (eating, sick, shaken).
+## what is wrong with them right now (eating, sick, shaken) and the perks they have unlocked (7i.4).
 ## Pure view: it reads Party and writes nothing. refresh() is called by the inventory screen whenever it refreshes the sheet.
 ## Every value is Party.stats() with buffs counted, since these are the numbers combat really uses.
 
@@ -19,6 +19,8 @@ const WORSE := Color(0.659, 0.404, 0.227)   # Palette rust_300.
 var party: Node
 var rows := {}  # key -> {"row": HBoxContainer, "value": Label}
 var condition_label: Label
+var perks_title: Label
+var perks_label: Label  # Each unlocked perk's name and line (7i.4), or "None yet" until level 3.
 
 
 func _ready() -> void:
@@ -44,6 +46,12 @@ func _ready() -> void:
 	condition_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	condition_label.custom_minimum_size.x = WIDTH - 16.0
 	col.add_child(condition_label)
+	perks_title = _label("Perks", MUTED)
+	col.add_child(perks_title)
+	perks_label = _label("", TEXT)
+	perks_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	perks_label.custom_minimum_size.x = WIDTH - 16.0
+	col.add_child(perks_label)
 
 
 func _label(text: String, colour: Color) -> Label:
@@ -95,7 +103,9 @@ func refresh(a_party: Node, slot: int) -> void:
 	_set_row("charm", str(s.charm), s.charm != 0)
 	_set_row("helpless", "%d%%" % s.helpless_crit)
 	_set_row("trap", "x%.1f" % s.trap_set_time, true, BETTER if s.trap_set_time < 1.0 else TEXT)
-	_set_row("regen", "1 per %ds" % int(party.MANA_REGEN_TIME), caster)
+	var regen_scale: float = 1.0 + (party.perk_value(m, "mana_faster") if party.has_method("perk_value") else 0.0)  # Deep breath
+	var regen_text := "1 per %ds" % int(party.MANA_REGEN_TIME) if regen_scale == 1.0 else "1 per %.1fs" % (party.MANA_REGEN_TIME / regen_scale)
+	_set_row("regen", regen_text, caster, BETTER if regen_scale > 1.0 else TEXT)
 
 	var lines := []
 	if not m.is_alive():
@@ -110,3 +120,10 @@ func refresh(a_party: Node, slot: int) -> void:
 		lines.append("Well")
 	condition_label.text = "\n".join(lines)
 	condition_label.add_theme_color_override("font_color", TEXT if lines[0] == "Well" else WORSE)
+
+	var perks: Array = party.perks_of(m) if party.has_method("perks_of") else []
+	var perk_lines := []
+	for perk in perks:
+		perk_lines.append("%s: %s" % [perk.display_name, perk.text])
+	perks_label.text = "\n".join(perk_lines) if not perk_lines.is_empty() else "None yet"
+	perks_label.add_theme_color_override("font_color", TITLE if not perk_lines.is_empty() else MUTED)

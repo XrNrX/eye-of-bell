@@ -244,7 +244,7 @@ func _process(delta: float) -> void:
 				m.shaken_left = 0.0
 				_say("%s's faith steadies." % m.name())
 		else:
-			m.mana = minf(stats(m).max_mana, m.mana + delta / MANA_REGEN_TIME)
+			m.mana = minf(stats(m).max_mana, m.mana + delta / MANA_REGEN_TIME * (1.0 + perk_value(m, "mana_faster")))  # Deep breath
 		for b in m.buffs:
 			b.left -= delta
 		m.buffs = m.buffs.filter(func(b): return b.left > 0.0)
@@ -614,7 +614,7 @@ func level_up(m: Member) -> Dictionary:
 	_sync_monster_level()
 	_say("%s reaches level %d." % [m.name(), m.level])
 	add["level"] = m.level
-	add["perk"] = Levelling.perk_at(m.class_id(), m.level)
+	add["perk"] = Levelling.perk_at(m.def, m.level)
 	return add
 
 
@@ -627,6 +627,37 @@ func apply_waiting_levels(with_sound := true) -> void:
 			any = true
 	if any and with_sound:
 		_cue("bless")
+
+
+## Class perks (7i.4; scripts/perk_def.gd): the PerkDefs this hero's class has unlocked at the level they have taken.
+func perks_of(m: Member) -> Array:
+	return Levelling.perks_at(m.def, m.level) if m != null else []
+
+
+## One perk effect for this hero: the sum of `key` over their unlocked perks, 0 if none has it. Every perk hook asks this,
+## so no code checks a class name.
+func perk_value(m: Member, key: String) -> float:
+	var total := 0.0
+	for perk in perks_of(m):
+		total += float(perk.effects.get(key, 0.0))
+	return total
+
+
+## A perk that helps the whole party (Light fingers' drops): the largest `key` among the living heroes.
+func party_perk_value(key: String) -> float:
+	var best := 0.0
+	for m in members:
+		if m.is_alive():
+			best = maxf(best, perk_value(m, key))
+	return best
+
+
+## The hero in this party with this hero_index (a trap's setter), or null.
+func member_by_hero(hero_index: int) -> Member:
+	for m in members:
+		if m.hero_index == hero_index:
+			return m
+	return null
 
 
 ## What the ability scores add (docs/combat_design.md "Ability scores and points"), each counted from the class's starting
@@ -1414,7 +1445,9 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 				if t.hp >= stats(t).max_hp:
 					_say("%s is already healthy." % t.name())
 					return false
-				var healed := heal(t, CombatRules.roll_damage(spell.heal_min, spell.heal_max) + stats(m).heal_bonus, "spell")  # Wisdom
+				var amount: int = CombatRules.roll_damage(spell.heal_min, spell.heal_max) + stats(m).heal_bonus  # Wisdom
+				amount = ceili(amount * (1.0 + perk_value(m, "heal_more")) - 0.001)  # Firm hand: half as much again.
+				var healed := heal(t, amount, "spell")
 				text = "%s casts %s on %s (+%d HP)." % [who, spell.display_name, t.name(), healed]
 			if spell.duration > 0.0:
 				_add_buff(t, spell)
@@ -2864,6 +2897,7 @@ func _melee(m: Member, hand: int) -> void:
 		_banter("hit_held", m, weapon)
 	if result.hit and not result.crit:
 		_cue("hit")
+	var followed: bool = result.hit and _follow_through(m)
 	if result.fail:
 		_critical_fail(m, hand, weapon, false, front)
 	elif not result.hit:
@@ -2876,6 +2910,19 @@ func _melee(m: Member, hand: int) -> void:
 		_say("The %s recoils from the flame." % target.def.display_name.to_lower())
 	if oil_fire > 0:
 		_say("The oil on the %s burns." % weapon.display_name.to_lower() if m.oiled_hits > 0 else "The last of the oil on the %s burns." % weapon.display_name.to_lower())
+	if followed:
+		_say("%s follows through." % m.name())
+
+
+## Follow-through (a perk): with its chance, a landed blow halves the wait before this hero's next action. Rolled only for a
+## hero who has it, so nobody else's dice change.
+func _follow_through(m: Member) -> bool:
+	var chance := perk_value(m, "follow_through")
+	if chance <= 0.0 or CombatRules.rng().randf() >= chance:
+		return false
+	m.cooldown_left *= 0.5
+	cooldown_started.emit(m.slot, m.cooldown_left)
+	return true
 
 
 ## The line for a landed attack; a crit gets the CRITICAL! prefix and colour, and maybe a remark.

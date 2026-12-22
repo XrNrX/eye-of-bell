@@ -124,6 +124,7 @@ func _init() -> void:
 	_check_hero_stats()
 	await _check_xp()
 	await _check_points()
+	_check_perks()
 	_check_quiver()
 	_check_shield()
 	await _check_holy_light()
@@ -3726,7 +3727,6 @@ func _check_xp() -> void:
 
 	# An interrupted rest keeps its levels.
 	party.add_xp(250, "test")  # 400: level 3.
-	Levelling.PERKS = {first.class_id(): {"level": 3, "name": "Test perk", "text": "A test."}}
 	camp.begin()
 	camp.end(true)
 	check("camp levels: a rest ended without asking leaves them waiting", party.members.all(func(m): return m.level == 2 and party.level_up_ready(m)))
@@ -3743,7 +3743,9 @@ func _check_xp() -> void:
 		party._set_level(m, 2)
 	camp.begin()
 	camp.level_all()
-	check("camp levels: a new perk shows its panel", camp.perk_panel.visible and camp.perk_title.text.ends_with("Test perk") and camp.perk_text.text == "A test.")
+	var first_perk: Dictionary = Levelling.perk_at(first.def, 3)
+	check("camp levels: a new perk shows its panel (%s)" % first_perk.get("name", "none"), not first_perk.is_empty() and camp.perk_panel.visible
+			and camp.perk_title.text.ends_with(first_perk.name) and camp.perk_text.text == first_perk.text)
 	camp._process(5.0)
 	check("camp levels: and the next hero waits for it", party.members[1].level == 2)
 	var click := InputEventMouseButton.new()
@@ -3752,7 +3754,6 @@ func _check_xp() -> void:
 	camp._background_input(click)
 	check("camp levels: a click closes it", not camp.perk_panel.visible and party.members[1].level == 2)
 	camp.end(false)
-	Levelling.PERKS = {}
 
 	for m in party.members:
 		party._set_level(m, 1)
@@ -3761,6 +3762,83 @@ func _check_xp() -> void:
 
 
 ## Ability points (7i.6): 5 a level, spent at camp, each score's effect counted from the class's starting value, saved.
+## Class perks (7i.4): data on each class, unlocked at level 3, each doing its one thing through Party.perk_value.
+func _check_perks() -> void:
+	var Levelling := load("res://scripts/levelling.gd")
+	var by := {}
+	for m in party.members:
+		party._set_level(m, 1)
+		m.hp = mini(maxi(1, m.hp), m.base.max_hp)
+		m.cooldown_left = 0.0
+		by[m.class_id()] = m
+	var names := {"fighter": "Follow-through", "cleric": "Firm hand", "thief": "Light fingers", "mage": "Deep breath"}
+	for id in names:
+		check("perks: the %s's level 3 perk is %s" % [id, names[id]], Levelling.perk_at(by[id].def, 3).get("name", "") == names[id])
+		check("perks: the %s's level 5 perk is only a name" % id, Levelling.perk_at(by[id].def, 5).is_empty()
+				and by[id].def.perks.any(func(p): return p.level == 5 and p.placeholder))
+	check("perks: none before level 3", party.members.all(func(m): return party.perks_of(m).is_empty()) and party.perk_value(by.fighter, "follow_through") == 0.0)
+	for m in party.members:
+		party._set_level(m, 3)
+		m.hp = m.base.max_hp
+	check("perks: one each at level 3", party.members.all(func(m): return party.perks_of(m).size() == 1))
+	check("perks: the numbers (20% follow-through, heal +50%, drops +50%, mana +25%)", party.perk_value(by.fighter, "follow_through") == 0.2
+			and party.perk_value(by.cleric, "heal_more") == 0.5 and party.perk_value(by.thief, "drop_more") == 0.5
+			and party.perk_value(by.mage, "mana_faster") == 0.25 and party.perk_value(by.fighter, "heal_more") == 0.0)
+	check("perks: Light fingers helps the party only while the thief lives", party.party_perk_value("drop_more") == 0.5)
+	by.thief.hp = 0
+	check("perks: (the thief down: no extra drops)", party.party_perk_value("drop_more") == 0.0)
+	by.thief.hp = by.thief.base.max_hp
+
+	# Deep breath: the mage's mana returns a quarter faster than the cleric's.
+	by.mage.mana = 0.0
+	by.cleric.mana = 0.0
+	by.cleric.shaken_left = 0.0
+	party._process(6.0)
+	check("perks: Deep breath (mage %.2f mana in 6 s, cleric %.2f)" % [by.mage.mana, by.cleric.mana], is_equal_approx(by.mage.mana, 1.25) and is_equal_approx(by.cleric.mana, 1.0))
+
+	# Firm hand: the cleric's Heal mends half as much again (rounded up).
+	var heal_spell: Resource = load("res://data/spells/heal.tres")
+	var hurt_one = by.fighter
+	CombatRules.seed_rng(41)
+	var plain_roll: int = CombatRules.roll_damage(heal_spell.heal_min, heal_spell.heal_max) + party.stats(by.cleric).heal_bonus
+	CombatRules.seed_rng(41)
+	hurt_one.hp = 1
+	by.cleric.mana = 20.0
+	by.cleric.cooldown_left = 0.0
+	var symbol_hand := -1
+	for i in 2:
+		if by.cleric.hands[i] != null and by.cleric.hands[i].def.magic == by.cleric.def.magic and by.cleric.hands[i].def.spells.has(heal_spell):
+			symbol_hand = i
+	var cast_ok: bool = symbol_hand >= 0 and party.cast(by.cleric.slot, symbol_hand, heal_spell, hurt_one.slot)
+	check("perks: Firm hand (a roll of %d heals %d)" % [plain_roll, hurt_one.hp - 1], cast_ok and hurt_one.hp - 1 == mini(ceili(plain_roll * 1.5 - 0.001), hurt_one.base.max_hp - 1))
+	hurt_one.hp = hurt_one.base.max_hp
+	by.cleric.cooldown_left = 0.0
+
+	# Follow-through: some landed blows halve the fighter's wait, and he says so.
+	var plain_wait: float = CombatRules.hero_cooldown(party.stats(by.fighter).speed)
+	var halved := 0
+	var hits := 60
+	var exact := true
+	for i in hits:
+		by.fighter.cooldown_left = plain_wait
+		if party._follow_through(by.fighter):
+			halved += 1
+			exact = exact and is_equal_approx(by.fighter.cooldown_left, plain_wait * 0.5)
+	check("perks: Follow-through halves the wait", halved > 0 and exact)
+	by.fighter.cooldown_left = 0.0
+	check("perks: Follow-through comes now and then (%d of %d)" % [halved, hits], halved > 3 and halved < 25)
+	check("perks: and never for a hero without it", not party._follow_through(by.mage))
+
+	# Light fingers' traps: a trap the thief set never breaks; one the fighter set still can.
+	var traps: Node = get_first_node_in_group("traps")
+	check("perks: Light fingers keeps the thief's traps whole", traps._setter_keeps_traps(by.thief.hero_index) and not traps._setter_keeps_traps(by.fighter.hero_index))
+
+	for m in party.members:
+		party._set_level(m, 1)
+		m.hp = mini(maxi(1, m.hp), m.base.max_hp)
+	party.xp = 0
+
+
 func _check_points() -> void:
 	var by := {}
 	for m in party.members:

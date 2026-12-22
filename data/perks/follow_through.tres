@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "follow_through"
+display_name = "Follow-through"
+level = 3
+text = "A landed blow may halve the wait before the next."
+placeholder = false
+effects = {"follow_through": 0.2}

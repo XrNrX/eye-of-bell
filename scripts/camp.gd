@@ -685,7 +685,7 @@ func _make_card(i: int) -> Dictionary:
 	return {"root": holder, "title": lines[0], "hp": lines[1], "mana": lines[2], "other": lines[3], "glint": glint, "atlas": atlas}
 
 
-## The short panel for a new perk (Levelling.PERKS; none exist until 7i.4).
+## The short panel for a new perk (CharacterDef.perks, 7i.4).
 func _make_perk_panel() -> void:
 	perk_panel = PanelContainer.new()
 	perk_panel.position = Vector2(108, 56)

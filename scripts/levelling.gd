@@ -1,7 +1,7 @@
 extends RefCounted
 ## LEVELLING (levels 1 to 20, about four a dungeon floor over five floors; roadmap phase 7i). The numbers and nothing else: Party holds the XP and awards it from the event bus
 ## (Party.add_xp), and each hero's level is applied at a camp or the stairs (Party.level_up). The table is
-## docs/design/expansion_design.md section 2. Not built yet: the perks (7i.4), banter (7i.5).
+## docs/design/expansion_design.md section 2. Perks are data on the class (7i.4, below). Not built yet: banter (7i.5).
 
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 
@@ -82,15 +82,26 @@ static func monster_stats(def: Resource) -> Scaled:
 	return s
 
 
-## Perks a level unlocks, by class id: {"level": 3, "name": ..., "text": ...}. Empty until 7i.4 adds the four, so the camp's
-## perk panel never shows one that does nothing.
-static var PERKS := {}
+## Perks (7i.4) are data on the class: CharacterDef.perks, PerkDef files in data/perks/. A placeholder (the level 5 ones,
+## named only) is never unlocked or shown.
+
+## The perk this class unlocks at exactly `level` as {"id", "name", "text"} (the camp's perk panel), or nothing.
+static func perk_at(class_def: Resource, level: int) -> Dictionary:
+	for perk in _perks_of(class_def):
+		if perk.level == level:
+			return {"id": perk.id, "name": perk.display_name, "text": perk.text}
+	return {}
 
 
-## The perk this class unlocks at `level`, or nothing.
-static func perk_at(class_id: String, level: int) -> Dictionary:
-	var perk: Dictionary = PERKS.get(class_id, {})
-	return perk if int(perk.get("level", 0)) == level else {}
+## Every perk a hero of this class has at `level` (PerkDefs, lowest level first).
+static func perks_at(class_def: Resource, level: int) -> Array:
+	return _perks_of(class_def).filter(func(p): return p.level <= level)  # for p in perks: if p.level <= level: keep it
+
+
+static func _perks_of(class_def: Resource) -> Array:
+	if class_def == null or class_def.get("perks") == null:
+		return []
+	return class_def.perks.filter(func(p): return p != null and not p.placeholder)  # for p in perks: skip nulls and placeholders
 
 
 static func level_for(xp: int, curve: Array) -> int:

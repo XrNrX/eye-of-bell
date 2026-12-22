@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "fifth_spell"
+display_name = "A fifth spell"
+level = 5
+text = "Not learned yet."
+placeholder = true
+effects = {}
