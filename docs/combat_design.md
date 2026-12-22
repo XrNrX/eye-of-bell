@@ -380,7 +380,7 @@ point; Intelligence (Mage) and Wisdom (Cleric) +2 mana and +1 spell damage or he
 Monsters follow the old table up to level 5, then gently: +10% HP a level, +1 attack every fourth level, +1 damage every third,
 +1 defence every sixth (a skeleton at 20: 38 HP, attack 8, defence 5, damage 8-13).
 
-Roadmap phase 7i. **Built:** shared XP, the curve, the gains, levels that wait for a camp or the stairs (7i.2), levelling up by the fire (7i.3), and the level 3 perks (7i.4). **Not built:** banter (7i.5); the level 5 perks are names only. The source is `docs/design/expansion_design.md` sections 2 and 3 "7i".
+Roadmap phase 7i. **Built:** shared XP, the curve, the gains, levels that wait for a camp or the stairs (7i.2), levelling up by the fire (7i.3), the level 3 perks (7i.4), and level-up banter with the perks on the character sheet (7i.5). The level 5 perks are names only. The source is `docs/design/expansion_design.md` sections 2 and 3 "7i".
 
 **XP** is one number for the whole party, shared by everyone, dead or alive. Clever play earns as much as fighting.
 

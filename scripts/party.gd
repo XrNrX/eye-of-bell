@@ -615,6 +615,7 @@ func level_up(m: Member) -> Dictionary:
 	_say("%s reaches level %d." % [m.name(), m.level])
 	add["level"] = m.level
 	add["perk"] = Levelling.perk_at(m.def, m.level)
+	Events.send(get_tree(), "hero_levelled", [m.hero_index, m.level])
 	return add
 
 

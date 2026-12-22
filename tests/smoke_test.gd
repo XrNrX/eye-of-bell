@@ -26,7 +26,7 @@ const PLAIN_DOOR := Vector2i(16, 6)
 const LEVER := Vector3i(19, 7, 0)  # The north lever of gate_n: cell (19,7), side 0.
 
 const EVENTS := ["monster_killed", "monster_held", "monster_released", "trap_triggered", "light_out", "light_changed", "hero_hurt", "mana_low", "hero_died", "hero_revived", "item_picked_up", "door_unlocked", "lever_pulled", "wall_broken",
-		"wall_purified", "puzzle_solved", "level_completed", "entered_curse_zone", "left_curse_zone", "oil_ignited", "camp_made", "camp_ended", "food_cooked", "legendary_found"]
+		"wall_purified", "puzzle_solved", "level_completed", "entered_curse_zone", "left_curse_zone", "oil_ignited", "camp_made", "camp_ended", "food_cooked", "legendary_found", "hero_levelled"]
 const CRACKED_WALL := Vector2i(2, 6)
 const THICK_CORRUPTION := Vector2i(16, 4)  # Purifying it fires the puzzle "nook_blessing".
 const SWORD_TILE := Vector2i(6, 10)        # The short sword in front of the start.
@@ -3832,6 +3832,53 @@ func _check_perks() -> void:
 	# Light fingers' traps: a trap the thief set never breaks; one the fighter set still can.
 	var traps: Node = get_first_node_in_group("traps")
 	check("perks: Light fingers keeps the thief's traps whole", traps._setter_keeps_traps(by.thief.hero_index) and not traps._setter_keeps_traps(by.fighter.hero_index))
+
+	# Saving (7i.5): perks come from the level, so a save's levels bring them back.
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(party.save_state()))
+	for m in party.members:
+		party._set_level(m, 1)
+	party.load_state(saved)
+	check("perks: a loaded level 3 hero has the perk again", party.members.all(func(m): return m.level == 3 and party.perks_of(m).size() == 1))
+
+	# 7i.5: a level is news (GameEvents.hero_levelled) and the hero says something.
+	var banter: Node = get_first_node_in_group("banter")
+	for m in party.members:
+		party._set_level(m, 1)
+	party.xp = 450  # Level 4 earned: everyone has levels waiting.
+	events["hero_levelled"] = []
+	banter.reset_timers()
+	banter.said.clear()
+	banter.last_levelled = {"actor": "", "at": -1000.0}
+	party.level_up(by.thief)
+	check("level banter: a level is sent once, with the hero and the new level", _sent_once("hero_levelled", [by.thief.hero_index, 2]))
+	check("level banter: the hero says a line (%s)" % str(banter.said), banter.said.size() == 1 and banter.said[0].begins_with(by.thief.name() + ":"))
+	# The cleric goes up, then the fighter straight after: the cleric is quietly furious.
+	banter.reset_timers()
+	banter.said.clear()
+	party.level_up(by.cleric)
+	banter.reset_timers()
+	party.level_up(by.fighter)
+	banter._process(2.0)
+	check("level banter: the fighter levels after the cleric (%s)" % str(banter.said), banter.said.size() == 3
+			and banter.said[1] == by.fighter.name() + ": Feel stronger. Still hungry." and banter.said[2].ends_with("The Light is generous. Too generous."))
+	# The fighter's next level, straight after his own, still counts as after the cleric.
+	banter.reset_timers()
+	banter.said.clear()
+	party.level_up(by.fighter)
+	banter._process(2.0)
+	check("level banter: and again (%s)" % str(banter.said), banter.said.size() == 2 and banter.said[1].ends_with("Too generous."))
+	# Long after the cleric, the fighter's level is just his own.
+	banter.reset_timers()
+	banter.said.clear()
+	party.level_up(by.cleric)
+	banter.last_levelled.at = banter.game_time - 500.0
+	banter.reset_timers()
+	party._set_level(by.fighter, 2)
+	party.level_up(by.fighter)
+	banter._process(2.0)
+	check("level banter: not when the cleric's level was long ago (%s)" % str(banter.said), banter.said.size() == 2 and not banter.said[1].ends_with("Too generous."))
+	banter.reset_timers()
+	banter.said.clear()
 
 	for m in party.members:
 		party._set_level(m, 1)

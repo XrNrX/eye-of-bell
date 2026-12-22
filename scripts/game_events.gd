@@ -81,6 +81,9 @@ signal remains_searched(kind: String, hero: int)  # Fallen adventurers (roadmap 
 signal ambush_survived(id: String)                # Every monster of an ambush is dead (so far only the test room's stand-in).
 ## Food was cooked at a camp fire (Camp.cook_*): def is the raw ItemDef it started as, hero the hero_index who carried it (-1: the cursor's).
 signal food_cooked(def: Resource, hero: int)
+## A hero took a level (Party.level_up: at a camp fire, or the test room's keys). `hero` is the hero_index, `level` the new level.
+## Never sent while a save loads (levels are put back with Party._set_level).
+signal hero_levelled(hero: int, level: int)
 
 # Sent by Party.hurt, Party.cast (mana_low) and the fight tracker.
 signal hero_hurt(hero: int, amount: int, source: String)  # Sent by Party.hurt: a hero lost HP (source: "monster", "sickness"...).

@@ -6,7 +6,7 @@ extends Node
 ##     get_tree().call_group("banter", "set_quiet", "ambush", true)     # no banter until set_quiet("ambush", false)
 ##
 ## It also listens to GameEvents (monster_killed, monster_held, monster_released, trap_triggered, hero_died, hero_revived, item_picked_up, door_unlocked, lever_pulled, wall_broken,
-## wall_purified, puzzle_solved, level_completed, fight_started, fight_ended, hero_hurt, mana_low, entered_curse_zone, left_curse_zone): each becomes an event of the same
+## wall_purified, puzzle_solved, level_completed, fight_started, fight_ended, hero_hurt, mana_low, entered_curse_zone, left_curse_zone, hero_levelled): each becomes an event of the same
 ## name, with a context made from the signal's arguments (see CONTEXTS below), so a line for "hero_died" in the JSON just works.
 ##
 ## THE DATA (data/banter.json), one entry per event:
@@ -54,12 +54,14 @@ extends Node
 
 const CombatRules := preload("res://scripts/combat_rules.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
+const Levelling := preload("res://scripts/levelling.gd")
 
 const PATH := "res://data/banter.json"
 const MIN_GAP := 3.0       # Seconds of game time between one exchange and the next.
 const REPLY_DELAY := 1.4   # Seconds between a line and its reply when the reply gives no `delay`.
 const ONCE_FLAG := "banter.once."  # Run flags that remember the once-lines: "banter.once.<id>".
 const REVIVED_FLAG := "banter.revived."  # ...and the heroes already revived this run: "banter.revived.<class id>".
+const LEVEL_AFTER_SECONDS := 120.0  # A level within this long after another hero's carries "after": that hero's class id.
 
 var events := {}
 var ready_at := {}          # event -> game time when it may speak again.
@@ -70,6 +72,7 @@ var min_gap := MIN_GAP
 var last_line_at := -1000.0 # Game time of the last line said.
 var pending: Array = []     # Replies waiting for their time: {at, seq, chain, line, context, event, path}, in order.
 var _quiet := {}            # Reason -> true while that reason keeps banter quiet.
+var last_levelled := {"actor": "", "at": -1000.0}  # The last hero to take a level, and when (game time): hero_levelled's "after".
 var _seq := 0
 var _chain := 0
 
@@ -342,6 +345,7 @@ func _listen() -> void:
 	bus.level_completed.connect(_on_level_completed)
 	bus.fight_started.connect(_on_fight_started)
 	bus.fight_ended.connect(_on_fight_ended)
+	bus.hero_levelled.connect(_on_hero_levelled)
 	bus.legendary_found.connect(func(item: Resource, hero: int): event("legendary_found", {"actor": _class_of(hero), "item": item.display_name}))
 	bus.oil_ignited.connect(func(cell: Vector2i): event("oil_ignited", {"cell": str(cell)}))
 	bus.entered_curse_zone.connect(func(id: String): event("entered_curse_zone", {"zone": id}))
@@ -377,6 +381,26 @@ func _on_hero_revived(hero: int, by_scroll: bool) -> void:
 	if who != "":
 		DungeonMap.set_flag(REVIVED_FLAG + who)
 	event("hero_revived", {"actor": who, "by_scroll": by_scroll, "earlier": earlier})
+
+
+## A level taken: context {"actor", "level", "perk" (it unlocked one), "after" (the class id of ANOTHER hero who levelled within
+## LEVEL_AFTER_SECONDS, else "")}. A hero's second level in a row keeps "after" pointing at whoever went before them.
+func _on_hero_levelled(hero: int, level: int) -> void:
+	var who := _class_of(hero)
+	var before: String = str(last_levelled.actor)  # Who levelled before this hero: the last one, or the one before that if it was them.
+	var before_at: float = float(last_levelled.at)
+	if before == who:
+		before = str(last_levelled.get("before", ""))
+		before_at = float(last_levelled.get("before_at", -1000.0))
+	var after := before if before != "" and game_time - before_at <= LEVEL_AFTER_SECONDS else ""
+	var party := get_tree().get_first_node_in_group("party")
+	var member = party.member_by_hero(hero) if party != null and party.has_method("member_by_hero") else null
+	var perk := member != null and not Levelling.perk_at(member.def, level).is_empty()
+	if who != last_levelled.actor:
+		last_levelled = {"actor": who, "at": game_time, "before": last_levelled.actor, "before_at": last_levelled.at}
+	else:
+		last_levelled.at = game_time
+	event("hero_levelled", {"actor": who, "level": level, "perk": perk, "after": after})
 
 
 func _on_hero_hurt(hero: int, amount: int, source: String) -> void:

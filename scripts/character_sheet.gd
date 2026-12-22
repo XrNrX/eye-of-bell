@@ -46,6 +46,7 @@ var mana_row: Control
 var spell_crit_row: Control
 var xp_bar: ColorRect   # Under the XP row: how far the party is toward the next level.
 var xp_fill: ColorRect
+var perk_label: Label  # Under the XP bar: the perks the hero has unlocked (7i.4), each line's text in the tooltip.
 
 
 func _ready() -> void:
@@ -95,6 +96,11 @@ func _ready() -> void:
 	xp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	xp_bar.add_child(xp_fill)
 	col.add_child(xp_bar)
+	perk_label = _label("", LEGEND)
+	perk_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	perk_label.custom_minimum_size.x = WIDTH - 16.0
+	perk_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	col.add_child(perk_label)
 	_stat_row(col, "hp", "HP")
 	mana_row = _stat_row(col, "mana", "Mana")
 
@@ -190,6 +196,10 @@ func refresh(a_party: Node, slot: int) -> void:
 	_show(rows.xp, str(party.xp) if top else "%d/%d" % [party.xp, curve[earned]], "", TEXT, "The party's shared XP, and what the next level needs")
 	var part := 1.0 if top else float(party.xp - curve[earned - 1]) / float(curve[earned] - curve[earned - 1])
 	xp_fill.size.x = floorf(XP_BAR_WIDTH * clampf(part, 0.0, 1.0))
+	var perks: Array = party.perks_of(m) if party.has_method("perks_of") else []
+	perk_label.visible = not perks.is_empty()
+	perk_label.text = "\n".join(perks.map(func(p): return "Perk: " + p.display_name))  # for p in perks: one line each
+	perk_label.tooltip_text = "\n".join(perks.map(func(p): return "%s: %s" % [p.display_name, p.text]))
 	_show(rows.hp, "%d/%d" % [m.hp, party.stats(m).max_hp], "", TEXT, "")
 	mana_row.visible = party.stats(m).max_mana > 0
 	_show(rows.mana, "%d/%d" % [int(m.mana), party.stats(m).max_mana], "", TEXT, "")

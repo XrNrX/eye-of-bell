@@ -367,5 +367,16 @@
 			{"speaker": "$actor", "actor": "mage", "text": "That is humming. I dislike it."}
 		]
 	},
-	"drain_tentacle": {"chance": 0.6, "cooldown": 90, "lines": [{"speaker": "mage", "in_fight": false, "text": "Did the drain just... look at me?", "reply": [{"speaker": "fighter", "text": "It's a drain."}]}, {"speaker": "thief", "in_fight": false, "text": "Something just waved at us. From a drain."}]}
+	"drain_tentacle": {"chance": 0.6, "cooldown": 90, "lines": [{"speaker": "mage", "in_fight": false, "text": "Did the drain just... look at me?", "reply": [{"speaker": "fighter", "text": "It's a drain."}]}, {"speaker": "thief", "in_fight": false, "text": "Something just waved at us. From a drain."}]},
+	"hero_levelled": {"chance": 1.0, "cooldown": 4, "lines": [
+		{"speaker": "$actor", "actor": "fighter", "text": "Feel stronger. Still hungry."},
+		{"speaker": "$actor", "actor": "fighter", "text": "Stronger. Fine."},
+		{"speaker": "$actor", "actor": "fighter", "if": {"after": "cleric"}, "priority": 1, "text": "Feel stronger. Still hungry.", "reply": [{"speaker": "cleric", "delay": 1.8, "text": "The Light is generous. Too generous."}]},
+		{"speaker": "$actor", "actor": "cleric", "text": "The Light rewards the faithful."},
+		{"speaker": "$actor", "actor": "cleric", "text": "My humility grows. Naturally."},
+		{"speaker": "$actor", "actor": "thief", "text": "Quicker hands. Not that I'd use them."},
+		{"speaker": "$actor", "actor": "thief", "text": "Worth it. Just about."},
+		{"speaker": "$actor", "actor": "mage", "text": "In theory, I'm cleverer now."},
+		{"speaker": "$actor", "actor": "mage", "text": "I read about this. It's real."}
+	]}
 }
