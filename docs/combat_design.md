@@ -77,7 +77,7 @@ A monster that dies while held is not "released" (no signal, no shatter). Status
 - Every status source puts a status on through `Monster.try_status(status, seconds, source)`, which reads the tier table: the spell now, a bear trap or anything else later.
 - **Test room:** the "Held monster" station (a skeleton, a skeleton guard and a slime); 9 holds the monster in front without a roll or mana, 0 frees every held monster.
 
-**Slowed** (`data/statuses/slowed.tres`, C.2): steps and blows at half speed. Tier row 100 / 100 / 60 / 30%, tiers 3 and 4 for half the time. Nothing in the game uses it yet: the Spellsword's frost and the Ranger's Hamstring will.
+**Slowed** (`data/statuses/slowed.tres`, C.2): steps and blows at half speed. Tier row 100 / 100 / 60 / 30%, tiers 3 and 4 for half the time. The Ranger's Hamstring uses it; the Spellsword's frost will.
 
 ## Class abilities (C.2)
 
@@ -139,6 +139,26 @@ When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does
 | 17 | Finale | When a song of 20 s or more ends, the whole party has +10 crit for 8 s. |
 
 - **No song lasts for ever.** With Encore and Deep lungs a song drains 0.25 mana a second and he regains 0.21: 19 mana lasts about seven and a half minutes (measured in the smoke test).
+
+## The Ranger (C.9)
+
+- **Tracking** (`CharacterDef.tracks`; `Party` "Tracking"): he smells any monster within 2 steps along open tiles, the first step being the tile ahead. So it reaches round the next corner, never through a wall or a shut door, and never behind or beside him. A small paw shows at the top of the view while he smells one, and the log says so once for each monster (saved). Light makes no difference. It cannot give an ambush away: its monsters are not there until it springs.
+- **Launchers:** with a bow or slingshot he has +2 attack (`launcher_attack`) and his shots do +1 damage, low and high, every 2nd level (`shot_growth`: 5-11 with a bow at level 5, 13-19 at 20). Half his misses lie where they came down, to be picked up (`ammo_back`). Everyone else's shots are lost, as ever.
+- **Eats anything** (`iron_stomach`): raw and mouldy food never makes him sick. A bite still can.
+
+| Level | Perk | Rule |
+|---|---|---|
+| 3 | Keen nose | Smells monsters 3 tiles off, and to each side (a turned paw on that side). |
+| 5 | Volley | Every third shot costs nothing. |
+| 5 | Long eye | Shots fly 6 tiles, not 4. |
+| 9 | Hamstring | A critical shot slows the monster for 4 s (by tier, as Slowed). |
+| 9 | First arrow | A shot at an unhurt monster does half as much again. |
+| 13 | Camp cook | Food heals everybody half as much again, while he lives. |
+| 13 | Waste nothing | Every arrow and stone can be picked up again, hit or miss. |
+| 17 | Bodkin | Shots ignore 4 points of defence. |
+| 17 | Two strings | One shot in four sends a second after it. |
+
+- **No arrows from nothing:** a shot that cost no ammunition (Volley's third, Two strings' second) is never left on the floor.
 
 ## Corpses (C.4)
 

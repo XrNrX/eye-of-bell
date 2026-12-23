@@ -15,7 +15,7 @@ const DISABLED := Color(0.55, 0.55, 0.6)
 
 ## A 10x10 icon for a stat ("HP", "Attack", "Strength"...), or null when there is no art for it.
 static func stat_icon(stat_name: String, box := 10.0) -> TextureRect:  # box 20: the 20 px art doubled.
-	var path := STATS % stat_name.to_lower()
+	var path := STATS % stat_name.to_lower().replace(" ", "_")
 	if not ResourceLoader.exists(path):
 		return null
 	var icon := TextureRect.new()

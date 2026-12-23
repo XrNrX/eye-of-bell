@@ -130,6 +130,7 @@ func _init() -> void:
 	await _check_perk_ladder()
 	await _check_barbarian()
 	await _check_bard()
+	await _check_ranger()
 	_check_quiver()
 	_check_shield()
 	await _check_holy_light()
@@ -4447,6 +4448,7 @@ func _check_bard() -> void:
 	check("bard perks: with Encore and Deep lungs a song still ends (%d s on 19 mana)" % seconds, seconds < 600 and seconds > 300)
 
 	party.set_process(true)
+	party.finale_left = 0.0
 	bus.song_started.disconnect(on_start)
 	bus.song_stopped.disconnect(on_stop)
 	party.load_state(before)
@@ -4455,6 +4457,233 @@ func _check_bard() -> void:
 	party.fight._end()
 	_rest_everyone()
 	check("bard: (the Thief is back)", o.class_id() == "thief" and o.level == 1)
+	CombatRules.rng().state = dice_state
+
+
+## The Ranger (C.9): he stands in for the Thief, and the party is put back as it was at the end.
+func _check_ranger() -> void:
+	var dice_state: int = CombatRules.rng().state
+	_rest_everyone()
+	dungeon.clear_monsters()
+	player.restore(SPOT, EAST)
+	party.fight._end()
+	var before: Dictionary = party.save_state()
+	var LevellingScript: GDScript = load("res://scripts/levelling.gd")
+	var bow: Resource = load("res://data/items/bow.tres")
+	var arrow: Resource = load("res://data/items/arrow.tres")
+	var r = party.members.filter(func(m): return m.class_id() == "thief")[0]
+	var bow_was: Array = r.hands.duplicate()
+	r.def = load("res://data/party/ranger.tres")
+	r.start = LevellingScript.class_scores(r.def)
+	r.hands = [ItemStack.of_kit(bow, 1), ItemStack.of_kit(load("res://data/items/quiver.tres"), 12)]
+	party._set_level(r, 1)
+	r.hp = party.stats(r).max_hp
+	_check_ladder_shape(r)
+	party.set_process(false)  # (The clock is moved by hand.)
+	var smelled := []
+	var on_smell := func(hero, monster, steps, side): smelled.append([hero, monster, steps, side])
+	root.get_node("GameEvents").monster_smelled.connect(on_smell)
+
+	# Tracking.
+	var AHEAD_2 := SPOT + Vector2i(2, 0)
+	var far: Node = _monster("skeleton", SPOT + Vector2i(3, 0))
+	party._tick_tracking()
+	check("ranger: nothing smelled 3 tiles off", party.scent.is_empty() and smelled.is_empty())
+	dungeon.clear_monsters()
+	far = _monster("skeleton", AHEAD_2)
+	party._tick_tracking()
+	party._tick_tracking()
+	check("ranger: a monster 2 tiles ahead, said once: %s" % get_first_node_in_group("hud").last_message, party.scent == {"ahead": true} and smelled == [[r.hero_index, far, 2, "ahead"]])
+	await process_frame
+	await process_frame
+	var mark: Node = get_first_node_in_group("scent_mark")
+	check("ranger: the paw shows at the top of the view", mark.paws.ahead.visible and not mark.paws.left.visible and load("res://scripts/ui_layout.gd").VIEW.encloses(mark.paws.ahead.get_global_rect()))
+	var kept: Dictionary = far.save_state()
+	check("ranger: the monster remembers it, saved", kept.smelled)
+	player.restore(SPOT, 1)
+	party._tick_tracking()
+	check("ranger: not behind him", party.scent.is_empty())
+	player.restore(SPOT, EAST)
+	r.hp = 0
+	party._tick_tracking()
+	check("ranger: the dead smell nothing", party.scent.is_empty())
+	r.hp = party.stats(r).max_hp
+	var map_was: Array = DungeonMap.MAP.duplicate(true)
+	dungeon.clear_monsters()
+	far = _monster("skeleton", AHEAD_2)
+	DungeonMap.MAP[AHEAD_1.y][AHEAD_1.x] = 1
+	party._tick_tracking()
+	check("ranger: not through a wall", party.scent.is_empty())
+	DungeonMap.MAP[AHEAD_1.y][AHEAD_1.x] = 2
+	party._tick_tracking()
+	check("ranger: nor a shut door", party.scent.is_empty())
+	DungeonMap.open_doors[AHEAD_1] = true
+	party._tick_tracking()
+	check("ranger: but an open one", party.scent.has("ahead"))
+	DungeonMap.open_doors.erase(AHEAD_1)
+	DungeonMap.MAP = map_was.duplicate(true)
+	dungeon.clear_monsters()
+	var round_corner := AHEAD_1 + Vector2i(0, 1)
+	var beside := SPOT + Vector2i(0, 1)
+	for cell in [round_corner, beside]:
+		DungeonMap.MAP[cell.y][cell.x] = 0
+	DungeonMap.MAP[beside.y][beside.x] = 1
+	far = _monster("skeleton", round_corner)
+	party._tick_tracking()
+	check("ranger: round the next corner", party.scent == {"ahead": true})
+	dungeon.clear_monsters()
+	DungeonMap.MAP[round_corner.y][round_corner.x] = 1
+	DungeonMap.MAP[beside.y][beside.x] = 0
+	far = _monster("skeleton", beside)
+	party._tick_tracking()
+	check("ranger: not beside him", party.scent.is_empty())
+	_only_perks(r, [])
+	party._tick_tracking()
+	check("ranger perks: Keen nose does (%s)" % str(smelled[-1][3]), party.scent == {"right": true} and smelled[-1][2] == 1 and smelled[-1][3] == "right")
+	dungeon.clear_monsters()
+	DungeonMap.MAP = map_was
+	far = _monster("skeleton", SPOT + Vector2i(3, 0))
+	party._tick_tracking()
+	check("ranger perks: ...and 3 tiles ahead", party.scent == {"ahead": true})
+	dungeon.clear_monsters()
+	party._tick_tracking()
+	party._set_level(r, 1)
+	root.get_node("GameEvents").monster_smelled.disconnect(on_smell)
+
+	# The bow: +2 attack, damage by level, half the misses left behind.
+	var floor_arrows := func() -> int:
+		var n := 0
+		for cell in dungeon.items:
+			for stack in dungeon.items[cell].pile:
+				if stack.def == arrow:
+					n += stack.count
+		return n
+	var clear_arrows := func():
+		for cell in dungeon.items.keys():
+			while dungeon.items.has(cell) and dungeon.item_at(cell) != null and dungeon.item_at(cell).def == arrow:
+				dungeon.take_item(cell)
+	var shoot := func(times: int, target: Node) -> Dictionary:  # What a run of shots did to a monster too tough to die.
+		var out := {"hits": 0, "low": 999, "high": 0, "spent": 0, "free": 0}
+		for i in times:
+			r.cooldown_left = 0.0
+			r.hands[1].loaded = 40
+			if target != null:
+				target.hp = target.max_hp()
+				target.statuses.clear()
+			party._fire(r, 0)
+			out.spent += 40 - r.hands[1].loaded
+			if target != null and target.hp < target.max_hp():
+				var done: int = target.max_hp() - target.hp
+				out.hits += 1
+				out.low = mini(out.low, done)
+				out.high = maxi(out.high, done)
+		return out
+	check("ranger: shots do 3-9, +1 every other level", party.shot_damage(r, bow) == Vector2i(3, 9))
+	party._set_level(r, 5)
+	check("ranger: ...5-11 at level 5", party.shot_damage(r, bow) == Vector2i(5, 11))
+	party._set_level(r, 20)
+	check("ranger: ...13-19 at level 20", party.shot_damage(r, bow) == Vector2i(13, 19))
+	party._set_level(r, 1)
+	var floor_before: int = floor_arrows.call()
+	var foe: Node = _monster("troll", AHEAD_1)
+	foe.max_hp_override = 100000
+	foe.hp = 100000
+	CombatRules.seed_rng(909)
+	var got: Dictionary = shoot.call(400, foe)
+	var wanted: int = CombatRules.hit_chance(r.base.attack + 3, foe.scaled().defence) + party._attack_mods(r, foe, bow, false, true).hit
+	check("ranger: +2 attack with a bow (%d%% hit, %d%% wanted)" % [got.hits / 4, wanted], absf(got.hits / 4.0 - wanted) < 7.0)
+	var lying: int = floor_arrows.call() - floor_before
+	check("ranger: half his misses lie on the floor (%d of %d)" % [lying, 400 - got.hits], got.spent == 400 and absf(lying / float(400 - got.hits) - 0.5) < 0.12)
+	clear_arrows.call()
+	r.def = load("res://data/party/thief.tres")
+	shoot.call(40, foe)
+	check("ranger: nobody else's do", floor_arrows.call() == 0)
+	r.def = load("res://data/party/ranger.tres")
+
+	# The nine perks. (The Thief's kit is back at the end.)
+	_only_perks(r, ["volley", "hamstring", "waste_nothing", "bodkin"])
+	got = shoot.call(30, foe)
+	check("ranger perks: Volley, every third shot is free (%d spent)" % got.spent, got.spent == 20)
+	check("ranger perks: Waste nothing, every paid arrow lies there, none from nothing (%d)" % floor_arrows.call(), floor_arrows.call() == 20)
+	clear_arrows.call()
+	r.base.attack = 0
+	foe.def = foe.def.duplicate()
+	foe.def.defence = 6
+	got = shoot.call(400, foe)
+	wanted = CombatRules.hit_chance(3 + 4, foe.scaled().defence) + party._attack_mods(r, foe, bow, false, true).hit
+	check("ranger perks: Bodkin, 4 points of defence ignored (%d%% hit, %d%% wanted)" % [got.hits / 4, wanted], absf(got.hits / 4.0 - wanted) < 7.0)
+	party._set_level(r, 17)
+	r.base.crit_base = 200
+	dungeon.clear_monsters()
+	var small: Node = _monster("skeleton", AHEAD_1)
+	small.max_hp_override = 5000
+	small.hp = 5000
+	for i in 60:
+		if not small.has_status("slowed"):
+			r.cooldown_left = 0.0
+			r.hands[1].loaded = 40
+			party._fire(r, 0)
+	check("ranger perks: Hamstring, a crit slows it for 4 s", small.has_status("slowed") and is_equal_approx(small.status_left("slowed"), 4.0))
+	dungeon.clear_monsters()
+	clear_arrows.call()
+
+	_only_perks(r, ["long_eye", "first_arrow", "camp_cook", "two_strings"])
+	foe = _monster("troll", SPOT + Vector2i(6, 0))
+	foe.max_hp_override = 100000
+	foe.hp = 100000
+	r.base.crit_base = -100
+	got = shoot.call(60, foe)
+	check("ranger perks: Long eye, 6 tiles; First arrow, half as much again (%d-%d)" % [got.low, got.high], got.hits > 10 and got.low >= ceili(11 * 1.5) and got.high <= ceili(17 * 1.5) and got.high > 17)
+	foe.hp = 90000
+	foe.set_process(false)  # (It stands where it is while the arrows below fly.)
+	var most := 0
+	for i in 40:
+		var was: int = foe.hp
+		r.hands[1].loaded = 40
+		party._loose(r, bow, true)
+		most = maxi(most, was - foe.hp)
+	check("ranger perks: ...only on an unhurt one (%d)" % most, most > 0 and most <= 17)
+	await create_timer(0.4).timeout  # (The second arrows still in the air.)
+	var second := [0]
+	r.hands[1].loaded = 40
+	foe.hp = 100000
+	CombatRules.seed_rng(77)
+	for i in 100:
+		r.cooldown_left = 0.0
+		r.hands[1].loaded = 40
+		party._fire(r, 0)
+		second[0] += 40 - r.hands[1].loaded
+	var fired_now: int = r.shots
+	var hp_now: int = foe.hp
+	await create_timer(0.4).timeout
+	check("ranger perks: Two strings, more arrows follow, for nothing", second[0] == 100 and r.shots == fired_now and foe.hp < hp_now)
+	var fighter = party.members.filter(func(m): return m.class_id() == "fighter")[0]
+	var bread: Resource = load("res://data/items/stale_bread.tres")
+	fighter.hp = 1
+	party.eat(fighter.slot, bread)
+	for i in 200:
+		party._tick_food(fighter, 0.1)
+	check("ranger perks: Camp cook, 12 HP from a loaf of 8, for anyone (%d)" % (fighter.hp - 1), absi(fighter.hp - 1 - roundi(bread.food_heal * 1.5)) <= 1)
+
+	# The sheet and the points page say what a shot does.
+	party._set_level(r, 1)
+	var inv: Node = get_first_node_in_group("inventory")
+	inv.show_screen(r.slot, true)
+	await process_frame
+	check("ranger: the sheet shows his shots", inv.sheet.rows.damage.value.text == "3-9")
+	inv.hide_screen()
+
+	dungeon.clear_monsters()
+	clear_arrows.call()
+	party.set_process(true)
+	r.hands = bow_was
+	r.shots = 0
+	party.load_state(before)
+	for m in party.members:
+		party.hp_changed.emit(m.slot)
+	party.fight._end()
+	_rest_everyone()
+	check("ranger: (the Thief is back)", r.class_id() == "thief" and r.level == 1)
 	CombatRules.rng().state = dice_state
 
 

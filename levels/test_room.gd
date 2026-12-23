@@ -467,7 +467,8 @@ const STATIONS := [
 	{"name": "Held monster", "cell": Vector2i(28, 36), "facing": 2},
 	{"name": "Abilities", "cell": Vector2i(28, 36), "facing": 2},  # The held monsters' room: click the round mark by the Fighter's name for the test ability.
 	{"name": "Corpses", "cell": Vector2i(28, 36), "facing": 2},  # The same room: Z kills everything, and the skeletons leave corpses.
-	{"name": "Songs", "cell": Vector2i(8, 41), "facing": 2},  # The same pen: F3 makes the Thief a Bard, F7 plays his next song. The horror's grab stops it.
+	{"name": "Tracking", "cell": Vector2i(12, 33), "facing": 2},  # The light room, in the dark: F3 makes the Thief a Ranger, Insert fills the quiver and puts a skeleton two tiles ahead.
+	{"name": "Songs", "cell": Vector2i(8, 41), "facing": 2},  # The same pen: F3 makes the Thief a Bard, Home plays his next song. The horror's grab stops it.
 	{"name": "Rage", "cell": Vector2i(8, 41), "facing": 2},  # The horror's pen: F3 makes the Fighter a Barbarian, F4 fills his rage bar: no tentacle drags the party while it burns, and it breaks a grip.
 	{"name": "Minions", "cell": Vector2i(28, 36), "facing": 2},  # The same room: F2 raises the corpse in front (or a skeleton) as a minion.
 	{"name": "Slime swarm", "cell": Vector2i(34, 41), "facing": 1},

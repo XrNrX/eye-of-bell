@@ -279,7 +279,14 @@ func screen_heroes() -> Array:
 	return load("res://scripts/party_screen.gd").HEROES
 
 
+## The new scene is there and any waiting save is on it (however slow the machine), then a little more.
 func _settle() -> void:
+	await process_frame
+	await process_frame
+	for i in 600:
+		if current_scene != null and current_scene.is_node_ready() and SaveGame.pending.is_empty():
+			break
+		await process_frame
 	await create_timer(0.5, true, false, true).timeout
 
 

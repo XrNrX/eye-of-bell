@@ -91,6 +91,7 @@ var skip_button: Button
 static func snapshot(party: Node, m) -> Dictionary:
 	var s = party.stats(m, -1, false)
 	var out := {"max_hp": s.max_hp, "max_mana": s.max_mana, "attack": s.attack, "defence": s.defence}
+	out.shots = party.shot_growth(m)
 	for key in Levelling.SCORES:
 		out[key] = int(m.base.get(key))
 	return out
@@ -105,6 +106,8 @@ static func gather(party: Node, m, before: Dictionary, from_level: int, line: St
 		if r[1] == "max_mana" and int(before.max_mana) == 0 and int(after.max_mana) == 0:
 			continue  # No mana bar, no mana row.
 		out_rows.append({"label": r[0], "old": int(before[r[1]]), "new": int(after[r[1]])})
+	if m.def.shot_growth > 0:  # (A Ranger's shots do more every other level.)
+		out_rows.append({"label": "Shot dmg", "old": before.shots, "new": after.shots})
 	for key in Levelling.SCORES:  # Ability scores only when they change.
 		if int(after[key]) != int(before[key]):
 			out_rows.append({"label": Levelling.SCORE_NAMES[key], "old": int(before[key]), "new": int(after[key])})
@@ -135,6 +138,8 @@ static func preview(party: Node, m, to_level: int, line: String) -> Dictionary:
 		if r[1] == "max_mana" and int(before.max_mana) == 0 and int(after.max_mana) == 0:
 			continue
 		out_rows.append({"label": r[0], "old": int(before[r[1]]), "new": int(after[r[1]])})
+	if m.def.shot_growth > 0:
+		out_rows.append({"label": "Shot dmg", "old": before.shots, "new": to_level / m.def.shot_growth})
 	var perks := []
 	for level in range(m.level + 1, to_level + 1):
 		var options: Array = Levelling.perk_options(m.def, level)

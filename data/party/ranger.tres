@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=9 format=3]
+[gd_resource type="Resource" load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/character_def.gd" id="def"]
 [ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="hand"]
@@ -8,13 +8,21 @@
 [ext_resource type="Resource" path="res://data/items/bow.tres" id="bow"]
 [ext_resource type="Resource" path="res://data/items/quiver.tres" id="quiver"]
 [ext_resource type="Resource" path="res://data/items/dagger.tres" id="dagger"]
+[ext_resource type="Resource" path="res://data/perks/keen_nose.tres" id="keen_nose"]
+[ext_resource type="Resource" path="res://data/perks/volley.tres" id="volley"]
+[ext_resource type="Resource" path="res://data/perks/long_eye.tres" id="long_eye"]
+[ext_resource type="Resource" path="res://data/perks/hamstring.tres" id="hamstring"]
+[ext_resource type="Resource" path="res://data/perks/first_arrow.tres" id="first_arrow"]
+[ext_resource type="Resource" path="res://data/perks/camp_cook.tres" id="camp_cook"]
+[ext_resource type="Resource" path="res://data/perks/waste_nothing.tres" id="waste_nothing"]
+[ext_resource type="Resource" path="res://data/perks/bodkin.tres" id="bodkin"]
+[ext_resource type="Resource" path="res://data/perks/two_strings.tres" id="two_strings"]
 
 [resource]
 script = ExtResource("def")
 display_name = "Ranger"
 class_id = "ranger"
 role = "sneak"
-unfinished = true
 hero_name = "Marra"
 random_names = PackedStringArray("Corrie", "Harl", "Skerry", "Brock", "Teasel", "Hob", "Linden", "Wenna")
 summary = "Deadly with a bow. Smells trouble first."
@@ -46,3 +54,9 @@ gains_second = {"attack": 1}
 gains_fourth = {"attack": 1}
 key_scores = PackedStringArray("dexterity", "constitution")
 odd_scores = PackedStringArray("intelligence", "wisdom")
+tracks = 2
+launcher_attack = 2
+shot_growth = 2
+ammo_back = 0.5
+iron_stomach = true
+perks = Array[Resource]([ExtResource("keen_nose"), ExtResource("volley"), ExtResource("long_eye"), ExtResource("hamstring"), ExtResource("first_arrow"), ExtResource("camp_cook"), ExtResource("waste_nothing"), ExtResource("bodkin"), ExtResource("two_strings")])

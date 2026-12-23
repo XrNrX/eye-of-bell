@@ -19,6 +19,7 @@ const CurseVignette := preload("res://scripts/curse_vignette.gd")
 const WebOverlay := preload("res://scripts/web_overlay.gd")
 const BloodSplash := preload("res://scripts/blood_splash.gd")
 const ShoutOverlay := preload("res://scripts/shout_overlay.gd")
+const ScentMark := preload("res://scripts/scent_mark.gd")
 const EnemyBars := preload("res://scripts/enemy_bars.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const UiScale := preload("res://scripts/ui_scale.gd")
@@ -55,6 +56,7 @@ func _ready() -> void:
 	(owner if owner != null else get_tree().root).add_child.call_deferred(Camp.new())  # The camp screen (a bedroll), over the view and under the frame.
 	(owner if owner != null else get_tree().root).add_child.call_deferred(WebOverlay.new())  # The webbing over the view while the party is stuck in a web.
 	(owner if owner != null else get_tree().root).add_child.call_deferred(WebOverlay.new(WebOverlay.GRAB_PATH, "grab_overlay"))  # The tentacles over the view while a monster holds the party.
+	(owner if owner != null else get_tree().root).add_child.call_deferred(ScentMark.new())  # The paw at the top of the view while a tracker smells a monster.
 	(owner if owner != null else get_tree().root).add_child.call_deferred(BloodSplash.new())  # Red over the view when a crushing blow draws blood.
 	(owner if owner != null else get_tree().root).add_child.call_deferred(ShoutOverlay.new())  # Speed lines for a monster's shout.
 	(owner if owner != null else get_tree().root).add_child.call_deferred(CurseVignette.new())  # The curse zone's edge glow (over the view, under the frame).

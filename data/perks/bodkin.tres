@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/bodkin.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "bodkin"
+display_name = "Bodkin"
+level = 17
+text = "Shots ignore 4 points of a monster's defence."
+placeholder = false
+quote = "There's always a gap. Wait for it."
+effects = {"ignore_defence_shot": 4}
+icon = ExtResource("2_icon")

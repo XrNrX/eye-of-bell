@@ -188,7 +188,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_open_class_list()
 		KEY_F4:
 			_fill_rage()
-		KEY_F7:
+		KEY_INSERT:
+			_ranger_target()
+		KEY_HOME:
 			_next_song()
 		KEY_V:
 			_open_spawn_list()
@@ -374,6 +376,9 @@ func change_class(def: Resource) -> void:
 		m.rage = 0.0
 		m.songs.clear()
 		m.raging_left = 0.0
+		for h in 2:  # What the class starts with, in its hands.
+			var item = def.start_hands[h] if h < def.start_hands.size() else null
+			m.hands[h] = ItemStack.of_kit(item, def.start_hand_counts[h] if h < def.start_hand_counts.size() else 1) if item != null else null
 		party._set_level(m, level)
 		m.hp = party.stats(m).max_hp
 		m.mana = party.stats(m).max_mana
@@ -390,7 +395,24 @@ func _fill_rage() -> void:
 	_say("No Barbarian here. F3 changes a class.")
 
 
-## F7: the Bard's next song at once, with full mana; silence after the last.
+## Insert: every quiver in the party full, and a skeleton that holds its ground two tiles ahead, for the Ranger to smell and shoot.
+func _ranger_target() -> void:
+	var party := _party()
+	for m in party.members:
+		for stack in m.hands + m.backpack:
+			if stack != null and stack.def.holds_ammo != null:
+				stack.loaded = stack.def.ammo_capacity
+		party.hp_changed.emit(m.slot)
+	var player := get_tree().get_first_node_in_group("player")
+	var cell: Vector2i = player.cell + player.DIRS[player.facing] * 2
+	if DungeonMap.is_blocked(cell) or DungeonMap.is_occupied(cell):
+		_say("Quivers full. No room two tiles ahead.")
+		return
+	get_tree().get_first_node_in_group("dungeon").spawn_monster(load(PACK_MONSTER), cell).holds_ground = true
+	_say("Quivers full. A skeleton two tiles ahead.")
+
+
+## Home: the Bard's next song at once, with full mana; silence after the last.
 func _next_song() -> void:
 	var party := _party()
 	for m in party.members:
@@ -796,7 +818,8 @@ func _refresh_help() -> void:
 		"F2  RAISE A MINION",
 		"F3  CHANGE A HERO'S CLASS",
 		"F4  FILL THE RAGE BAR (A BARBARIAN'S)",
-		"F7  NEXT SONG, FULL MANA (A BARD'S)",
+		"INS QUIVER FULL, SKELETON 2 AHEAD",
+		"HOME NEXT SONG, FULL MANA (A BARD'S)",
 		"V   SPAWN MONSTER AHEAD",
 		"T   TELEPORT TO STATION",
 		"B   BANTER        %s" % _banter_status(),

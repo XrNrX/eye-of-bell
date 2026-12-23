@@ -1,5 +1,7 @@
 {
 	"odd_score": {"chance": 1.0, "cooldown": 0, "lines": [
+			{"speaker": "ranger", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "Read a book once. Dry. Needed salt."},
+			{"speaker": "ranger", "about": "self", "urgent": true, "if": {"score": "wisdom"}, "text": "Don't eat the red ones. That's wisdom."},
 			{"speaker": "bard", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "I read a book. It had no tunes."},
 			{"speaker": "bard", "about": "self", "urgent": true, "if": {"score": "wisdom"}, "text": "Wisdom. Nothing good rhymes with it."},
 			{"speaker": "barbarian", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "I learned a thing. It hurt."},
@@ -8,6 +10,7 @@
 		"chance": 0.15,
 		"cooldown": 20,
 		"lines": [
+			{"speaker": "ranger", "about": "self", "text": "Clean."},
 			{"speaker": "bard", "text": "Mark that. That's going in."},
 			{"speaker": "barbarian", "about": "self", "text": "Again."},
 			{"speaker": "fighter", "text": "Aye."},
@@ -86,6 +89,7 @@
 		"chance": 0.5,
 		"cooldown": 30,
 		"lines": [
+			{"speaker": "ranger", "about": "self", "if": {"item": "Mouldy Bread"}, "text": "Mould's just bread trying harder."},
 			{"speaker": "bard", "about": "self", "text": "Stale bread. I'll write feast."},
 			{"speaker": "barbarian", "about": "self", "text": "Food is food."},
 			{"speaker": "fighter", "about": "self", "text": "Tastes like the floor. Still good."}
@@ -95,6 +99,7 @@
 		"chance": 1.0,
 		"cooldown": 6,
 		"lines": [
+			{"speaker": "ranger", "about": "other", "text": "Cover {target}. Rats come quick."},
 			{"speaker": "bard", "about": "other", "text": "{target} dies nobly. Revised."},
 			{"speaker": "bard", "about": "other", "text": "I'll give {target} a better death."},
 			{"speaker": "barbarian", "about": "other", "text": "Who did that? Point at it."},
@@ -117,6 +122,7 @@
 		"chance": 1.0,
 		"cooldown": 4,
 		"lines": [
+			{"speaker": "ranger", "about": "self", "text": "Lost a day. Who ate my boots?"},
 			{"speaker": "bard", "about": "other", "text": "A return. The crowd weeps."},
 			{"speaker": "bard", "about": "self", "text": "Was I tragic? Tell me I was tragic."},
 			{"speaker": "bard", "about": "other", "with": ["cleric"], "if": {"by_scroll": true}, "in_fight": false, "text": "The priest takes the credit. Again.", "reply": [{"speaker": "cleric", "text": "The Light takes it. I hold it."}]},
@@ -161,6 +167,7 @@
 		"chance": 0.2,
 		"cooldown": 40,
 		"lines": [
+			{"speaker": "ranger", "if": {"food": true}, "text": "Smell it first. Then eat it anyway."},
 			{"speaker": "bard", "text": "A gleaming prize, I'll call it."},
 			{"speaker": "cleric", "in_fight": false, "text": "The Light provides.", "reply": [{"speaker": "thief", "text": "Then it can carry the bags."}]},
 			{"speaker": "cleric", "text": "Don't thank me. I'm not carrying it."},
@@ -204,6 +211,7 @@
 		"chance": 0.5,
 		"cooldown": 30,
 		"lines": [
+			{"speaker": "ranger", "text": "Keep low. Let me work."},
 			{"speaker": "bard", "text": "Verse four. The heroes, unafraid."},
 			{"speaker": "barbarian", "text": "Good. Something to hit."},
 			{"speaker": "fighter", "text": "Come on, then!"},
@@ -261,6 +269,7 @@
 		"chance": 1.0,
 		"cooldown": 0,
 		"lines": [
+			{"speaker": "ranger", "urgent": true, "text": "Should have smelt that. Didn't."},
 			{"speaker": "bard", "urgent": true, "text": "Ambushed by twelve. It was three."},
 			{"speaker": "bard", "with": ["paladin"], "in_fight": false, "urgent": true, "text": "Twelve of them, single-handed.", "reply": [{"speaker": "paladin", "text": "There were three. We all helped."}]},
 			{"speaker": "cleric", "urgent": true, "with": ["fighter"], "text": "You're not so bad with a sword."},
@@ -325,6 +334,7 @@
 		"chance": 0.6,
 		"cooldown": 20,
 		"lines": [
+			{"speaker": "ranger", "if": {"held": true}, "text": "Good snare. I'd eat what's in it."},
 			{"speaker": "bard", "if": {"held": true}, "text": "Cunning. I'll take the credit."},
 			{"speaker": "fighter", "if": {"held": true}, "text": "Ha. Stay."},
 			{"speaker": "cleric", "if": {"held": true}, "text": "Crude. But effective."}
@@ -348,6 +358,7 @@
 		"chance": 0.8,
 		"cooldown": 20,
 		"lines": [
+			{"speaker": "ranger", "text": "Eyes adjust. Mostly."},
 			{"speaker": "bard", "text": "And darkness fell. Good line."},
 			{"speaker": "barbarian", "text": "The dark took it. I'll take it back."},
 			{"speaker": "barbarian", "text": "Come out, dark. Fight me properly."},
@@ -358,6 +369,7 @@
 		"chance": 1.0,
 		"cooldown": 0,
 		"lines": [
+			{"speaker": "ranger", "text": "Big. Slow. Aim for the joints."},
 			{"speaker": "bard", "text": "At last, a villain I can rhyme."},
 			{"speaker": "barbarian", "text": "Big one. More to hit."},
 			{"speaker": "thief", "once": true, "id": "warden_seen", "if": {"monster": "Cursed Warden"}, "text": "He's bigger than the others.", "reply": [{"speaker": "fighter", "delay": 0.9, "text": "Good."}]},
@@ -371,6 +383,8 @@
 		"chance": 1.0,
 		"cooldown": 0,
 		"lines": [
+			{"speaker": "ranger", "priority": -1, "chance": 0.4, "rest": 90, "if": {"monster": "Plague Rat"}, "text": "That's supper."},
+			{"speaker": "ranger", "priority": -1, "chance": 0.25, "rest": 180, "if": {"monster": "Slime"}, "text": "Tastes of nothing. Filling, though."},
 			{"speaker": "bard", "priority": -1, "chance": 0.1, "rest": 120, "text": "Another foe for the second verse."},
 			{"speaker": "cleric", "once": true, "id": "warden_dead", "if": {"monster": "Cursed Warden"}, "text": "I softened him up.", "reply": [{"speaker": "fighter", "text": "With what?"}]}
 		]
@@ -471,6 +485,21 @@
 			{"speaker": "bard", "about": "self", "text": "Ow. I'll write that I laughed."}
 		]
 	},
+	"tracking": {
+		"chance": 0.5,
+		"cooldown": 40,
+		"lines": [
+			{"speaker": "ranger", "about": "self", "if": {"side": "ahead", "steps": 2}, "text": "Something ahead. Two paces."},
+			{"speaker": "ranger", "about": "self", "if": {"side": "ahead", "undead": true}, "text": "Wet bones. Close. Ahead."}
+		]
+	},
+	"shot_missed": {
+		"chance": 0.15,
+		"cooldown": 90,
+		"lines": [
+			{"speaker": "ranger", "about": "self", "text": "Damp string. Not my fault."}
+		]
+	},
 	"rage_full": {
 		"chance": 1.0,
 		"cooldown": 60,
@@ -497,6 +526,8 @@
 		]
 	},
 	"hero_levelled": {"chance": 1.0, "cooldown": 4, "lines": [
+			{"speaker": "ranger", "about": "self", "text": "Sharper. Still hungry."},
+			{"speaker": "ranger", "about": "self", "text": "Steadier hands. Same boots."},
 			{"speaker": "bard", "about": "self", "text": "Even better. Somebody write that down."},
 			{"speaker": "bard", "about": "self", "text": "The hero grows. The rhymes get harder."},
 			{"speaker": "barbarian", "about": "self", "text": "I was strong. Now I am stronger."},

@@ -44,6 +44,8 @@ const NO_CELL := Vector2i(-1, -1)
 const TURN_STATUS := "res://data/statuses/held.tres"  # Turn Undead (a perk): what it puts on the undead...
 const TURN_SECONDS := 3.0                              # ...and for how long (the tier table scales it).
 const MIRACLE_SECONDS := 3.0  # Miracle (a perk): how long a fallen hero lies before rising.
+const SLOWED := preload("res://data/statuses/slowed.tres")
+const SECOND_SHOT_AFTER := 0.18  # Two strings: seconds between the two arrows.
 const MISSILE_RANGE := 4  # How many tiles down the corridor ahead a scroll's missile reaches.
 const QUICK_SLOTS := 2        # Quick slots per member (see use_quick), shown under their portrait.
 const QUICK_COOLDOWN := 1.0   # Seconds a quick slot is unusable after an item is used from it.
@@ -145,6 +147,7 @@ class Member:
 	var songs: Array = []   # A Bard: the songs playing, oldest first, each {"spell": SpellDef, "played": seconds} (Party "Songs"). Saved.
 	var song_heal := 0.0    # Hearty supper (a perk): HP owed to this hero by somebody's song, given in whole points.
 	var sour_used := false  # Sour note (a perk): once a fight. Not saved.
+	var shots := 0          # Shots fired this run (Volley counts them). Not saved.
 	var oiled_hits := 0     # Oil on the weapon: this many more landed melee hits do +2 fire (a flask used on it: LightConfig "Oil").
 	var shaken_left := 0.0  # A resurrected Cleric: seconds until their faith steadies (no mana, no prayer until then).
 	var had_light := false  # Held a lit light last frame (banter when one is taken up; see _tick_lights).
@@ -299,6 +302,7 @@ func _process(delta: float) -> void:
 	if not camping:
 		_tick_rage(delta)
 		_tick_songs(delta)
+	_tick_tracking()
 	_tick_minions(delta)
 	if at_campfire():
 		recharge_lights()
@@ -669,16 +673,16 @@ func eat(slot: int, def: Resource) -> Dictionary:
 		return {"used": false, "message": "%s is not hungry." % m.name(), "close": false}
 	var faster := 1.0 + perk_value(m, "food_faster")  # Iron gut: the same healing in half the time.
 	m.food_left = def.food_seconds / faster
-	m.food_rate = float(def.food_heal) / m.food_left
+	m.food_rate = float(def.food_heal) * (1.0 + party_perk_value("food_more")) / m.food_left  # Camp cook, whoever eats.
 	m.food_acc = 0.0
 	var text := "%s eats the %s." % [m.name(), def.display_name.to_lower()]
-	if def.food_sick_chance > 0.0 and def.food_sick_seconds > 0.0 and perk_value(m, "no_sickness") <= 0.0 and CombatRules.rng().randf() < def.food_sick_chance:
+	if not m.def.iron_stomach and def.food_sick_chance > 0.0 and def.food_sick_seconds > 0.0 and perk_value(m, "no_sickness") <= 0.0 and CombatRules.rng().randf() < def.food_sick_chance:
 		m.sick_left = def.food_sick_seconds
 		m.sick_rate = float(def.food_sick_damage) / def.food_sick_seconds
 		m.sick_acc = 0.0
 		text += " It tastes foul: %s feels sick." % m.name()
 	_cue("potion")
-	_banter.call_deferred("eat", m)  # After the "eats" line the caller shows.
+	_banter.call_deferred("eat", m, null, {"item": def.display_name})  # After the "eats" line the caller shows.
 	return {"used": true, "message": text, "close": false}
 
 
@@ -1537,19 +1541,13 @@ func _fire(m: Member, hand: int) -> void:
 	if DungeonMap.is_blocked(player.cell + dir):
 		_say("There's no room to shoot.")
 		return
-	var land: Vector2i = player.cell
-	var target = null
-	for i in range(1, MISSILE_RANGE + 1):
-		var cell: Vector2i = player.cell + dir * i
-		if DungeonMap.is_blocked(cell):
-			break
-		land = cell
-		var monster = DungeonMap.occupied.get(cell)
-		if monster != null and is_instance_valid(monster) and not monster.dying:
-			target = monster
-			break
 	_start_cooldown(m, 1.0 - perk_value(m, "ranged_faster"))  # Quick hands.
-	if quiver != null:  # The quiver first, then the pack.
+	m.shots += 1
+	var every := int(perk_value(m, "free_shot"))
+	var free := every > 0 and m.shots % every == 0  # Volley.
+	if free:
+		pass
+	elif quiver != null:  # The quiver first, then the pack.
 		quiver.loaded -= 1
 		quick_changed.emit(m.slot)
 		hp_changed.emit(m.slot)  # (The hand's count redraws.)
@@ -1558,6 +1556,53 @@ func _fire(m: Member, hand: int) -> void:
 		stack.count -= 1
 		if stack.count <= 0:
 			m.backpack[pack] = null
+	_loose(m, weapon, free)
+	var second := perk_value(m, "double_shot")
+	if second > 0.0 and CombatRules.rng().randf() < second:  # Two strings.
+		get_tree().create_timer(SECOND_SHOT_AFTER, false).timeout.connect(_second_shot.bind(m, weapon))
+
+
+## Two strings: the arrow sent after the first, if the archer still can. It costs nothing (and so is never left to pick up).
+func _second_shot(m: Member, weapon: Resource) -> void:
+	if m.is_alive() and not camping and not DungeonMap.is_blocked(player.cell + player.DIRS[player.facing]):
+		_loose(m, weapon, true)
+
+
+## The weapon a hero shoots with: a bow or slingshot in a hand, with no melee weapon beside it; else null.
+func launcher_of(m: Member) -> Resource:
+	if equipped_weapon(m) != null:
+		return null
+	for stack in m.hands:
+		if stack != null and stack.def.ammo != null:
+			return stack.def
+	return null
+
+
+## What this hero's shots do with that weapon: its own damage, what the class adds with its level, and Dead eye.
+func shot_damage(m: Member, weapon: Resource) -> Vector2i:
+	var more := shot_growth(m) + int(perk_value(m, "ranged_damage"))
+	return Vector2i(weapon.shot_damage_min + more, weapon.shot_damage_max + more)
+
+
+func shot_growth(m: Member) -> int:
+	return m.level / m.def.shot_growth if m.def.shot_growth > 0 else 0
+
+
+## One arrow or stone on its way: at the first monster in line. `free` cost no ammunition, so it is never left to pick up (or
+## arrows could be made from nothing).
+func _loose(m: Member, weapon: Resource, free: bool) -> void:
+	var dir: Vector2i = player.DIRS[player.facing]
+	var land: Vector2i = player.cell
+	var target = null
+	for i in range(1, MISSILE_RANGE + int(perk_value(m, "shot_range")) + 1):  # Long eye.
+		var cell: Vector2i = player.cell + dir * i
+		if DungeonMap.is_blocked(cell):
+			break
+		land = cell
+		var monster = DungeonMap.occupied.get(cell)
+		if monster != null and is_instance_valid(monster) and not monster.dying:
+			target = monster
+			break
 	var left: int = ammo_left(m, weapon.ammo)
 	_cue("throw")
 	var dungeon = get_tree().get_first_node_in_group("dungeon")
@@ -1566,32 +1611,103 @@ func _fire(m: Member, hand: int) -> void:
 	var left_text := "%d left" % left if left > 0 else "that was the last"
 	if target == null:
 		_say("%s shoots a %s (%s)." % [m.name(), weapon.ammo.display_name.to_lower(), left_text])
+		_leave_shot(m, weapon.ammo, land, false, free)
 		return
+	var foe: Object = target.scaled()
 	var s := HeroStats.new()  # Their own attack (buffs added below) plus the weapon's bonus.
 	s.take(m.base)
-	s.attack += weapon.attack_bonus
+	s.attack += weapon.attack_bonus + m.def.launcher_attack
+	s.attack += mini(int(perk_value(m, "ignore_defence_shot")), maxi(0, foe.defence))  # Bodkin: a point of attack undoes one of defence.
 	for buff in m.buffs:
 		s.attack += buff.spell.buff_attack
-	s.damage_min = weapon.shot_damage_min
-	s.damage_max = weapon.shot_damage_max
+	var range_now := shot_damage(m, weapon)
+	s.damage_min = range_now.x
+	s.damage_max = range_now.y
 	var helpless: bool = target.is_helpless()
-	s.damage_min += int(perk_value(m, "ranged_damage"))  # Dead eye.
-	s.damage_max += int(perk_value(m, "ranged_damage"))
 	var mods := _attack_mods(m, target, weapon, helpless, true)
-	var result := CombatRules.resolve_attack(s, target.scaled(), mods.crit, mods.mult, mods.hit)
+	var result := CombatRules.resolve_attack(s, foe, mods.crit, mods.mult, mods.hit)
 	result.by = m.hero_index  # Who struck: GameEvents.monster_killed names the killer.
 	result.blood = weapon.ammo.blood  # An arrow cuts, a sling stone crushes (only a monster that bleeds shows it).
+	var opening := perk_value(m, "opening_shot")
+	if result.hit and opening > 0.0 and target.hp >= target.max_hp():  # First arrow.
+		result.damage = ceili(result.damage * (1.0 + opening) - 0.001)
 	var shot_with = _item_hit(m, weapon, -1, target, result)  # (An item behaviour may change the damage.)
 	target.take_hit(result)
 	_item_kill(m, shot_with, target)
+	_leave_shot(m, weapon.ammo, land, result.hit, free)
 	if helpless and result.hit:
 		_banter("hit_held", m, weapon)
 	if not result.hit:
 		_say("%s's %s misses the %s (%s)." % [m.name(), weapon.ammo.display_name.to_lower(), target.def.display_name, left_text], "miss")
+		_banter("shot_missed", m, weapon)
 	elif target.hp <= 0:
 		_say_hit("%s kills the %s with the %s! (%s)" % [m.name(), target.def.display_name, weapon.display_name.to_lower(), left_text], m, weapon, result.crit)
 	else:
 		_say_hit("%s hits the %s with the %s for %d. (%s)" % [m.name(), target.def.display_name, weapon.display_name.to_lower(), result.damage, left_text], m, weapon, result.crit)
+		var slow := perk_value(m, "crit_slows")  # Hamstring.
+		if result.crit and slow > 0.0 and target.try_status(SLOWED, slow, m.hero_index).outcome == "landed":
+			_say("The %s is slowed." % target.def.display_name.to_lower())
+
+
+## A shot arrow or stone may lie where it came down: a share of the class's misses, or every one with Waste nothing.
+func _leave_shot(m: Member, ammo: Resource, land: Vector2i, hit: bool, free: bool) -> void:
+	var share := maxf(perk_value(m, "ammo_back"), 0.0 if hit else m.def.ammo_back)
+	if free or share <= 0.0 or (share < 1.0 and CombatRules.rng().randf() >= share):
+		return
+	var back: Vector2i = player.DIRS[player.facing]
+	while land != player.cell and DungeonMap.is_altar(land):  # (As a thrown thing: only a hand offers.)
+		land -= back
+	var dungeon = get_tree().get_first_node_in_group("dungeon")
+	if dungeon != null:
+		dungeon.place_item(land, ItemStack.wrap(ammo))
+
+
+# --------------------------------------------------------------------------
+# Tracking (the Ranger, C.9; docs/combat_design.md "The Ranger")
+# --------------------------------------------------------------------------
+
+## What the party's trackers smell now: "ahead", "left", "right" -> true. scent_mark.gd shows a paw for each.
+var scent := {}
+
+
+## How many open tiles off this hero smells a monster (0: not a tracker).
+func track_reach(m: Member) -> int:
+	return m.def.tracks + int(perk_value(m, "track_more")) if m.def.tracks > 0 else 0
+
+
+## Smell what is near: any monster within reach along open tiles (round corners, never through a wall or a shut door), the walk
+## starting with the tile ahead, or with those to each side as well (Keen nose). Light makes no difference. Each monster is
+## mentioned once.
+func _tick_tracking() -> void:
+	scent.clear()
+	if player == null or camping:
+		return
+	for m in members:
+		var reach := track_reach(m)
+		if reach <= 0 or not m.is_alive():
+			continue
+		var ways := {"ahead": 0}
+		if perk_value(m, "track_more") > 0.0:
+			ways = {"ahead": 0, "left": 1, "right": 3}  # (Facings go round to the left.)
+		var seen := {player.cell: true}
+		var edge := []  # [tile, steps, side], nearest first.
+		for side in ways:
+			edge.append([player.cell + player.DIRS[(player.facing + ways[side]) % 4], 1, side])
+		while not edge.is_empty():
+			var at: Array = edge.pop_front()
+			if seen.has(at[0]) or DungeonMap.is_blocked(at[0]):
+				continue
+			seen[at[0]] = true
+			var monster = DungeonMap.occupied.get(at[0])
+			if monster != null and is_instance_valid(monster) and not monster.dying:
+				scent[at[2]] = true
+				if not monster.smelled:
+					monster.smelled = true
+					_say("%s smells something %s." % [m.name(), "ahead" if at[2] == "ahead" else "to the " + at[2]])
+					Events.send(get_tree(), "monster_smelled", [m.hero_index, monster, at[1], at[2]])
+			if at[1] < reach:
+				for dir in player.DIRS:
+					edge.append([at[0] + dir, at[1] + 1, at[2]])
 
 
 ## Set a trap from a hand or quick slot on the empty floor tile in front (trap_field.gd): one is taken from the stack at once and the

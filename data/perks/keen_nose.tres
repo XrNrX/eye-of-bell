@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/keen_nose.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "keen_nose"
+display_name = "Keen nose"
+level = 3
+text = "Smells monsters 3 tiles off, and to each side."
+placeholder = false
+quote = "Wet stone. Old blood. Lunch."
+effects = {"track_more": 1}
+icon = ExtResource("2_icon")

@@ -238,6 +238,23 @@ func _check_rules() -> void:
 	others.cleric.def = were[0]
 	others.bard.def = were[1]
 	banter.reset_timers()
+	m.def = load("res://data/party/ranger.tres")
+	for food in ["raw_rat_meat", "mouldy_bread"]:
+		var ill := 0
+		for i in 30:
+			m.hp = 5
+			m.sick_left = 0.0
+			party.eat(0, load("res://data/items/%s.tres" % food))
+			ill += int(m.sick_left > 0.0)
+		check("the Ranger eats %s and is never sick" % food, ill == 0)
+	var remarks := {}
+	for i in 40:
+		for item in ["Mouldy Bread", "Stale Bread"]:
+			banter.reset_timers()
+			for line in banter.event("eat", {"actor": "ranger", "item": item}):
+				remarks[item + ": " + line] = true
+	check("...and has a word for the mould only %s" % [remarks.keys()], remarks.size() == 1 and remarks.keys()[0].begins_with("Mouldy"))
+	banter.reset_timers()
 	m.def = load("res://data/party/monk.tres")
 	var blocked := ["long_sword", "dagger", "bow", "slingshot", "darts", "leather_armour", "threadbare_robes", "shield"]
 	check("the Monk takes no weapon, armour or shield", blocked.all(func(f): return not party.can_equip(m, load("res://data/items/%s.tres" % f))))

@@ -76,6 +76,7 @@ var disguise_sprite: Sprite3D  # A status's disguise (the polymorph chicken) sho
 var cubes: Node3D  # VOX PROTO: the voxel view, or null.
 var _status_tint := Color(1, 1, 1)  # From its statuses (_refresh_tint)...
 var _light := Color(1, 1, 1)        # ...times the light that reaches it (set_light).
+var smelled := false     # A tracker has said so once (Party "Tracking"). Saved.
 var _boss_seen := false  # A boss has had its first-sight banter (see _on_tick).
 var _walking := false  # True while a step between tiles is animating (plays def.walk_frames).
 var _walk_time := 0.0
@@ -235,7 +236,7 @@ func save_state() -> Dictionary:
 	for entry in statuses.values():
 		list.append({"def": entry.def.resource_path, "left": entry.left, "source": entry.source})
 	return {"def": def.resource_path, "cell": [cell.x, cell.y], "hp": hp, "attack_cooldown": attack_cooldown,
-			"statuses": list, "boss_seen": _boss_seen, "holds": holds_ground, "burst": burst_done, "max_hp": max_hp_override, "size": swarm_size}
+			"statuses": list, "boss_seen": _boss_seen, "smelled": smelled, "holds": holds_ground, "burst": burst_done, "max_hp": max_hp_override, "size": swarm_size}
 
 
 ## The part of a saved monster the dungeon's spawn_monster does not set (kind, tile, hp and attack timer it does).
@@ -244,6 +245,7 @@ func load_state(d: Dictionary) -> void:
 	swarm_size = int(d.get("size", 0))
 	burst_done = bool(d.get("burst", false))
 	holds_ground = bool(d.get("holds", false))  # (An older save has none: it wanders.)
+	smelled = bool(d.get("smelled", false))
 	_boss_seen = bool(d.get("boss_seen", false))  # (An older save has none: the boss may greet the party again.)
 	for st in d.get("statuses", []):
 		if ResourceLoader.exists(str(st.def)):

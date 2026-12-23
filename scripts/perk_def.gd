@@ -41,6 +41,12 @@ extends Resource
 ##   song_hit        to-hit added to the party while a song plays         song_flinch    once a fight, starting a song makes monsters beside the party flinch
 ##   song_heal       the supper song: share of full HP healed every 5 s   songs          more songs at once
 ##   finale          crit added to the party for 8 s when a song of 20 s or more ends
+##   (the Ranger's, C.9; docs/combat_design.md "The Ranger")
+##   track_more      tiles added to tracking, and it reaches to each side  free_shot      every this many shots, one costs nothing
+##   shot_range      tiles added to a shot's reach                        crit_slows     seconds a critical shot slows the monster
+##   opening_shot    damage share added to a shot at an unhurt monster    food_more      share added to all the party's food
+##   ammo_back       share of shots left to pick up, hit or miss          ignore_defence_shot  defence a shot ignores
+##   double_shot     chance that a second shot follows a shot
 
 @export var id := ""
 @export var display_name := ""

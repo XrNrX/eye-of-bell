@@ -245,7 +245,14 @@ func refresh() -> void:
 	_derived("mana", "MANA %d" % then.max_mana, then.max_mana != now.max_mana)
 	derived.songs.visible = member.def.magic == Levelling.SONG
 	_derived("songs", "SONGS %+d%%" % then.song_bonus, then.song_bonus != now.song_bonus)
-	_derived("damage", "DAMAGE %d-%d" % [then.damage_min, then.damage_max], then.damage_max != now.damage_max)
+	var bow: Resource = party.launcher_of(member)
+	if bow != null:  # An archer: what the shots do (no score adds to them).
+		var shot: Vector2i = party.shot_damage(member, bow)
+		_derived("damage", "SHOTS %d-%d" % [shot.x, shot.y], false)
+		for s in [now, then]:
+			s.attack += bow.attack_bonus + member.def.launcher_attack
+	else:
+		_derived("damage", "DAMAGE %d-%d" % [then.damage_min, then.damage_max], then.damage_max != now.damage_max)
 	var hit_now := clampi(CombatRules.hit_chance(now.attack, SAMPLE_DEFENCE) + now.hit_bonus, CombatRules.MIN_HIT, CombatRules.MAX_HIT)
 	var hit := clampi(CombatRules.hit_chance(then.attack, SAMPLE_DEFENCE) + then.hit_bonus, CombatRules.MIN_HIT, CombatRules.MAX_HIT)
 	_derived("hit", "TO HIT %d%%" % hit, hit != hit_now)

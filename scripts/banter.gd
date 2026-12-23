@@ -403,6 +403,8 @@ func _listen() -> void:
 	bus.rage_full.connect(func(hero: int): event("rage_full", {"actor": _class_of(hero)}))
 	bus.song_started.connect(func(hero: int, song: String): event("song_started", {"actor": _class_of(hero), "song": song}))
 	bus.song_stopped.connect(func(hero: int, song: String): event("song_stopped", {"actor": _class_of(hero), "song": song}))
+	bus.monster_smelled.connect(func(hero: int, monster: Node, steps: int, side: String): event("tracking",
+			{"actor": _class_of(hero), "monster": monster.def.display_name, "undead": monster.def.undead, "steps": steps, "side": side}))
 	bus.minion_raised.connect(func(minion: String, was: Resource): event("minion_raised", {"minion": minion, "was": was.display_name}))
 	bus.minion_fell.connect(func(minion: String, was: Resource): event("minion_fell", {"minion": minion, "was": was.display_name}))
 	bus.oil_ignited.connect(func(cell: Vector2i): event("oil_ignited", {"cell": str(cell)}))
@@ -470,7 +472,7 @@ func _on_mana_low(hero: int) -> void:
 
 
 func _on_item_picked_up(def: Resource, count: int) -> void:
-	event("item_picked_up", {"item": def.display_name, "count": count})
+	event("item_picked_up", {"item": def.display_name, "count": count, "food": def.is_food()})
 
 
 func _on_door_unlocked(cell: Vector2i) -> void:

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/long_eye.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "long_eye"
+display_name = "Long eye"
+level = 5
+text = "Shots fly 6 tiles, not 4."
+placeholder = false
+quote = "It thinks it's far away."
+effects = {"shot_range": 2}
+icon = ExtResource("2_icon")

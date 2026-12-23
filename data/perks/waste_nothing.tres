@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/waste_nothing.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "waste_nothing"
+display_name = "Waste nothing"
+level = 13
+text = "Every arrow and stone can be picked up again."
+placeholder = false
+quote = "That arrow's had six lives. Seven."
+effects = {"ammo_back": 1.0}
+icon = ExtResource("2_icon")

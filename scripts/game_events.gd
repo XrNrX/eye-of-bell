@@ -94,6 +94,8 @@ signal rage_full(hero: int)  # Sent by Party._ignite: a Barbarian's rage bar is 
 ## A Bard's song began or ended (Party "Songs"; `song` is SpellDef.song: "marching", "supper", "patience"). Never sent by a load.
 signal song_started(hero: int, song: String)
 signal song_stopped(hero: int, song: String)
+## A tracker smelled a monster for the first time (Party "Tracking"): `steps` away along open tiles, on `side` "ahead", "left" or "right".
+signal monster_smelled(hero: int, monster: Node, steps: int, side: String)
 signal minion_raised(minion: String, was: Resource)
 signal minion_fell(minion: String, was: Resource)
 

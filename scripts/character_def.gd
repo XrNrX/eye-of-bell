@@ -33,6 +33,11 @@ extends Resource
 @export var rages := false       # The Barbarian: a rage bar where a caster's mana is (Party "Rage").
 @export var no_weapons := false  # The Monk: no weapon ever goes in a hand (a torch may)...
 @export var no_armour := false   # ...nor armour or a shield on them.
+@export var tracks := 0          # The Ranger: smells a monster this many open tiles ahead (Party "Tracking").
+@export var launcher_attack := 0 # ...attack added to every shot from a bow or slingshot...
+@export var shot_growth := 0     # ...+1 shot damage every this many levels (0: never)...
+@export var ammo_back := 0.0     # ...and the share of missed arrows and stones left on the floor to pick up.
+@export var iron_stomach := false  # Raw and mouldy food never makes them sick (a bite still can).
 @export var dodge := 0.0         # Chance (0 to 1) that a monster's landed blow finds nobody there. The dodge perks add to it.
 
 @export_group("Levelling")

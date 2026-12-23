@@ -221,6 +221,13 @@ func refresh(a_party: Node, slot: int) -> void:
 	var bonus := _bonus_text(dmg_diff)
 	if dmg.length() + bonus.length() > 9:
 		bonus = ""  # High levels: "19-25 (+17)" is too wide for the sheet; the tooltip still says it.
+	var bow: Resource = party.launcher_of(m)
+	if bow != null:  # A bow or slingshot and no blade: what its shots do.
+		var shot: Vector2i = party.shot_damage(m, bow)
+		dmg = "%d-%d" % [shot.x, shot.y]
+		bonus = ""
+		avg_gear = (shot.x + shot.y) / 2.0
+		dmg_tip = "A shot from the %s. Bare hands %d-%d" % [bow.display_name.to_lower(), base.damage_min, base.damage_max]
 	_show(rows.damage, dmg, bonus, _colour_for(avg_gear - avg_base), dmg_tip)
 
 	var swing := CombatRules.hero_cooldown(party.stats(m).speed)

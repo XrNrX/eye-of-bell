@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/hamstring.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "hamstring"
+display_name = "Hamstring"
+level = 9
+text = "A critical shot slows the monster for 4 s."
+placeholder = false
+quote = "Slow meat is easy meat."
+effects = {"crit_slows": 4.0}
+icon = ExtResource("2_icon")
