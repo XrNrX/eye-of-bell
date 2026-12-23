@@ -1,0 +1,308 @@
+extends Control
+## THE PARTY SCREEN (roadmap 8b.2; docs/design/expansion_design.md section 3 "8b"): New Game and DEMO LEVEL open it (the menu has already put the level in place). The four ready-made
+## heroes stand in their 2x2 formation, front row on top, with PLAY already lit, so one click (or Enter) starts the game with
+## the party as it is. Dragging one hero onto another swaps their places, as on the party panels. BACK or Escape returns to
+## the menu. What is chosen goes into PartySetup, which Party._ready reads.
+##
+## A card shows who the hero is and what they bring, read from their CharacterDef. The class has a row to itself: C.1 puts the
+## arrows that change class there.
+
+const MAIN_SCENE := "res://scenes/main.tscn"
+const MENU_SCENE := "res://scenes/main_menu.tscn"
+const TITLE_ART := "res://art/ui/title.png"
+const PartySetup := preload("res://scripts/party_setup.gd")
+const StonePanel := preload("res://scripts/stone_panel.gd")
+const StackCount := preload("res://scripts/stack_count.gd")
+const UiArt := preload("res://scripts/ui_art.gd")
+
+const INK := Color("0b0a10")
+const STONE_900 := Color("14131b")
+const STONE_100 := Color("aaa9b4")
+const BONE_300 := Color("c9c0a4")
+const TORCH_500 := Color("d99a36")
+const TORCH_300 := Color("f5cf80")
+const RUST_700 := Color("4e2a1a")
+
+## The ready-made party, by hero_index: the same files, in the same order, as Party.hero_defs in main.tscn (a test checks).
+const HEROES := ["res://data/party/fighter.tres", "res://data/party/cleric.tres",
+		"res://data/party/thief.tres", "res://data/party/mage.tres"]
+
+const CARD_SIZE := Vector2(302, 114)
+const CARD_X := [12.0, 326.0]
+const CARD_Y := [46.0, 178.0]
+const PORTRAIT := Rect2(12, 25, 64, 64)  # The 128 px art, 1:1 at 1280x720.
+const TEXT_X := 86.0
+const KIT_SIZE := 24.0
+const DRAG_THRESHOLD := 4.0
+const HOVER := Color(1.15, 1.13, 1.08)
+
+var defs: Array[Resource] = []
+var formation: Array[int] = []   # The hero_index in each position, as Party.formation.
+var cards: Array[Control] = []   # By position. Rebuilt when the formation changes.
+var play_button: Button
+var back_button: Button
+var press_pos := -1              # The position pressed on, or -1.
+var press_at := Vector2.ZERO
+var dragging := false
+var drag_over := -1
+var ghost: TextureRect
+var drop_edge: Panel             # The gold outline round the card a drag would swap with.
+
+
+func _ready() -> void:
+	theme = _make_theme()
+	for path in HEROES:
+		defs.append(load(path))
+		formation.append(formation.size())
+	if PartySetup.formation.size() == formation.size():
+		formation.assign(PartySetup.formation)
+	_build_backdrop()
+	_label("THE PARTY", Vector2(0, 10), 640, TORCH_300, 16, HORIZONTAL_ALIGNMENT_CENTER, self)
+	_label("FRONT ROW", Vector2(0, 34), 640, STONE_100, 8, HORIZONTAL_ALIGNMENT_CENTER, self)
+	_label("BACK ROW", Vector2(0, 166), 640, STONE_100, 8, HORIZONTAL_ALIGNMENT_CENTER, self)
+	_label("Drag a hero onto another to swap their places.", Vector2(0, 298), 640, BONE_300, 8, HORIZONTAL_ALIGNMENT_CENTER, self)
+	back_button = _button("BACK", Rect2(12, 314, 120, 34), _back)
+	play_button = _button("PLAY", Rect2(220, 314, 200, 34), _play)
+	_rebuild_cards()
+	drop_edge = Panel.new()
+	var edge := StyleBoxFlat.new()
+	edge.draw_center = false
+	edge.border_color = TORCH_500
+	edge.set_border_width_all(2)
+	drop_edge.add_theme_stylebox_override("panel", edge)
+	drop_edge.size = CARD_SIZE
+	drop_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	drop_edge.visible = false
+	add_child(drop_edge)
+	play_button.grab_focus()
+
+
+# --------------------------------------------------------------------------
+# Choices
+# --------------------------------------------------------------------------
+
+## Swap who stands in two positions.
+func swap(a: int, b: int) -> void:
+	if a == b or a < 0 or b < 0 or a >= formation.size() or b >= formation.size():
+		return
+	var hero := formation[a]
+	formation[a] = formation[b]
+	formation[b] = hero
+	_rebuild_cards()
+	_sound("ui_swap")
+
+
+func _play() -> void:
+	PartySetup.formation = formation.duplicate()
+	_sound("ui_click")
+	get_tree().change_scene_to_file(MAIN_SCENE)
+
+
+func _back() -> void:
+	_sound("ui_click")
+	get_tree().change_scene_to_file(MENU_SCENE)
+
+
+# --------------------------------------------------------------------------
+# Dragging (the drop is read from the mouse position, as in party_hud.gd: Godot sends a release to the control that was pressed)
+# --------------------------------------------------------------------------
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and press_pos >= 0:
+		if not dragging and event.position.distance_to(press_at) >= DRAG_THRESHOLD:
+			_begin_drag()
+		if dragging:
+			_move_drag(event.position)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and press_pos >= 0:
+		var from := press_pos
+		var was_dragging := dragging
+		_end_drag()
+		if was_dragging:
+			swap(from, position_at(event.position))
+	elif dragging and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		_end_drag()
+	elif event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if dragging:
+			_end_drag()
+		else:
+			_back()
+
+
+## The formation position whose card is under this point, or -1.
+func position_at(at: Vector2) -> int:
+	for pos in cards.size():
+		if cards[pos].get_rect().has_point(at):
+			return pos
+	return -1
+
+
+func _on_card_input(event: InputEvent, pos: int) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		press_pos = pos
+		press_at = event.global_position
+
+
+func _begin_drag() -> void:
+	dragging = true
+	ghost = _picture(defs[formation[press_pos]].portrait, Rect2(Vector2.ZERO, PORTRAIT.size), self)
+	ghost.modulate.a = 0.6
+	cards[press_pos].modulate = Color(0.5, 0.5, 0.55)  # The place looks vacated.
+
+
+func _move_drag(at: Vector2) -> void:
+	ghost.position = (at - PORTRAIT.size / 2.0).round()
+	drag_over = position_at(at)
+	drop_edge.visible = drag_over >= 0 and drag_over != press_pos
+	if drop_edge.visible:
+		drop_edge.position = cards[drag_over].position
+
+
+func _end_drag() -> void:
+	if ghost != null:
+		ghost.queue_free()
+		ghost = null
+	if press_pos >= 0:
+		cards[press_pos].modulate = Color.WHITE
+	drop_edge.visible = false
+	press_pos = -1
+	drag_over = -1
+	dragging = false
+
+
+# --------------------------------------------------------------------------
+# Building
+# --------------------------------------------------------------------------
+
+func _rebuild_cards() -> void:
+	for card in cards:
+		remove_child(card)
+		card.queue_free()
+	cards.clear()
+	for pos in formation.size():
+		var card := _make_card(pos, defs[formation[pos]])
+		add_child(card)
+		move_child(card, back_button.get_index())  # Under the drag's outline and picture.
+		cards.append(card)
+
+
+func _make_card(pos: int, def: Resource) -> Control:
+	var card := Panel.new()
+	card.add_theme_stylebox_override("panel", StonePanel.make())
+	card.position = Vector2(CARD_X[pos % 2], CARD_Y[pos / 2])
+	card.size = CARD_SIZE
+	card.mouse_default_cursor_shape = Control.CURSOR_DRAG
+	card.gui_input.connect(_on_card_input.bind(pos))
+	card.mouse_entered.connect(func(): card.self_modulate = HOVER)
+	card.mouse_exited.connect(func(): card.self_modulate = Color.WHITE)
+
+	_picture(def.portrait, PORTRAIT, card)
+	var width := CARD_SIZE.x - TEXT_X - 12.0
+	_label(def.hero_name, Vector2(TEXT_X, 11), width, TORCH_300, 8, HORIZONTAL_ALIGNMENT_LEFT, card)
+	_label(def.display_name, Vector2(TEXT_X, 23), width, STONE_100, 8, HORIZONTAL_ALIGNMENT_LEFT, card)
+	_label(def.summary, Vector2(TEXT_X, 37), width, BONE_300, 8, HORIZONTAL_ALIGNMENT_LEFT, card, 2)
+
+	var x := TEXT_X
+	for stat in [["HP", def.max_hp], ["Mana", def.max_mana], ["Attack", def.attack], ["Defence", def.defence]]:
+		if stat[0] == "Mana" and stat[1] <= 0:
+			continue
+		var icon := UiArt.stat_icon(stat[0], 20.0)
+		if icon != null:
+			icon.position = Vector2(x, 58)
+			icon.mouse_filter = Control.MOUSE_FILTER_PASS  # For the tooltip; the press still reaches the card.
+			icon.tooltip_text = stat[0]
+			card.add_child(icon)
+		_label(str(stat[1]), Vector2(x + 24, 65), 24, BONE_300, 8, HORIZONTAL_ALIGNMENT_LEFT, card)
+		x += 50.0
+
+	x = TEXT_X
+	for piece in starting_kit(def):
+		var icon := _picture(piece.def.hud_texture(piece.count), Rect2(x, 81, KIT_SIZE, KIT_SIZE), card)
+		icon.mouse_filter = Control.MOUSE_FILTER_PASS
+		icon.tooltip_text = piece.def.display_name
+		var count := StackCount.new()
+		icon.add_child(count)
+		count.set_count(piece.count)
+		x += KIT_SIZE + 6.0
+	return card
+
+
+## What this class starts with, as [{"def", "count"}]: hands, quick slots, then backpack.
+static func starting_kit(def: Resource) -> Array:
+	var out := []
+	for group in [[def.start_hands, def.start_hand_counts], [def.start_quick, def.start_quick_counts], [def.start_backpack, []]]:
+		for i in group[0].size():
+			if group[0][i] != null:
+				out.append({"def": group[0][i], "count": maxi(1, group[1][i]) if i < group[1].size() else 1})
+	return out
+
+
+func _build_backdrop() -> void:
+	if ResourceLoader.exists(TITLE_ART):
+		_picture(load(TITLE_ART), Rect2(0, 0, 640, 360), self)
+	var dark := ColorRect.new()  # The title picture, darkened so the text reads.
+	dark.color = Color(INK, 0.8)
+	dark.size = Vector2(640, 360)
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dark)
+
+
+func _picture(texture: Texture2D, rect: Rect2, parent: Node) -> TextureRect:
+	var out := TextureRect.new()
+	out.texture = texture
+	out.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	out.stretch_mode = TextureRect.STRETCH_SCALE
+	out.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	out.position = rect.position
+	out.size = rect.size
+	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(out)
+	return out
+
+
+func _label(text: String, at: Vector2, width: float, colour: Color, font_size: int, align: int, parent: Node, rows := 1) -> Label:
+	var out := Label.new()
+	if rows > 1:  # Before the text and the size, or the label keeps the width of one long line.
+		out.autowrap_mode = TextServer.AUTOWRAP_WORD
+		out.add_theme_constant_override("line_spacing", 2)
+	out.text = text
+	out.position = at
+	out.add_theme_font_size_override("font_size", font_size)
+	out.add_theme_color_override("font_color", colour)
+	out.add_theme_color_override("font_shadow_color", INK)
+	out.horizontal_alignment = align
+	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(out)
+	out.size = Vector2(width, font_size * rows + 2 * (rows - 1))
+	return out
+
+
+func _button(text: String, rect: Rect2, action: Callable) -> Button:
+	var out := Button.new()
+	out.text = text
+	out.position = rect.position
+	out.size = rect.size
+	out.pressed.connect(action)
+	add_child(out)
+	return out
+
+
+## The main menu's slabs: the focused or hovered button lights up like torchlight.
+func _make_theme() -> Theme:
+	var t := Theme.new()
+	t.set_font_size("font_size", "Button", 16)
+	t.set_color("font_color", "Button", BONE_300)
+	t.set_color("font_hover_color", "Button", TORCH_300)
+	t.set_color("font_focus_color", "Button", TORCH_300)
+	t.set_color("font_pressed_color", "Button", TORCH_500)
+	for state in ["normal", "hover", "focus", "pressed"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = STONE_900
+		box.border_color = RUST_700 if state == "normal" else TORCH_500
+		box.set_border_width_all(2)
+		t.set_stylebox(state, "Button", box)
+	return t
+
+
+func _sound(sound: String) -> void:
+	get_tree().call_group("audio", "play", sound)

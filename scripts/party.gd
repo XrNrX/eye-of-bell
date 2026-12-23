@@ -18,6 +18,7 @@ extends Node
 ## which both sides of a fight read.
 
 const Events := preload("res://scripts/game_events.gd")
+const PartySetup := preload("res://scripts/party_setup.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const CombatRules := preload("res://scripts/combat_rules.gd")
 const ItemDef := preload("res://scripts/item_def.gd")
@@ -214,6 +215,8 @@ func _ready() -> void:
 				m.backpack[b] = ItemStack.of(m.def.start_backpack[b], 1)
 		members.append(m)
 		formation.append(i)
+	if not PartySetup.formation.is_empty():
+		set_formation(PartySetup.formation)  # The order chosen on the party screen.
 	sync_light_level()  # The light the party starts with is not news.
 
 

@@ -186,6 +186,8 @@ func wanted_track() -> String:
 	var parent := get_parent()
 	if parent != null and parent.scene_file_path.ends_with("main_menu.tscn"):
 		return MUSIC_PATH  # (The level in use may still be the one just left.)
+	if parent != null and parent.scene_file_path.ends_with("party_screen.tscn"):
+		return ""  # The menu's music carries on; the level brings its own.
 	if DungeonMap.level_id == CAMP_ZONE_ID:
 		return ""
 	return DEMO_MUSIC_PATH if DungeonMap.level_id == DungeonMap.DEMO_1_PATH else MUSIC_PATH

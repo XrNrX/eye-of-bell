@@ -23,6 +23,7 @@ script = ExtResource("1_def")
 display_name = "Cleric"
 class_id = "cleric"
 hero_name = "Brother Felix"
+summary = "Heals, blesses and turns back the curse."
 max_hp = 24
 attack = 3
 defence = 3

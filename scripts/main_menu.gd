@@ -5,7 +5,7 @@ extends Node3D
 ## (the same chunky pixels as the in-game 3D view) -- with the title and the buttons drawn
 ## over it at the native 640x360.
 ##
-##   NEW GAME   starts a fresh run
+##   NEW GAME   opens the party screen (party_screen.gd), which starts a fresh run
 ##   LOAD GAME  loads the save (greyed out when there isn't one)
 ##   OPTIONS    master, music and effects volume (see settings.gd), kept between sessions
 ##   QUIT       exits
@@ -18,6 +18,7 @@ extends Node3D
 ## a palette-coloured drop shadow. All colours are the game's palette.
 
 const MAIN_SCENE := "res://scenes/main.tscn"
+const PARTY_SCENE := "res://scenes/party_screen.tscn"
 const INTRO_SCENE := "res://scenes/intro.tscn"
 const INTRO_SEEN := "intro_played"  # In Settings' hints_seen: the intro has played once on this machine.
 const TITLE_ART := "res://art/ui/title.png"
@@ -25,6 +26,7 @@ const SaveGame := preload("res://scripts/save_game.gd")
 const Settings := preload("res://scripts/settings.gd")
 const SpellEffectsConfig := preload("res://scripts/spell_effects_config.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
+const PartySetup := preload("res://scripts/party_setup.gd")
 const LevelIntro := preload("res://scripts/level_intro.gd")
 const FONT := preload("res://art/fonts/PressStart2P-Regular.ttf")
 
@@ -82,6 +84,8 @@ var base_position: Vector3
 
 func _ready() -> void:
 	Settings.apply()
+	PartySetup.clear()  # Every way into the game from here has the ready-made party, unless the party screen says otherwise.
+	LevelIntro.pending_for = ""  # (The demo's party screen may have been left by BACK.)
 	if not Settings.hint_seen(INTRO_SEEN):  # The very first launch plays the intro, which comes back here.
 		Settings.mark_hint(INTRO_SEEN)
 		set_process(false)
@@ -239,7 +243,7 @@ func _enter_test_room() -> void:
 func _on_demo_pressed() -> void:
 	DungeonMap.use_level(DungeonMap.DEMO_1_PATH)
 	LevelIntro.pending_for = DungeonMap.DEMO_1_PATH   # A short intro card when the level opens (level_intro.gd).
-	get_tree().change_scene_to_file(MAIN_SCENE)
+	get_tree().change_scene_to_file(PARTY_SCENE)
 
 
 func _on_new_game_pressed() -> void:
@@ -247,7 +251,7 @@ func _on_new_game_pressed() -> void:
 		_enter_test_room()
 		return
 	DungeonMap.use_level("")
-	get_tree().change_scene_to_file(MAIN_SCENE)
+	get_tree().change_scene_to_file(PARTY_SCENE)
 
 
 func _on_load_pressed() -> void:

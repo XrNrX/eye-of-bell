@@ -1749,7 +1749,7 @@ Done when: a bad death makes you reach for Rewind, and spending Fennick's whole 
 You don't roll four strangers: you're handed Brannoc, Brother Felix, Wren and Fennick, and you may change their names, portraits and rolled scores. Play is lit from the start. Updated 18 Nov from docs/design/expansion\_design.md (section 3 "8b"): no races for now, one hero per role always (Phase C adds the class choice within each role). Do Foundations Step 8 first.
 
 - [x] 8b.1 Stats rules into the combat page
-- [ ] 8b.2 Party screen
+- [x] 8b.2 Party screen
 - [ ] 8b.3 Scores and rolling
 - [ ] 8b.4 Portrait picker and names
 - [ ] 8b.5 Finishing the generator
