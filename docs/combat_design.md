@@ -614,6 +614,50 @@ the log says "The rules for ability points have changed. Spend them again at a c
 so handing them back is the only conversion that is fair to every build; nothing is lost.
 
 
+## The party screen: rolled scores
+
+Roadmap 8b.1. **Rules only, not built** (8b.2 to 8b.5 build them). The idea is in `docs/design/expansion_design.md` section 3
+"8b": the party starts as the ready-made four, Play is lit from the start, and any hero's name, portrait and scores may be
+changed first. No races. That page's formula table ((score - 10) / 2) is **out of date**: the rules here replace it.
+
+- **Rolling:** 4d6, drop the lowest, for each of the six scores (3 to 18). All six roll together, as often as the player likes.
+- **Key score:** the class's first key score must be 9 or more, or the roll is refused with a line (about one roll in ten):
+  Fighter Strength, Cleric Wisdom, Thief Dexterity, Mage Intelligence.
+- **What a rolled score does:** the same as spent points ("Ability scores and points"). Only the difference from the class's
+  ready-made score counts, so the ready-made four play exactly as today.
+- **Below the ready-made score** the same steps are taken away, in the same order: a Fighter with Strength 12 (2 under) loses
+  1 from his maximum and 1 from his minimum damage; one with Constitution 10 loses 4 HP. Damage never falls under 1, nor crit
+  under 0. Rolled and spent points make one total: points spent on a low score first win back what the roll took.
+- **The cap** is the rolled score + 40, so the game must remember what was rolled apart from what was spent.
+- **Not rolled:** attack, defence, speed, starting gear and perks. They are the class's.
+
+**The ready-made scores give today's numbers** (bare-handed, no gear; crit includes Dexterity's share):
+
+| Hero | Str | Dex | Con | Int | Wis | Cha | HP | Mana | Attack | Defence | Damage | Crit |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Brannoc (Fighter) | 14 | 11 | 14 | 8 | 9 | 10 | 30 | - | 4 | 4 | 1-6 | 5% |
+| Brother Felix (Cleric) | 11 | 10 | 12 | 10 | 14 | 12 | 24 | 10 | 3 | 3 | 2-6 | 3% |
+| Wren (Thief) | 10 | 16 | 11 | 11 | 9 | 11 | 18 | - | 3 | 2 | 1-6 | 14% |
+| Fennick (Mage) | 8 | 12 | 9 | 15 | 12 | 10 | 14 | 12 | 1 | 1 | 1-4 | 3% |
+
+**How far a roll can move them** (worst: the key score at 9 and everything else at 3; best: six 18s; spell is spell damage or healing):
+
+| Class | HP worst / best | Mana | Damage | To hit | Crit | Spell |
+|---|---|---|---|---|---|---|
+| Fighter | 19 / 34 | - | 1-4 / 2-8 | -5% / +5% | 1% / 8% | - |
+| Cleric | 15 / 30 | 6 / 13 | 1-3 / 4-9 | -6% / +6% | 0% / 7% | -1 / +1 |
+| Thief | 10 / 25 | - | 1-3 / 4-9 | -6% / +3% | 11% / 15% | - |
+| Mage | 8 / 23 | 8 / 14 | 1-2 / 4-8 | -6% / +6% | 0% / 6% | -2 / +1 |
+
+An accepted roll usually beats the ready-made hero in total (75 to 87% of rolls) but not in the key score (40% match it or do
+better for the Fighter and the Cleric, 26% for the Mage, 15% for the Thief): a rolled hero is rounder, a ready-made one is
+better at the job.
+
+**For 8b.3 to change:** `Party._score_effects` ignores a score under the class's (`maxi(0, ...)`), and `Levelling.score_cap`,
+`Party._refund_scores`, `points_panel.gd` and `character_sheet.gd` all take the class's score as the starting one; the cap, the
+refund and the sheet's spent count need the rolled one instead.
+
+
 ## Making camp
 
 Roadmap 7h.2 (the numbers are in `docs/design/expansion_design.md` section 2 "Resting"). Interrupted rests, cooking and banter are 7h.3 to 7h.5.

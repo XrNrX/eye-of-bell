@@ -1748,11 +1748,13 @@ Done when: a bad death makes you reach for Rewind, and spending Fennick's whole 
 
 You don't roll four strangers: you're handed Brannoc, Brother Felix, Wren and Fennick, and you may change their names, portraits and rolled scores. Play is lit from the start. Updated 18 Nov from docs/design/expansion\_design.md (section 3 "8b"): no races for now, one hero per role always (Phase C adds the class choice within each role). Do Foundations Step 8 first.
 
-- [ ] 8b.1 Stats rules into the combat page
+- [x] 8b.1 Stats rules into the combat page
 - [ ] 8b.2 Party screen
 - [ ] 8b.3 Scores and rolling
 - [ ] 8b.4 Portrait picker and names
 - [ ] 8b.5 Finishing the generator
+
+**Read first (23 Dec 2026):** the rules are `docs/combat_design.md` "The party screen: rolled scores". They replace the modifier table in the expansion design: a rolled score counts as its difference from the ready-made one, as spent ability points do. So under the scores 8b.3 shows HP, mana, damage, to hit, crit and spell power (attack and defence are never rolled). The screen follows the six-hero layout, and leaves room for C.1's class arrows.
 
 **8b.1 prompt (Stats rules into the combat page)**
 
@@ -1823,6 +1825,7 @@ The party is always four heroes, one per role; a slot's role never changes, but 
 
 Do this phase last: every C step comes after the whole build order up to 8b, because the classes lean on resting, levelling, curse zones, oil, the grab and the party screen.
 
+- [ ] C.0 Class plan refresh: numbers and perk ladders
 - [ ] C.1 Roles and the class picker
 - [ ] C.2 Class abilities and the ability button
 - [ ] C.3 Banter groundwork and the new voices
@@ -1839,6 +1842,24 @@ Do this phase last: every C step comes after the whole build order up to 8b, bec
 - [ ] C.14 Druid (batch 2)
 - [ ] C.15 Paladin (batch 2)
 - [ ] C.16 Batch 2 check
+
+**C.0 prompt (Class plan refresh)**
+
+```
+Design only, no code. Bring docs/design/new_classes_plan.md up to date
+with the game. Its stats predate 20 levels, ability points and the perk
+ladder: redo section 3 from docs/combat_design.md ("Levelling", "The
+perk ladder", "Ability scores and points", "The party screen"), with
+key and odd scores, level gains and what each score does for each new
+class. Design a full perk ladder for each of the eight (one perk at
+level 3, a pick of two at 5, 9, 13 and 17: 9 each, 72 in all, keeping
+the 16 the plan has where they still fit), each with its effect, its
+key and a quote that passes docs/tone.md. Say which abilities lean on
+systems that are not built (ambushes, the giant hand, most legendaries,
+remains) and what each class does until they are. Check cant_use on
+every item for the new classes. Show me the ladders a class at a time
+for my OK, then update the C prompts.
+```
 
 **C.1 prompt (Roles and the class picker)**
 
