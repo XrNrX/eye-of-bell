@@ -92,15 +92,21 @@ func _ready() -> void:
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		block.add_child(line)
 		var parts := [marker, name_label, value, minus, plus]
-		var icon: TextureRect = UiArt.stat_icon(key) if paper else null  # The score's PixelLab icon (on the level-up page).
-		if icon != null:
-			parts.insert(1, icon)
+		var icon: TextureRect = UiArt.stat_icon(key, 20.0) if paper else null  # The score's PixelLab icon (on the level-up page).
+		if icon != null:  # Drawn 20x20 but taking only a 14-unit-high slot, so the rows keep their height and fit the card.
+			var slot := Control.new()
+			slot.custom_minimum_size = Vector2(20, 14)
+			slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			icon.position = Vector2(0, -3)
+			slot.add_child(icon)
+			parts.insert(1, slot)
 		for c in parts:
 			line.add_child(c)
 		var next := _label("", MUTED)  # "Next: +1 min damage": what one more point does.
-		next.custom_minimum_size.x = 168
+		next.custom_minimum_size.x = 168 if not paper else 152
 		var indent := MarginContainer.new()
-		indent.add_theme_constant_override("margin_left", 8)
+		indent.add_theme_constant_override("margin_left", 8 if icon == null else 28)  # Under the name, clear of the icon.
 		indent.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		indent.add_child(next)
 		block.add_child(indent)

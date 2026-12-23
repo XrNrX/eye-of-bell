@@ -14,7 +14,7 @@ const DISABLED := Color(0.55, 0.55, 0.6)
 
 
 ## A 10x10 icon for a stat ("HP", "Attack", "Strength"...), or null when there is no art for it.
-static func stat_icon(stat_name: String) -> TextureRect:
+static func stat_icon(stat_name: String, box := 10.0) -> TextureRect:  # box 20: the 20 px art doubled.
 	var path := STATS % stat_name.to_lower()
 	if not ResourceLoader.exists(path):
 		return null
@@ -22,8 +22,8 @@ static func stat_icon(stat_name: String) -> TextureRect:
 	icon.texture = load(path)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_SCALE
-	icon.custom_minimum_size = Vector2(10, 10)
-	icon.size = Vector2(10, 10)
+	icon.custom_minimum_size = Vector2(box, box)
+	icon.size = Vector2(box, box)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return icon

@@ -31,6 +31,8 @@ const FRAME_BORDER := 4
 const UiArt := preload("res://scripts/ui_art.gd")
 const PERK_GAP := 12.0  # Between the two perks of a pick.
 const PERK_ICON := 64.0  # The perk card's icon box: the 32 px art at twice its size.
+const STAT_ICON := 20.0  # A gains row's stat icon: the 20 px art at twice its size.
+const STAT_ROW := 22.0  # Between gains rows, room for the icon.
 const PAGE_SIZE := Vector2(520, 300)  # Floats over the whole 640x360 screen (it was 360x216 inside the 3D view).
 
 const ROW_SECONDS := 0.45   # Each changed number counts up over this long...
@@ -324,13 +326,13 @@ func _fill_rows(list: Array) -> void:
 	var at := 0.25
 	for i in list.size():
 		var r: Dictionary = list[i]
-		var y := float(i) * 14.0
-		var icon := UiArt.stat_icon(str(r.label))  # The stat's PixelLab icon in front of its name.
+		var y := float(i) * STAT_ROW
+		var icon := UiArt.stat_icon(str(r.label), STAT_ICON)  # The stat's PixelLab icon in front of its name.
 		if icon != null:
-			icon.position = Vector2(0, y - 1)
+			icon.position = Vector2(0, y - (STAT_ICON - 8.0) / 2.0)  # Centred on the 8-unit text.
 			stats_box.add_child(icon)
 		var lab := _label(str(r.label).to_upper(), INK)
-		lab.position = Vector2(14, y)
+		lab.position = Vector2(STAT_ICON + 4.0, y)
 		var old := _label(str(r.old), INK)
 		old.position = Vector2(96, y)
 		old.size = Vector2(32, 10)
