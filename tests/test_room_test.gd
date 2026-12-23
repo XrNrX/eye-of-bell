@@ -1430,6 +1430,15 @@ func _check_game() -> void:
 	press.call(KEY_F4)
 	await create_timer(0.2).timeout
 	check("F4 fills his rage bar, and it catches", angry.raging_left > 9.0)
+	press.call(KEY_F7)
+	check("F7 with no Bard says so", "No Bard" in str(get_first_node_in_group("hud").last_message))
+	tools.change_class(load("res://data/party/bard.tres"))
+	var singer = party.members.filter(func(m): return m.class_id() == "bard")[0]
+	var heard := []
+	for i in 4:
+		press.call(KEY_F7)
+		heard.append("" if singer.songs.is_empty() else singer.songs[0].spell.song)
+	check("F7 goes through a Bard's songs to silence", heard == ["marching", "supper", "patience", ""])
 	party.load_state(stood)
 	tools._spawn("res://data/monsters/slime.tres")
 	check("V spawns a monster in front", get_nodes_in_group("monsters").size() == 1)

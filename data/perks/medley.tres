@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/medley.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "medley"
+display_name = "Medley"
+level = 17
+text = "Two songs can play at once, each draining mana."
+placeholder = false
+quote = "Two tunes. One genius."
+effects = {"songs": 1}
+icon = ExtResource("2_icon")

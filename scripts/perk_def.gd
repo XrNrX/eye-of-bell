@@ -36,6 +36,11 @@ extends Resource
 ##   rage_splash     share of a raging blow a monster beside takes too    rage_flinch    igniting makes monsters beside the party flinch
 ##   rage_undying    raging, nothing takes the last hit point             blow_soak      share off every monster's blow (take_hit_from)
 ##   kill_heal       share of full HP healed by each of the hero's kills
+##   (the Bard's, C.8; docs/combat_design.md "The Bard")
+##   song_cheaper    share off a song's mana drain                        song_power     share added to every song's strength
+##   song_hit        to-hit added to the party while a song plays         song_flinch    once a fight, starting a song makes monsters beside the party flinch
+##   song_heal       the supper song: share of full HP healed every 5 s   songs          more songs at once
+##   finale          crit added to the party for 8 s when a song of 20 s or more ends
 
 @export var id := ""
 @export var display_name := ""

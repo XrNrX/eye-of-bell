@@ -17,7 +17,7 @@ const CLASSES := ["cleric", "fighter", "thief", "mage", "barbarian", "monk", "dr
 const ROLES := ["role:front", "role:healer", "role:sneak", "role:caster"]
 ## The moments no party may be silent at: every class has a line for each, or its role has.
 const COVERED := ["fight_started", "hero_died", "hero_revived", "ambush_warning", "ambush_started", "ambush_over", "boss_seen"]
-const LINE_FIELDS := ["speaker", "text", "about", "actor", "target", "holding", "not_holding", "slipped", "alone", "if", "in_fight",
+const LINE_FIELDS := ["chance", "rest", "speaker", "text", "about", "actor", "target", "holding", "not_holding", "slipped", "alone", "if", "in_fight",
 		"once", "id", "flag", "with", "priority", "always", "urgent", "reply", "delay"]
 const MAX_TEXT := 55  # docs/tone.md: spoken text, never more than this many characters.
 const LEGACY := ["It's alive. I don't like stabbing things that are alive.", "IT'S BEHIND US! I SAID THIS!"]  # From before the tone guide (its audit list): not checked.
@@ -631,6 +631,14 @@ func _check_quiet() -> void:
 	banter.reset_timers()
 	check("switched off (the test room's B key): nothing, and the status says so", banter.event("q", {}).is_empty() and banter.status() == "OFF")
 	banter.enabled = true
+
+	# A line's own chance and rest, for an event that comes often.
+	_events({"kill": _one([_line("cleric", "never", {"chance": 0.0}), _line("cleric", "rested", {"rest": 60.0})])})
+	check("a line with no chance is never picked, and one that rests is said once", banter.event("kill", {}).size() == 1 and banter.said[-1].ends_with("rested"))
+	_advance(30.0)
+	check("...not while it rests", banter.event("kill", {}).is_empty())
+	_advance(31.0)
+	check("...and again after it", banter.event("kill", {}).size() == 1)
 
 	# The cooldown is counted in game time.
 	_events({"k": _one([_line("cleric", "again")], {"cooldown": 5.0})})

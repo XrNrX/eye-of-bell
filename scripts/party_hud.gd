@@ -22,6 +22,7 @@ const FeelConfigScript := preload("res://scripts/combat_feel_config.gd")
 const StackCount := preload("res://scripts/stack_count.gd")
 const SpellEffectsConfig := preload("res://scripts/spell_effects_config.gd")
 const Settings := preload("res://scripts/settings.gd")
+const ItemDef := preload("res://scripts/item_def.gd")
 const SaveGame := preload("res://scripts/save_game.gd")
 
 # Sizes are in 640x360 pixels. The art is drawn at 2x (see ui_layout.gd), so each of these is the
@@ -32,6 +33,8 @@ const NAME_HOVER := Color(0.961, 0.812, 0.502)    # Palette torch_300: the name 
 const NAME_NORMAL := Color(0.92, 0.89, 0.82)
 const HOVER_BRIGHT := Color(1.22, 1.2, 1.15)      # Portraits, hands and quick slots brighten a little on hover.
 const ABILITY_ICON := "res://art/ui/ability.png"
+const SONG_NOTE := "res://art/ui/song_note.png"
+const SONG_ICON := "res://art/spells/icons/%s.png"
 const SCROLL_ICON := preload("res://art/ui/name_scroll.png")
 const HAND_FRAME := preload("res://art/ui/handslot.png")
 const HINT_UP := Color(0.525, 0.651, 0.447)     # Palette slime_300: better (the palette has no pure green; the arrow and number say it too).
@@ -192,7 +195,8 @@ func _process(_delta: float) -> void:
 		p.level_mark.visible = party.level_up_ready(m)
 		p.points_mark.visible = m.points > 0
 		_update_equip_hint(m, p, cursor)
-		p.buff_ring.visible = not m.buffs.is_empty() or m.raging_left > 0.0
+		_show_songs(m, p.song_row)
+		p.buff_ring.visible = not m.buffs.is_empty() or m.raging_left > 0.0 or (party.finale_left > 0.0 and m.is_alive())
 		if p.buff_ring.visible:
 			if m.raging_left > 0.0:
 				p.ring_style.border_color = HP_FILL if _pulse_bright() else RAGE_FILL
@@ -525,6 +529,19 @@ func cooling_down(m) -> bool:
 
 
 ## The round button beside a hero's name: what their class can do (CharacterDef.abilities), in the spell list's frame. Again closes it.
+func _show_songs(m, row: Control) -> void:
+	row.visible = not m.songs.is_empty()
+	if not row.visible:
+		return
+	row.get_child(0).size = Vector2(18 + 16 * m.songs.size(), 19)
+	row.get_child(1).position.y = 2 if Settings.reduce_flashing or Time.get_ticks_msec() % 1000 < 500 else 1
+	for i in 2:
+		var mark: TextureRect = row.get_child(i + 2)
+		mark.visible = i < m.songs.size()
+		if mark.visible:
+			mark.texture = load(SONG_ICON % m.songs[i].spell.resource_path.get_file().get_basename())
+
+
 func _on_abilities(slot: int) -> void:
 	var was_open: bool = menu != null and menu_owner.caster == slot and menu_owner.hand == party.ABILITY_HAND
 	cancel_casting()
@@ -540,7 +557,7 @@ func _on_abilities(slot: int) -> void:
 ## `spells` overrides the hero's spell list (for tests).
 func _open_menu(slot: int, hand: int, spells: Array = []) -> void:
 	menu = SpellMenu.new()
-	menu.setup(party, slot, spells if not spells.is_empty() else party.spells_in(slot, hand), "SPELLS" if hand != party.ABILITY_HAND else "ABILITIES")
+	menu.setup(party, slot, spells if not spells.is_empty() else party.spells_in(slot, hand), "SPELLS" if hand != party.ABILITY_HAND else "SONGS" if party.member(slot).def.magic == ItemDef.Magic.SONG else "ABILITIES")
 	menu.chosen.connect(_on_spell_chosen)
 	# Preferred: beside the caster's panel, on the view's side of it (so it never covers a panel), level with the panel's top.
 	# The popup layer keeps it on screen and clear of the minimap, trying below and to the left of the map if that spot is covered.
@@ -1298,6 +1315,26 @@ func _make_panel(m) -> Dictionary:
 	portrait.offset_top = 0.0
 	portrait.offset_bottom = 0.0
 
+	# Across the portrait's top while a Bard plays: a note, bobbing a pixel, and the icon of each song.
+	var song_row := Control.new()
+	song_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var plate := ColorRect.new()  # Ink under them, so they read on any portrait.
+	plate.color = Color("0b0a10")
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.position = Vector2(1, 0)
+	song_row.add_child(plate)
+	for i in 3:
+		var mark := TextureRect.new()
+		mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		mark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mark.size = Vector2(16, 16)
+		mark.position = Vector2(2 + 16 * i, 2)
+		song_row.add_child(mark)
+	song_row.get_child(1).texture = load(SONG_NOTE)
+	song_row.visible = false
+	portrait.add_child(song_row)
+
 	# A gold outline over the portrait while a buff (Shield, Bless) is active.
 	var buff_ring := Panel.new()
 	var ring := StyleBoxFlat.new()
@@ -1436,7 +1473,7 @@ func _make_panel(m) -> Dictionary:
 	time_label.visible = false
 	body.add_child(time_label)
 
-	return {"hands_row": hands_row, "quick_row": quick_row, "time_label": time_label, "root": root, "box": box, "name_label": name_label, "scroll_button": scroll_button, "ability_button": ability_button, "portrait": portrait, "buff_ring": buff_ring, "ring_style": ring, "shaken": shaken, "food_mark": food_mark, "hands": hands,
+	return {"song_row": song_row, "hands_row": hands_row, "quick_row": quick_row, "time_label": time_label, "root": root, "box": box, "name_label": name_label, "scroll_button": scroll_button, "ability_button": ability_button, "portrait": portrait, "buff_ring": buff_ring, "ring_style": ring, "shaken": shaken, "food_mark": food_mark, "hands": hands,
 		"equip_hint": equip_hint, "level_mark": level_mark, "points_mark": points_mark, "hp_bar": hp_bar, "mana_bar": mana_bar, "mana_fill": mana_bar.get_theme_stylebox("fill"), "quick": quick_slots}
 
 
@@ -1449,7 +1486,7 @@ func _dress_panel(p: Dictionary, m) -> void:
 	p.portrait.tooltip_text = "Raised from the dead: a %s" % m.def.display_name.to_lower() if minion else PORTRAIT_TIP
 	p.name_label.tooltip_text = p.portrait.tooltip_text if minion else "Character sheet (C)"
 	if minion:  # (A hero's are set every frame.)
-		for key in ["scroll_button", "ability_button", "equip_hint", "level_mark", "points_mark", "buff_ring", "shaken", "food_mark"]:
+		for key in ["song_row", "scroll_button", "ability_button", "equip_hint", "level_mark", "points_mark", "buff_ring", "shaken", "food_mark"]:
 			p[key].visible = false
 		p.portrait.self_modulate = Color.WHITE
 

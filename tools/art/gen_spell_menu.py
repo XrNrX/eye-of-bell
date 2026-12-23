@@ -15,7 +15,8 @@ from palette import PAL
 
 PIECES = Path(__file__).parent / "pieces" / "spell_menu"
 FRAME_MARGIN = 10   # The part of spell_frame.png that never stretches: the iron border and its corner brackets.
-SPELLS = ["magic_missile", "fireball", "heal", "shield", "bless", "hold_monster", "chain_lightning"]
+SPELLS = ["magic_missile", "fireball", "heal", "shield", "bless", "hold_monster", "chain_lightning",
+          "marching_song", "supper_song", "patience_song"]  # (The Bard's are 32x32, shown at 16 units: 1:1 at 1280x720.)
 
 
 def _snap(path):

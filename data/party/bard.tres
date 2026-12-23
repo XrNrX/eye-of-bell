@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=7 format=3]
+[gd_resource type="Resource" load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/character_def.gd" id="def"]
 [ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="hand"]
@@ -6,13 +6,24 @@
 [ext_resource type="Texture2D" path="res://art/portraits/bard/portrait_hurt.png" id="face_hurt"]
 [ext_resource type="Texture2D" path="res://art/portraits/bard/portrait_dead.png" id="face_dead"]
 [ext_resource type="Resource" path="res://data/items/dagger.tres" id="dagger"]
+[ext_resource type="Resource" path="res://data/spells/marching_song.tres" id="marching_song"]
+[ext_resource type="Resource" path="res://data/spells/supper_song.tres" id="supper_song"]
+[ext_resource type="Resource" path="res://data/spells/patience_song.tres" id="patience_song"]
+[ext_resource type="Resource" path="res://data/perks/encore.tres" id="encore"]
+[ext_resource type="Resource" path="res://data/perks/crescendo.tres" id="crescendo"]
+[ext_resource type="Resource" path="res://data/perks/rousing_chorus.tres" id="rousing_chorus"]
+[ext_resource type="Resource" path="res://data/perks/sour_note.tres" id="sour_note"]
+[ext_resource type="Resource" path="res://data/perks/hearty_supper.tres" id="hearty_supper"]
+[ext_resource type="Resource" path="res://data/perks/understudy.tres" id="understudy"]
+[ext_resource type="Resource" path="res://data/perks/deep_lungs.tres" id="deep_lungs"]
+[ext_resource type="Resource" path="res://data/perks/medley.tres" id="medley"]
+[ext_resource type="Resource" path="res://data/perks/finale.tres" id="finale"]
 
 [resource]
 script = ExtResource("def")
 display_name = "Bard"
 class_id = "bard"
 role = "sneak"
-unfinished = true
 hero_name = "Odo"
 random_names = PackedStringArray("Florian", "Dulcie", "Barnaby", "Rosalind", "Merriman", "Celestine", "Fabian", "Lorimer")
 summary = "Songs that help everyone except the bard."
@@ -44,3 +55,5 @@ gains_second = {"attack": 1}
 gains_fourth = {"defence": 1}
 key_scores = PackedStringArray("charisma", "dexterity")
 odd_scores = PackedStringArray("intelligence", "wisdom")
+abilities = Array[Resource]([ExtResource("marching_song"), ExtResource("supper_song"), ExtResource("patience_song")])
+perks = Array[Resource]([ExtResource("encore"), ExtResource("crescendo"), ExtResource("rousing_chorus"), ExtResource("sour_note"), ExtResource("hearty_supper"), ExtResource("understudy"), ExtResource("deep_lungs"), ExtResource("medley"), ExtResource("finale")])

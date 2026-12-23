@@ -206,6 +206,54 @@ def rage():
     return finish(mix(beat, (beat, 0.2), (swell(mix(gain(growl, 0.9), gain(rasp, 0.4)), 0.1, 0.3), 0.38)), 0.85)
 
 
+def pluck(freq, sec, seed, damp=0.996, bright=2600):
+    """One lute string (Karplus-Strong): a burst of noise going round a delay line, a little duller each time round."""
+    n = max(2, round(RATE / freq - 0.5))
+    line = lowpass(noise((n + 1) / RATE, seed), bright)[:n]
+    out = []
+    for i in range(count(sec)):
+        a = line[i % n]
+        line[i % n] = damp * 0.5 * (a + line[(i + 1) % n])
+        out.append(a)
+    return out
+
+
+def lute(notes, seed, sec=1.1):
+    """A lute phrase: notes are (start seconds, frequency) or (start, frequency, loudness). A faint room behind it."""
+    dry = mix(*[(gain(pluck(n[1], sec, seed + i), n[2] if len(n) > 2 else 1.0), n[0]) for i, n in enumerate(notes)])
+    middle = sum(dry) / len(dry)  # (Each string rings about its own noise's average: take it out.)
+    dry = [s - middle for s in dry]
+    return finish(mix(dry, (gain(lowpass(dry, 1400), 0.22), 0.07), (gain(lowpass(dry, 900), 0.12), 0.16)), 0.7, fade_out=0.25)
+
+
+# The Bard's songs, all in D minor (D dorian): one phrase as each begins, one when any of them stops.
+D3, F3, G3, A3, C4, D4, E4, F4, G4, A4 = 146.83, 174.61, 196.0, 220.0, 261.63, 293.66, 329.63, 349.23, 392.0, 440.0
+
+
+def song_marching():
+    """Marching: a stamping bass and a tune that climbs."""
+    b = 0.25
+    return lute([(0, D3), (0, D4), (b, A3, 0.5), (2 * b, D3), (2 * b, F4), (3 * b, D4, 0.6), (3.5 * b, E4, 0.6), (4 * b, D3), (4 * b, F4),
+                 (5 * b, G4, 0.8), (6 * b, D3), (6 * b, A4), (6 * b, D4, 0.6)], 1101)
+
+
+def song_supper():
+    """Supper: a warm, rocking tune in threes."""
+    b = 0.2
+    return lute([(0, F3), (b, A3, 0.6), (2 * b, C4, 0.6), (3 * b, F4), (4 * b, E4, 0.7), (5 * b, C4, 0.6), (6 * b, G3), (6 * b, D4, 0.8), (7 * b, C4, 0.6),
+                 (8 * b, A3, 0.6), (9 * b, F3), (9 * b, C4, 0.7), (9 * b, F4)], 1201, 1.2)
+
+
+def song_patience():
+    """Patience: slow single notes left to ring."""
+    return lute([(0, D3), (0.4, A3, 0.8), (0.8, D4, 0.8), (1.2, F4), (1.75, E4, 0.7), (1.75, A3, 0.5)], 1301, 1.6)
+
+
+def song_stop():
+    """Any song ending: three notes down and a chord."""
+    return lute([(0, A4, 0.7), (0.18, F4, 0.7), (0.36, E4, 0.7), (0.62, D4), (0.65, A3, 0.8), (0.68, F3, 0.8), (0.71, D3)], 1401, 1.3)
+
+
 def thunder():
     """A placeholder for the intro's storm: a sharp crack, then a long low roll that dies away."""
     crack = decay(bandpass(noise(0.25, 301), 900, 5000), 0.06)
@@ -477,7 +525,7 @@ SOUNDS = {
     "turn": (turn, None), "bump": (bump, None),
     "door_open": (door_open, None), "door_close": (door_close, None), "door_locked": (door_locked, None),
     "unlock": (unlock, None), "lever": (lever, None), "plate": (plate, None),
-    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "troll_roar": (troll_roar, None), "rage": (rage, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
+    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "troll_roar": (troll_roar, None), "rage": (rage, None), "song_marching": (song_marching, None), "song_supper": (song_supper, None), "song_patience": (song_patience, None), "song_stop": (song_stop, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
     "pickup": (pickup, None), "drop": (drop, None),
     "swing": (swing, None), "whiff": (whiff, None), "hit": (hit, None), "throw": (throw, None),
     "crit_hit": (crit_hit, None), "crit_hurt": (crit_hurt, None), "fumble": (fumble, None),

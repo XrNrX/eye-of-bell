@@ -41,6 +41,10 @@ const CUES := {
 	"explosion": {"db": -1.0, "pitch": 0.05},
 	"portcullis": {"db": -2.0, "pitch": 0.05},
 	"rumble": {"db": -1.0, "pitch": 0.05},
+	"song_marching": {"db": -5.0, "pitch": 0.0},  # A tune is never pitched about.
+	"song_supper": {"db": -5.0, "pitch": 0.0},
+	"song_patience": {"db": -5.0, "pitch": 0.0},
+	"song_stop": {"db": -5.0, "pitch": 0.0},
 	"thunder": {"db": -2.0, "pitch": 0.08},
 	"lightning": {"db": 0.0, "pitch": 0.05},  # Chain Lightning: the loudest cast.
 	"door_open": {"db": -3.0},

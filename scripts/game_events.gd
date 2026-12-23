@@ -91,6 +91,9 @@ signal corpse_gone(def: Resource, cell: Vector2i, used: bool)
 
 ## A corpse got up and joined the party, and it fell apart again (Party.raise_minion). `minion` is the name it was given, `was` its MonsterDef.
 signal rage_full(hero: int)  # Sent by Party._ignite: a Barbarian's rage bar is full and has caught.
+## A Bard's song began or ended (Party "Songs"; `song` is SpellDef.song: "marching", "supper", "patience"). Never sent by a load.
+signal song_started(hero: int, song: String)
+signal song_stopped(hero: int, song: String)
 signal minion_raised(minion: String, was: Resource)
 signal minion_fell(minion: String, was: Resource)
 

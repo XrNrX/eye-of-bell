@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/hearty_supper.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "hearty_supper"
+display_name = "Hearty supper"
+level = 9
+text = "The supper song also heals 1% of full HP every 5 s."
+placeholder = false
+quote = "A song you can almost chew."
+effects = {"song_heal": 0.01}
+icon = ExtResource("2_icon")

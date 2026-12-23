@@ -26,7 +26,7 @@ var pending := {}       # score -> points moved onto it, not yet confirmed
 var title: Label
 var left_label: Label
 var rows := {}          # score -> {marker, name, value, minus, plus}
-var derived := {}       # "hp", "mana", "damage", "hit", "crit" -> Label
+var derived := {}       # "hp", "mana", "songs", "damage", "hit", "crit" -> Label
 var derived_box: VBoxContainer  # Those labels; on paper the screen places it (it is not in this panel then).
 var buttons: HBoxContainer
 var hint_label: Label  # On paper: the hovered score's hint, on the page (the screen places it). Tooltips still work as well.
@@ -122,7 +122,7 @@ func _ready() -> void:
 	hint_label = _label(IDLE_HINT, MUTED)
 	if not paper:
 		body.add_child(stats)
-	for key in ["hp", "mana", "damage", "hit", "crit"]:
+	for key in ["hp", "mana", "songs", "damage", "hit", "crit"]:
 		derived[key] = _label("", TEXT)
 		stats.add_child(derived[key])
 	derived.hit.tooltip_text = "Against a skeleton, in the light."
@@ -243,6 +243,8 @@ func refresh() -> void:
 	_derived("hp", "HP %d" % then.max_hp, then.max_hp != now.max_hp)
 	derived.mana.visible = now.max_mana > 0
 	_derived("mana", "MANA %d" % then.max_mana, then.max_mana != now.max_mana)
+	derived.songs.visible = member.def.magic == Levelling.SONG
+	_derived("songs", "SONGS %+d%%" % then.song_bonus, then.song_bonus != now.song_bonus)
 	_derived("damage", "DAMAGE %d-%d" % [then.damage_min, then.damage_max], then.damage_max != now.damage_max)
 	var hit_now := clampi(CombatRules.hit_chance(now.attack, SAMPLE_DEFENCE) + now.hit_bonus, CombatRules.MIN_HIT, CombatRules.MAX_HIT)
 	var hit := clampi(CombatRules.hit_chance(then.attack, SAMPLE_DEFENCE) + then.hit_bonus, CombatRules.MIN_HIT, CombatRules.MAX_HIT)

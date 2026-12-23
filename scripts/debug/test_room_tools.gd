@@ -188,6 +188,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_open_class_list()
 		KEY_F4:
 			_fill_rage()
+		KEY_F7:
+			_next_song()
 		KEY_V:
 			_open_spawn_list()
 		KEY_T:
@@ -370,6 +372,7 @@ func change_class(def: Resource) -> void:
 		m.start = Levelling.class_scores(def)
 		m.perk_choices.clear()
 		m.rage = 0.0
+		m.songs.clear()
 		m.raging_left = 0.0
 		party._set_level(m, level)
 		m.hp = party.stats(m).max_hp
@@ -385,6 +388,24 @@ func _fill_rage() -> void:
 			m.rage = _party().RAGE_FULL
 			return
 	_say("No Barbarian here. F3 changes a class.")
+
+
+## F7: the Bard's next song at once, with full mana; silence after the last.
+func _next_song() -> void:
+	var party := _party()
+	for m in party.members:
+		if m.def.magic == ItemDef.Magic.SONG and m.is_alive():
+			var at := -1
+			if not m.songs.is_empty():
+				at = m.def.abilities.find(m.songs[-1].spell)
+			m.mana = float(party.stats(m).max_mana)
+			m.cooldown_left = 0.0
+			if at + 1 < m.def.abilities.size():
+				party.cast(m.slot, party.ABILITY_HAND, m.def.abilities[at + 1])
+			else:
+				party.stop_songs(m)
+			return
+	_say("No Bard here. F3 changes a class.")
 
 
 func _kill_all() -> void:
@@ -775,6 +796,7 @@ func _refresh_help() -> void:
 		"F2  RAISE A MINION",
 		"F3  CHANGE A HERO'S CLASS",
 		"F4  FILL THE RAGE BAR (A BARBARIAN'S)",
+		"F7  NEXT SONG, FULL MANA (A BARD'S)",
 		"V   SPAWN MONSTER AHEAD",
 		"T   TELEPORT TO STATION",
 		"B   BANTER        %s" % _banter_status(),

@@ -1,11 +1,14 @@
 {
 	"odd_score": {"chance": 1.0, "cooldown": 0, "lines": [
+			{"speaker": "bard", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "I read a book. It had no tunes."},
+			{"speaker": "bard", "about": "self", "urgent": true, "if": {"score": "wisdom"}, "text": "Wisdom. Nothing good rhymes with it."},
 			{"speaker": "barbarian", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "I learned a thing. It hurt."},
 			{"speaker": "barbarian", "about": "self", "urgent": true, "if": {"score": "wisdom"}, "text": "I thought first. Then I hit it."},{"speaker": "mage", "about": "self", "if": {"score": "strength"}, "urgent": true, "text": "I've been lifting. Books, mostly."}, {"speaker": "fighter", "about": "self", "if": {"score": "intelligence"}, "urgent": true, "text": "Thinking more. Don't like it."}, {"speaker": "fighter", "about": "self", "if": {"score": "wisdom"}, "urgent": true, "text": "Wiser. Still hitting things."}, {"speaker": "thief", "about": "self", "if": {"score": "intelligence"}, "urgent": true, "text": "Smarter. Prices just went up."}, {"speaker": "thief", "about": "self", "if": {"score": "wisdom"}, "urgent": true, "text": "Wiser. Still taking the silver."}, {"speaker": "cleric", "about": "self", "if": {"score": "intelligence"}, "urgent": true, "text": "A little reading. For the Light."}]},
 	"crit": {
 		"chance": 0.15,
 		"cooldown": 20,
 		"lines": [
+			{"speaker": "bard", "text": "Mark that. That's going in."},
 			{"speaker": "barbarian", "about": "self", "text": "Again."},
 			{"speaker": "fighter", "text": "Aye."},
 			{"speaker": "thief", "text": "Right in the everything."},
@@ -19,6 +22,7 @@
 		"chance": 1.0,
 		"cooldown": 0,
 		"lines": [
+			{"speaker": "bard", "text": "We'll call that a feint."},
 			{"speaker": "barbarian", "about": "self", "text": "My hand slipped. Something will pay."},
 			{"speaker": "cleric", "about": "other", "text": "I knew you were useless."},
 			{"speaker": "fighter", "about": "other", "text": "Embarrassing."},
@@ -82,6 +86,7 @@
 		"chance": 0.5,
 		"cooldown": 30,
 		"lines": [
+			{"speaker": "bard", "about": "self", "text": "Stale bread. I'll write feast."},
 			{"speaker": "barbarian", "about": "self", "text": "Food is food."},
 			{"speaker": "fighter", "about": "self", "text": "Tastes like the floor. Still good."}
 		]
@@ -90,6 +95,8 @@
 		"chance": 1.0,
 		"cooldown": 6,
 		"lines": [
+			{"speaker": "bard", "about": "other", "text": "{target} dies nobly. Revised."},
+			{"speaker": "bard", "about": "other", "text": "I'll give {target} a better death."},
 			{"speaker": "barbarian", "about": "other", "text": "Who did that? Point at it."},
 			{"speaker": "fighter", "about": "other", "once": true, "id": "first_death", "priority": 5, "text": "No. Not {actor}."},
 			{"speaker": "cleric", "actor": "fighter", "text": "You didn't have the faith, my son."},
@@ -110,6 +117,9 @@
 		"chance": 1.0,
 		"cooldown": 4,
 		"lines": [
+			{"speaker": "bard", "about": "other", "text": "A return. The crowd weeps."},
+			{"speaker": "bard", "about": "self", "text": "Was I tragic? Tell me I was tragic."},
+			{"speaker": "bard", "about": "other", "with": ["cleric"], "if": {"by_scroll": true}, "in_fight": false, "text": "The priest takes the credit. Again.", "reply": [{"speaker": "cleric", "text": "The Light takes it. I hold it."}]},
 			{"speaker": "barbarian", "about": "self", "text": "I was winning. Who stopped me?"},
 			{"speaker": "barbarian", "about": "other", "if": {"by_scroll": true}, "text": "Talked them back from death. Wrong."},
 			{"speaker": "fighter", "about": "other", "once": true, "id": "first_revival", "flag": "banter.once.first_death", "priority": 5, "in_fight": false, "text": "I wasn't bothered.", "reply": [{"speaker": "$actor", "text": "I heard you."}, {"speaker": "fighter", "text": "I'm hungry. Someone get a fire on."}]},
@@ -135,6 +145,7 @@
 		"chance": 1.0,
 		"cooldown": 15,
 		"lines": [
+			{"speaker": "bard", "about": "self", "text": "Not now. I'm mid-chorus."},
 			{"speaker": "barbarian", "about": "other", "actor": "mage", "text": "Hit it with the book, then."},
 			{"speaker": "cleric", "about": "self", "text": "My god is not a well you can keep drawing from."},
 			{"speaker": "cleric", "about": "self", "text": "The Light needs a moment. So do I."},
@@ -150,6 +161,7 @@
 		"chance": 0.2,
 		"cooldown": 40,
 		"lines": [
+			{"speaker": "bard", "text": "A gleaming prize, I'll call it."},
 			{"speaker": "cleric", "in_fight": false, "text": "The Light provides.", "reply": [{"speaker": "thief", "text": "Then it can carry the bags."}]},
 			{"speaker": "cleric", "text": "Don't thank me. I'm not carrying it."},
 			{"speaker": "cleric", "text": "Such burdens the faithful must bear."},
@@ -163,6 +175,8 @@
 		"chance": 1.0,
 		"cooldown": 10,
 		"lines": [
+			{"speaker": "bard", "text": "Our hero solves it. That's me."},
+			{"speaker": "cleric", "with": ["bard"], "in_fight": false, "text": "The Light showed the way. Through me.", "reply": [{"speaker": "bard", "text": "Noted. I'm cutting the \"me\"."}]},
 			{"speaker": "barbarian", "text": "It was a door. Why was it a riddle?"},
 			{"speaker": "cleric", "in_fight": false, "text": "The Light showed the way. Through me.", "reply": [{"speaker": "fighter", "text": "You watched."}]},
 			{"speaker": "cleric", "text": "Naturally. The Light does the hard parts."},
@@ -176,6 +190,7 @@
 		"chance": 1.0,
 		"cooldown": 10,
 		"lines": [
+			{"speaker": "bard", "text": "The wall fell. I'll add thunder."},
 			{"speaker": "barbarian", "text": "That wall started it."},
 			{"speaker": "cleric", "text": "Violence. Again."},
 			{"speaker": "cleric", "text": "The Light would have asked nicely."},
@@ -189,6 +204,7 @@
 		"chance": 0.5,
 		"cooldown": 30,
 		"lines": [
+			{"speaker": "bard", "text": "Verse four. The heroes, unafraid."},
 			{"speaker": "barbarian", "text": "Good. Something to hit."},
 			{"speaker": "fighter", "text": "Come on, then!"},
 			{"speaker": "fighter", "text": "Behind me. All of you."},
@@ -202,6 +218,9 @@
 		"chance": 0.5,
 		"cooldown": 45,
 		"lines": [
+			{"speaker": "bard", "text": "Close. I'll write it closer."},
+			{"speaker": "cleric", "with": ["bard"], "in_fight": false, "text": "I shall pray for you all.", "reply": [{"speaker": "bard", "text": "Can I quote that? Out of context?"}]},
+			{"speaker": "bard", "with": ["paladin"], "in_fight": false, "text": "Our paladin, wreathed in glory.", "reply": [{"speaker": "paladin", "text": "I fell over."}, {"speaker": "bard", "text": "Wreathed."}]},
 			{"speaker": "cleric", "in_fight": false, "text": "The Light was with us.", "reply": [{"speaker": "fighter", "text": "Behind me, mostly."}]},
 			{"speaker": "cleric", "text": "Observe: not a scratch on me."},
 			{"speaker": "cleric", "text": "Another victory for the faithful."},
@@ -217,6 +236,7 @@
 		"chance": 1.0,
 		"cooldown": 30,
 		"lines": [
+			{"speaker": "bard", "in_fight": false, "text": "This is the bit where it goes wrong."},
 			{"speaker": "barbarian", "in_fight": false, "text": "Something's coming. Good."},
 			{"speaker": "cleric", "in_fight": false, "text": "I smell evil.", "reply": [{"speaker": "fighter", "text": "Shut up."}]},
 			{"speaker": "role:front", "in_fight": false, "text": "Stay close. Something's off."},
@@ -241,6 +261,8 @@
 		"chance": 1.0,
 		"cooldown": 0,
 		"lines": [
+			{"speaker": "bard", "urgent": true, "text": "Ambushed by twelve. It was three."},
+			{"speaker": "bard", "with": ["paladin"], "in_fight": false, "urgent": true, "text": "Twelve of them, single-handed.", "reply": [{"speaker": "paladin", "text": "There were three. We all helped."}]},
 			{"speaker": "cleric", "urgent": true, "with": ["fighter"], "text": "You're not so bad with a sword."},
 			{"speaker": "cleric", "urgent": true, "text": "That was adequate. Barely."},
 			{"speaker": "role:front", "urgent": true, "text": "Done. Anyone bleeding?"},
@@ -303,6 +325,7 @@
 		"chance": 0.6,
 		"cooldown": 20,
 		"lines": [
+			{"speaker": "bard", "if": {"held": true}, "text": "Cunning. I'll take the credit."},
 			{"speaker": "fighter", "if": {"held": true}, "text": "Ha. Stay."},
 			{"speaker": "cleric", "if": {"held": true}, "text": "Crude. But effective."}
 		]
@@ -325,6 +348,7 @@
 		"chance": 0.8,
 		"cooldown": 20,
 		"lines": [
+			{"speaker": "bard", "text": "And darkness fell. Good line."},
 			{"speaker": "barbarian", "text": "The dark took it. I'll take it back."},
 			{"speaker": "barbarian", "text": "Come out, dark. Fight me properly."},
 			{"speaker": "fighter", "in_fight": true, "text": "Brilliant."}
@@ -334,6 +358,7 @@
 		"chance": 1.0,
 		"cooldown": 0,
 		"lines": [
+			{"speaker": "bard", "text": "At last, a villain I can rhyme."},
 			{"speaker": "barbarian", "text": "Big one. More to hit."},
 			{"speaker": "thief", "once": true, "id": "warden_seen", "if": {"monster": "Cursed Warden"}, "text": "He's bigger than the others.", "reply": [{"speaker": "fighter", "delay": 0.9, "text": "Good."}]},
 			{"speaker": "role:front", "text": "That one's mine."},
@@ -346,6 +371,7 @@
 		"chance": 1.0,
 		"cooldown": 0,
 		"lines": [
+			{"speaker": "bard", "priority": -1, "chance": 0.1, "rest": 120, "text": "Another foe for the second verse."},
 			{"speaker": "cleric", "once": true, "id": "warden_dead", "if": {"monster": "Cursed Warden"}, "text": "I softened him up.", "reply": [{"speaker": "fighter", "text": "With what?"}]}
 		]
 	},
@@ -413,6 +439,38 @@
 		]
 	},
 	"drain_tentacle": {"chance": 0.6, "cooldown": 90, "lines": [{"speaker": "mage", "in_fight": false, "text": "Did the drain just... look at me?", "reply": [{"speaker": "fighter", "text": "It's a drain."}]}, {"speaker": "thief", "in_fight": false, "text": "Something just waved at us. From a drain."}]},
+	"song_started": {
+		"chance": 1.0,
+		"cooldown": 30,
+		"lines": [
+			{"speaker": "bard", "about": "self", "if": {"song": "marching"}, "text": "From the top. And march."},
+			{"speaker": "bard", "about": "self", "if": {"song": "supper"}, "text": "A song for supper. Eat up."},
+			{"speaker": "bard", "about": "self", "if": {"song": "patience"}, "text": "Something slow. Breathe with me."},
+			{"speaker": "cleric", "about": "other", "with": ["bard"], "in_fight": false, "text": "Do not put me in that song.", "reply": [{"speaker": "bard", "text": "You're the villain. It's a good part."}]},
+			{"speaker": "paladin", "about": "other", "with": ["bard"], "in_fight": false, "text": "Is that song true?", "reply": [{"speaker": "bard", "text": "It is now."}]}
+		]
+	},
+	"song_stopped": {
+		"chance": 0.5,
+		"cooldown": 60,
+		"lines": [
+			{"speaker": "bard", "about": "self", "text": "And that's the end of that one."}
+		]
+	},
+	"lever_pulled": {
+		"chance": 0.3,
+		"cooldown": 180,
+		"lines": [
+			{"speaker": "bard", "text": "Nothing rhymes with portcullis."}
+		]
+	},
+	"hero_hurt": {
+		"chance": 0.15,
+		"cooldown": 60,
+		"lines": [
+			{"speaker": "bard", "about": "self", "text": "Ow. I'll write that I laughed."}
+		]
+	},
 	"rage_full": {
 		"chance": 1.0,
 		"cooldown": 60,
@@ -439,6 +497,8 @@
 		]
 	},
 	"hero_levelled": {"chance": 1.0, "cooldown": 4, "lines": [
+			{"speaker": "bard", "about": "self", "text": "Even better. Somebody write that down."},
+			{"speaker": "bard", "about": "self", "text": "The hero grows. The rhymes get harder."},
 			{"speaker": "barbarian", "about": "self", "text": "I was strong. Now I am stronger."},
 			{"speaker": "barbarian", "about": "self", "text": "There is more of me now. Good."},
 		{"speaker": "$actor", "actor": "fighter", "text": "Feel stronger. Still hungry."},

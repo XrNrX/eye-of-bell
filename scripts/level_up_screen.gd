@@ -191,6 +191,8 @@ func open_points(party: Node, m) -> void:
 	_set_mode("points")
 	visible = true
 	points.open(party, m)
+	points.derived_box.reset_size()
+	points_cards[1].size.y = points.derived_box.get_combined_minimum_size().y + 10.0  # (A caster has more numbers.)
 	_refresh()
 
 

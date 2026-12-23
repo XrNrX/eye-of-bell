@@ -142,6 +142,9 @@ class Member:
 	var free_spell := false        # Arcane surge (a perk): a spell kill makes the next spell cost nothing. Not saved.
 	var rage := 0.0         # CharacterDef.rages: the rage bar, 0 to RAGE_FULL (Party "Rage"). Saved.
 	var raging_left := 0.0  # ...and the seconds the rage has left once it has caught (0: not raging). Saved.
+	var songs: Array = []   # A Bard: the songs playing, oldest first, each {"spell": SpellDef, "played": seconds} (Party "Songs"). Saved.
+	var song_heal := 0.0    # Hearty supper (a perk): HP owed to this hero by somebody's song, given in whole points.
+	var sour_used := false  # Sour note (a perk): once a fight. Not saved.
 	var oiled_hits := 0     # Oil on the weapon: this many more landed melee hits do +2 fire (a flask used on it: LightConfig "Oil").
 	var shaken_left := 0.0  # A resurrected Cleric: seconds until their faith steadies (no mana, no prayer until then).
 	var had_light := false  # Held a lit light last frame (banter when one is taken up; see _tick_lights).
@@ -287,7 +290,7 @@ func _process(delta: float) -> void:
 				m.shaken_left = 0.0
 				_say("%s's faith steadies." % m.name())
 		else:
-			m.mana = minf(stats(m).max_mana, m.mana + delta / MANA_REGEN_TIME * (1.0 + perk_value(m, "mana_faster")))  # Deep breath
+			m.mana = minf(stats(m).max_mana, m.mana + delta / MANA_REGEN_TIME * (1.0 + perk_value(m, "mana_faster") + song_effect("patience", m)))  # Deep breath
 		for b in m.buffs:
 			b.left -= delta
 		m.buffs = m.buffs.filter(func(b): return b.left > 0.0)
@@ -295,6 +298,7 @@ func _process(delta: float) -> void:
 			_tick_lights(m, delta)
 	if not camping:
 		_tick_rage(delta)
+		_tick_songs(delta)
 	_tick_minions(delta)
 	if at_campfire():
 		recharge_lights()
@@ -335,6 +339,7 @@ func hurt(m: Member, amount: int, source := "", can_kill := true) -> int:
 		m.buffs.clear()
 		m.rage = 0.0
 		m.raging_left = 0.0
+		stop_songs(m)
 	hp_changed.emit(m.slot)
 	if m.is_minion():  # No hero: no news of one hurt or fallen. It goes at the end of the frame, once the blow has been told.
 		if m.hp == 0:
@@ -376,6 +381,7 @@ func _miracle(saint: Member, fallen: Member, share: float) -> void:
 func _on_fight_over_perks() -> void:
 	for m in members:
 		m.second_wind_used = false
+		m.sour_used = false
 
 
 func _on_fight_started_perks() -> void:
@@ -444,14 +450,21 @@ func _ignite(m: Member) -> void:
 	Events.send(get_tree(), "rage_full", [m.hero_index])
 	if is_grabbed():
 		release_grab("broken")
-	if perk_value(m, "rage_flinch") > 0.0 and player != null:  # Roar.
-		var flinched := 0
-		for dir in player.DIRS:
-			var monster = DungeonMap.occupied.get(player.cell + dir)
-			if monster != null and is_instance_valid(monster) and monster.flinch(player.cell):
-				flinched += 1
-		if flinched > 0:
-			_say("%d %s from the roar." % [flinched, "flinches" if flinched == 1 else "flinch"])
+	if perk_value(m, "rage_flinch") > 0.0:  # Roar.
+		_flinch_beside("roar")
+
+
+## Every monster on the four tiles beside the party flinches (tiers 1 and 2: Monster.flinch), from the roar or the sour note.
+func _flinch_beside(what: String) -> void:
+	if player == null:
+		return
+	var flinched := 0
+	for dir in player.DIRS:
+		var monster = DungeonMap.occupied.get(player.cell + dir)
+		if monster != null and is_instance_valid(monster) and monster.flinch(player.cell):
+			flinched += 1
+	if flinched > 0:
+		_say("%d %s from the %s." % [flinched, "flinches" if flinched == 1 else "flinch", what])
 
 
 ## Wide swing (a perk): a raging blow also does a share of itself to one monster beside the target.
@@ -464,8 +477,120 @@ func _wide_swing(m: Member, struck: Node, damage: int) -> void:
 	_say("%s catches the %s too for %d." % [m.name(), other.def.display_name.to_lower(), int(blow.damage)])
 
 
+# --------------------------------------------------------------------------
+# Songs (the Bard, SpellDef.song; docs/combat_design.md "The Bard")
+# --------------------------------------------------------------------------
+
+const SONG_DRAIN := 1.0 / 3.0     # Mana a second for each song that plays: 1 every 3 s.
+const SONG_HEAL_SECONDS := 5.0    # Hearty supper heals its share this often.
+const FINALE_MIN_SECONDS := 20.0  # A song must have played this long for the Finale...
+const FINALE_SECONDS := 8.0       # ...which lasts this long.
+
+var finale_left := 0.0  # Finale (a perk): seconds the whole party has finale_crit more crit. Not saved.
+var finale_crit := 0
+
+
+func is_playing(m: Member, spell: Resource) -> bool:
+	return m.songs.any(func(s): return s.spell == spell)
+
+
+## How strong this hero's songs are (1.0: as written): their Charisma and Crescendo.
+func song_power(m: Member) -> float:
+	return 1.0 + stats(m).song_bonus / 100.0 + perk_value(m, "song_power")
+
+
+## What a song of this kind does for this hero now (0.0: none plays). Never their own.
+func song_effect(kind: String, m: Member) -> float:
+	var best := 0.0
+	for singer in members:
+		if singer == m:
+			continue
+		for s in singer.songs:
+			if s.spell.song == kind:
+				best = maxf(best, s.spell.song_strength * song_power(singer))
+	return best
+
+
+## Rousing chorus (a perk): to-hit for the whole party while its owner plays anything.
+func _chorus_hit() -> int:
+	var best := 0
+	for singer in members:
+		if not singer.songs.is_empty():
+			best = maxi(best, int(perk_value(singer, "song_hit")))
+	return best
+
+
+## A song chosen from the list (cast): the one that plays is stopped, which is free; another one starts, taking the place of the
+## oldest if there is no room for both.
+func _toggle_song(m: Member, spell: Resource) -> bool:
+	if is_playing(m, spell):
+		stop_songs(m, spell)
+		return true
+	if camping or is_grabbed():
+		_say("This is no time for a song.")
+		return false
+	if not can_afford(m.slot, spell):
+		_say("Not enough mana.")
+		Events.send(get_tree(), "mana_low", [m.hero_index])
+		return false
+	while m.songs.size() >= 1 + int(perk_value(m, "songs")):  # Medley: two at once.
+		_end_song(m, m.songs[0], true)
+	_spend_mana(m, spell)
+	m.songs.append({"spell": spell, "played": 0.0})
+	_start_cooldown(m)
+	_cue(spell.sound)
+	_say("%s starts the %s." % [m.name(), spell.display_name.to_lower()])
+	Events.send(get_tree(), "song_started", [m.hero_index, spell.song])
+	if perk_value(m, "song_flinch") > 0.0 and fight.in_fight and not m.sour_used:  # Sour note.
+		m.sour_used = true
+		_flinch_beside("sour note")
+	return true
+
+
+## Stop one of this hero's songs, or all of them.
+func stop_songs(m: Member, spell: Resource = null) -> void:
+	for s in m.songs.duplicate():
+		if spell == null or s.spell == spell:
+			_end_song(m, s)
+
+
+## `replaced`: another song follows at once, so there is no closing phrase and no news.
+func _end_song(m: Member, s: Dictionary, replaced := false) -> void:
+	m.songs.erase(s)
+	if perk_value(m, "finale") > 0.0 and s.played >= FINALE_MIN_SECONDS and m.is_alive() and not camping:
+		finale_crit = int(perk_value(m, "finale"))
+		finale_left = FINALE_SECONDS
+		_say("The finale stirs the party.")
+	if replaced:
+		return
+	_cue("song_stop")
+	_say("The %s ends." % s.spell.display_name.to_lower())
+	Events.send(get_tree(), "song_stopped", [m.hero_index, s.spell.song])
+
+
+func _tick_songs(delta: float) -> void:
+	finale_left = maxf(0.0, finale_left - delta)
+	for m in members:
+		for s in m.songs.duplicate():
+			s.played += delta
+			m.mana = maxf(0.0, m.mana - delta * SONG_DRAIN * (1.0 - perk_value(m, "song_cheaper")))  # Encore.
+			var share := perk_value(m, "song_heal") if s.spell.song == "supper" else 0.0
+			if share > 0.0:  # Hearty supper: everyone else, a little at a time.
+				for other in members:
+					if other != m and other.is_alive() and other.hp < stats(other).max_hp:
+						other.song_heal += stats(other).max_hp * share * song_power(m) * delta / SONG_HEAL_SECONDS
+						var whole := int(other.song_heal)
+						other.song_heal -= whole
+						if whole > 0 and heal(other, whole, "song") > 0:
+							food_tick.emit(other.slot, whole)
+			if m.mana <= 0.0:
+				stop_songs(m)
+				break
+
+
 func _on_camp_perks() -> void:  # The once-between-camps perks come back.
 	for m in members:
+		stop_songs(m)
 		m.rage = 0.0  # A rest empties the rage bar.
 		m.raging_left = 0.0
 		DungeonMap.flags.erase("perk.unbroken.%d" % m.hero_index)
@@ -506,8 +631,9 @@ func _tick_food(m: Member, delta: float) -> void:
 		m.sick_left = 0.0
 		return
 	if m.food_left > 0.0:
-		m.food_acc += m.food_rate * minf(delta, m.food_left)
-		m.food_left = maxf(0.0, m.food_left - delta)
+		var eaten := delta * (1.0 + song_effect("supper", m))  # The supper song: the same healing, sooner.
+		m.food_acc += m.food_rate * minf(eaten, m.food_left)
+		m.food_left = maxf(0.0, m.food_left - eaten)
 		var whole := int(m.food_acc)
 		if whole > 0:
 			m.food_acc -= whole
@@ -729,7 +855,7 @@ func save_state() -> Dictionary:
 			"food": {"left": m.food_left, "rate": m.food_rate, "sick_left": m.sick_left, "sick_rate": m.sick_rate},
 			"hands": m.hands.map(SaveData.stack_to_data), "armour": SaveData.stack_to_data(m.armour),
 			"backpack": m.backpack.map(SaveData.stack_to_data), "quick": m.quick.map(SaveData.stack_to_data),
-			"buffs": buffs, "base": m.base.to_data(), "start": m.start.duplicate(), "name": m.own_name, "look": m.look, "level": m.level, "points": m.points, "scores": Levelling.SCORES_VERSION, "perk_choices": _choices_data(m),
+			"songs": m.songs.map(func(s): return {"spell": s.spell.resource_path, "played": s.played}), "buffs": buffs, "base": m.base.to_data(), "start": m.start.duplicate(), "name": m.own_name, "look": m.look, "level": m.level, "points": m.points, "scores": Levelling.SCORES_VERSION, "perk_choices": _choices_data(m),
 		})
 	var raised := minions.filter(func(m): return m.is_alive()).map(func(m): return {"kind": m.was.resource_path, "name": m.name(), "hp": m.hp,
 			"max_hp": m.base.max_hp, "left": m.minion_left, "slot": m.slot})
@@ -779,6 +905,10 @@ static func validate_state(d, count := -1) -> String:
 					break
 		if problem == "":
 			problem = SaveData.each(h.buffs, func(b): return "" if b is Dictionary and b.get("spell") is String and SaveData.is_number(b.get("left")) else "The saved buffs are damaged.")
+		if problem == "":
+			problem = SaveData.maybe(h, "songs", "array", "saved hero")  # (An older save has none.)
+		if problem == "":
+			problem = SaveData.each(h.get("songs", []), func(s): return "" if s is Dictionary and s.get("spell") is String and SaveData.is_number(s.get("played")) else "The saved songs are damaged.")
 		if problem == "" and h.has("food"):
 			problem = SaveData.kind_error(h.food, "dict", "saved food")
 		if problem == "" and h.has("base"):  # (An older save has none: the class's numbers, plus its levels.)
@@ -895,6 +1025,11 @@ func load_state(d: Dictionary) -> void:
 		for b in h.buffs:
 			if ResourceLoader.exists(str(b.spell)):
 				m.buffs.append({"spell": load(b.spell), "left": float(b.left)})
+		m.songs.clear()
+		m.song_heal = 0.0
+		for s in h.get("songs", []) if alive else []:
+			if ResourceLoader.exists(str(s.spell)) and load(s.spell) in m.def.abilities:
+				m.songs.append({"spell": load(s.spell), "played": float(s.played)})
 	if refunded:  # Said after the load's own messages.
 		_say.call_deferred("The rules for ability points have changed. Spend them again at a camp.")
 	minions.clear()
@@ -1249,7 +1384,7 @@ func _melee_weapon_in(m: Member, hand: int) -> Resource:
 
 
 func _start_cooldown(m: Member, factor := 1.0) -> void:
-	var duration := CombatRules.hero_cooldown(stats(m).speed) * factor
+	var duration := CombatRules.hero_cooldown(stats(m).speed) * factor * (1.0 - song_effect("marching", m))  # The marching song.
 	m.cooldown_left = duration
 	cooldown_started.emit(m.slot, duration)
 
@@ -1828,6 +1963,8 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 			if why != "":
 				_say(why)
 		return false
+	if spell.song != "":
+		return _toggle_song(m, spell)
 	if not spell_ready(slot, spell):
 		_say("%s is not ready yet." % spell.display_name)
 		return false
@@ -2808,10 +2945,12 @@ func _attack_mods(m: Member, target: Node, weapon: Resource, helpless: bool, ran
 	var cap := CombatRules.HELPLESS_CRIT_CAP if helpless else CombatRules.CRIT_CAP
 	if perk_value(m, "dark_crit") > 0.0 and not tile_is_lit():
 		crit = maxi(crit, mini(crit + int(perk_value(m, "dark_crit")), cap))
+	if finale_left > 0.0:  # Finale.
+		crit = maxi(crit, mini(crit + finale_crit, cap))
 	if perk_value(m, "backstab") > 0.0 and int(target.get("blows_struck")) == 0:
 		crit = 100  # (Only a landed blow can crit: the hit roll is untouched.)
 	var mult := minf(CombatRules.CRIT_MULT + perk_value(m, "crit_mult"), CombatRules.CRIT_MULT_CAP)
-	var hit := stats(m).hit_bonus - dark_penalty(m) + (int(perk_value(m, "ranged_hit")) if ranged else 0)
+	var hit := stats(m).hit_bonus - dark_penalty(m) + (int(perk_value(m, "ranged_hit")) if ranged else 0) + _chorus_hit()
 	return {"crit": crit, "mult": mult, "hit": hit}
 
 
@@ -3711,6 +3850,8 @@ func grab_party(monster: Node, to_cell: Vector2i) -> bool:
 	if grabbed_left > 0.0 or webbed_left > 0.0 or camping:
 		return false
 	var d: Resource = monster.def
+	for m in members:
+		stop_songs(m)  # Nobody plays on in the grip of that.
 	var anchor: Member = null  # Stand fast (a perk), or a raging Barbarian: while its owner lives the tentacles hold the party but cannot drag it.
 	for m in members:
 		if m.is_alive() and (m.raging_left > 0.0 or perk_value(m, "no_drag") > 0.0):

@@ -137,6 +137,11 @@ def ability():
     return PAL.snap(Image.open(PIECES / "ability.png").convert("RGBA"))
 
 
+def song_note():
+    """The note over a Bard's portrait while a song plays: a 32x32 PixelLab piece, shown at 16 units."""
+    return PAL.snap(Image.open(PIECES / "song_note.png").convert("RGBA"))
+
+
 def build():
     os.environ["ART_OVERWRITE_IMPORTED"] = "1"
     written = []
@@ -148,6 +153,7 @@ def build():
     written.append(save_png(slot(72, "iron", 2), "ui/quickslot.png"))
     written.append(save_png(slot(72, "stone", 3), "ui/quickslot_empty.png"))
     written.append(save_png(ability(), "ui/ability.png"))
+    written.append(save_png(song_note(), "ui/song_note.png"))
     return written
 
 

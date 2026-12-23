@@ -166,9 +166,19 @@ func _check_party(four: Array) -> void:
 			check("a Bard's Charisma: 4 mana, 10% stronger songs, no charm", s.max_mana == mana + 4 and s.song_bonus == 10 and s.charm == 0)
 	# Every panel and sheet copes with them.
 	var inventory := get_first_node_in_group("inventory")
+	var page: Node = load("res://scenes/level_up_screen.tscn").instantiate()
+	party.get_parent().add_child(page)
+	await process_frame
 	for i in 4:
 		inventory.show_screen(i, true)
 		await process_frame
+		if party.members[i].class_id() == "bard":
+			check("the Bard's details show his songs", inventory.details.rows.songs.value.text == "+10%")
+		page.open_points(party, party.members[i])
+		await process_frame
+		check("%s: the numbers fit their paper on the points page" % party.members[i].class_id(), page.points_cards[1].get_global_rect().encloses(page.points.derived_box.get_global_rect()))
+		page.visible = false
+	page.queue_free()
 	inventory.hide_screen()
 	# Saved, loaded over the ready-made four, and started again.
 	check("the game saves", SaveGame.save(self) == "")
@@ -211,6 +221,23 @@ func _check_rules() -> void:
 		check("he has two things to say to a %s with a scroll %s" % [reader, said.keys()], said.size() == 2 and said.keys().all(func(l): return l.begins_with("Hrolf: ")))
 	caster.def = caster_was
 	check("but eats", party.use_item(0, load("res://data/items/stale_bread.tres")).used)
+	# The Bard's pairs: one half never speaks without the other.
+	var others := {"cleric": party.members[1], "bard": party.members[2]}
+	var were := [others.cleric.def, others.bard.def]
+	for foil in ["cleric", "paladin"]:
+		others.cleric.def = ClassList.find(foil)
+		var heard := {}
+		for with_bard in [false, true]:
+			others.bard.def = ClassList.find("bard" if with_bard else "thief")
+			heard[with_bard] = {}
+			for i in 80:
+				banter.reset_timers()
+				for line in banter.event("song_started", {"actor": "bard", "song": "marching"}):
+					heard[with_bard][line] = true
+		check("%s and Bard: %s" % [foil, heard[true].keys()], heard[false].is_empty() and heard[true].size() == 2)
+	others.cleric.def = were[0]
+	others.bard.def = were[1]
+	banter.reset_timers()
 	m.def = load("res://data/party/monk.tres")
 	var blocked := ["long_sword", "dagger", "bow", "slingshot", "darts", "leather_armour", "threadbare_robes", "shield"]
 	check("the Monk takes no weapon, armour or shield", blocked.all(func(f): return not party.can_equip(m, load("res://data/items/%s.tres" % f))))
@@ -259,5 +286,12 @@ func _click(at: Vector2) -> void:
 	await process_frame
 
 
+## The new scene is there and any waiting save is on it (however slow the machine), then half a second more.
 func _settle() -> void:
+	await process_frame
+	await process_frame
+	for i in 600:
+		if current_scene != null and current_scene.is_node_ready() and SaveGame.pending.is_empty():
+			break
+		await process_frame
 	await create_timer(0.5, true, false, true).timeout

@@ -40,6 +40,8 @@ extends Node
 ##                  line's place in the file, which moves when lines are added
 ##     flag         a run flag that must be set: "banter.once.first_death" is set once the line with that id has been said, so this
 ##                  line only follows it (a scene told across the run: the first death, and later the first revival)
+##     chance       0..1: how often this one line may be picked at all (for an event that comes often, a kill)
+##     rest         seconds of game time before this one line may be said again
 ##   behaviour:
 ##     priority     among the lines that fit, only the highest priority is picked from (default 0; a role line ROLE_PRIORITY, far below:
 ##                  it is only said when no class line fits, so a class's own words always win)
@@ -142,7 +144,8 @@ func event(event_name: String, context := {}) -> Array:
 	var all_lines: Array = e.get("lines", [])
 	var candidates := []
 	for i in all_lines.size():
-		if _fits(all_lines[i], context, event_name, str(i)):
+		if _fits(all_lines[i], context, event_name, str(i)) and game_time >= float(ready_at.get("%s/%d" % [event_name, i], 0.0)) \
+				and (not all_lines[i].has("chance") or CombatRules.rng().randf() < float(all_lines[i].chance)):
 			candidates.append({"line": all_lines[i], "path": str(i)})
 	if is_quiet() or game_time - last_line_at < min_gap:  # Only an urgent line may speak now.
 		candidates = candidates.filter(func(c): return c.line.get("urgent", false))
@@ -155,6 +158,8 @@ func event(event_name: String, context := {}) -> Array:
 	var out := []
 	for c in chosen:
 		out.append(_say(c.line, context, event_name, c.path))
+		if c.line.has("rest"):
+			ready_at["%s/%s" % [event_name, c.path]] = game_time + float(c.line.rest)
 	for c in chosen:
 		_schedule_replies(c.line, context, event_name, c.path)
 	if not out.is_empty():
@@ -396,6 +401,8 @@ func _listen() -> void:
 	bus.hero_levelled.connect(_on_hero_levelled)
 	bus.legendary_found.connect(func(item: Resource, hero: int): event("legendary_found", {"actor": _class_of(hero), "item": item.display_name}))
 	bus.rage_full.connect(func(hero: int): event("rage_full", {"actor": _class_of(hero)}))
+	bus.song_started.connect(func(hero: int, song: String): event("song_started", {"actor": _class_of(hero), "song": song}))
+	bus.song_stopped.connect(func(hero: int, song: String): event("song_stopped", {"actor": _class_of(hero), "song": song}))
 	bus.minion_raised.connect(func(minion: String, was: Resource): event("minion_raised", {"minion": minion, "was": was.display_name}))
 	bus.minion_fell.connect(func(minion: String, was: Resource): event("minion_fell", {"minion": minion, "was": was.display_name}))
 	bus.oil_ignited.connect(func(cell: Vector2i): event("oil_ignited", {"cell": str(cell)}))

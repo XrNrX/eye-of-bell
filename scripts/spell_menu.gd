@@ -29,6 +29,7 @@ var rows := []  # [{button, spell, icon, name, cost}]
 var mana_label: Label
 
 
+## (The Bard's songs are listed the same way.)
 func setup(a_party: Node, a_caster: int, spells: Array, heading := "SPELLS") -> void:
 	party = a_party
 	caster = a_caster
@@ -67,7 +68,7 @@ func setup(a_party: Node, a_caster: int, spells: Array, heading := "SPELLS") -> 
 
 	for spell in spells:
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(0, ROW_HEIGHT)
+		b.custom_minimum_size = Vector2(8 + ICON_SIZE + 6 + 8 * spell.display_name.length() + 6 + 24, ROW_HEIGHT)  # Room for the name and "12S".
 		b.focus_mode = Control.FOCUS_NONE
 		b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS  # Act on the press, like every other click.
 		for state in ["normal", "pressed", "disabled", "focus"]:
@@ -86,7 +87,7 @@ func setup(a_party: Node, a_caster: int, spells: Array, heading := "SPELLS") -> 
 		icon.custom_minimum_size = Vector2(ICON_SIZE, ICON_SIZE)
 		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		icon.stretch_mode = TextureRect.STRETCH_SCALE  # (16 px art, or 32 px drawn at half: 1:1 at 1280x720.)
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var path: String = ICON_DIR % spell.resource_path.get_file().get_basename()
 		if ResourceLoader.exists(path):
@@ -143,7 +144,10 @@ func refresh() -> void:
 			r.cost.text = "REST" if uses == 0 else "x%d" % uses
 		elif r.spell.mana_cost == 0 and wait <= 0.0:
 			r.cost.text = ""
+		if party.is_playing(m, r.spell):  # A song that plays: choosing it again stops it, whatever his mana.
+			ok = true
+			r.cost.text = "ON"
 		r.button.disabled = not ok
-		r.name.add_theme_color_override("font_color", TEXT if ok else TEXT_OFF)
+		r.name.add_theme_color_override("font_color", COST if r.cost.text == "ON" else TEXT if ok else TEXT_OFF)
 		r.cost.add_theme_color_override("font_color", COST if ok else TEXT_OFF)
 		r.icon.modulate = Color.WHITE if ok else ICON_OFF

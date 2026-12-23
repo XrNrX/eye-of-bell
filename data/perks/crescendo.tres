@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/crescendo.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "crescendo"
+display_name = "Crescendo"
+level = 5
+text = "Songs work a quarter better."
+placeholder = false
+quote = "Louder. It hides the wrong notes."
+effects = {"song_power": 0.25}
+icon = ExtResource("2_icon")

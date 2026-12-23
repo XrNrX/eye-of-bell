@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as t:
         if fmt[:3] != (1, 2, 22050):
             bad_format.append(p.name)
         sec = fmt[3] / fmt[2]
-        if not 0.03 <= sec <= 2.0:
+        if not 0.03 <= sec <= (4.0 if p.name.startswith("song_") else 2.0):  # (A Bard's song is a phrase, not an effect.)
             bad_len.append((p.name, round(sec, 2)))
         peak = max(abs(v) for v in s)
         if not 0.25 <= peak <= 0.9:

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/finale.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "finale"
+display_name = "Finale"
+level = 17
+text = "Ending a song of 20 s or more: party +10 crit, 8 s."
+placeholder = false
+quote = "And they all died. Curtain."
+effects = {"finale": 10}
+icon = ExtResource("2_icon")

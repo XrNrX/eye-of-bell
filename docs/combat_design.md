@@ -112,6 +112,34 @@ When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does
 | 17 | Too angry to die | While raging, nothing takes the last hit point. |
 | 17 | Berserk | Raging blows do double. |
 
+## The Bard (C.8)
+
+- **Songs** (`SpellDef.song`, `song_strength`; `Party` "Songs"): three abilities, one at a time, chosen from the round mark beside his name. Starting one costs 1 mana and his action wait; it then drains 1 mana every 3 seconds. Choosing the one that is on stops it, which is free. Another one takes its place.
+- **They help everybody but him** (or Patience would keep his songs going for ever):
+
+| Song | Effect on the other heroes |
+|---|---|
+| Marching song | Every action wait is 15% shorter |
+| Supper song | Food heals half as fast again (the same amount in all) |
+| Patience song | Mana returns half as fast again |
+
+- **Charisma** is his mana and his songs' strength: +1 mana, +1 mana, songs 5% stronger, in turn. Strength multiplies the numbers above (10% stronger: 16.5% off the wait).
+- **A song ends** when his mana runs out, he dies, the party makes camp or a tentacle grabs the party (none can start in a grip). Songs are saved.
+
+| Level | Perk | Rule |
+|---|---|---|
+| 3 | Encore | Songs drain a quarter slower: 1 mana every 4 s. |
+| 5 | Crescendo | Songs work a quarter better (added to Charisma's share). |
+| 5 | Rousing chorus | While he plays, the whole party has +5% to hit. |
+| 9 | Sour note | Once a fight, starting a song makes monsters beside the party flinch (tiers 1 and 2). |
+| 9 | Hearty supper | The supper song also heals the others 1% of full HP every 5 s. |
+| 13 | Understudy | A quarter of the blows that would hit him miss. |
+| 13 | Deep lungs | His mana returns a quarter faster. |
+| 17 | Medley | Two songs at once, each draining mana; a third takes the oldest's place. |
+| 17 | Finale | When a song of 20 s or more ends, the whole party has +10 crit for 8 s. |
+
+- **No song lasts for ever.** With Encore and Deep lungs a song drains 0.25 mana a second and he regains 0.21: 19 mana lasts about seven and a half minutes (measured in the smoke test).
+
 ## Corpses (C.4)
 
 - A slain skeleton, skeleton guard, zombie, goblin, halberdier, red shaman, horned knight, bone spider or plague rat leaves a corpse on its tile (`MonsterDef.leaves_corpse`) for **45 seconds**. Slimes, the slug, the horror and minions leave none. **Tier 3 and above crumble at once.**

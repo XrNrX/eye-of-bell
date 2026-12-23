@@ -38,8 +38,10 @@ enum Target { AHEAD, HERO, PARTY }  # First monster ahead / one hero you pick / 
 @export_group("Class abilities")
 ## An ability is a spell listed on the class (CharacterDef.abilities) instead of on a FOCUS item. See docs/design/new_classes_plan.md.
 @export var uses_per_rest := 0   # Above 0: this many times between camps, whatever its mana (Party.uses_left).
+## The Bard's: a song, played until it is stopped or his mana runs out (Party "Songs"): "marching", "supper" or "patience". Never on himself.
+@export var song := ""
+@export var song_strength := 0.0  # What it does to the others at full strength 1: share off the wait / added to food's speed / added to mana regeneration.
 # Not read by anything yet: each is built with its class.
-@export var song := ""           # The Bard's (C.8): a song that plays until it is stopped or the mana runs out: "marching", "supper", "patience".
 @export var shape := ""          # The Druid's (C.14): the shape it changes the caster into: "bear", "wolf".
 @export var enchantment := ""    # The Spellsword's (C.13): what it puts on the weapon in hand: "fire", "frost", "shock".
 @export var uses_corpse := false # The Necromancer's (C.10): needs a corpse on the tile in front, and uses it up...

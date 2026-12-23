@@ -129,6 +129,7 @@ func _init() -> void:
 	_check_perks()
 	await _check_perk_ladder()
 	await _check_barbarian()
+	await _check_bard()
 	_check_quiver()
 	_check_shield()
 	await _check_holy_light()
@@ -4247,6 +4248,213 @@ func _check_barbarian() -> void:
 	party.fight._end()
 	_rest_everyone()
 	check("barbarian: (the Fighter is back)", b.class_id() == "fighter" and b.level == 1)
+	CombatRules.rng().state = dice_state
+
+
+## The Bard (C.8): he stands in for the Thief, and the party is put back as it was at the end.
+func _check_bard() -> void:
+	var dice_state: int = CombatRules.rng().state
+	_rest_everyone()
+	dungeon.clear_monsters()
+	player.restore(SPOT, EAST)
+	party.fight._end()
+	var before: Dictionary = party.save_state()
+	var LevellingScript: GDScript = load("res://scripts/levelling.gd")
+	var hud: Node = get_first_node_in_group("party_hud")
+	var o = party.members.filter(func(m): return m.class_id() == "thief")[0]
+	var f = party.members.filter(func(m): return m.class_id() == "fighter")[0]
+	var mage = party.members.filter(func(m): return m.class_id() == "mage")[0]
+	o.def = load("res://data/party/bard.tres")
+	o.start = LevellingScript.class_scores(o.def)
+	party._set_level(o, 1)
+	o.hp = party.stats(o).max_hp
+	o.mana = 10.0
+	party.hp_changed.emit(o.slot)
+	_check_ladder_shape(o)
+	var march: Resource = o.def.abilities[0]
+	var supper: Resource = o.def.abilities[1]
+	var patience: Resource = o.def.abilities[2]
+	var log := []
+	var on_start := func(hero, song): log.append(["start", hero, song])
+	var on_stop := func(hero, song): log.append(["stop", hero, song])
+	var bus := root.get_node("GameEvents")
+	bus.song_started.connect(on_start)
+	bus.song_stopped.connect(on_stop)
+	party.set_process(false)  # (The clock is moved by hand.)
+	var sing := func(song: Resource) -> bool:
+		o.cooldown_left = 0.0
+		return party.cast(o.slot, party.ABILITY_HAND, song)
+	var wait := func(m) -> float:
+		party._start_cooldown(m)
+		return m.cooldown_left
+
+	# Starting, stopping, one at a time.
+	var f_wait: float = wait.call(f)
+	var o_wait: float = wait.call(o)
+	check("bard: a song starts for 1 mana", sing.call(march) and o.mana == 9.0 and party.is_playing(o, march) and log == [["start", o.hero_index, "marching"]])
+	check("bard: marching, every other hero waits 15% less, not he", is_equal_approx(wait.call(f), f_wait * 0.85) and is_equal_approx(wait.call(o), o_wait))
+	party._tick_songs(3.0)
+	check("bard: it drains 1 every 3 s", is_equal_approx(o.mana, 8.0))
+	log.clear()
+	check("bard: another song takes its place, with no goodbye", sing.call(supper) and o.songs.size() == 1 and party.is_playing(o, supper) and is_equal_approx(o.mana, 7.0) and log == [["start", o.hero_index, "supper"]])
+	o.mana = 0.5
+	check("bard: choosing it again stops it, whatever his mana", sing.call(supper) and o.songs.is_empty() and o.mana == 0.5 and o.cooldown_left == 0.0 and log[-1] == ["stop", o.hero_index, "supper"])
+	check("bard: no mana, no song", not sing.call(march) and o.songs.is_empty())
+
+	# What the other two do.
+	var bread: Resource = load("res://data/items/stale_bread.tres")
+	var eaten := func(m) -> int:  # The HP a loaf gives in its first 6 s.
+		m.hp = 1
+		party.eat(m.slot, bread)
+		for i in 60:
+			party._tick_food(m, 0.1)
+		m.food_left = 0.0
+		return m.hp - 1
+	var plain_meal: int = eaten.call(f)
+	var plain_own: int = eaten.call(o)
+	o.mana = 10.0
+	sing.call(supper)
+	var sung_meal: int = eaten.call(f)
+	check("bard: supper, food heals half as fast again, not his (%d, %d)" % [plain_meal, sung_meal], sung_meal > plain_meal and absf(sung_meal - plain_meal * 1.5) <= 1.0 and eaten.call(o) == plain_own)
+	f.hp = 1
+	party.eat(f.slot, bread)
+	for i in 200:
+		party._tick_food(f, 0.1)
+	check("bard: ...the same amount in all (%d)" % (f.hp - 1), absi(f.hp - 1 - bread.food_heal) <= 1 and f.food_left == 0.0)
+	sing.call(patience)
+	mage.mana = 0.0
+	o.mana = 5.0
+	party._process(6.0)
+	check("bard: patience, mana returns half as fast again to the others", is_equal_approx(mage.mana, 1.5))
+	check("bard: ...and only as ever to him, so his song runs down", is_equal_approx(o.mana, 5.0 + 1.0 - 2.0))
+
+	# What ends one.
+	log.clear()
+	o.mana = 0.1
+	party._tick_songs(1.0)
+	check("bard: no mana left, the song ends", o.songs.is_empty() and log.size() == 1)
+	o.mana = 10.0
+	sing.call(march)
+	var horror: Node = _monster("horror", Vector2i(9, 13))
+	party.grab_party(horror, player.cell)
+	check("bard: a grab ends it, and none starts in one", o.songs.is_empty() and not sing.call(march) and o.mana == 9.0)
+	party.release_grab("time")
+	dungeon.clear_monsters()
+	sing.call(march)
+	party._on_camp_perks()
+	check("bard: a camp ends it", o.songs.is_empty())
+	sing.call(march)
+	party.hurt(o, 9999, "test")
+	check("bard: so does his death", o.hp == 0 and o.songs.is_empty())
+	party.heal(o, 99, "revive", true)
+
+	# The panel, the list and the save.
+	o.mana = 10.0
+	sing.call(patience)
+	await process_frame
+	await process_frame
+	var p: Dictionary = hud.panels[o.slot]
+	check("bard: a note and the song's own icon on his portrait", p.song_row.is_visible_in_tree() and p.song_row.get_child(2).visible and not p.song_row.get_child(3).visible
+			and p.song_row.get_child(2).texture == load("res://art/spells/icons/patience_song.png") and not hud.panels[f.slot].song_row.visible)
+	o.cooldown_left = 0.0
+	o.mana = 0.2
+	hud._on_abilities(o.slot)
+	await process_frame
+	await process_frame
+	check("bard: the list says which one is on", hud.menu != null and hud.menu.rows.map(func(r): return r.cost.text) == ["1", "1", "ON"] and hud.menu.rows.all(func(r): return hud.menu.get_global_rect().grow(-10).encloses(r.cost.get_global_rect())) and not hud.menu.rows[2].button.disabled and hud.menu.rows[0].button.disabled)
+	hud.cancel_casting()
+	var saved: Dictionary = party.save_state()
+	party.stop_songs(o)
+	log.clear()
+	party.load_state(JSON.parse_string(JSON.stringify(saved)))
+	check("bard: a song is saved, and a load makes no news", party.is_playing(o, patience) and log.is_empty() and party.validate_state(saved) == "")
+	var older: Dictionary = saved.duplicate(true)
+	for h in older.heroes:
+		h.erase("songs")
+	check("bard: an older save has none", party.validate_state(older) == "")
+	party.load_state(older)
+	check("bard: ...and loads silent", o.songs.is_empty())
+	older.heroes[0].songs = [{"spell": 3}]
+	check("bard: damaged ones are refused", party.validate_state(older) != "")
+
+	# The nine perks.
+	o.hp = 1
+	_only_perks(o, ["crescendo", "sour_note", "understudy", "medley"])
+	o.mana = 20.0
+	sing.call(march)
+	o.mana = 10.0
+	party._tick_songs(4.0)
+	check("bard perks: Encore, 1 mana every 4 s", is_equal_approx(o.mana, 9.0))
+	check("bard perks: Crescendo, a quarter stronger", is_equal_approx(wait.call(f), f_wait * (1.0 - 0.15 * 1.25)))
+	check("bard perks: Medley, two at once, each draining", sing.call(supper) and o.songs.size() == 2)
+	o.mana = 10.0
+	party._tick_songs(4.0)
+	check("bard perks: ...", is_equal_approx(o.mana, 8.0))
+	await process_frame
+	await process_frame
+	check("bard perks: ...both on his portrait, which they fit", p.song_row.get_child(3).visible and p.song_row.get_child(3).position.x + 16 <= p.portrait.size.x)
+	check("bard perks: ...a third takes the oldest's place", sing.call(patience) and o.songs.size() == 2 and not party.is_playing(o, march))
+	party.stop_songs(o)
+	var small: Node = _monster("skeleton", AHEAD_1)
+	party.fight._end()  # (The grab above was one.)
+	o.sour_used = false
+	small.attack_cooldown = 0.0
+	sing.call(march)
+	check("bard perks: Sour note, nothing out of a fight", small.attack_cooldown == 0.0)
+	party.stop_songs(o)
+	party.fight.in_fight = true
+	sing.call(march)
+	check("bard perks: ...in one the monster beside flinches", small.attack_cooldown > 0.5)
+	small.attack_cooldown = 0.0
+	party.stop_songs(o)
+	sing.call(march)
+	check("bard perks: ...once a fight", small.attack_cooldown == 0.0)
+	party.fight.in_fight = false
+	party.stop_songs(o)
+	dungeon.clear_monsters()
+	check("bard perks: Understudy, a quarter of blows miss him", is_equal_approx(o.def.dodge + party.perk_value(o, "dodge"), 0.25))
+
+	_only_perks(o, ["rousing_chorus", "hearty_supper", "deep_lungs", "finale"])
+	o.mana = 20.0
+	var target: Node = _monster("troll", AHEAD_1)
+	target.blows_struck = 1
+	var mods: Dictionary = party._attack_mods(f, target, null, false, false)
+	sing.call(supper)
+	check("bard perks: Rousing chorus, +5 to hit", party._attack_mods(f, target, null, false, false).hit == mods.hit + 5)
+	f.hp = 1
+	o.hp = 1
+	for i in 1100:
+		party._tick_songs(0.1)
+		o.mana = 20.0
+	check("bard perks: Hearty supper, a share of HP every 5 s, not his (%d)" % f.hp, absi(f.hp - 1 - int(party.stats(f).max_hp * 0.01 * 22)) <= 1 and o.hp == 1)
+	check("bard perks: Finale, nothing while it plays", party.finale_left == 0.0)
+	party.stop_songs(o)
+	check("bard perks: ...+10 crit for all for 8 s when it ends", party.finale_left == 8.0 and party._attack_mods(f, target, null, false, false).crit == mods.crit + 10)
+	party._tick_songs(8.1)
+	check("bard perks: ...and gone", party._attack_mods(f, target, null, false, false).crit == mods.crit)
+	sing.call(march)
+	party._tick_songs(19.0)
+	party.stop_songs(o)
+	check("bard perks: ...a short song has none", party.finale_left == 0.0)
+	dungeon.clear_monsters()
+	# No song for ever: even with both mana perks the bar runs down.
+	o.mana = 20.0
+	sing.call(march)
+	var seconds := 0
+	while not o.songs.is_empty() and seconds < 3600:
+		party._process(1.0)
+		seconds += 1
+	check("bard perks: with Encore and Deep lungs a song still ends (%d s on 19 mana)" % seconds, seconds < 600 and seconds > 300)
+
+	party.set_process(true)
+	bus.song_started.disconnect(on_start)
+	bus.song_stopped.disconnect(on_stop)
+	party.load_state(before)
+	for m in party.members:
+		party.hp_changed.emit(m.slot)
+	party.fight._end()
+	_rest_everyone()
+	check("bard: (the Thief is back)", o.class_id() == "thief" and o.level == 1)
 	CombatRules.rng().state = dice_state
 
 
