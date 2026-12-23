@@ -117,8 +117,8 @@ func refresh(a_party: Node, slot: int) -> void:
 	_set_row("hit", _signed(s.hit_bonus, "%"), true, BETTER if s.hit_bonus > 0 else (WORSE if s.hit_bonus < 0 else TEXT))
 	var melee := _signed(s.melee_bonus) if s.melee_bonus == s.melee_max_bonus else "%s/%s" % [_signed(s.melee_bonus), _signed(s.melee_max_bonus)]
 	_set_row("melee", melee, true, BETTER if s.melee_max_bonus > 0 else (WORSE if s.melee_max_bonus < 0 else TEXT))
-	_set_row("spell", _signed(s.spell_damage_bonus), m.def.magic == 1, BETTER if s.spell_damage_bonus > 0 else TEXT)
-	_set_row("heal", _signed(s.heal_bonus), caster and (s.heal_bonus != 0 or m.def.magic == 2), BETTER if s.heal_bonus > 0 else TEXT)
+	_set_row("spell", _signed(s.spell_damage_bonus), m.def.magic == 1, BETTER if s.spell_damage_bonus > 0 else (WORSE if s.spell_damage_bonus < 0 else TEXT))
+	_set_row("heal", _signed(s.heal_bonus), caster and (s.heal_bonus != 0 or m.def.magic == 2), BETTER if s.heal_bonus > 0 else (WORSE if s.heal_bonus < 0 else TEXT))
 	_set_row("charm", "%d%%" % s.charm, s.charm != 0)
 	_set_row("helpless", "%d%%" % s.helpless_crit)
 	_set_row("trap", "x%.1f" % s.trap_set_time, true, BETTER if s.trap_set_time < 1.0 else TEXT)

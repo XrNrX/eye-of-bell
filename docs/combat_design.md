@@ -564,7 +564,7 @@ reach 100, so 4 points in a score showed nothing)
 - **Points can be saved** for a later camp (LATER), shown by a mark on the portrait.
 
 **What the points do: a small step on every point, in a repeating cycle** (`Levelling.score_gains`, applied in
-`Party._score_effects`; counted above the starting score):
+`HeroStats.apply_scores`; counted above the starting score):
 
 | Score | Point 1 | Point 2 | Point 3 | then again | At the cap (+40) |
 |---|---|---|---|---|---|
@@ -586,7 +586,7 @@ gold square (a suggestion, nothing more), and the points left; across the foot, 
 spent until CONFIRM (or Enter; a stray Space spends nothing); RESET puts the points back; LATER keeps them. Then the next hero's
 level, or the next hero with points. A bed click or SPEND POINTS opens the same page for saved points. The rest waits meanwhile.
 A point in an odd score gets a remark (banter event `odd_score`). The character sheet lists the six scores (spent ones in
-colour) and the allocated total ("Spent 10 Left 5"). Numbers: `scripts/levelling.gd`; effects: `Party._score_effects`; the page:
+colour) and the allocated total ("Spent 10 Left 5"). Numbers: `scripts/levelling.gd`; effects: `HeroStats.apply_scores`; the page:
 `scripts/points_panel.gd` on `scripts/level_up_screen.gd`.
 
 **Checked against the game** (monsters as they scale: level 5 HP x1.6, defence +1, damage +2; level 20 HP x3.1,
@@ -616,7 +616,7 @@ so handing them back is the only conversion that is fair to every build; nothing
 
 ## The party screen: rolled scores
 
-Roadmap 8b.1. **Rules only, not built** (8b.2 to 8b.5 build them). The idea is in `docs/design/expansion_design.md` section 3
+Roadmap 8b. **Built:** the screen (8b.2) and the scores (8b.3). Names and portraits are 8b.4. The idea is in `docs/design/expansion_design.md` section 3
 "8b": the party starts as the ready-made four, Play is lit from the start, and any hero's name, portrait and scores may be
 changed first. No races. That page's formula table ((score - 10) / 2) is **out of date**: the rules here replace it.
 
@@ -653,9 +653,9 @@ An accepted roll usually beats the ready-made hero in total (75 to 87% of rolls)
 better for the Fighter and the Cleric, 26% for the Mage, 15% for the Thief): a rolled hero is rounder, a ready-made one is
 better at the job.
 
-**For 8b.3 to change:** `Party._score_effects` ignores a score under the class's (`maxi(0, ...)`), and `Levelling.score_cap`,
-`Party._refund_scores`, `points_panel.gd` and `character_sheet.gd` all take the class's score as the starting one; the cap, the
-refund and the sheet's spent count need the rolled one instead.
+**In the game:** `Levelling.roll_scores` / `roll_refusal`, `HeroStats.apply_scores` (the steps up and down), the editor
+`scripts/hero_editor.gd` on `scripts/party_screen.gd`. The scores wait in `PartySetup.scores` until `Party._ready`; each hero keeps
+what they began with in `Member.start` (saved as `start`; an older save has the class's). Tests: `tests/party_screen_test.gd`.
 
 
 ## Making camp

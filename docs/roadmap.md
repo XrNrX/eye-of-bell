@@ -1750,7 +1750,7 @@ You don't roll four strangers: you're handed Brannoc, Brother Felix, Wren and Fe
 
 - [x] 8b.1 Stats rules into the combat page
 - [x] 8b.2 Party screen
-- [ ] 8b.3 Scores and rolling
+- [x] 8b.3 Scores and rolling
 - [ ] 8b.4 Portrait picker and names
 - [ ] 8b.5 Finishing the generator
 

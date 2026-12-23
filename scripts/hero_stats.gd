@@ -4,6 +4,7 @@ extends RefCounted
 ## shared CharacterDef. The field names are CharacterDef's, so CombatRules takes either.
 
 const SaveData := preload("res://scripts/save_data.gd")
+const Levelling := preload("res://scripts/levelling.gd")
 
 ## The whole numbers, which are saved. (trap_set_time is a fraction and is saved beside them.)
 const WHOLE := ["max_hp", "max_mana", "attack", "defence", "speed", "damage_min", "damage_max",
@@ -42,6 +43,31 @@ func take(source: Object) -> void:
 	for key in WHOLE:
 		set(key, source.get(key))
 	trap_set_time = source.get("trap_set_time")
+
+
+## Work the six scores into the other numbers: every point above the class's own score is a small step up, every one below it (a
+## poor roll on the party screen) the same step down (Levelling.score_gains). Party.stats and the party screen both use this.
+func apply_scores(class_def: Resource) -> void:
+	var arcane: bool = class_def.magic == 1  # ItemDef.Magic ARCANE
+	var divine: bool = class_def.magic == 2  # DIVINE
+	var up := {}
+	for key in Levelling.SCORES:
+		up[key] = Levelling.score_gains(key, int(get(key)) - int(class_def.get(key)), arcane, divine)
+	max_hp = maxi(1, max_hp + int(up.constitution.hp))
+	max_mana = maxi(0, max_mana + int(up.intelligence.get("mana", 0)) + int(up.wisdom.get("mana", 0)))
+	melee_bonus = int(up.strength.min_damage)
+	melee_max_bonus = int(up.strength.max_damage)
+	hit_bonus = int(up.strength.hit) + int(up.dexterity.hit)
+	charm = int(up.charisma.charm)
+	spell_damage_bonus = int(up.intelligence.get("spell", 0))
+	heal_bonus = int(up.wisdom.get("heal", 0))
+	dexterity = class_def.dexterity + int(up.dexterity.crit)  # Crit reads Dexterity: 1% for every crit step.
+
+
+## Strength's share of a blow (melee, fists, throws). A weak arm never takes the damage under 1.
+func add_melee_bonus() -> void:
+	damage_min = maxi(1, damage_min + melee_bonus)
+	damage_max = maxi(damage_min, damage_max + melee_max_bonus)
 
 
 func to_data() -> Dictionary:

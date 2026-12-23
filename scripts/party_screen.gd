@@ -1,16 +1,19 @@
 extends Control
 ## THE PARTY SCREEN (roadmap 8b.2; docs/design/expansion_design.md section 3 "8b"): New Game and DEMO LEVEL open it (the menu has already put the level in place). The four ready-made
 ## heroes stand in their 2x2 formation, front row on top, with PLAY already lit, so one click (or Enter) starts the game with
-## the party as it is. Dragging one hero onto another swaps their places, as on the party panels. BACK or Escape returns to
+## the party as it is. Dragging one hero onto another swaps their places, as on the party panels; clicking one opens
+## the hero editor (hero_editor.gd: their ability scores). BACK or Escape returns to
 ## the menu. What is chosen goes into PartySetup, which Party._ready reads.
 ##
-## A card shows who the hero is and what they bring, read from their CharacterDef. The class has a row to itself: C.1 puts the
+## A card shows who the hero is and what they bring, read from their CharacterDef and scores. The class has a row to itself: C.1 puts the
 ## arrows that change class there.
 
 const MAIN_SCENE := "res://scenes/main.tscn"
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 const TITLE_ART := "res://art/ui/title.png"
 const PartySetup := preload("res://scripts/party_setup.gd")
+const HeroEditor := preload("res://scripts/hero_editor.gd")
+const Levelling := preload("res://scripts/levelling.gd")
 const StonePanel := preload("res://scripts/stone_panel.gd")
 const StackCount := preload("res://scripts/stack_count.gd")
 const UiArt := preload("res://scripts/ui_art.gd")
@@ -37,6 +40,9 @@ const DRAG_THRESHOLD := 4.0
 const HOVER := Color(1.15, 1.13, 1.08)
 
 var defs: Array[Resource] = []
+var scores: Array[Dictionary] = []  # By hero_index: their six ability scores (the class's, or rolled).
+var editor: Control              # The hero editor, hidden until a card is clicked.
+var editing := -1                # The hero_index in it, or -1.
 var formation: Array[int] = []   # The hero_index in each position, as Party.formation.
 var cards: Array[Control] = []   # By position. Rebuilt when the formation changes.
 var play_button: Button
@@ -53,6 +59,7 @@ func _ready() -> void:
 	theme = _make_theme()
 	for path in HEROES:
 		defs.append(load(path))
+		scores.append(PartySetup.scores_for(formation.size(), defs[-1]))
 		formation.append(formation.size())
 	if PartySetup.formation.size() == formation.size():
 		formation.assign(PartySetup.formation)
@@ -60,7 +67,7 @@ func _ready() -> void:
 	_label("THE PARTY", Vector2(0, 10), 640, TORCH_300, 16, HORIZONTAL_ALIGNMENT_CENTER, self)
 	_label("FRONT ROW", Vector2(0, 34), 640, STONE_100, 8, HORIZONTAL_ALIGNMENT_CENTER, self)
 	_label("BACK ROW", Vector2(0, 166), 640, STONE_100, 8, HORIZONTAL_ALIGNMENT_CENTER, self)
-	_label("Drag a hero onto another to swap their places.", Vector2(0, 298), 640, BONE_300, 8, HORIZONTAL_ALIGNMENT_CENTER, self)
+	_label("Click a hero to change them. Drag one onto another to swap places.", Vector2(0, 298), 640, BONE_300, 8, HORIZONTAL_ALIGNMENT_CENTER, self)
 	back_button = _button("BACK", Rect2(12, 314, 120, 34), _back)
 	play_button = _button("PLAY", Rect2(220, 314, 200, 34), _play)
 	_rebuild_cards()
@@ -74,6 +81,9 @@ func _ready() -> void:
 	drop_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	drop_edge.visible = false
 	add_child(drop_edge)
+	editor = HeroEditor.new()
+	add_child(editor)
+	editor.closed.connect(_on_editor_closed)
 	play_button.grab_focus()
 
 
@@ -92,8 +102,30 @@ func swap(a: int, b: int) -> void:
 	_sound("ui_swap")
 
 
+## Open the hero standing in this position in the editor.
+func edit(pos: int) -> void:
+	editing = formation[pos]
+	_sound("ui_click")
+	for b in [play_button, back_button]:
+		b.focus_mode = Control.FOCUS_NONE  # The keyboard belongs to the window.
+	editor.open(defs[editing], scores[editing])
+
+
+func _on_editor_closed() -> void:
+	scores[editing] = editor.scores.duplicate()
+	editing = -1
+	_rebuild_cards()
+	for b in [play_button, back_button]:
+		b.focus_mode = Control.FOCUS_ALL
+	play_button.grab_focus()
+
+
 func _play() -> void:
+	PartySetup.clear()
 	PartySetup.formation = formation.duplicate()
+	for i in scores.size():
+		if scores[i] != Levelling.class_scores(defs[i]):
+			PartySetup.scores[i] = scores[i].duplicate()
 	_sound("ui_click")
 	get_tree().change_scene_to_file(MAIN_SCENE)
 
@@ -119,12 +151,16 @@ func _input(event: InputEvent) -> void:
 		_end_drag()
 		if was_dragging:
 			swap(from, position_at(event.position))
+		else:
+			edit(from)
 	elif dragging and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		_end_drag()
 	elif event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if dragging:
 			_end_drag()
+		elif editing >= 0:
+			editor.close()
 		else:
 			_back()
 
@@ -180,18 +216,18 @@ func _rebuild_cards() -> void:
 		card.queue_free()
 	cards.clear()
 	for pos in formation.size():
-		var card := _make_card(pos, defs[formation[pos]])
+		var card := _make_card(pos, defs[formation[pos]], HeroEditor.numbers(defs[formation[pos]], scores[formation[pos]]))
 		add_child(card)
 		move_child(card, back_button.get_index())  # Under the drag's outline and picture.
 		cards.append(card)
 
 
-func _make_card(pos: int, def: Resource) -> Control:
+func _make_card(pos: int, def: Resource, numbers: RefCounted) -> Control:
 	var card := Panel.new()
 	card.add_theme_stylebox_override("panel", StonePanel.make())
 	card.position = Vector2(CARD_X[pos % 2], CARD_Y[pos / 2])
 	card.size = CARD_SIZE
-	card.mouse_default_cursor_shape = Control.CURSOR_DRAG
+	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	card.gui_input.connect(_on_card_input.bind(pos))
 	card.mouse_entered.connect(func(): card.self_modulate = HOVER)
 	card.mouse_exited.connect(func(): card.self_modulate = Color.WHITE)
@@ -203,7 +239,7 @@ func _make_card(pos: int, def: Resource) -> Control:
 	_label(def.summary, Vector2(TEXT_X, 37), width, BONE_300, 8, HORIZONTAL_ALIGNMENT_LEFT, card, 2)
 
 	var x := TEXT_X
-	for stat in [["HP", def.max_hp], ["Mana", def.max_mana], ["Attack", def.attack], ["Defence", def.defence]]:
+	for stat in [["HP", numbers.max_hp], ["Mana", numbers.max_mana], ["Attack", numbers.attack], ["Defence", numbers.defence]]:
 		if stat[0] == "Mana" and stat[1] <= 0:
 			continue
 		var icon := UiArt.stat_icon(stat[0], 20.0)

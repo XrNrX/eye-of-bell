@@ -96,6 +96,7 @@ class Member:
 	var slot: int        # Where they stand now: 0-3, front row first. Changes when the formation does.
 	var hp: int
 	var level := 1       # The level applied to this hero (see level_up).
+	var start := {}      # The six ability scores they began with (score -> value): the class's, or rolled on the party screen. Points count from here. Saved.
 	var points := 0      # Ability points earned and not yet spent (Party.allocate, at a camp).
 	var perk_choices := {}  # Level -> perk id, where the class offers two perks at a level (Party.choose_perk; saved).
 	var cooldown_left := 0.0
@@ -193,11 +194,12 @@ func _ready() -> void:
 		var m := Member.new()
 		m.def = hero_defs[i]
 		m.base = HeroStats.new()
-		m.base.take(m.def)
+		m.start = PartySetup.scores_for(i, m.def)
+		_reset_base(m)
 		m.hero_index = i
 		m.slot = i
-		m.hp = m.base.max_hp
-		m.mana = m.base.max_mana
+		m.hp = stats(m).max_hp
+		m.mana = stats(m).max_mana
 		m.backpack.resize(BACKPACK_SIZE)
 		# Starting kit: what each hero holds when a run begins.
 		for h in mini(HAND_SLOTS, m.def.start_hands.size()):
@@ -483,7 +485,7 @@ func save_state() -> Dictionary:
 			"food": {"left": m.food_left, "rate": m.food_rate, "sick_left": m.sick_left, "sick_rate": m.sick_rate},
 			"hands": m.hands.map(SaveData.stack_to_data), "armour": SaveData.stack_to_data(m.armour),
 			"backpack": m.backpack.map(SaveData.stack_to_data), "quick": m.quick.map(SaveData.stack_to_data),
-			"buffs": buffs, "base": m.base.to_data(), "level": m.level, "points": m.points, "scores": Levelling.SCORES_VERSION, "perk_choices": _choices_data(m),
+			"buffs": buffs, "base": m.base.to_data(), "start": m.start.duplicate(), "level": m.level, "points": m.points, "scores": Levelling.SCORES_VERSION, "perk_choices": _choices_data(m),
 		})
 	return {"formation": formation.duplicate(), "heroes": heroes, "xp": xp, "holy_light": holy_light_left}
 
@@ -531,6 +533,10 @@ static func validate_state(d, count := -1) -> String:
 		if problem == "" and h.has("base"):  # (An older save has none: the class's numbers, plus its levels.)
 			problem = HeroStats.data_error(h.base)
 		if problem == "":
+			problem = SaveData.maybe(h, "start", "dict", "saved hero")  # (An older save has none: the class's scores.)
+		if problem == "" and h.has("start"):
+			problem = SaveData.each(h.start.values(), func(v): return "" if SaveData.is_number(v) else "The saved scores are damaged.")
+		if problem == "":
 			problem = SaveData.maybe(h, "level", "number", "saved hero")
 		if problem == "":
 			problem = SaveData.maybe(h, "points", "number", "saved hero")
@@ -560,8 +566,8 @@ static func validate_state(d, count := -1) -> String:
 func _refund_scores(m: Member) -> int:
 	var back := 0
 	for key in Levelling.SCORES:
-		back += maxi(0, int(m.base.get(key)) - int(m.def.get(key)))
-		m.base.set(key, int(m.def.get(key)))
+		back += maxi(0, int(m.base.get(key)) - int(m.start[key]))
+		m.base.set(key, int(m.start[key]))
 	m.points += back
 	return back
 
@@ -580,6 +586,10 @@ func load_state(d: Dictionary) -> void:
 		var m = by_hero[int(h.hero)]
 		# Their levels and numbers first: HP and mana are held to these maximums. (A v0.16 save has XP but no level: it applied
 		# levels at once. One without saved numbers is the class's, raised by its levels.)
+		m.start = Levelling.class_scores(m.def)
+		for key in h.get("start", {}):
+			if key in Levelling.SCORES:
+				m.start[key] = clampi(int(h.start[key]), Levelling.SCORE_MIN, Levelling.SCORE_MAX)
 		_set_level(m, int(h.get("level", earned_level())))
 		m.base.from_data(h.get("base", {}))
 		m.points = maxi(0, int(h.get("points", m.points)))  # (An older save: the points its levels earned, unspent.)
@@ -786,27 +796,6 @@ func member_by_hero(hero_index: int) -> Member:
 	return null
 
 
-## What the ability scores add (docs/combat_design.md "Ability scores and points"), each counted from the class's starting
-## score, so an untouched hero is unchanged. Most bonuses come in steps of five points. (`s` is a throwaway copy.)
-func _score_effects(m: Member, s: HeroStats) -> void:
-	var arcane: bool = m.def.magic == ItemDef.Magic.ARCANE
-	var divine: bool = m.def.magic == ItemDef.Magic.DIVINE
-	var spent := func(key: String) -> int: return maxi(0, int(s.get(key)) - int(m.def.get(key)))
-	var str_up: Dictionary = Levelling.score_gains("strength", spent.call("strength"), arcane, divine)
-	var dex_up: Dictionary = Levelling.score_gains("dexterity", spent.call("dexterity"), arcane, divine)
-	s.max_hp += int(Levelling.score_gains("constitution", spent.call("constitution"), arcane, divine).get("hp", 0))
-	s.melee_bonus = int(str_up.min_damage)
-	s.melee_max_bonus = int(str_up.max_damage)
-	s.hit_bonus = int(str_up.hit) + int(dex_up.hit)
-	s.charm = int(Levelling.score_gains("charisma", spent.call("charisma"), arcane, divine).charm)
-	var int_up: Dictionary = Levelling.score_gains("intelligence", spent.call("intelligence"), arcane, divine)
-	var wis_up: Dictionary = Levelling.score_gains("wisdom", spent.call("wisdom"), arcane, divine)
-	s.max_mana += int(int_up.get("mana", 0)) + int(wis_up.get("mana", 0))
-	s.spell_damage_bonus = int(int_up.get("spell", 0))
-	s.heal_bonus = int(wis_up.get("heal", 0))
-	s.dexterity = m.def.dexterity + int(dex_up.crit)  # Crit reads Dexterity: +1% for every crit step spent.
-
-
 ## Spend ability points: `adds` is score -> points. "" when done, else why not (nothing changes). The living gain the new HP and
 ## mana at once. A point in a score the class has no use for gets a remark.
 func allocate(m: Member, adds: Dictionary) -> String:
@@ -815,7 +804,7 @@ func allocate(m: Member, adds: Dictionary) -> String:
 		var n := int(adds[key])
 		if not key in Levelling.SCORES or n < 0:
 			return "That is not a score."
-		var cap: int = Levelling.score_cap(m.def, key)
+		var cap: int = Levelling.score_cap(m.start, key)
 		if int(m.base.get(key)) + n > cap:
 			return "%s can go no higher than %d." % [Levelling.SCORE_NAMES[key], cap]
 		total += n
@@ -862,9 +851,16 @@ func _apply_level(m: Member) -> Dictionary:
 	return add
 
 
+## Level 1 numbers: the class's, with this hero's own starting scores.
+func _reset_base(m: Member) -> void:
+	m.base.take(m.def)
+	for key in m.start:
+		m.base.set(key, m.start[key])
+
+
 ## Put a hero at a level, quietly (loading): the class's numbers again, then each level's gains.
 func _set_level(m: Member, level: int) -> void:
-	m.base.take(m.def)
+	_reset_base(m)
 	m.level = 1
 	m.points = 0
 	while m.level < mini(level, curve().size()):
@@ -923,15 +919,14 @@ func stats(m: Member, hand := -1, with_buffs := true, extra := {}) -> HeroStats:
 	s.take(m.base)
 	for key in extra:  # Points not yet confirmed (the camp's allocation panel previews them).
 		s.set(key, s.get(key) + int(extra[key]))
-	_score_effects(m, s)
+	s.apply_scores(m.def)
 	var weapon: Resource = equipped_weapon(m) if hand < 0 else _melee_weapon_in(m, hand)
 	if weapon:
 		s.attack += weapon.attack_bonus
 		s.damage_min = weapon.damage_min
 		s.damage_max = weapon.damage_max
 	if weapon == null or weapon.melee or weapon.is_light():  # Strength: melee and fists (throws add it in _do_throw).
-		s.damage_min += s.melee_bonus
-		s.damage_max += s.melee_max_bonus
+		s.add_melee_bonus()
 	if m.armour != null:
 		s.defence += m.armour.def.defence_bonus
 	for h in m.hands:  # A shield held in a hand (the Fighter's): its defence counts as long as it is held.
@@ -1386,8 +1381,11 @@ func _do_throw(m: Member, source: Dictionary) -> bool:
 	s.attack += def.attack_bonus
 	for buff in m.buffs:
 		s.attack += buff.spell.buff_attack
-	s.damage_min = def.throw_damage_min + stats(m).melee_bonus
-	s.damage_max = def.throw_damage_max + stats(m).melee_max_bonus
+	s.damage_min = def.throw_damage_min
+	s.damage_max = def.throw_damage_max
+	s.melee_bonus = stats(m).melee_bonus
+	s.melee_max_bonus = stats(m).melee_max_bonus
+	s.add_melee_bonus()
 	var helpless: bool = target.is_helpless()
 	s.damage_min += int(perk_value(m, "ranged_damage"))  # Dead eye.
 	s.damage_max += int(perk_value(m, "ranged_damage"))
@@ -1580,7 +1578,7 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 				_break_wall(wall, player.cell, burst_at)
 				text = "%s casts %s: the cracked wall explodes!" % [who, spell.display_name]
 			else:
-				var damage := CombatRules.roll_damage(spell.damage_min, spell.damage_max) + stats(m).spell_damage_bonus  # Intelligence
+				var damage := maxi(1, CombatRules.roll_damage(spell.damage_min, spell.damage_max) + stats(m).spell_damage_bonus)  # Intelligence
 				var crit := CombatRules.roll_crit(stats(m).spell_crit)
 				var dealt := CombatRules.crit_damage(damage, CombatRules.SPELL_CRIT_MULT) if crit else damage
 				var struck: Vector2i = monster.cell
@@ -1624,7 +1622,7 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 				if t.hp >= stats(t).max_hp:
 					_say("%s is already healthy." % t.name())
 					return false
-				var amount: int = CombatRules.roll_damage(spell.heal_min, spell.heal_max) + stats(m).heal_bonus  # Wisdom
+				var amount: int = maxi(1, CombatRules.roll_damage(spell.heal_min, spell.heal_max) + stats(m).heal_bonus)  # Wisdom
 				amount = ceili(amount * (1.0 + perk_value(m, "heal_more")) - 0.001)  # Firm hand: half as much again.
 				var healed := heal(t, amount, "spell")
 				text = "%s casts %s on %s (+%d HP)." % [who, spell.display_name, t.name(), healed]

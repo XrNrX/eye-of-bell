@@ -35,9 +35,45 @@ const SCORES_VERSION := 2
 const SCORES := ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]
 const SCORE_NAMES := {"strength": "Strength", "dexterity": "Dexterity", "constitution": "Constitution",
 		"intelligence": "Intelligence", "wisdom": "Wisdom", "charisma": "Charisma"}
-## The highest this hero's score may reach: their starting value + SCORE_ROOM.
-static func score_cap(class_def: Resource, key: String) -> int:
-	return int(class_def.get(key)) + SCORE_ROOM
+## The highest this hero's score may reach: their starting value + SCORE_ROOM. `start` is anything holding the starting scores
+## (Party.Member.start, or a CharacterDef for a hero with the class's own).
+static func score_cap(start, key: String) -> int:
+	return int(start.get(key)) + SCORE_ROOM
+
+
+## Rolled scores (the party screen, docs/combat_design.md "The party screen: rolled scores").
+const SCORE_MIN := 3
+const SCORE_MAX := 18
+const KEY_SCORE_MIN := 9  # A roll with less than this in the class's first key score is refused.
+
+## The scores a class starts with, as score -> value.
+static func class_scores(class_def: Resource) -> Dictionary:
+	var out := {}
+	for key in SCORES:
+		out[key] = int(class_def.get(key))
+	return out
+
+
+## All six at once: 4d6 each, the lowest die dropped. The dice are the caller's, never the combat ones.
+static func roll_scores(dice: RandomNumberGenerator) -> Dictionary:
+	var out := {}
+	for key in SCORES:
+		var rolls := [dice.randi_range(1, 6), dice.randi_range(1, 6), dice.randi_range(1, 6), dice.randi_range(1, 6)]
+		out[key] = rolls[0] + rolls[1] + rolls[2] + rolls[3] - rolls.min()
+	return out
+
+
+## The score this class cannot do without.
+static func needed_score(class_id: String) -> String:
+	return KEY_SCORES[class_id][0] if KEY_SCORES.has(class_id) else ""
+
+
+## "" if this class can use these scores, else the line that refuses them.
+static func roll_refusal(class_id: String, scores: Dictionary) -> String:
+	var key := needed_score(class_id)
+	if key == "" or int(scores.get(key, KEY_SCORE_MIN)) >= KEY_SCORE_MIN:
+		return ""
+	return "%s came up %d. It must be %d or more." % [SCORE_NAMES[key], int(scores[key]), KEY_SCORE_MIN]
 
 
 ## What `n` points spent on a score give (docs/combat_design.md "Ability scores and points"): every point a small step, in a
@@ -45,7 +81,11 @@ static func score_cap(class_def: Resource, key: String) -> int:
 ## Intelligence (arcane casters) and Wisdom (divine): +1 mana, +1 mana, +1 spell damage / healing. Charisma: 1% of blows each.
 ## Keys: max_damage, min_damage, hit, crit, hp, mana, spell, heal, charm.
 static func score_gains(key: String, n: int, arcane: bool, divine: bool) -> Dictionary:
-	n = maxi(0, n)
+	if n < 0:  # Rolled under the class's score: the same steps, taken away.
+		var lost := score_gains(key, -n, arcane, divine)
+		for gain in lost:
+			lost[gain] = -lost[gain]
+		return lost
 	match key:
 		"strength":
 			return {"max_damage": (n + 2) / 3, "min_damage": (n + 1) / 3, "hit": n / 3}
@@ -66,6 +106,8 @@ static func score_gains(key: String, n: int, arcane: bool, divine: bool) -> Dict
 static func next_step(key: String, n: int, at_cap: bool, arcane: bool, divine: bool) -> String:
 	if at_cap:
 		return "At its limit."
+	if n < 0:  # Still under the class's score: the point wins back the last step that was lost.
+		n = -n - 1
 	match key:
 		"strength":
 			return "Next: " + ["+1 max damage", "+1 min damage", "+1% to hit"][n % 3]

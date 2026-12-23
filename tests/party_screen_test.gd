@@ -4,6 +4,7 @@ extends SceneTree
 ## Run:  timeout 120 "$G" --headless --path . -s tests/party_screen_test.gd   (exits non-zero on any failure)
 
 const Settings := preload("res://scripts/settings.gd")
+const Levelling := preload("res://scripts/levelling.gd")
 const PartySetup := preload("res://scripts/party_setup.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const SCREEN := "res://scenes/party_screen.tscn"
@@ -52,6 +53,8 @@ func _init() -> void:
 	await _drag(screen, screen.cards[1].get_rect().get_center(), screen.cards[1].get_rect().get_center() + Vector2(20, 0))
 	check("dropping a hero on their own place changes nothing", screen.formation == [3, 1, 2, 0])
 
+	await _check_editor(screen)
+
 	screen.play_button.pressed.emit()
 	await _settle()
 	var party: Node = get_first_node_in_group("party")
@@ -62,9 +65,11 @@ func _init() -> void:
 		for i in party.hero_defs.size():
 			same = same and party.hero_defs[i].resource_path == screen_heroes()[i]
 		check("the screen's heroes are the game's", same)
+		_check_rolled_hero(party)
 		reload_current_scene()
 		await _settle()
-		check("starting the run again keeps the formation", get_first_node_in_group("party").formation == [3, 1, 2, 0])
+		check("starting the run again keeps the formation and the scores", get_first_node_in_group("party").formation == [3, 1, 2, 0]
+				and _hero(get_first_node_in_group("party"), "fighter").base.strength == 9)
 
 	# DEMO LEVEL opens it too, and the level chosen on the menu is the one that starts.
 	change_scene_to_file("res://scenes/main_menu.tscn")
@@ -92,6 +97,101 @@ func _init() -> void:
 	print("\n%d failed" % fails)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
 	quit(fails)
+
+
+const POOR := {"strength": 9, "dexterity": 8, "constitution": 10, "intelligence": 12, "wisdom": 11, "charisma": 5}
+
+
+## The hero editor: opened by a click, rolling, refusing, resetting; it leaves Brannoc with the POOR scores.
+func _check_editor(screen: Node) -> void:
+	var at: Vector2 = screen.cards[3].get_rect().get_center()  # Brannoc, after the swap.
+	_button(at, true)
+	_button(at, false)
+	await process_frame
+	var ed: Node = screen.editor
+	check("a click on a hero opens their editor", ed.visible and ed.def.class_id == "fighter" and ed.scores == Levelling.class_scores(ed.def))
+	check("nothing differs from the ready-made hero yet", ed.score_rows.values().all(func(r): return r.change.text == "")
+			and ed.number_rows.values().all(func(r): return r.change.text == "" or not r.change.visible))
+	for key in ed.number_rows:
+		for l in ed.number_rows[key].values():
+			check("%s is inside the window" % l.text, Rect2(Vector2.ZERO, ed.window.size).encloses(Rect2(l.position, l.get_minimum_size()))) if l.visible else null
+
+	ed.dice.seed = 5
+	ed.roll()
+	check("ROLL tumbles first", ed.tumble_left > 0.0 and ed.roll_button.disabled)
+	await create_timer(0.8).timeout
+	check("then lands on the roll", ed.tumble_left == 0.0 and not ed.roll_button.disabled
+			and (ed.scores == ed.rolled or Levelling.roll_refusal("fighter", ed.rolled) != ""))
+	var in_range := true
+	var refused := 0
+	for i in 2000:
+		var r: Dictionary = Levelling.roll_scores(ed.dice)
+		in_range = in_range and r.size() == 6 and r.values().all(func(v): return v >= 3 and v <= 18)
+		refused += 1 if Levelling.roll_refusal("fighter", r) != "" else 0
+	check("every roll is 3 to 18, and about one in ten is refused (%d of 2000)" % refused, in_range and refused > 120 and refused < 300)
+
+	ed.reset()
+	ed.rolled = POOR.duplicate()
+	ed.rolled.strength = 8
+	ed._land()
+	check("a Fighter with Strength 8 is refused, with a line", ed.scores == Levelling.class_scores(ed.def) and ed.line_label.text == "Strength came up 8. It must be 9 or more.")
+	ed.rolled = POOR.duplicate()
+	ed._land()
+	check("Strength 9 is taken", ed.scores == POOR and ed.score_rows.strength.change.text == "-5" and ed.score_rows.intelligence.change.text == "+4")
+	check("the numbers follow: 26 HP, 1-4 damage, 3% to hit lost", ed.number_rows.hp.value.text == "26" and ed.number_rows.hp.change.text == "-4"
+			and ed.number_rows.damage.value.text == "1-4" and ed.number_rows.hit.change.text == "-3")
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	root.push_input(esc, true)
+	await process_frame
+	check("Escape closes the editor, not the screen, and keeps the scores", not ed.visible and current_scene == screen and screen.scores[0] == POOR)
+
+
+## Brannoc in the game, with the POOR scores: weaker, levelled and capped from what he rolled, saved and loaded.
+func _check_rolled_hero(party: Node) -> void:
+	var f = _hero(party, "fighter")
+	var s = party.stats(f, -1, false)
+	check("the rolled hero starts the game with their numbers", f.start == POOR and f.hp == 26 and s.max_hp == 26 and s.damage_min == 1 and s.damage_max == 4
+			and s.hit_bonus == -3 and s.charm == -5)
+	check("the others are untouched", _hero(party, "mage").start == Levelling.class_scores(_hero(party, "mage").def) and _hero(party, "mage").hp == 14)
+	check("the cap counts from the roll", Levelling.score_cap(f.start, "strength") == 49)
+	check("the first point wins back what the roll lost", Levelling.next_step("strength", 9 - 14, false, false, false) == "Next: +1 min damage"
+			and Levelling.next_step("constitution", -4, false, false, false) == "Next: +1 HP")
+	var every := true  # From -15 up to +40, each point is still exactly one step.
+	for key in ["strength", "dexterity", "constitution", "charisma"]:
+		for n in range(-15, 41):
+			var a: Dictionary = Levelling.score_gains(key, n - 1, false, false)
+			var b: Dictionary = Levelling.score_gains(key, n, false, false)
+			var grew := 0
+			for g in b:
+				grew += int(b[g]) - int(a.get(g, 0))
+			every = every and grew == 1
+	check("every point is one step, below the class's score as above it", every)
+	f.points = 10
+	check("points go on top", party.allocate(f, {"strength": 5}) == "" and f.base.strength == 14 and party.stats(f, -1, false).damage_max == 6)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(party.save_state()))
+	f.start = Levelling.class_scores(f.def)
+	party._set_level(f, 1)
+	check("the save is good", party.validate_state(saved, 4) == "")
+	party.load_state(saved)
+	check("the roll and the points are both saved", f.start == POOR and f.base.strength == 14 and f.points == 5 and party.stats(f).max_hp == 26)
+	var older: Dictionary = saved.duplicate(true)
+	for h in older.heroes:
+		h.erase("start")
+		h.erase("base")
+	party.load_state(older)
+	check("an older save has the ready-made scores", f.start == Levelling.class_scores(f.def) and party.stats(f, -1, false).max_hp == 30)
+	var broken: Dictionary = saved.duplicate(true)
+	broken.heroes[0].start.strength = "strong"
+	check("a damaged one is refused", party.validate_state(broken, 4) != "")
+
+
+func _hero(party: Node, class_id: String):
+	for m in party.members:
+		if m.class_id() == class_id:
+			return m
+	return null
 
 
 func screen_heroes() -> Array:

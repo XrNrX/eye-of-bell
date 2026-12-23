@@ -236,7 +236,7 @@ func refresh(a_party: Node, slot: int) -> void:
 	var spent_total := 0
 	for key in Levelling.SCORES:
 		var l: Label = score_labels[key]
-		var spent: int = int(m.base.get(key)) - int(m.def.get(key))
+		var spent: int = int(m.base.get(key)) - int(m.start[key])
 		spent_total += maxi(0, spent)
 		l.text = "%s %d" % [key.substr(0, 3).to_upper(), int(m.base.get(key))]
 		l.add_theme_color_override("font_color", BETTER if spent > 0 else TEXT)

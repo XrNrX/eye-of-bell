@@ -186,7 +186,7 @@ func _move(key: String, by: int) -> void:
 	var had: int = pending.get(key, 0)
 	if Input.is_key_pressed(KEY_SHIFT):
 		by *= 5  # Shift+click moves five at once.
-	by = clampi(by, -had, mini(member.points - spent(), Levelling.score_cap(member.def, key) - int(member.base.get(key)) - had))
+	by = clampi(by, -had, mini(member.points - spent(), Levelling.score_cap(member.start, key) - int(member.base.get(key)) - had))
 	if by == 0:
 		return
 	pending[key] = had + by
@@ -233,7 +233,7 @@ func refresh() -> void:
 		r.value.text = str(score)
 		r.value.add_theme_color_override("font_color", BETTER if moved > 0 else TEXT)
 		r.minus.disabled = moved <= 0
-		var cap: int = Levelling.score_cap(member.def, key)
+		var cap: int = Levelling.score_cap(member.start, key)
 		r.plus.disabled = left <= 0 or score >= cap
 		r.next.text = Levelling.next_step(key, score - int(member.def.get(key)), score >= cap,
 				member.def.magic == 1, member.def.magic == 2)  # (ItemDef.Magic ARCANE, DIVINE)
