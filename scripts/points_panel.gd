@@ -5,6 +5,7 @@ extends PanelContainer
 ## parchment page (level_up_screen.gd, `paper` true: dark ink, and the derived numbers in `derived_box` for the page's left
 ## column); the camp (camp.gd) opens it there after a hero's gains, from a bed or from SPEND POINTS.
 
+const UiArt := preload("res://scripts/ui_art.gd")
 const Levelling := preload("res://scripts/levelling.gd")
 const CombatRules := preload("res://scripts/combat_rules.gd")
 const StonePanel := preload("res://scripts/stone_panel.gd")
@@ -90,7 +91,11 @@ func _ready() -> void:
 		line.add_theme_constant_override("separation", 4)
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		block.add_child(line)
-		for c in [marker, name_label, value, minus, plus]:
+		var parts := [marker, name_label, value, minus, plus]
+		var icon: TextureRect = UiArt.stat_icon(key) if paper else null  # The score's PixelLab icon (on the level-up page).
+		if icon != null:
+			parts.insert(1, icon)
+		for c in parts:
 			line.add_child(c)
 		var next := _label("", MUTED)  # "Next: +1 min damage": what one more point does.
 		next.custom_minimum_size.x = 168

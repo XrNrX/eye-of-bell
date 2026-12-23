@@ -3864,6 +3864,11 @@ func _check_perk_ladder() -> void:
 	await _check_cleric_perks(by)
 	await _check_thief_perks(by)
 	await _check_mage_perks(by)
+	var no_icon := []
+	for f in DirAccess.get_files_at("res://data/perks"):
+		if f.ends_with(".tres") and load("res://data/perks/" + f).icon == null:
+			no_icon.append(f)
+	check("perk ladder: every perk has its PixelLab icon %s" % [no_icon], no_icon.is_empty())
 	_only_perks(by.fighter, ["cleave", "brutal", "iron_gut", "executioner"])
 	var inv: Node = get_first_node_in_group("inventory")
 	inv.show_screen(by.fighter.slot, true)

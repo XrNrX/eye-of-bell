@@ -1,6 +1,7 @@
-[gd_resource type="Resource" load_steps=2 format=3]
+[gd_resource type="Resource" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/arcane_surge.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_perk")
@@ -11,3 +12,4 @@ text = "A kill with a spell makes the next spell free."
 placeholder = false
 quote = "One down. The next one's free."
 effects = {"surge": 1}
+icon = ExtResource("2_icon")

@@ -160,8 +160,32 @@ def icons():
     return out
 
 
+STAT_PIECES = PIECES.parent / "level_up" / "stats"
+BUTTON_PIECES = PIECES.parent / "level_up" / "buttons"
+
+
+def stat_icons():
+    """The 20x20 PixelLab icons for the six scores and the gains rows (HP, attack, defence, mana): shown in 10-unit boxes."""
+    out = []
+    for piece in sorted(STAT_PIECES.glob("*.png")):
+        img = PAL.snap(Image.open(piece).convert("RGBA"))
+        out.append(save_png(add_outline(img, PAL["ink"]), f"ui/level_up/stats/{piece.stem}.png"))
+    return out
+
+
+def buttons():
+    """The stone + and - tiles (24x24, cut from their 32x32 pieces) and the stone plate the text buttons stretch (a nine-patch)."""
+    out = []
+    for name in ("plus", "minus"):
+        img = PAL.snap(Image.open(BUTTON_PIECES / f"{name}.png").convert("RGBA")).crop((4, 4, 28, 28))
+        out.append(save_png(img, f"ui/level_up/{name}.png"))
+    plate = PAL.snap(Image.open(BUTTON_PIECES / "plate.png").convert("RGBA"))
+    out.append(save_png(plate.crop(plate.getbbox()), "ui/level_up/plate.png"))
+    return out
+
+
 def build(scale=None):
-    return [page(), tick()] + icons() + effects()
+    return [page(), tick()] + icons() + stat_icons() + buttons() + effects()
 
 
 if __name__ == "__main__":

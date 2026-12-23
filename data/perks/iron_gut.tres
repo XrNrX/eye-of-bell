@@ -1,6 +1,7 @@
-[gd_resource type="Resource" load_steps=2 format=3]
+[gd_resource type="Resource" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/iron_gut.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_perk")
@@ -11,3 +12,4 @@ text = "Food heals twice as fast. Nothing makes him sick."
 placeholder = false
 quote = "Ate worse than that."
 effects = {"food_faster": 1.0, "no_sickness": 1}
+icon = ExtResource("2_icon")

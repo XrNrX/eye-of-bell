@@ -28,6 +28,7 @@ const EMBERS := "res://art/ui/level_up/embers_sheet"
 const WARM_POOL := "res://art/ui/level_up/warm_sheet"
 const FRAME := "res://art/ui/map_frame.png"  # The map's rusted iron frame, a nine-patch (4 px border).
 const FRAME_BORDER := 4
+const UiArt := preload("res://scripts/ui_art.gd")
 const PERK_GAP := 12.0  # Between the two perks of a pick.
 const PAGE_SIZE := Vector2(520, 300)  # Floats over the whole 640x360 screen (it was 360x216 inside the 3D view).
 
@@ -323,21 +324,25 @@ func _fill_rows(list: Array) -> void:
 	for i in list.size():
 		var r: Dictionary = list[i]
 		var y := float(i) * 14.0
+		var icon := UiArt.stat_icon(str(r.label))  # The stat's PixelLab icon in front of its name.
+		if icon != null:
+			icon.position = Vector2(0, y - 1)
+			stats_box.add_child(icon)
 		var lab := _label(str(r.label).to_upper(), INK)
-		lab.position = Vector2(0, y)
+		lab.position = Vector2(14, y)
 		var old := _label(str(r.old), INK)
-		old.position = Vector2(72, y)
+		old.position = Vector2(96, y)
 		old.size = Vector2(32, 10)
 		old.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		var arrow := _label("->", PAPER_BROWN)
-		arrow.position = Vector2(108, y)
+		arrow.position = Vector2(132, y)
 		var new := _label(str(r.old), INK)
-		new.position = Vector2(124, y)
+		new.position = Vector2(148, y)
 		new.size = Vector2(32, 10)
 		new.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		var tick := TextureRect.new()
 		tick.texture = load(TICK) if ResourceLoader.exists(TICK) else null
-		tick.position = Vector2(160, y)
+		tick.position = Vector2(184, y)
 		tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tick.visible = false
 		for n in [lab, old, arrow, new, tick]:
@@ -592,6 +597,7 @@ func _style(b: Button) -> void:
 	b.add_theme_stylebox_override("disabled", _box(STONE_700, STONE_700, 1))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.clip_text = true
+	UiArt.dress(b)  # The PixelLab stone plate, or the stone + and - tiles.
 
 
 ## A perk's panel: a 2 px rusted edge and a faint wash; the picked one torch gold with a deeper wash; the hovered one a step brighter.
