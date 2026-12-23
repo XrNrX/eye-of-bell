@@ -454,9 +454,6 @@ Art for a planned slimy level, not in the game yet. Every kept piece was made wi
 - `tools/art/pieces/level_up/buttons/plus.png` (the job asked for a minus and drew a plus: it became the + tile), `minus.png` (derived from it by the script: the vertical bar filled with the stone beside it, 0 generations), `plus_small_unused.png` (the + job's own result, too small, unused), `plate.png` (96x32, a blank stone plate with a rusted iron rim): `create_image_pixflux`, 3 generations. `gen_level_up.py` cuts the tiles to 24x24 (`art/ui/level_up/plus.png`, `minus.png`) and the plate to its edges (`plate.png`, 90x28, a nine-patch with 8 px margins).
 - Redone on request (23 Dec 2026, 10 generations, `create_image_pixflux`, same settings): **forked** (three thin bolts striking down from one point like a trident, seed 71; it sits on a dark oval), **backstab** (a bloodied curved dagger, seed 74), **unbroken** (a cracked, dented iron helmet with a dim glow in the eye slit; was a plain sword) and **cleave** (a rusty double-bladed axe, seed 76, wholly inside the frame; the old one ran off the bottom edge). The replaced and rejected tries are in `tools/art/pieces/perks_rejected/` (`forked_2..4`, `backstab_1..3`, `cleave_1..3`, `unbroken_1`).
 
-## New class portraits (C.1, 23 Dec 2026, 0 generations)
-- Placeholder: the eight new classes borrow the older classes' second and third portraits (`data/party/<class>.tres`): Barbarian and Monk the Fighter's, Druid and Paladin the Cleric's, Ranger and Bard the Thief's, Necromancer and Spellsword the Mage's. To be replaced in C.6.
-
 ## The ability mark (C.2, 23 Dec 2026, 1 generation)
 - `tools/art/pieces/ui_hd/ability.png` (32x32): `create_image_pixflux`, seed 11, a round iron medallion with a gold star; snapped to the palette by `gen_ui_hd.ability()` into `art/ui/ability.png`, shown at 16 units beside a hero's name.
 
@@ -464,5 +461,16 @@ Art for a planned slimy level, not in the game yet. Every kept piece was made wi
 - `tools/art/pieces/corpses/bones.png` (seed 31) and `body.png` (seed 41), 128x64, `create_image_pixflux`: a bone pile with a skull for the skeletons, a shapeless carcass in dried blood for the rest. `gen_corpses.py` puts them on grey, bone and blood ramps with an ink edge -> `art/monsters/corpses/`. Three tries were rejected (two at 64x32, one that looked like a person).
 - Placeholder: the zombie, goblin, halberdier, shaman, knight, spider and rat all share the one `body` heap; the plan wants one per monster.
 
-## Minion portrait (C.5, 23 Dec 2026, no generations)
-- Placeholder: `art/portraits/minion/portrait.png` (+ `_hurt`, `_dead`), made by `tools/art/gen_minion_portrait.py` from the skull on the bone heap, with a green spark in one eye. Coarser pixels than the heroes'. The real one belongs with C.6's.
+## The new classes' portraits (C.6, 23 Dec 2026, 110 generations)
+Eleven `create_image_pro_from_style` calls (128x128, transparent, 10 generations and 4 candidates each), style images the portraits `fighter`, `cleric_2`, `thief` and `mage_3`. Pieces in `tools/art/pieces/portraits_hd/`, built by `gen_portraits_hd.py` into `art/portraits/<class>/portrait.png` with `_hurt` and `_dead` derived; the Druid's shapes are `art/portraits/druid/bear.png` and `wolf.png`. The minion's green spark is redrawn by the script. These replace the borrowed portraits of C.1 and C.5's scripted skull.
+- `barbarian.png`: candidate 2 of 4, seed 8601, job 34cbda74-1b7a-46f0-ac06-0d7b0b11c04e
+- `monk.png`: candidate 3 of 4, seed 8602, job 35648448-1903-449a-adcb-13d28540121e
+- `druid.png`: candidate 1 of 4, seed 8603, job a2dc1b45-2a45-4525-af14-9466ad8219f7
+- `druid_bear.png`: candidate 3 of 4, seed 8604, job c5245562-772f-47e2-afb5-8ddabb14220b
+- `druid_wolf.png`: candidate 2 of 4, seed 8605, job f8bcac56-f85d-45c7-aede-78408fce75f1
+- `paladin.png`: candidate 2 of 4, seed 8606, job f33a0f9c-e737-4818-9a35-52b435a9426d
+- `ranger.png`: candidate 3 of 4, seed 8607, job 794cd4db-09b4-4c2e-b46e-be0d54fc0495
+- `bard.png`: candidate 2 of 4, seed 8608, job 14effc1a-8048-4af1-b286-89f3cd2731c7
+- `necromancer.png`: candidate 2 of 4, seed 8609, job 493dc2f5-1751-4ff3-b420-e14d2b988185
+- `spellsword.png`: candidate 3 of 4, seed 8610, job 4b93901b-0bdf-4b57-8488-a8486e194f08
+- `minion.png`: candidate 1 of 4, seed 8611, job 4cc0d52e-1522-4514-98f9-546bf2bea7b1

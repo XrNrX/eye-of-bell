@@ -64,6 +64,7 @@ func _check_data() -> void:
 		var s = load("res://scripts/hero_editor.gd").numbers(def, Levelling.class_scores(def))
 		var crit: int = load("res://scripts/combat_rules.gd").crit_chance(s)
 		check("%s: level 1 as planned" % def.class_id, LEVEL_1[def.class_id] == [s.max_hp, s.attack, s.defence, s.speed, s.damage_min, s.damage_max, s.max_mana, crit, s.helpless_crit])
+		check("%s: a portrait of its own" % def.class_id, ["", "_hurt", "_dead"].all(func(s): return load("res://art/portraits/%s/portrait%s.png" % [def.class_id, s]) == def.get("portrait" + s)))
 		check("%s: portraits, a line and names" % def.class_id, def.portrait != null and def.portrait_hurt != null and def.portrait_dead != null and def.summary != ""
 				and def.random_names.size() == 8 and Array(def.random_names).all(func(n): return PartySetup.clean_name(n) == n and n != def.hero_name))
 		check("%s: key and odd scores" % def.class_id, def.key_scores.size() == 2 and not def.odd_scores.is_empty()

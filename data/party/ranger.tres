@@ -2,9 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/character_def.gd" id="def"]
 [ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="hand"]
-[ext_resource type="Texture2D" path="res://art/portraits/thief/portrait_2.png" id="face"]
-[ext_resource type="Texture2D" path="res://art/portraits/thief/portrait_2_hurt.png" id="face_hurt"]
-[ext_resource type="Texture2D" path="res://art/portraits/thief/portrait_2_dead.png" id="face_dead"]
+[ext_resource type="Texture2D" path="res://art/portraits/ranger/portrait.png" id="face"]
+[ext_resource type="Texture2D" path="res://art/portraits/ranger/portrait_hurt.png" id="face_hurt"]
+[ext_resource type="Texture2D" path="res://art/portraits/ranger/portrait_dead.png" id="face_dead"]
 [ext_resource type="Resource" path="res://data/items/bow.tres" id="bow"]
 [ext_resource type="Resource" path="res://data/items/quiver.tres" id="quiver"]
 [ext_resource type="Resource" path="res://data/items/dagger.tres" id="dagger"]
