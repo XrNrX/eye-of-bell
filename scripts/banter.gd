@@ -24,11 +24,13 @@ extends Node
 ## (context {"warned": whether the warning was said}: the battle cry) and "ambush_over" (the grudging remark), and keeps banter quiet
 ## with set_quiet("ambush") between the first two and the last. The test room's ambush corridor sends them already.
 ##
-## A LINE: `speaker` (a living hero by CLASS ID, so renaming a hero changes nothing here; a weapon the actor holds, "Grudge"; or "$actor"),
-## `text`, and these optional fields:
+## A LINE: `speaker` (a living hero by CLASS ID, so renaming a hero changes nothing here; a weapon the actor holds, "Grudge"; or "$actor";
+## or a ROLE, "role:front", "role:healer", "role:sneak", "role:caster": the living hero in that slot, whatever their class), `text`, and these optional fields:
 ##   conditions (all must hold):
 ##     about        "self" (the speaker is the actor), "target" (the speaker is the target) or anything else = another hero (not the actor)
 ##     actor / target   the context's actor / target must be this class id
+##     with         class ids that must all be alive in the party: a line that names a job ("Shut up, cleric!") or is one half of a pair.
+##                  Its replies need them too
 ##     holding / not_holding   the actor's weapon name contains / doesn't contain this
 ##     slipped      the context's "slipped" must equal this
 ##     alone        whether the actor is the only hero alive
@@ -39,14 +41,15 @@ extends Node
 ##     flag         a run flag that must be set: "banter.once.first_death" is set once the line with that id has been said, so this
 ##                  line only follows it (a scene told across the run: the first death, and later the first revival)
 ##   behaviour:
-##     priority     among the lines that fit, only the highest priority is picked from (default 0)
+##     priority     among the lines that fit, only the highest priority is picked from (default 0; a role line ROLE_PRIORITY, far below:
+##                  it is only said when no class line fits, so a class's own words always win)
 ##     always       said as well as the picked line
 ##     urgent       said even in quiet and inside the minimum gap (a battle cry, a shout of alarm)
 ##     reply        [{speaker, text, delay, ...}]: said one after another after the line, `delay` seconds (default REPLY_DELAY) after the
 ##                  one before. A reply has the same fields as a line (and may have its own `reply`). It is checked when it comes due: if its
 ##                  conditions no longer hold, or it is quiet and the reply is not urgent, it and the rest of its exchange are dropped
 ## PLACEHOLDERS in text: {name} the speaker, {actor} the event's actor, {target} the event's target (else its actor): always the hero's own
-## name. A line that uses {actor} or {target} when the event has no such hero does not fit and is not said. Never type a hero's name.
+## name. {minion} is the context's "minion" (its name) and {was} what it was ("skeleton guard"). A line that uses {actor} or {target} when the event has no such hero (or minion) does not fit and is not said. Never type a hero's name.
 ##
 ## THE RULES (docs/code_review.md M3): after the cooldown and the chance, at most one line is picked from those that fit, plus any
 ## `always`; nothing at all is said while quiet (set_quiet: ambushes and scenes switch it on, any number of reasons at once) or less
@@ -61,6 +64,8 @@ const MIN_GAP := 3.0       # Seconds of game time between one exchange and the n
 const REPLY_DELAY := 1.4   # Seconds between a line and its reply when the reply gives no `delay`.
 const ONCE_FLAG := "banter.once."  # Run flags that remember the once-lines: "banter.once.<id>".
 const REVIVED_FLAG := "banter.revived."  # ...and the heroes already revived this run: "banter.revived.<class id>".
+const ROLE_PREFIX := "role:"     # A speaker that is a slot, not a class.
+const ROLE_PRIORITY := -10       # Plain lines for any class: said only when no class line fits.
 const LEVEL_AFTER_SECONDS := 120.0  # A level within this long after another hero's carries "after": that hero's class id.
 
 var events := {}
@@ -144,8 +149,8 @@ func event(event_name: String, context := {}) -> Array:
 	var chosen := candidates.filter(func(c): return c.line.get("always", false))
 	var pickable := candidates.filter(func(c): return not c.line.get("always", false))
 	if not pickable.is_empty():
-		var top := int(pickable.map(func(c): return int(c.line.get("priority", 0))).max())
-		var best := pickable.filter(func(c): return int(c.line.get("priority", 0)) == top)
+		var top := int(pickable.map(func(c): return _priority(c.line)).max())
+		var best := pickable.filter(func(c): return _priority(c.line) == top)
 		chosen.append(best[CombatRules.rng().randi_range(0, best.size() - 1)])
 	var out := []
 	for c in chosen:
@@ -167,8 +172,8 @@ func pick_line(event_name: String, context := {}) -> String:
 			fits.append(all_lines[i])
 	if fits.is_empty():
 		return ""
-	var top := int(fits.map(func(l): return int(l.get("priority", 0))).max())
-	var best := fits.filter(func(l): return int(l.get("priority", 0)) == top)  # for l in fits: keep the top priority
+	var top := int(fits.map(func(l): return _priority(l)).max())
+	var best := fits.filter(func(l): return _priority(l) == top)  # for l in fits: keep the top priority
 	var line: Dictionary = best[CombatRules.rng().randi_range(0, best.size() - 1)]
 	return _fill(str(line.get("text", "")), context, _speaker_of(line, context))
 
@@ -195,7 +200,11 @@ func _schedule_replies(line: Dictionary, context: Dictionary, event_name: String
 	for i in replies.size():
 		at += float(replies[i].get("delay", REPLY_DELAY))
 		_seq += 1
-		pending.append({"at": at, "seq": _seq, "chain": _chain, "line": replies[i], "context": context, "event": event_name,
+		var reply: Dictionary = replies[i]
+		if line.has("with"):  # What the line needs, its replies need too.
+			reply = reply.duplicate()
+			reply["with"] = line["with"] + replies[i].get("with", [])
+		pending.append({"at": at, "seq": _seq, "chain": _chain, "line": reply, "context": context, "event": event_name,
 				"path": "%s.r%d" % [path, i]})
 	pending.sort_custom(func(a, b): return a.at < b.at or (a.at == b.at and a.seq < b.seq))
 
@@ -224,6 +233,8 @@ func _fits(line: Dictionary, context: Dictionary, event_name: String, path: Stri
 		return false
 	var living := _living()
 	if speaker not in living and (weapon == "" or speaker.to_lower() not in weapon):
+		return false
+	if line.has("with") and not line["with"].all(func(id): return id in living):
 		return false
 	if line.has("about"):
 		match str(line.about):
@@ -263,11 +274,31 @@ func _fits(line: Dictionary, context: Dictionary, event_name: String, path: Stri
 		return false
 	if "{target}" in text and _name_of(_target_class(context)) == "":
 		return false
+	for key in ["minion", "was"]:
+		if "{%s}" % key in text and str(context.get(key, "")) == "":
+			return false
 	return true
 
 
 func _speaker_of(line: Dictionary, context: Dictionary) -> String:
-	return str(context.get("actor", "")) if line.get("speaker", "") == "$actor" else str(line.get("speaker", ""))
+	var speaker := str(line.get("speaker", ""))
+	if speaker.begins_with(ROLE_PREFIX):
+		return _in_role(speaker.trim_prefix(ROLE_PREFIX))
+	return str(context.get("actor", "")) if speaker == "$actor" else speaker
+
+
+func _priority(line: Dictionary) -> int:
+	return int(line.get("priority", ROLE_PRIORITY if str(line.get("speaker", "")).begins_with(ROLE_PREFIX) else 0))
+
+
+## The class id of the living hero in this role (CharacterDef.role), or "".
+func _in_role(role: String) -> String:
+	var party := get_tree().get_first_node_in_group("party")
+	if party != null:
+		for m in party.members:
+			if m.is_alive() and m.def.role == role:
+				return m.class_id()
+	return ""
 
 
 ## The class id of the hero a line is "about": the context's target, else its actor.
@@ -295,7 +326,8 @@ func _in_fight() -> bool:
 ## The text with {name}, {actor} and {target} filled in with the heroes' own names.
 func _fill(text: String, context: Dictionary, speaker: String) -> String:
 	return text.replace("{name}", _display(speaker)).replace("{actor}", _name_of(str(context.get("actor", "")))) \
-			.replace("{target}", _name_of(_target_class(context)))
+			.replace("{target}", _name_of(_target_class(context))).replace("{minion}", str(context.get("minion", ""))) \
+			.replace("{was}", str(context.get("was", "")).to_lower())
 
 
 ## The class ids of the heroes still alive ("cleric"...), which is what a line's `speaker` and `actor` are.

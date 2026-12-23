@@ -840,6 +840,16 @@ Plain, so they suit any class in the role.
 | Caster | `hero_died` | That's not good. That's really not. |
 | Caster | `ambush_over` | Is it over? Is it really over? |
 
+Twelve more were needed in C.3 so that every role covers all seven moments (as built, a role line is only picked when no
+class line at all fits, whoever's it is, so the ready-made four sound as they did):
+
+| Role | `fight_started` | `hero_revived` | `ambush_warning` | `boss_seen` |
+|---|---|---|---|---|
+| Front | Here we go. | Up. Stay close this time. | Stay close. Something's off. | (above) |
+| Healer | Try not to get hurt. | (above) | Something here is wrong. Badly. | That one will hurt. Stay close. |
+| Sneak | Go on. I'm behind you. | You took your time, {target}. | (above) | Big. Let's not stand in front. |
+| Caster | Keep it away from me. | Sit down, {target}. You were dead. | (above) | That's far too big. Far too big. |
+
 ### Pairs (said only when both are in the party: `with`)
 
 **Paladin and Necromancer**

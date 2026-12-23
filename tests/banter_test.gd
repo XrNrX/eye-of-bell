@@ -12,12 +12,16 @@ const Settings := preload("res://scripts/settings.gd")
 const SaveGame := preload("res://scripts/save_game.gd")
 
 const SAVE_PATH := "user://banter_test_save.json"
-const CLASSES := ["cleric", "fighter", "thief", "mage"]
+const ClassList := preload("res://scripts/class_list.gd")
+const CLASSES := ["cleric", "fighter", "thief", "mage", "barbarian", "monk", "druid", "paladin", "ranger", "bard", "necromancer", "spellsword"]
+const ROLES := ["role:front", "role:healer", "role:sneak", "role:caster"]
+## The moments no party may be silent at: every class has a line for each, or its role has.
+const COVERED := ["fight_started", "hero_died", "hero_revived", "ambush_warning", "ambush_started", "ambush_over", "boss_seen"]
 const LINE_FIELDS := ["speaker", "text", "about", "actor", "target", "holding", "not_holding", "slipped", "alone", "if", "in_fight",
-		"once", "id", "flag", "priority", "always", "urgent", "reply", "delay"]
+		"once", "id", "flag", "with", "priority", "always", "urgent", "reply", "delay"]
 const MAX_TEXT := 55  # docs/tone.md: spoken text, never more than this many characters.
 const LEGACY := ["It's alive. I don't like stabbing things that are alive.", "IT'S BEHIND US! I SAID THIS!"]  # From before the tone guide (its audit list): not checked.
-const HERO_WORDS := ["Brother", "Felix", "Brannoc", "Wren", "Fennick"]  # A line never types a hero's name.
+const HERO_WORDS := ["Brother", "Felix", "Brannoc", "Wren", "Fennick", "Hrolf", "Tam", "Morwen", "Aldric", "Marra", "Odo", "Aubrey", "Corwin"]  # A line never types a hero's name.
 const BANNED_WORDS := ["okay", "guys", "awesome", "literally", "epic", "loot", "xp", "level", "hp"]  # docs/tone.md section 3.
 
 var fails := 0
@@ -59,6 +63,8 @@ func _init() -> void:
 	_check_starter_lines()
 	_check_placeholders()
 	_check_conditions()
+	_check_roles_and_with()
+	_check_every_party_speaks()
 	_check_flag_and_earlier()
 	_check_once()
 	_check_replies()
@@ -127,8 +133,11 @@ func _line_problems(line: Dictionary, where: String, bad: Array) -> void:
 		if key not in LINE_FIELDS:
 			bad.append("%s: unknown field '%s'" % [where, key])
 	var speaker := str(line.get("speaker", ""))
-	if speaker not in CLASSES and speaker not in ["Grudge", "$actor"]:
-		bad.append("%s: speaker '%s' is not a class id, Grudge or $actor" % [where, speaker])
+	if speaker not in CLASSES and speaker not in ["Grudge", "$actor"] and speaker not in ROLES:
+		bad.append("%s: speaker '%s' is not a class id, a role, Grudge or $actor" % [where, speaker])
+	for id in line.get("with", []):
+		if id not in CLASSES:
+			bad.append("%s: `with` names no class: %s" % [where, id])
 	if str(line.get("text", "")) == "":
 		bad.append("%s: no text" % where)
 	for i in line.get("reply", []).size():
@@ -142,14 +151,14 @@ func _tone_problems(line: Dictionary, where: String, out: Array) -> void:
 	if text.length() > MAX_TEXT:
 		out.append("%s: %d characters: %s" % [where, text.length(), text])
 	for word in HERO_WORDS:
-		if word in text:
+		if word in Array(text.replace(".", " ").replace(",", " ").replace("?", " ").replace("!", " ").replace("'", " ").split(" ")):
 			out.append("%s: types a hero's name (%s): %s" % [where, word, text])
 	for word in BANNED_WORDS:
 		for token in text.to_lower().split(" ", false):
 			if token.trim_prefix("(").trim_suffix(".").trim_suffix(",").trim_suffix("?").trim_suffix("!") == word:
 				out.append("%s: banned word '%s': %s" % [where, word, text])
 	var left := text
-	for known in ["{name}", "{actor}", "{target}"]:
+	for known in ["{name}", "{actor}", "{target}", "{minion}", "{was}"]:
 		left = left.replace(known, "")
 	if "{" in left or "}" in left:
 		out.append("%s: unknown placeholder: %s" % [where, text])
@@ -397,6 +406,96 @@ func _check_conditions() -> void:
 # --------------------------------------------------------------------------
 # Once, replies, the gap, quiet, time
 # --------------------------------------------------------------------------
+
+## Role speakers, `with` and the minion placeholders (roadmap C.3).
+func _check_roles_and_with() -> void:
+	_events({"r": _one([_line("role:front", "plain"), _line("fighter", "his own", {"if": {"own": true}})])})
+	check("role: whoever holds the slot speaks", banter.event("r", {}) == ["Brannoc: plain"])
+	banter.reset_timers()
+	check("role: a class line that fits always wins", _outputs_of("r", {"own": true}) == ["Brannoc: his own"])
+	var fighter = _member("fighter")
+	var was: Resource = fighter.def
+	fighter.def = load("res://data/party/barbarian.tres")
+	banter.reset_timers()
+	check("role: another class in the slot speaks instead, and never the absent one's lines", _outputs_of("r", {"own": true}) == ["%s: plain" % fighter.name()])
+	fighter.def = was
+	var hp: int = fighter.hp
+	fighter.hp = 0
+	banter.reset_timers()
+	check("role: nobody speaks for a dead hero", banter.event("r", {}).is_empty())
+	_events({"w": _one([_line("thief", "you two", {"with": ["fighter", "mage"]})])})
+	check("with: not said without everyone it needs", banter.event("w", {}).is_empty())
+	fighter.hp = hp
+	check("with: said when they are all there", banter.event("w", {}).size() == 1)
+	_events({"w": _one([_line("thief", "one", {"with": ["fighter"], "reply": [_line("mage", "two")]})])})
+	banter.event("w", {})
+	fighter.hp = 0
+	_advance(1.5)
+	check("with: its replies need them too", banter.said == ["Wren: one"])
+	fighter.hp = hp
+	_events({"m": _one([_line("mage", "This is {minion}. {minion} was a {was}.")])})
+	check("{minion} and {was} are filled in", banter.event("m", {"minion": "Bob", "was": "Skeleton Guard"}) == ["Fennick: This is Bob. Bob was a skeleton guard."])
+	banter.reset_timers()
+	check("...and a line that needs them is not said without", banter.event("m", {"minion": "Bob"}).is_empty())
+
+
+## What an event with no chance or gap says over many draws, each once, in order of coming up.
+func _outputs_of(event_name: String, context: Dictionary) -> Array:
+	var out := []
+	for i in 20:
+		banter.reset_timers()
+		for text in banter.event(event_name, context):
+			if text not in out:
+				out.append(text)
+	return out
+
+
+## No party is silent when it matters: each class or its role has a line, and each of the 81 parties really says something, whoever it
+## happened to; no line there talks to a job nobody has.
+func _check_every_party_speaks() -> void:
+	_events(real_events)
+	var missing := []
+	for def in ClassList.offered("front", true) + ClassList.offered("healer", true) + ClassList.offered("sneak", true) + ClassList.offered("caster", true):
+		for event_name in COVERED:
+			if not real_events[event_name].lines.any(func(l): return l.speaker in [def.class_id, "role:" + def.role]):
+				missing.append("%s: %s" % [def.class_id, event_name])
+	check("every class, or its role, has a line for the seven moments %s" % [missing], missing.is_empty())
+	var members: Array = party.members.duplicate()
+	var before: Array = members.map(func(m): return [m.def, m.hp])
+	var silent := []
+	var parties := 0
+	for a in ClassList.offered("front", true):
+		for b in ClassList.offered("healer", true):
+			for c in ClassList.offered("sneak", true):
+				for d in ClassList.offered("caster", true):
+					parties += 1
+					var team := [a, b, c, d]
+					for i in 4:
+						members[i].def = team[i]
+					for event_name in COVERED:
+						for who in members:
+							who.hp = 0 if event_name == "hero_died" else 10
+							var text: String = banter.pick_line(event_name, {"actor": who.class_id(), "warned": false, "by_scroll": true, "earlier": false, "monster": "Tentacled Horror"})
+							who.hp = 10
+							if text == "":
+								silent.append("%s: %s" % [team.map(func(t): return t.class_id), event_name])
+	for i in 4:
+		members[i].def = before[i][0]
+		members[i].hp = before[i][1]
+	check("all %d parties say something at each of them %s" % [parties, silent.slice(0, 5)], parties == 81 and silent.is_empty())
+	# The ready-made four keep their own words.
+	var plain := []
+	for event_name in COVERED:
+		for l in real_events[event_name].lines:
+			if l.speaker in ROLES:
+				plain.append(l.text)
+	var heard := _outputs("hero_died", {"actor": "thief"}, 60)
+	heard.merge(_outputs("ambush_over", {}, 60))
+	heard.merge(_outputs("fight_started", {}, 60))
+	heard.merge(_outputs("ambush_warning", {}, 60))
+	check("the ready-made four never fall back on a plain role line there", not heard.is_empty() and heard.keys().all(func(t): return not plain.any(func(p): return t.ends_with(p))))
+	_events(real_events)
+
 
 func _check_flag_and_earlier() -> void:
 	_events({"f": _one([_line("fighter", "after the first", {"flag": "banter.once.test_first"})])})

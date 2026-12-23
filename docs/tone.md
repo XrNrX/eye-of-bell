@@ -84,10 +84,17 @@ Players will be able to rename the heroes. **Never type a hero's name in a line.
   "Ask the thief."
 - Avoid he/she/him/her for heroes. Use `{target}`, "you", "that one" or the job.
 - The Cleric's "my son" is said only to the Fighter. To anyone else: "my child".
+- `{minion}` = the Necromancer's minion, by name; `{was}` = what it was ("skeleton guard").
+- A party may lack any class. A line that names a job, or needs somebody to
+  answer it, gets a `with` in the JSON (the class ids that must be there).
 - Default names (for reading this file only): Cleric Brother Felix, Fighter
-  Brannoc, Thief Wren, Mage Fennick.
+  Brannoc, Thief Wren, Mage Fennick; Barbarian Hrolf, Monk Tam, Druid Morwen,
+  Paladin Ser Aldric, Ranger Marra, Bard Odo, Necromancer Aubrey, Spellsword Corwin.
 
-## 6. The four voices
+## 6. The voices
+
+The ready-made four come first; the other eight classes follow. A party has one hero from
+each role (front, healer, sneak, caster), so any of them may stand in for one of the four.
 
 ### Cleric (Brother Felix): the lead comic voice
 
@@ -150,6 +157,100 @@ Players will be able to rename the heroes. **Never type a hero's name in a line.
 - **To the Cleric:** corrects his facts and regrets it at once.
 - **To the Fighter:** hides behind him. Total, embarrassed trust.
 - **To the Thief:** wary, and oddly fond. Counts his scrolls.
+
+### Barbarian (Hrolf)
+
+- **Personality:** takes everything literally and sees no other way to take it.
+  Treats the dark, doors, walls and riddles as people who want a fight.
+- **Cares about:** something to hit, food, a fair fight with the dark itself.
+- **Speech habits:** plain, slow words; whole short sentences. States a daft
+  thing as a fact. "It was a door. Why was it a riddle?"
+- **Words he uses:** hit, good, angry, again, mine to fight, I don't read.
+- **Never:** a joke he knows about, sarcasm, magic words, the Fighter's Scots
+  ("aye" and "wee" stay Brannoc's).
+- **To the others:** reading is cheating. He says so to whoever is reading.
+
+### Monk (Tam)
+
+- **Personality:** serene about everything, including being eaten.
+- **Cares about:** owning nothing, breathing, everyone else calming down.
+- **Speech habits:** calm, complete, short. A comfort that is no comfort at all.
+  "Being eaten is also a way to travel."
+- **Words he uses:** breathe, pass, enough, lighter, nothing, storm.
+- **Never:** hurried, cross, frightened, proud, or wanting anything.
+- **To the Thief:** possessions own you. The Thief finds his empty pack painful.
+
+### Druid (Morwen)
+
+- **Personality:** furious at what the curse did to the land; gentle only with
+  things that grow. Talks to the fungus and takes its side.
+- **Cares about:** soil, moss, stone, mould that has a name.
+- **Speech habits:** short and cross to people, soft to fungus. Everyone is
+  future compost. "Something here needs composting."
+- **Words she uses:** soil, grow, moss, hush, little ones, rot, wash.
+- **Never:** the Light, tidy manners, squeamishness, a kind word for the curse.
+- **To the Ranger:** what the Ranger calls supper, she calls a friend.
+
+### Paladin (Ser Aldric)
+
+- **Personality:** sincere, earnest, painfully good. The only hero who means
+  every word. The straight man: the joke is what everyone else does with him.
+- **Cares about:** fairness, his vow, whose that was, everyone's feelings.
+- **Speech habits:** simple, honest sentences. Thanks people. Apologises, which
+  the Cleric never does. "My fault entirely. Sorry."
+- **Words he uses:** fair, honest, sorry, truly, stand fast, thank you.
+- **Never:** sarcasm, boasting, a needle, credit for himself.
+- **To the Necromancer:** cannot heal him, and is sorry about it every time.
+
+### Ranger (Marra)
+
+- **Personality:** a grim survivalist. Everything is edible, and most of it has
+  been tried.
+- **Cares about:** supper, tracks, dry bowstring, wasting nothing.
+- **Speech habits:** clipped, no subject, smells and distances. "Wet bones.
+  Close. Ahead."
+- **Words they use:** supper, smell, tracks, cover, joints, damp, filling.
+- **Never:** speeches, squeamishness, jokes on purpose, trust in a roof.
+- **To the Druid:** a shared love of the wild and no agreement on eating it.
+
+### Bard (Odo)
+
+- **Personality:** theatrical, delighted with himself, writing a ballad about
+  the party and improving it as it happens. The most lines of anyone.
+- **Cares about:** the verse, the rhyme, his part in it, being heard.
+- **Speech habits:** rewrites what just happened, in the present tense, then
+  corrects it. "Ambushed by twelve. It was three."
+- **Words he uses:** verse, chorus, rhyme, revised, call it, mark that, the crowd.
+- **Never:** "epic", an honest number, silence after a near thing.
+- **To the Cleric:** his nemesis. Each wants the credit, and only one is
+  writing it down.
+- **To the Paladin:** the hero of the ballad, who keeps telling the truth.
+
+### Necromancer (Aubrey)
+
+- **Personality:** polite, well-spoken, deeply creepy. Sentimental about bones.
+- **Cares about:** his minions, good posture in a skeleton, manners.
+- **Speech habits:** drawing-room courtesy about dreadful things. Names the
+  minion, then says what it was. "Oh, that one had lovely bones."
+- **Words he uses:** dear, lovely, forgive me, may I, how rude, quite.
+- **Never:** threats, cackling, raised voices, any sense that this is odd. No
+  jokes about a hero's own body beyond a polite offer.
+- **To the Paladin:** never offended. He is used to it.
+
+### Spellsword (Corwin)
+
+- **Personality:** thrown out of mage school, then out of the guard. Calls it
+  "a change of calling". Cheerful about being half good at two things.
+- **Cares about:** his glowing sword, somebody seeing him do it right.
+- **Speech habits:** a small boast, then the truth. "Frost. I nearly passed frost."
+- **Words he uses:** nearly, briefly, mostly, bit of both, the guard, exams.
+- **Never:** real confidence, the Mage's panic, long explanations.
+- **To the Mage:** the one who finished school. He would rather not discuss it.
+
+### Role lines (`role:front`, `role:healer`, `role:sneak`, `role:caster`)
+
+Spoken by whoever holds the slot, and only when no class line fits. Plain enough for
+any class in the role: no catchphrases, no faith, no Scots, no jokes about books.
 
 ## 7. Relationships
 
@@ -326,11 +427,11 @@ Each hero, six different events. Use these as the measure for new ones.
 - **Banter:** `data/banter.json`, one entry per event: `chance`, `cooldown` (game seconds) and `lines`. Any `GameEvents` signal is an
   event of the same name (`hero_died`, `monster_killed`, `puzzle_solved`, `fight_ended`...), so a line for it is only JSON; the
   engine's own rules are in the header of `scripts/banter.gd` and the Banter paragraph of `CLAUDE.md`. `speaker` and `actor` are the
-  hero's CLASS ID ("cleric", "fighter", "thief", "mage": a role key, never shown); the log shows the hero's own name in front
+  hero's CLASS ID ("cleric", "barbarian"...: a key, never shown), or a speaker is `role:front` and the like (the plain lines); the log shows the hero's own name in front
   ("Brother Felix: text"), so renaming a hero changes nothing in the JSON. **Fields that carry the timing rules of section 4:**
   `reply` (the other half of an exchange, said after a delay), `urgent` (a battle cry or a shout: ignores quiet and the gap),
   `in_fight` (false for a conversation, so it never happens in a fight), `once` + `id` (said once a run), `if` (the context
-  decides). Ambushes switch banter quiet with `set_quiet("ambush", true)` and lift it when the fight is over; nothing but an `urgent`
+  decides), `with` (who must be in the party). Ambushes switch banter quiet with `set_quiet("ambush", true)` and lift it when the fight is over; nothing but an `urgent`
   line speaks until then. Nothing is said within 3 s of the last line unless it is `urgent` or a reply.
   **The starter lines are in `data/banter.json`**: the signal events (`hero_died`, `hero_revived`, `mana_low`, `item_picked_up`,
   `puzzle_solved`, `wall_broken`, `fight_started`, `fight_ended`) and the ambush's three (`ambush_warning`, `ambush_started`,
