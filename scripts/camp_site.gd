@@ -174,7 +174,7 @@ func name_at(point: Vector2) -> int:
 		var half := cam.global_transform.basis.x * (label.text.length() * label.font_size * NAME_PIXEL * 0.5) 				+ cam.global_transform.basis.y * (label.font_size * NAME_PIXEL * 0.5)
 		var rect := Rect2(cam.unproject_position(at - half), Vector2.ZERO).expand(cam.unproject_position(at + half))
 		if rect.grow(NAME_PADDING).has_point(point):
-			best = i
+			best = get_tree().get_first_node_in_group("party").members[i].slot
 			best_distance = distance
 	return best
 
@@ -183,7 +183,7 @@ func name_at(point: Vector2) -> int:
 func _update_names() -> void:
 	var party := get_tree().get_first_node_in_group("party")
 	for i in names.size():
-		var m = party.member(i) if party != null else null
+		var m = party.members[i] if party != null and i < party.members.size() else null
 		names[i].visible = m != null
 		if m != null:
 			names[i].text = m.short_name(12)

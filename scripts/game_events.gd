@@ -89,6 +89,10 @@ signal hero_levelled(hero: int, level: int)
 signal corpse_left(def: Resource, cell: Vector2i)
 signal corpse_gone(def: Resource, cell: Vector2i, used: bool)
 
+## A corpse got up and joined the party, and it fell apart again (Party.raise_minion). `minion` is the name it was given, `was` its MonsterDef.
+signal minion_raised(minion: String, was: Resource)
+signal minion_fell(minion: String, was: Resource)
+
 # Sent by Party.hurt, Party.cast (mana_low) and the fight tracker.
 signal hero_hurt(hero: int, amount: int, source: String)  # Sent by Party.hurt: a hero lost HP (source: "monster", "sickness"...).
 signal fight_started                                      # Sent by the fight tracker (fight_tracker.gd): the first blow, or a monster noticed the party.

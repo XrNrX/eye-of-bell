@@ -94,6 +94,7 @@ func _init() -> void:
 	await _check_red_shaman()
 	await _check_goblin()
 	await _check_corpses()
+	await _check_minions()
 	await _check_knight()
 	await _check_spider()
 	await _check_horror_grab()
@@ -2357,6 +2358,165 @@ func _check_red_shaman() -> void:
 	for name in ["hero_hurt", "hero_died"]:
 		events[name].clear()
 	CombatRules.rng().state = dice_state
+
+## Minions and the third row (minion.gd, roadmap C.5).
+func _check_minions() -> void:
+	_rest_everyone()
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	player.restore(SPOT, EAST)
+	var hud: Node = get_first_node_in_group("party_hud")
+	var get_def := func(n): return load("res://data/monsters/%s.tres" % n)
+	var order: Array = party.formation.duplicate()
+	var news := []
+	var on_raised := func(n, was): news.append(["raised", n, was.display_name])
+	var on_fell := func(n, was): news.append(["fell", n, was.display_name])
+	var bus: Node = root.get_node("GameEvents")
+	bus.minion_raised.connect(on_raised)
+	bus.minion_fell.connect(on_fell)
+	var Levelling: GDScript = load("res://scripts/levelling.gd")
+	var level: int = Levelling.monster_level
+	Levelling.monster_level = 1
+	var Minion: GDScript = load("res://scripts/minion.gd")
+	check("minions: half the HP they had (skeleton 6, guard 14, knight 16, rat 3)", ["skeleton", "skeleton_guard", "knight", "plague_rat"].map(func(n): return Minion.hp_for(get_def.call(n))) == [6, 14, 16, 3])
+	var bones = party.raise_minion(get_def.call("skeleton"))
+	var guard = party.raise_minion(get_def.call("skeleton_guard"))
+	var s = party.stats(bones)
+	var alive = Levelling.monster_stats(bones.was)
+	check("minions: a third is refused", party.raise_minion(bones.was) == null and party.minions.size() == 2)
+	check("minions: they take the spare positions, under different names", bones.slot == 4 and guard.slot == 5 and party.member(4) == bones and bones.name() != guard.name())
+	check("minions: they fight as the monster did", s.attack == alive.attack and s.defence == alive.defence and s.damage_min == alive.damage_min and s.damage_max == alive.damage_max and s.max_hp == 6)
+	check("minions: the heroes are still four, in order", party.members.size() == 4 and party.formation == order and not party.members.any(func(m): return m.is_minion()))
+	check("minions: raised with news", news == [["raised", bones.name(), "Skeleton"], ["raised", guard.name(), "Skeleton Guard"]])
+	await process_frame
+	await process_frame
+	var panel: Dictionary = hud.panels.get(4, {})
+	check("minions: a panel each, with a name, HP and the time left, and no hands", panel.size() > 0 and panel.root.visible and panel.name_label.text == bones.short_name()
+			and panel.hp_bar.max_value == 6 and panel.time_label.visible and panel.time_label.text == "90s" and not panel.hands_row.visible and not panel.quick_row.visible)
+	check("minions: ...the size of the others", panel.root.size == hud.panels[0].root.size and not hud.empty_panels.any(func(e): return e.visible))
+
+	# The three rows: who a blow finds from each side.
+	var slots := func(offset: Vector2i): return party._reachable_from(SPOT + offset).map(func(m): return m.slot)
+	check("rows: from the front the front row, from behind the third", slots.call(Vector2i(1, 0)) == [0, 1] and slots.call(Vector2i(-1, 0)) == [4, 5])
+	check("rows: from a side the whole column", slots.call(Vector2i(0, -1)) == [0, 2, 4] and slots.call(Vector2i(0, 1)) == [1, 3, 5])
+	check("rows: the third row never swings, the middle still waits for the front", not party.can_melee(4) and not party.can_melee(2) and party.can_melee(0) and party.action_for(4, 0) == party.Act.NOTHING)
+
+	# Never healed, carries nothing.
+	bones.hp = 2
+	var cleric = party.members.filter(func(m): return m.class_id() == "cleric")[0]
+	var symbol := -1
+	for h in cleric.hands.size():
+		if not party.spells_in(cleric.slot, h).is_empty():
+			symbol = h
+	var mana: float = cleric.mana
+	cleric.cooldown_left = 0.0
+	check("minions: Heal is refused and costs nothing", symbol >= 0 and not party.cast(cleric.slot, symbol, load("res://data/spells/heal.tres"), 4) and bones.hp == 2 and cleric.mana == mana and cleric.cooldown_left == 0.0)
+	hud._on_portrait(4)
+	check("minions: a click says what it was, and opens no pack", not get_first_node_in_group("inventory").visible and get_first_node_in_group("hud").last_message.begins_with("%s was a skeleton." % bones.name()))
+	bones.hp = 6
+
+	# Dragged like a hero: the hero goes to the spare panel, and still opens and works from there.
+	var front = party.member(0)
+	check("minions: it swaps with a hero", party.swap_positions(0, 4) and bones.slot == 0 and front.slot == 4 and party.member(4) == front)
+	check("minions: the hero sent back is last in line, and cannot reach", party.members[3] == front and not party.can_melee(4))
+	await process_frame
+	await process_frame
+	check("minions: the panels follow", hud.panels[4].hands_row.visible and not hud.panels[0].hands_row.visible and hud.panels[4].name_label.text == front.short_name() and hud.panels[0].time_label.visible)
+	var inventory: Node = get_first_node_in_group("inventory")
+	inventory.show_screen(4, true)
+	check("minions: the hero in the third row opens their own pack", inventory.focused_slot == 4 and inventory.name_label.text == front.name() and inventory.strip_slots.map(func(n): return n.member_slot) == [1, 2, 3, 4])
+	inventory.show_screen(0)
+	check("minions: a minion has no pack: a hero's opens instead", inventory.focused_slot == 1)
+	inventory.hide_screen()
+
+	# It strikes by itself, only from the front, at its own pace.
+	var foe: Node = dungeon.spawn_monster(get_def.call("knight"), AHEAD_1)
+	foe.set_process(false)
+	party.set_process(false)
+	bones.cooldown_left = 0.0
+	guard.cooldown_left = 0.0
+	CombatRules.seed_rng(5)
+	var struck := 0
+	for i in 40:
+		var before: int = foe.hp
+		foe.hp = foe.max_hp()
+		party._tick_minions(0.05)
+		struck += 1 if bones.cooldown_left == bones.was.attack_interval else 0
+	check("minions: the one in front strikes once in 2 s, the one at the back never (%d)" % struck, struck == 1 and guard.cooldown_left >= guard.was.attack_interval * guard.was.wind_up)
+	var xp: int = party.xp
+	var kills := [0]
+	var on_kill := func(_d, _c, by): kills[0] = by
+	bus.monster_killed.connect(on_kill)
+	for i in 60:
+		if foe.dying:
+			break
+		foe.hp = 1
+		party._minion_strikes(bones, foe)
+	await process_frame
+	await process_frame
+	bus.monster_killed.disconnect(on_kill)
+	check("minions: its kill is nobody's by name and pays the party's XP", foe.dying and kills[0] == -1 and party.xp > xp)
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+
+	# Saved, and put back where they stood.
+	bones.minion_left = 41.0
+	bones.hp = 4
+	var data: Dictionary = JSON.parse_string(JSON.stringify(party.save_state()))
+	check("minions: the save is sound, and one with a damaged minion is refused", party.validate_state(data, 4) == "" and party.validate_state(data.merged({"minions": [{"kind": 3}]}, true), 4) != "")
+	var names: Array = [bones.name(), guard.name()]
+	party.dismiss_minions(true)
+	check("minions: let go, the hero steps back up", party.minions.is_empty() and front.slot == 0 and party.formation == order)
+	party.load_state(data)
+	var back = party.member(0)
+	check("minions: loaded in place with their name, HP and time", party.minions.size() == 2 and back.is_minion() and [back.name(), party.member(5).name()] == names and back.hp == 4 and back.base.max_hp == 6 and back.minion_left == 41.0
+			and party.member(4) == front)
+	var older := data.duplicate(true)
+	older.erase("minions")
+	party.load_state(older)
+	check("minions: an older save has none", party.validate_state(older, 4) == "" and party.minions.is_empty() and party.bodies().size() == 4)
+
+	# The four ends: time, HP, a rest, the end of the level.
+	party.set_formation(order)
+	news.clear()
+	var a = party.raise_minion(get_def.call("goblin"))
+	var b = party.raise_minion(get_def.call("goblin"))
+	party._tick_minions(89.0)
+	check("minions: still up after 89 s", party.minions.size() == 2)
+	var hurt_news := [0]
+	var on_hurt := func(_h, _n, _s): hurt_news[0] += 1
+	bus.hero_hurt.connect(on_hurt)
+	party.swap_positions(1, 4)
+	party.hurt(a, 99, "monster")
+	check("minions: at 0 HP it is down...", not a.is_alive() and party.member(1) == a)
+	await process_frame
+	await process_frame
+	bus.hero_hurt.disconnect(on_hurt)
+	check("minions: ...and then gone, the hero back in the front row and the other moved up", party.minions == [b] and party.formation == order and party.member(1).slot == 1 and not party.member(1).is_minion() and b.slot == 4)
+	check("minions: no hero was hurt or died of it", hurt_news[0] == 0 and not party.is_wiped())
+	check("minions: it fell with news", news.back() == ["fell", a.name(), "Goblin"])
+	party._tick_minions(2.0)
+	check("minions: 90 s and it falls apart", party.minions.is_empty())
+	party.raise_minion(get_def.call("goblin"))
+	party.camping = true
+	party._tick_minions(200.0)
+	check("minions: a rest stops the clock", party.minions.size() == 1)
+	party.camping = false
+	bus.camp_ended.emit(false)
+	check("minions: the party wakes and it falls apart", party.minions.is_empty())
+	party.raise_minion(get_def.call("goblin"))
+	var RunState: GDScript = load("res://scripts/run_state.gd")
+	RunState.carry(self)
+	RunState.clear()
+	check("minions: it does not leave the level", party.minions.is_empty())
+	await process_frame
+	check("minions: the spare panels are empty again", hud.empty_panels.all(func(e): return e.visible) and not hud.panels[4].root.visible and not hud.panels[5].root.visible)
+	bus.minion_raised.disconnect(on_raised)
+	bus.minion_fell.disconnect(on_fell)
+	party.set_process(true)
+	Levelling.monster_level = level
+	_rest_everyone()
+
 
 ## The Goblin (data/monsters/goblin.tres): tier 1 fodder, a spear jab from the next tile only.
 ## What a slain monster leaves (corpse_field.gd, roadmap C.4).

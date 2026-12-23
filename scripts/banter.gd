@@ -395,6 +395,8 @@ func _listen() -> void:
 	bus.fight_ended.connect(_on_fight_ended)
 	bus.hero_levelled.connect(_on_hero_levelled)
 	bus.legendary_found.connect(func(item: Resource, hero: int): event("legendary_found", {"actor": _class_of(hero), "item": item.display_name}))
+	bus.minion_raised.connect(func(minion: String, was: Resource): event("minion_raised", {"minion": minion, "was": was.display_name}))
+	bus.minion_fell.connect(func(minion: String, was: Resource): event("minion_fell", {"minion": minion, "was": was.display_name}))
 	bus.oil_ignited.connect(func(cell: Vector2i): event("oil_ignited", {"cell": str(cell)}))
 	bus.entered_curse_zone.connect(func(id: String): event("entered_curse_zone", {"zone": id}))
 	bus.left_curse_zone.connect(func(id: String): event("left_curse_zone", {"zone": id}))

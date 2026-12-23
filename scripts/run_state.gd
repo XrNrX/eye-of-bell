@@ -32,6 +32,7 @@ static func carry(tree: SceneTree) -> bool:
 	var party := tree.get_first_node_in_group("party")
 	if party == null:
 		return false
+	party.dismiss_minions(true)  # They do not leave the level they fell on.
 	var cursor := tree.get_first_node_in_group("cursor")
 	var banter_flags := {}
 	for name in DungeonMap.flags:

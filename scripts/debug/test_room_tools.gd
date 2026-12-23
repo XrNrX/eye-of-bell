@@ -181,6 +181,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_open_perk_jump_list()
 		KEY_Z:
 			_kill_all()
+		KEY_F2:
+			_raise_minion()
 		KEY_V:
 			_open_spawn_list()
 		KEY_T:
@@ -328,6 +330,17 @@ func _camp_now() -> void:
 	var camp := get_tree().get_first_node_in_group("camp")
 	if camp == null or not camp.begin():
 		_say("Nowhere to rest.")
+
+
+## The corpse in front gets up as a minion, or a skeleton out of nowhere if there is none (no Necromancer yet: roadmap C.10).
+func _raise_minion() -> void:
+	var dungeon := get_tree().get_first_node_in_group("dungeon")
+	var player := get_tree().get_first_node_in_group("player")
+	if _party().minions.size() >= 2:
+		_say("No room for another minion.")
+		return
+	var was: Resource = dungeon.corpses.take(player.cell + player.DIRS[player.facing])
+	_party().raise_minion(was if was != null else load(PACK_MONSTER))
 
 
 func _kill_all() -> void:
@@ -715,6 +728,7 @@ func _refresh_help() -> void:
 		"'   FAKE LEVEL-UP SCREEN",
 		"K   HERO TO NEXT PERK LEVEL (CAMP . TO TAKE IT)",
 		"Z   KILL ALL MONSTERS",
+		"F2  RAISE A MINION",
 		"V   SPAWN MONSTER AHEAD",
 		"T   TELEPORT TO STATION",
 		"B   BANTER        %s" % _banter_status(),

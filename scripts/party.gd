@@ -29,6 +29,8 @@ const Levelling := preload("res://scripts/levelling.gd")
 const HeroStats := preload("res://scripts/hero_stats.gd")
 const SpellDef := preload("res://scripts/spell_def.gd")
 const SaveData := preload("res://scripts/save_data.gd")
+const Minion := preload("res://scripts/minion.gd")
+const MINION_ROW := 4  # The first spare position: the third row is 4 and 5.
 
 const SpellEffectsConfig := preload("res://scripts/spell_effects_config.gd")
 const FightTracker := preload("res://scripts/fight_tracker.gd")
@@ -98,7 +100,9 @@ class Member:
 	var def: Resource    # The class (CharacterDef): shared, never changed. Read numbers through Party.stats(m).
 	var base: RefCounted  # HeroStats: this hero's own numbers, copied from the class, raised by levels and saved.
 	var hero_index: int  # Which hero this is (index into hero_defs). Never changes.
-	var slot: int        # Where they stand now: 0-3, front row first. Changes when the formation does.
+	var slot: int        # Where they stand now: 0-3, front row first (4 or 5 with a minion in front of them). Changes when the formation does.
+	var was: Resource = null  # A minion (minion.gd): the MonsterDef it was. Null for a hero.
+	var minion_left := 0.0    # A minion: seconds until it falls apart.
 	var hp: int
 	var level := 1       # The level applied to this hero (see level_up).
 	var own_name := ""   # The name the player gave them on the party screen; "" for the hero's own (see name()). Saved.
@@ -143,6 +147,9 @@ class Member:
 	func is_alive() -> bool:
 		return hp > 0
 
+	func is_minion() -> bool:
+		return was != null
+
 	## What the player sees: the hero's own name ("Brother Felix"), or their class if they have none.
 	func name() -> String:
 		if own_name != "":
@@ -172,7 +179,8 @@ var last_hit_side := "front"  # Where the latest blow came from (the HUD's full-
 var fight: Node               # The fight tracker (fight_tracker.gd): is the party in a fight, and has "Something's behind you!" been said in it.
 var _wipe_shown := false      # The party is wiped and Game over has been shown (see _check_wiped).
 var _light_level := 0.0       # The light level last sent with GameEvents.light_changed (see light_level).
-var members: Array = []  # Member per position (slot), front row first. Reordered by set_formation.
+var members: Array = []  # The HEROES, front row first. Reordered by set_formation. With no minion about, a hero's index is their slot.
+var minions: Array = []  # Members raised from corpses (minion.gd), at most two. They stand among the heroes: see bodies() and member().
 
 ## The formation: the hero_index standing in each position, e.g. [0, 1, 2, 3] by default
 ## or [2, 1, 0, 3] after the fighter and thief swap. This is the party data a save/load
@@ -200,6 +208,7 @@ func _ready() -> void:
 		bus.ambush_survived.connect(_on_ambush_xp, CONNECT_DEFERRED)
 		bus.fight_ended.connect(_on_fight_over_perks)
 		bus.camp_made.connect(_on_camp_perks)
+		bus.camp_ended.connect(func(_interrupted: bool): dismiss_minions())  # The party wakes.
 	fight = FightTracker.new()
 	fight.name = "FightTracker"
 	add_child(fight)
@@ -280,6 +289,7 @@ func _process(delta: float) -> void:
 		m.buffs = m.buffs.filter(func(b): return b.left > 0.0)
 		if not camping:  # "Lights do not burn down during a rest. The fire is the light."
 			_tick_lights(m, delta)
+	_tick_minions(delta)
 	if at_campfire():
 		recharge_lights()
 	_check_light_level()
@@ -315,6 +325,10 @@ func hurt(m: Member, amount: int, source := "", can_kill := true) -> int:
 	if m.hp == 0:
 		m.buffs.clear()
 	hp_changed.emit(m.slot)
+	if m.is_minion():  # No hero: no news of one hurt or fallen. It goes at the end of the frame, once the blow has been told.
+		if m.hp == 0:
+			_minion_falls.call_deferred(m)
+		return lost
 	Events.send(get_tree(), "hero_hurt", [m.hero_index, lost, source])
 	if m.hp == 0:
 		Events.send(get_tree(), "hero_died", [m.hero_index])
@@ -449,12 +463,12 @@ func eat(slot: int, def: Resource) -> Dictionary:
 func swap_positions(a: int, b: int) -> bool:
 	if a == b or member(a) == null or member(b) == null:
 		return false
-	var order := formation.duplicate()
-	var t = order[a]
-	order[a] = order[b]
-	order[b] = t
-	var names := "%s and %s" % [member(a).name(), member(b).name()]
-	set_formation(order)
+	var one := member(a)
+	var other := member(b)
+	one.slot = b
+	other.slot = a
+	_arrange()
+	var names := "%s and %s" % [one.name(), other.name()]
 	_cue("ui_swap")
 	_say("%s swap places." % names)
 	return true
@@ -474,17 +488,129 @@ func set_formation(order: Array) -> bool:
 		if not by_hero.has(h) or seen.has(h):
 			return false
 		seen[h] = true
-	var reordered := []
-	for pos in order.size():
-		var m = by_hero[order[pos]]
-		m.slot = pos
-		reordered.append(m)
-	members = reordered
-	formation.assign(order)
-	for pos in members.size():
-		quick_changed.emit(pos)  # Quick-slot widgets are keyed by position: redraw them.
-	formation_changed.emit()
+	var taken := minions.map(func(m): return m.slot)  # The heroes stand in the places no minion holds, in order.
+	var pos := 0
+	for h in order:
+		while pos in taken:
+			pos += 1
+		by_hero[h].slot = pos
+		pos += 1
+	_arrange()
 	return true
+
+
+## Everyone's slot is set: put the heroes in order and tell the HUD.
+func _arrange() -> void:
+	members.sort_custom(func(a, b): return a.slot < b.slot)
+	formation.assign(members.map(func(m): return m.hero_index))
+	for m in bodies():
+		quick_changed.emit(m.slot)  # Quick-slot widgets are keyed by position: redraw them.
+	formation_changed.emit()
+
+
+# --------------------------------------------------------------------------
+# Minions (minion.gd; docs/combat_design.md "Minions and the third row")
+# --------------------------------------------------------------------------
+
+## Everybody standing in the party: the heroes, then the minions. For whatever strikes the whole party.
+func bodies() -> Array:
+	return members + minions
+
+
+## A corpse of this kind gets up and joins the party, in the first spare position. `share` is how much of its HP it has. Returns it, or null
+## if there is no room.
+func raise_minion(was: Resource, share := Minion.HP_SHARE, seconds := Minion.SECONDS) -> Member:
+	if minions.size() >= Minion.MOST or was == null:
+		return null
+	var hp := Minion.hp_for(was, share)
+	var m := _make_minion(was, Minion.pick_name(bodies().map(func(b): return b.name())), hp, hp, seconds)
+	m.slot = members.size() + minions.size()
+	minions.append(m)
+	_arrange()
+	_say("The %s gets up. It answers to %s." % [was.display_name.to_lower(), m.name()])
+	Events.send(get_tree(), "minion_raised", [m.name(), was])
+	return m
+
+
+func _make_minion(was: Resource, its_name: String, hp: int, max_hp: int, seconds: float) -> Member:
+	var m := Member.new()
+	m.was = was
+	m.def = Minion.make_class(was, max_hp)
+	m.base = HeroStats.new()
+	m.base.take(m.def)
+	m.own_name = its_name
+	m.hero_index = -1  # Nobody, wherever a hero is named by number.
+	m.hp = hp
+	m.minion_left = seconds
+	m.cooldown_left = was.attack_interval * was.wind_up
+	return m
+
+
+## Each minion's time runs (not at a camp), and one in the front row strikes whatever stands in front, at the pace it kept in life. With
+## nothing there it draws breath: its first blow at a newcomer waits out its wind-up, as a monster's does.
+func _tick_minions(delta: float) -> void:
+	if camping or is_wiped():
+		return
+	for m in minions.duplicate():
+		if not m.is_alive():
+			continue
+		m.minion_left -= delta
+		if m.minion_left <= 0.0:
+			_minion_falls(m)
+			continue
+		m.cooldown_left = maxf(0.0, m.cooldown_left - delta)
+		var target = DungeonMap.occupied.get(player.cell + player.DIRS[player.facing])
+		if m.slot >= 2 or target == null or not is_instance_valid(target) or target.dying:
+			m.cooldown_left = maxf(m.cooldown_left, m.was.attack_interval * m.was.wind_up)
+		elif m.cooldown_left <= 0.0:
+			m.cooldown_left = m.was.attack_interval
+			_minion_strikes(m, target)
+
+
+## Its own attack, damage and crit, with a monster's crit multiplier. The dark is nothing to it.
+func _minion_strikes(m: Member, target: Node) -> void:
+	_cue("swing")
+	var result := CombatRules.resolve_attack(stats(m), target.scaled(), m.was.crit_chance, CombatRules.MONSTER_CRIT_MULT)
+	result.by = m.hero_index
+	target.take_hit(result)
+	var foe: String = target.def.display_name
+	if not result.hit:
+		_say("%s swings at the %s and misses." % [m.name(), foe], "miss")
+		return
+	_cue("hit")
+	var text := "%s kills the %s!" % [m.name(), foe] if target.hp <= 0 else "%s hits the %s for %d." % [m.name(), foe, result.damage]
+	_say("CRITICAL! " + text if result.crit else text, "crit" if result.crit else "")
+
+
+## It falls apart: out of HP, out of time, or let go. Whoever stands in a spare position steps up into its place.
+func _minion_falls(m: Member, quiet := false) -> void:
+	if not m in minions:
+		return
+	minions.erase(m)
+	_close_ranks()
+	if quiet:
+		return
+	_cue("monster_die")
+	_say("%s falls apart." % m.name())
+	Events.send(get_tree(), "minion_fell", [m.name(), m.was])
+
+
+## Every minion falls apart (the party wakes from a rest, or leaves the level).
+func dismiss_minions(quiet := false) -> void:
+	for m in minions.duplicate():
+		_minion_falls(m, quiet)
+
+
+## No gaps: an empty position is filled from the spare row, a hero before a minion.
+func _close_ranks() -> void:
+	for slot in bodies().size():
+		if member(slot) != null:
+			continue
+		var spare := bodies().filter(func(m): return m.slot > slot and m.slot >= MINION_ROW)
+		spare.sort_custom(func(a, b): return a.slot < b.slot if a.is_minion() == b.is_minion() else not a.is_minion())
+		if not spare.is_empty():
+			spare[0].slot = slot
+	_arrange()
 
 
 # --------------------------------------------------------------------------
@@ -506,7 +632,9 @@ func save_state() -> Dictionary:
 			"backpack": m.backpack.map(SaveData.stack_to_data), "quick": m.quick.map(SaveData.stack_to_data),
 			"buffs": buffs, "base": m.base.to_data(), "start": m.start.duplicate(), "name": m.own_name, "look": m.look, "level": m.level, "points": m.points, "scores": Levelling.SCORES_VERSION, "perk_choices": _choices_data(m),
 		})
-	return {"formation": formation.duplicate(), "heroes": heroes, "xp": xp, "holy_light": holy_light_left}
+	var raised := minions.filter(func(m): return m.is_alive()).map(func(m): return {"kind": m.was.resource_path, "name": m.name(), "hp": m.hp,
+			"max_hp": m.base.max_hp, "left": m.minion_left, "slot": m.slot})
+	return {"formation": formation.duplicate(), "heroes": heroes, "xp": xp, "holy_light": holy_light_left, "minions": raised}
 
 
 ## Is this saved party usable? "" if so, else why not. Static and node-free, so a whole file can be checked before the
@@ -522,6 +650,11 @@ static func validate_state(d, count := -1) -> String:
 	problem = SaveData.maybe(d, "xp", "number", "saved party")  # (An older save has none.)
 	if problem == "":
 		problem = SaveData.maybe(d, "curve", "string", "saved party")
+	if problem == "":
+		problem = SaveData.maybe(d, "minions", "array", "saved party")  # (An older save has none.)
+	if problem == "":
+		problem = SaveData.each(d.get("minions", []), func(e): return "" if e is Dictionary and e.get("kind") is String and e.get("name") is String \
+				and ["hp", "max_hp", "left", "slot"].all(func(key): return SaveData.is_number(e.get(key))) else "The saved minions are damaged.")
 	if problem != "":
 		return problem
 	var n: int = d.heroes.size()
@@ -660,11 +793,21 @@ func load_state(d: Dictionary) -> void:
 				m.buffs.append({"spell": load(b.spell), "left": float(b.left)})
 	if refunded:  # Said after the load's own messages.
 		_say.call_deferred("The rules for ability points have changed. Spend them again at a camp.")
+	minions.clear()
+	for e in d.get("minions", []):
+		var slot := int(e.slot)
+		if minions.size() >= Minion.MOST or slot < 0 or slot >= MINION_ROW + Minion.MOST or minions.any(func(m): return m.slot == slot) or not ResourceLoader.exists(e.kind):
+			continue  # (A kind this game no longer has is left out, as a missing monster is.)
+		var most := maxi(1, int(e.max_hp))
+		var raised := _make_minion(load(e.kind), str(e.name), clampi(int(e.hp), 1, most), most, float(e.left))
+		raised.slot = slot
+		minions.append(raised)
 	var order := []
 	for h in d.formation:
 		order.append(int(h))
 	set_formation(order)  # Also redraws the HUD.
-	for m in members:
+	_close_ranks()
+	for m in bodies():
 		hp_changed.emit(m.slot)
 	sync_light_level()  # The light held after loading is not news.
 
@@ -917,14 +1060,22 @@ func _sync_monster_level() -> void:
 			mon.hp = clampi(ceili(share[mon] * mon.max_hp()), 1, mon.max_hp())
 
 
+## Whoever stands in this position: a hero or a minion, or null.
 func member(slot: int) -> Member:
-	return members[slot] if slot >= 0 and slot < members.size() else null
+	if minions.is_empty():
+		return members[slot] if slot >= 0 and slot < members.size() else null
+	for m in bodies():
+		if m.slot == slot:
+			return m
+	return null
 
 
 ## Front row can always melee; a back-row hero can once the hero in front is dead.
 func can_melee(slot: int) -> bool:
 	if slot < 2:
 		return true
+	if slot >= MINION_ROW:
+		return false  # The third row never reaches.
 	var front := member(slot - 2)
 	return front == null or not front.is_alive()
 
@@ -1002,8 +1153,8 @@ func _start_cooldown(m: Member, factor := 1.0) -> void:
 ## FOCUS opens its spell list. Anything else (a potion) does nothing.
 func action_for(slot: int, hand: int) -> int:
 	var m := member(slot)
-	if m == null or not m.is_alive() or hand < 0 or hand >= HAND_SLOTS:
-		return Act.NOTHING
+	if m == null or not m.is_alive() or m.is_minion() or hand < 0 or hand >= HAND_SLOTS:
+		return Act.NOTHING  # (A minion strikes by itself.)
 	var stack = m.hands[hand]
 	if stack == null:
 		return Act.MELEE if can_melee(slot) else Act.CANT_REACH
@@ -1327,9 +1478,9 @@ func _throw_oil(m: Member, source: Dictionary) -> bool:
 ## Fire under the party (oil_field.gd): each living hero loses `amount` HP (source "fire"), and someone remarks on it.
 func burn_party(amount: int) -> void:
 	var front = null
-	for m in members:
+	for m in bodies():
 		if m.is_alive():
-			if front == null:
+			if front == null and not m.is_minion():
 				front = m
 			hurt(m, amount, "fire")
 	if front != null:
@@ -1338,7 +1489,7 @@ func burn_party(amount: int) -> void:
 
 ## Toxic gas under the party (gas_field.gd): each living hero loses `amount` HP (source "gas").
 func gas_party(amount: int, say := true) -> void:
-	for m in members:
+	for m in bodies():
 		if m.is_alive():
 			hurt(m, amount, "gas")
 	if say:
@@ -1574,6 +1725,9 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 	if not can_afford(slot, spell):
 		_say("Not enough mana.")
 		Events.send(get_tree(), "mana_low", [m.hero_index])
+		return false
+	if spell.target == SpellDef.Target.HERO and member(target_slot) != null and member(target_slot).is_minion():
+		_say("%s is past helping." % member(target_slot).name())  # Nothing is spent.
 		return false
 	if spell.rewinds_time:  # PROTOTYPE: the rewind node takes the mana step by step and starts the cooldown when it is over.
 		var rewind := get_tree().get_first_node_in_group("rewind")
@@ -3272,7 +3426,7 @@ func _banter(event_name: String, m: Member, weapon: Resource = null, extra := {}
 
 
 ## A monster next to the party attacks. Who it can reach depends on which side it
-## is on: front -> front row, behind -> back row, left/right -> that column.
+## is on: front -> front row, behind -> the rearmost row, left/right -> that column.
 func take_hit_from(monster: Node) -> void:
 	var targets := _reachable_from(monster.cell)
 	if targets.is_empty() or god_mode:
@@ -3301,7 +3455,7 @@ func take_hit_from(monster: Node) -> void:
 				result.damage -= shielded
 		hurt(m, result.damage, "monster")
 		var bitten_sick := false
-		if m.hp > 0 and monster.def.sick_chance > 0.0 and CombatRules.rng().randf() < monster.def.sick_chance and perk_value(m, "no_sickness") <= 0.0:
+		if m.hp > 0 and monster.def.sick_chance > 0.0 and CombatRules.rng().randf() < monster.def.sick_chance and not m.is_minion() and perk_value(m, "no_sickness") <= 0.0:
 			bitten_sick = true  # (Only a monster that can do it rolls, so the seeded dice of every other fight are untouched.)
 			m.sick_left = monster.def.sick_seconds
 			m.sick_rate = float(monster.def.sick_damage) / monster.def.sick_seconds
@@ -3370,15 +3524,18 @@ func _pick_target(targets: Array) -> Member:
 
 
 func _reachable_from(monster_cell: Vector2i) -> Array:
-	var living := members.filter(func(m): return m.is_alive())
-	var slots := [1, 3]                       # Right column.
+	var living := bodies().filter(func(m): return m.is_alive())
+	var slots := [1, 3, 5]                    # Right column.
 	match side_of(monster_cell):
 		"front":
 			slots = [0, 1]                    # In front: front row.
 		"behind":
-			slots = [2, 3]                    # Behind: back row.
+			for row in [[4, 5], [2, 3], [0, 1]]:  # Behind: the rearmost row that holds anyone.
+				if living.any(func(m): return m.slot in row):
+					slots = row
+					break
 		"left":
-			slots = [0, 2]                    # Left column.
+			slots = [0, 2, 4]                 # Left column.
 	var reachable := living.filter(func(m): return m.slot in slots)
 	return reachable if not reachable.is_empty() else living
 
@@ -3447,7 +3604,7 @@ func grab_party(monster: Node, to_cell: Vector2i) -> bool:
 	get_tree().call_group("grab_overlay", "show_web", grabbed_left)
 	get_tree().call_group("fight_tracker", "blow")
 	if d.grab_damage_max > 0:
-		var front := members.filter(func(m): return m.slot < 2 and m.hp > 0)  # (for m in members: if front row and alive: keep it)
+		var front := bodies().filter(func(m): return m.slot < 2 and m.hp > 0)  # (for m in members: if front row and alive: keep it)
 		if not front.is_empty():
 			var hero: Member = front[CombatRules.rng().randi_range(0, front.size() - 1)]
 			hurt(hero, CombatRules.roll_damage(int(d.grab_damage_min), int(d.grab_damage_max)), "monster")

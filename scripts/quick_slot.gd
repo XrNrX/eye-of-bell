@@ -90,11 +90,13 @@ func _make_rect(pos: Vector2, rect_size: Vector2) -> TextureRect:
 
 
 func _item() -> RefCounted:
-	return party.member(member_slot).quick[index]
+	var m = party.member(member_slot)
+	return m.quick[index] if m != null else null  # (A spare panel nobody stands in.)
 
 
 func _process(_delta: float) -> void:
-	var left: float = party.member(member_slot).quick_cooldown[index]
+	var m = party.member(member_slot)
+	var left: float = m.quick_cooldown[index] if m != null else 0.0
 	sweep.visible = left > 0.0
 	sweep.value = left / PartyScript.QUICK_COOLDOWN * 100.0
 
@@ -110,7 +112,7 @@ func refresh() -> void:
 	frame.texture = FRAME_FILLED if item else FRAME_EMPTY
 	icon.texture = null
 	count_label.set_count(item.shown_count() if item else 0)
-	tooltip_text = "Quick slot (key %d)" % (member_slot * 2 + index + 1)
+	tooltip_text = "Quick slot (key %d)" % (maxi(0, party.members.find(party.member(member_slot))) * 2 + index + 1)
 	if item:
 		var def: Resource = item.def
 		icon.texture = def.hud_texture(item.count)  # 32x32 fills the frame's inside; a smaller (24x24) icon sits centred. Never scaled.

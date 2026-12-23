@@ -71,6 +71,7 @@ var feel_cfg: Resource = FeelConfigScript.get_config()  # data/combat_feel.tres
 @onready var panels_grid: Control = %Panels
 
 var party: Node
+const PORTRAIT_TIP := "Inventory and stats (holding armour, a weapon or food: click to use it, Shift+click for the inventory)"
 var empty_panels := []  # The panels of party positions nobody stands in (the six-hero layout: positions 4 and 5).
 var panels := {}  # slot -> {root, portrait, buff_ring, quick, hp_bar, mana_bar, hands, cool_bar}
 
@@ -108,6 +109,7 @@ func _ready() -> void:
 		_update_hp(m.slot)
 	for pos in range(party.members.size(), UiLayout.PARTY_SLOTS):
 		_make_empty_panel(pos)
+	_sync_spare_panels()
 	party.hp_changed.connect(_update_hp)
 	party.hero_hit.connect(_on_hero_hit)
 	party.hero_crit.connect(_on_hero_crit)
@@ -158,6 +160,8 @@ func _process(_delta: float) -> void:
 	drag_just_ended = false
 	var cursor = get_tree().get_first_node_in_group("cursor")
 	var holding: bool = cursor != null and cursor.is_holding()
+	for m in party.minions:
+		panels[m.slot].time_label.text = "%ds" % ceili(m.minion_left)
 	for m in party.members:
 		var p: Dictionary = panels[m.slot]
 		# A hand cooling down can still be clicked to put an item in it; a dead hero's can't.
@@ -572,6 +576,9 @@ func _on_portrait(slot: int) -> void:
 	if not revive_pending.is_empty():
 		_revive_from_quick(slot)
 		return
+	if pending.is_empty() and party.member(slot) != null and party.member(slot).is_minion():
+		_on_minion(party.member(slot))
+		return
 	var cursor = get_tree().get_first_node_in_group("cursor")
 	var carrying: bool = cursor != null and cursor.is_holding()
 	if carrying and force_inventory and pending.is_empty():
@@ -977,6 +984,7 @@ func _revive_column_texture() -> Texture2D:
 func _update_hp(slot: int) -> void:
 	var m = party.member(slot)
 	var p: Dictionary = panels[slot]
+	_dress_panel(p, m)
 	p.name_label.text = m.short_name()  # (Changes when the formation does.)
 	p.mana_bar.max_value = maxi(1, party.stats(m).max_mana)
 	p.mana_bar.modulate.a = 1.0 if party.stats(m).max_mana > 0 else 0.0
@@ -1073,7 +1081,7 @@ func _begin_drag() -> void:
 ## Which position's panel is under this point, or -1.
 func _panel_at(pos: Vector2) -> int:
 	for slot in panels:
-		if panels[slot].root.get_global_rect().has_point(pos):
+		if panels[slot].root.visible and panels[slot].root.get_global_rect().has_point(pos):
 			return slot
 	return -1
 
@@ -1124,7 +1132,10 @@ func _end_drag() -> void:
 ## cooldown, mana and buffs are polled each frame; quick slots listen to quick_changed.)
 func _on_formation_changed() -> void:
 	cancel_casting()
+	_sync_spare_panels()
 	for slot in panels:
+		if party.member(slot) == null:
+			continue
 		_update_hp(slot)
 		var portrait: Control = panels[slot].portrait
 		if portrait.has_meta("rest_x"):
@@ -1217,7 +1228,7 @@ func _make_panel(m) -> Dictionary:
 	portrait.stretch_mode = TextureButton.STRETCH_SCALE
 	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	portrait.focus_mode = Control.FOCUS_NONE
-	portrait.tooltip_text = "Inventory and stats (holding armour, a weapon or food: click to use it, Shift+click for the inventory)"
+	portrait.tooltip_text = PORTRAIT_TIP
 	_make_hoverable(portrait, portrait)
 	portrait.pressed.connect(_on_portrait.bind(pos))
 	portrait.gui_input.connect(func(e):
@@ -1330,7 +1341,10 @@ func _make_panel(m) -> Dictionary:
 				_press_on(pos, name_label.get_global_rect().position + e.position)  # Might become a drag...
 			elif not drag_just_ended and pending.is_empty():
 				# ...otherwise it's a click, acted on at the release (after the drag logic has run).
-				get_tree().call_group("inventory", "show_screen", pos, true))
+				if party.member(pos).is_minion():
+					_on_minion(party.member(pos))
+				else:
+					get_tree().call_group("inventory", "show_screen", pos, true))
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 2)
 	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1401,9 +1415,48 @@ func _make_panel(m) -> Dictionary:
 		var hand := _make_hand(m, i)
 		hands_row.add_child(hand)
 		hands.append(hand)
+	var time_label := _label("", 8)  # A minion: the seconds it has left, where a hero's hands are.
+	time_label.custom_minimum_size = Vector2(HAND_SIZE.x, 0)
+	time_label.visible = false
+	body.add_child(time_label)
 
-	return {"root": root, "box": box, "name_label": name_label, "scroll_button": scroll_button, "ability_button": ability_button, "portrait": portrait, "buff_ring": buff_ring, "ring_style": ring, "shaken": shaken, "food_mark": food_mark, "hands": hands,
+	return {"hands_row": hands_row, "quick_row": quick_row, "time_label": time_label, "root": root, "box": box, "name_label": name_label, "scroll_button": scroll_button, "ability_button": ability_button, "portrait": portrait, "buff_ring": buff_ring, "ring_style": ring, "shaken": shaken, "food_mark": food_mark, "hands": hands,
 		"equip_hint": equip_hint, "level_mark": level_mark, "points_mark": points_mark, "hp_bar": hp_bar, "mana_bar": mana_bar, "quick": quick_slots}
+
+
+## A minion carries nothing: its panel has no hands, quick slots or buttons, only its picture, its HP and the time it has left.
+func _dress_panel(p: Dictionary, m) -> void:
+	var minion: bool = m.is_minion()
+	p.hands_row.visible = not minion
+	p.quick_row.visible = not minion
+	p.time_label.visible = minion
+	p.portrait.tooltip_text = "Raised from the dead: a %s" % m.def.display_name.to_lower() if minion else PORTRAIT_TIP
+	p.name_label.tooltip_text = p.portrait.tooltip_text if minion else "Character sheet (C)"
+	if minion:  # (A hero's are set every frame.)
+		for key in ["scroll_button", "ability_button", "equip_hint", "level_mark", "points_mark", "buff_ring", "shaken", "food_mark"]:
+			p[key].visible = false
+		p.portrait.self_modulate = Color.WHITE
+
+
+## The two spare positions: a real panel while somebody stands there (made the first time), else the empty box.
+func _sync_spare_panels() -> void:
+	for i in empty_panels.size():
+		var pos: int = UiLayout.PARTY_SLOTS - empty_panels.size() + i
+		var m = party.member(pos)
+		if m != null and not panels.has(pos):
+			panels[pos] = _make_panel(m)
+			_update_hp(pos)
+		if panels.has(pos):
+			panels[pos].root.visible = m != null
+		empty_panels[i].visible = m == null
+
+
+## A click on a minion: it has no pack and no sheet, so the log says what it is.
+func _on_minion(m) -> void:
+	var cursor = get_tree().get_first_node_in_group("cursor")
+	var text := "%s carries nothing." % m.name() if cursor != null and cursor.is_holding() \
+			else "%s was a %s. %d seconds left." % [m.name(), m.def.display_name.to_lower(), ceili(m.minion_left)]
+	get_tree().call_group("hud", "show_message", text)
 
 
 ## A panel with nobody in it: the six-hero layout has room for six, the party is four. Just the dark box, dimmer.

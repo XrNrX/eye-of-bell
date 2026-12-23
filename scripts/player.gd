@@ -385,7 +385,8 @@ func _process(_delta: float) -> void:
 	for i in 8:
 		var down := Input.is_physical_key_pressed(KEY_1 + i) and not Input.is_physical_key_pressed(KEY_SHIFT)  # (Shift+1..4 open the character sheets.)
 		if down and not quick_was_down[i] and not loot_open:
-			get_tree().call_group("party", "use_quick", i >> 1, i & 1)
+			if party != null and (i >> 1) < party.members.size():
+				party.use_quick(party.members[i >> 1].slot, i & 1)  # (The heroes in order: a minion among them has no keys.)
 		quick_was_down[i] = down
 
 	# Busy animating: ignore input.

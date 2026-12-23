@@ -932,7 +932,7 @@ func _belly_burst() -> void:
 	var party := get_tree().get_first_node_in_group("party")
 	var d: Vector2i = DungeonMap.player_cell - cell
 	if party != null and maxi(absi(d.x), absi(d.y)) <= def.burst_radius:
-		for m in party.members:
+		for m in party.bodies():
 			if m.is_alive():
 				party.hurt(m, CombatRules.rng().randi_range(def.burst_damage_min, def.burst_damage_max), "acid")
 	var dungeon := get_tree().get_first_node_in_group("dungeon")

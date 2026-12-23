@@ -397,7 +397,7 @@ func _make_bed(i: int) -> Dictionary:
 func _bed_input(event: InputEvent, i: int) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		get_viewport().set_input_as_handled()
-		click_hero(i)
+		click_hero(party.members[i].slot)  # (A minion may stand among them.)
 
 
 ## A hero picked at the camp (their bedroll, or their name before the rest began): a waiting level is taken now, ahead of the

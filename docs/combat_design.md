@@ -98,6 +98,17 @@ When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does
 - Nothing uses them yet: the Necromancer will (Raise Dead, Bone Armour).
 - `MonsterDef.cursed` marks what the curse made (slimes, the slug, the horror, the Warden), as `undead` marks the skeletons and the zombie. The Paladin's Judgement will read both.
 
+## Minions and the third row (C.5)
+
+- A minion is a corpse on its feet, on the party's side: a member without a class. At most two, in the spare positions (4 and 5). Until the Necromancer is built only the test room raises one (F2).
+- It has **half the HP** the monster had at the party's level (rounded up), and that monster's attack, defence, damage, crit chance and blow timing.
+- **It strikes by itself, only from the front row**, at whatever stands in front. With nothing there it holds its wind-up, so its first blow at a newcomer is not instant. It takes no -10 in the dark. Its kills pay the party's XP.
+- It is dragged like a hero. The hero it swaps with stands in the third row, who can throw, shoot and cast but never swing.
+- It carries nothing and nothing helps it: Heal and Shield are refused and cost nothing, and Bless, potions and food pass it by. Whatever strikes the whole party (gas, burning oil, acid) strikes it too. It cannot be made sick.
+- **It falls apart** after 90 seconds, at 0 HP, when the party wakes from any rest (even one cut short; its time stands still meanwhile), or when the party leaves the level (a Hearth Coal's trip counts). A hero in the third row then steps up into its place.
+- **Three rows:** front 0 and 1, middle 2 and 3, back 4 and 5. A blow from behind lands on the rearmost row that holds anyone; one from the side on that whole column. Who can swing is unchanged.
+- The party is wiped when the heroes are, whoever else is standing. Minions are saved: kind, name, HP, time left and place.
+
 ## Mana
 
 Mana comes back at **1 point per 6 seconds** (`Party.MANA_REGEN_TIME`), always, in or out of a fight. It was 1 per 2.5 s until 14 Nov 2026.

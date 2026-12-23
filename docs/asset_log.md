@@ -463,3 +463,6 @@ Art for a planned slimy level, not in the game yet. Every kept piece was made wi
 ## Corpse heaps (C.4, 23 Dec 2026, 5 generations)
 - `tools/art/pieces/corpses/bones.png` (seed 31) and `body.png` (seed 41), 128x64, `create_image_pixflux`: a bone pile with a skull for the skeletons, a shapeless carcass in dried blood for the rest. `gen_corpses.py` puts them on grey, bone and blood ramps with an ink edge -> `art/monsters/corpses/`. Three tries were rejected (two at 64x32, one that looked like a person).
 - Placeholder: the zombie, goblin, halberdier, shaman, knight, spider and rat all share the one `body` heap; the plan wants one per monster.
+
+## Minion portrait (C.5, 23 Dec 2026, no generations)
+- Placeholder: `art/portraits/minion/portrait.png` (+ `_hurt`, `_dead`), made by `tools/art/gen_minion_portrait.py` from the skull on the bone heap, with a green spark in one eye. Coarser pixels than the heroes'. The real one belongs with C.6's.

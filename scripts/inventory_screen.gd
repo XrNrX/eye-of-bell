@@ -124,8 +124,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if over >= 0:
 				slot = over
 	elif event.shift_pressed and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_4:
-		slot = event.physical_keycode - KEY_1
-	if slot >= 0 and slot < party.members.size():
+		slot = party.members[event.physical_keycode - KEY_1].slot  # (The heroes in order, minions left out.)
+	if party.member(slot) != null:
 		show_screen(slot, true)
 		get_viewport().set_input_as_handled()
 
@@ -133,7 +133,8 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Open the screen focused on this party member. Called by party_hud.gd's portrait
 ## buttons (group "inventory"), and by this screen's own strip when switching.
 func show_screen(member_slot: int, with_sheet := false) -> void:
-	focused_slot = member_slot
+	var who = party.member(member_slot)
+	focused_slot = member_slot if who != null and not who.is_minion() else party.members[0].slot  # A minion has no pack to look in.
 	sheet.visible = with_sheet
 	if not visible:
 		get_tree().call_group("audio", "play", "ui_click")
@@ -241,8 +242,9 @@ func refresh() -> void:
 	for i in backpack_slots.size():
 		backpack_slots[i].setup(self, focused_slot, InventorySlotScript.Kind.BACKPACK, i)
 		backpack_slots[i].refresh()
-	for s in strip_slots:
-		s.refresh()
+	for i in strip_slots.size():
+		strip_slots[i].member_slot = party.members[i].slot
+		strip_slots[i].refresh()
 	if sheet.visible:
 		sheet.refresh(party, focused_slot)
 		details.refresh(party, focused_slot)
