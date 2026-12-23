@@ -69,6 +69,8 @@ const VOLUME_STEP := 0.1
 ## row that has the keyboard focus (or the one last used).
 var rows := {}
 var current_kind := "master"
+var gauntlet_button: Button  # Debug builds only, with the page it opens (scripts/debug/gauntlet_menu.gd).
+var gauntlet_page: Control
 var fog_button: Button      # "FOG: ON" / "FOG: OFF".
 var shadows_button: Button  # "SPELL SHADOWS: ON" / "SPELL SHADOWS: OFF".
 var flash_button: Button    # "FLASHING: REDUCED" / "FLASHING: NORMAL".
@@ -176,6 +178,15 @@ func _ready() -> void:
 		menu_box.move_child(room_button, quit_button.get_index())
 		room_button.pressed.connect(_click)
 		room_button.pressed.connect(_enter_test_room)
+		if ResourceLoader.exists(DungeonMap.GAUNTLET_PATH) and not DungeonMap.test_room_only():  # The playtest level, next to the test room.
+			gauntlet_button = options_button.duplicate()
+			gauntlet_button.unique_name_in_owner = false
+			gauntlet_button.name = "GauntletButton"
+			gauntlet_button.text = "GAUNTLET"
+			menu_box.add_child(gauntlet_button)
+			menu_box.move_child(gauntlet_button, room_button.get_index() + 1)
+			gauntlet_button.pressed.connect(_click)
+			gauntlet_button.pressed.connect(_show_gauntlet)
 		if DungeonMap.test_room_only():  # The sandbox build: no New Game, no Load, just the room.
 			new_game_button.visible = false
 			load_button.visible = false
@@ -199,14 +210,15 @@ func _fit_menu() -> void:
 	var shown := menu_box.get_children().filter(func(b): return b is Button and b.visible).size()
 	if shown <= 7:
 		return
-	menu_box.add_theme_constant_override("separation", 4)
+	var tight := shown > 10
+	menu_box.add_theme_constant_override("separation", 2 if tight else 4)
 	for b in menu_box.get_children():
 		if not b is Button:
 			continue
 		for state in ["normal", "hover", "focus", "pressed", "disabled"]:
 			var box: StyleBox = b.get_theme_stylebox(state).duplicate()
-			box.content_margin_top = 5
-			box.content_margin_bottom = 5
+			box.content_margin_top = 3 if tight else 5
+			box.content_margin_bottom = 3 if tight else 5
 			b.add_theme_stylebox_override(state, box)
 
 
@@ -238,6 +250,18 @@ func _unhandled_input(event: InputEvent) -> void:
 func _enter_test_room() -> void:
 	DungeonMap.use_level(DungeonMap.TEST_ROOM_PATH)
 	get_tree().change_scene_to_file(MAIN_SCENE)
+
+
+func _show_gauntlet() -> void:
+	gauntlet_page = load("res://scripts/debug/gauntlet_menu.gd").new()
+	root_ui.add_child(gauntlet_page)
+	menu_box.visible = false
+	title.visible = false
+	gauntlet_page.closed.connect(func():
+		gauntlet_page.queue_free()
+		menu_box.visible = true
+		title.visible = true
+		gauntlet_button.grab_focus())
 
 
 func _on_demo_pressed() -> void:

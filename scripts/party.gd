@@ -1195,6 +1195,8 @@ func _on_ambush_xp(_id: String) -> void:
 func add_xp(amount: int, reason := "") -> void:
 	if amount <= 0:
 		return
+	if DungeonMap.tuning != null:
+		amount = DungeonMap.tuning.scale_xp(amount, DungeonMap.player_cell)
 	var before := earned_level()
 	xp += amount
 	xp_awards.append([amount, reason])
@@ -2183,6 +2185,14 @@ func _turn_undead(m: Member) -> String:
 ## Otherwise it spends the mana and starts the caster's action cooldown. Returns
 ## whether it was cast.
 func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
+	var who := member(slot)
+	var done := _cast(slot, hand, spell, target_slot)
+	if done and who != null:
+		Events.send(get_tree(), "ability_used", [who.hero_index, spell])
+	return done
+
+
+func _cast(slot: int, hand: int, spell: Resource, target_slot: int) -> bool:
 	var m := member(slot)
 	if m == null or not m.is_alive() or m.cooldown_left > 0.0:
 		return false

@@ -100,6 +100,8 @@ signal minion_raised(minion: String, was: Resource)
 signal minion_fell(minion: String, was: Resource)
 
 # Sent by Party.hurt, Party.cast (mana_low) and the fight tracker.
+signal monster_hurt(monster: Node, amount: int, by: int)  # Sent by Monster.take_hit: HP it really lost, and the hero_index who struck (-1: a minion, or nobody).
+signal ability_used(hero: int, spell: Resource)  # Sent by Party.cast: a spell, class ability or song took effect.
 signal hero_hurt(hero: int, amount: int, source: String)  # Sent by Party.hurt: a hero lost HP (source: "monster", "sickness"...).
 signal fight_started                                      # Sent by the fight tracker (fight_tracker.gd): the first blow, or a monster noticed the party.
 signal fight_ended                                        # ...and quiet again: nothing struck for a few seconds and no monster aware.

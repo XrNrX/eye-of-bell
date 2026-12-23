@@ -23,6 +23,7 @@ var player: Node
 var dungeon: Node
 var camp: Node
 var clock := 0.0
+var longest := LONGEST
 var over := ""               # "stairs", "wiped", "stuck: ..."
 var waited := 0.0
 var fought := 0.0
@@ -259,7 +260,7 @@ func _tick() -> void:
 	await process_frame
 	var delta := 1.0 / 30.0
 	clock += delta
-	if clock > LONGEST and over == "":
+	if clock > longest and over == "":
 		over = "too long"
 	if party.fight.in_fight:
 		fought += delta

@@ -44,35 +44,44 @@ const MAIN_SCENE := "res://scenes/main.tscn"
 static var pending := {}
 
 
-static func has_save() -> bool:
-	return FileAccess.file_exists(path)
+## The file loading reads: `path`, except on a playtest level that keeps its own saves (DungeonMap.tuning).
+static func slot() -> String:
+	return DungeonMap.tuning.save_slot() if DungeonMap.tuning != null else path
+
+
+static func has_save(file := "") -> bool:
+	return FileAccess.file_exists(file if file != "" else slot())
 
 
 ## Write the current run to disk. Returns "" on success or why it failed.
 static func save(tree: SceneTree) -> String:
 	if not DungeonMap.level_saveable():
 		return "This level can't be saved."  # (The test room, or a level built from the editor.)
+	return save_to(tree, path)
+
+
+static func save_to(tree: SceneTree, file: String) -> String:
 	var data := serialize(tree)
 	if data.is_empty():
 		return "Nothing to save."
-	var tmp := path + ".tmp"
+	var tmp := file + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return "Couldn't write the save file."
 	f.store_string(JSON.stringify(data, "\t"))
 	f.close()
-	if DirAccess.rename_absolute(tmp, path) != OK:  # Replace the old save only once the new one is complete.
-		DirAccess.remove_absolute(path)
-		DirAccess.rename_absolute(tmp, path)
+	if DirAccess.rename_absolute(tmp, file) != OK:  # Replace the old save only once the new one is complete.
+		DirAccess.remove_absolute(file)
+		DirAccess.rename_absolute(tmp, file)
 	return ""
 
 
 ## Read the file. Returns {} with `error` explaining if it can't be used. A usable file is upgraded to the current layout
 ## and has passed `validate`.
-static func read_file() -> Dictionary:
-	if not has_save():
+static func read_file(file := "") -> Dictionary:
+	if not has_save(file):
 		return {"error": "There is no saved game."}
-	var text := FileAccess.get_file_as_string(path)
+	var text := FileAccess.get_file_as_string(file if file != "" else slot())
 	var parsed = JSON.parse_string(text)  # (A truncated file does not parse.)
 	if not (parsed is Dictionary):
 		return {"error": "The save file is damaged."}
@@ -140,8 +149,8 @@ static func _script(script_path: String) -> GDScript:
 
 ## Load the saved game: reload the main scene and apply the file to it. Returns ""
 ## on success or why it can't (the file is checked first: a bad one changes nothing).
-static func load_game(tree: SceneTree) -> String:
-	var data := read_file()
+static func load_game(tree: SceneTree, file := "") -> String:
+	var data := read_file(file)
 	if data.has("error"):
 		return data.error
 	pending = data

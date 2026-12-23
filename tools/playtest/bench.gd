@@ -2,7 +2,7 @@ extends SceneTree
 ## THE BENCH, for balance checks (roadmap C.11, C.16): each class swings or shoots thousands of times at a monster of the party's level that
 ## stands still, through Party.act, and the damage a second is compared with docs/design/new_classes_plan.md section 3. Then what a raised
 ## minion is worth beside the Fighter. Prints Markdown tables. tools/ is never shipped.
-##   "$G" --headless --path . -s tools/playtest/bench.gd            (-- front: only the front line's table)
+##   "$G" --headless --path . -s tools/playtest/bench.gd            (-- front: only the front line's table; -- high: the front line at levels 10 to 20)
 ## Points: level 5 has 20 in the first key score; level 20 has 40 in each of two (Strength or Dexterity, then Constitution or Strength).
 
 const CombatRules := preload("res://scripts/combat_rules.gd")
@@ -38,6 +38,10 @@ func _init() -> void:
 	await process_frame
 	print("dark penalty here: %d" % party.dark_penalty())
 
+	if "high" in OS.get_cmdline_user_args():
+		await _high()
+		quit()
+		return
 	var levels := [[1, "skeleton"], [5, "skeleton_guard"], [20, "skeleton_guard"]]
 	print("\n| Front line | Level 1, skeleton | Level 5, guard | Level 20, guard |\n|---|---|---|---|")
 	var swords := ["", "long_sword", "long_sword"]
@@ -87,6 +91,29 @@ func _init() -> void:
 			print("| %s, Dear departed | %d | %d | %d | %d | %.1f |" % [kind, level, party.stats(raised).max_hp, party.stats(raised).defence, _toughness(raised, "skeleton_guard"), float(dealt) / SWINGS / raised.was.attack_interval])
 			party.dismiss_minions(true)
 	quit()
+
+
+## The Fighter (three weapons), the Barbarian and the Monk at levels 10 to 20 against a guard, all perks. The Monk's counters are not in it
+## (play_gauntlet.gd with and without counters=0 shows them).
+func _high() -> void:
+	var fighter := ["cleave", "brutal", "second_wind", "executioner"]
+	for row in [
+			["Fighter, long sword", "fighter", ["long_sword", "shield"], fighter, false],
+			["Fighter, war hammer", "fighter", ["war_hammer", "shield"], fighter, false],
+			["Fighter, Azure Brand", "fighter", ["azure_brand", "shield"], fighter, false],
+			["Barbarian, long sword, never raging", "barbarian", ["long_sword", ""], [], false],
+			["Barbarian, long sword, always raging", "barbarian", ["long_sword", ""], [], true],
+			["Barbarian, Azure Brand, always raging", "barbarian", ["azure_brand", ""], [], true],
+			["Monk, Two hands", "monk", ["", ""], ["open_hand", "two_hands", "echo", "no_mind"], false],
+			["Monk, Iron fist", "monk", ["", ""], ["open_hand", "iron_fist", "echo", "no_mind"], false]]:
+		for level in range(10, 21):
+			var m = _dress(0, row[1], level, {"hands": row[2], "armour": "" if row[1] == "monk" else "leather_armour"}, ["strength", "constitution"], true)
+			for p in m.def.perks:
+				if p.id in row[3]:
+					m.perk_choices[p.level] = p.id
+			m.hp = party.stats(m).max_hp
+			var own: float = await _hammer(m, 0, "skeleton_guard", row[4])
+			print("HIGH | %s | %d | %.1f | %d" % [row[0], level, own, _toughness(m, "skeleton_guard")])
 
 
 ## This class in position `slot` at this level, with this gear, its points spent on `scores` (20 on the first at level 5, 40 on each at 20).

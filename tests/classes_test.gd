@@ -120,12 +120,21 @@ func _check_screen() -> void:
 	for hero in 4:
 		while screen.defs[hero].class_id != NEW[0][hero]:
 			screen.step_class(hero, 1)
+	check("an unfinished class is greyed and says so", screen.cards[1].get_children().any(func(c): return c is TextureRect and c.modulate == PartyScreen.UNFINISHED)
+			and screen.cards[1].get_children().any(func(c): return c is Label and c.text.begins_with("Not finished yet")))
+	check("nobody can start with one", screen.play_button.disabled)
+	screen._play()
+	await _settle()
+	check("not even with a stray press", current_scene == screen)
+	screen.step_class(1, 1)
+	screen.step_class(1, 1)
+	check("back to a finished class, PLAY lights again", screen.defs[1].class_id == "cleric" and not screen.play_button.disabled)
 	screen.swap(0, 1)
 	screen.play_button.pressed.emit()
 	await _settle()
 	var party := get_first_node_in_group("party")
-	check("PLAY starts with the classes chosen, in the chosen order", _ids(party) == ["druid", "barbarian", "ranger", "necromancer"])
-	check("the choice waits for a restart", PartySetup.classes == {0: "barbarian", 1: "druid", 2: "ranger", 3: "necromancer"})
+	check("PLAY starts with the classes chosen, in the chosen order", _ids(party) == ["cleric", "barbarian", "ranger", "necromancer"])
+	check("the choice waits for a restart", PartySetup.classes == {0: "barbarian", 2: "ranger", 3: "necromancer"})
 
 
 func _check_party(four: Array) -> void:

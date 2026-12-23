@@ -71,6 +71,8 @@ const ESTATE_PATH := "res://levels/estate.gd"  # The menu's ESTATE: a short walk
 const SUMP_PATH := "res://levels/sump.gd"  # The menu's THE SUMP: the slime level (THEME "slime"; tools/art/gen_slime_tiles.py), home of the giant slug. A prototype: it cannot be saved.
 const VOX_PROTO_ID := "vox_proto"  # The menu's VOX PROTO: floor 1 drawn in voxels (voxel_builder.gd). A look prototype: it cannot be saved.
 const DEMO_1_PATH := "res://levels/demo_1.gd"  # Demo level 1 (built from mapBell.png by tools/level/gen_demo_1.py): a real level that can be saved, unlike the test room.
+const GAUNTLET_PATH := "res://levels/gauntlet.gd"  # The menu's GAUNTLET (debug builds only): six zones of fights, a camp after each (tools/level/gen_gauntlet.py).
+const GAUNTLET_TOOLS := "res://scripts/debug/gauntlet.gd"  # Runs it: gates, ambushes, camp saves, the report.
 const EDITOR_PATH := "res://scripts/debug/dungeon_editor.gd"  # F10: the dungeon editor (debug builds only, like the tools).
 const EDITOR_PLAY_ID := "editor:play"  # The level id of a level built from the editor's paper (E.4): it cannot be saved.
 const TOOLS_PATH := "res://scripts/debug/test_room_tools.gd"  # F12, the debug keys and the help overlay (debug builds only).
@@ -118,6 +120,7 @@ static func use_level_data(data: Dictionary, id := FLOOR_1_ID) -> void:
 	voxel_look = id == VOX_PROTO_ID
 	theme = str(data.get("THEME", ""))   # Not one of LEVEL_FIELDS (floor 1 has none): the set of wall, floor and ceiling pictures a level uses ("" the dungeon's own, "estate", "slime").
 	level_path = "" if id == FLOOR_1_ID else id
+	tuning = load(data.TUNING) if data.has("TUNING") else null
 	var floor_one: Dictionary = load(FLOOR_1_PATH).get_script_constant_map()
 	for f in LEVEL_FIELDS:
 		var value = data[f] if data.has(f) else _empty_like(floor_one[f])
@@ -221,6 +224,9 @@ static func use_vox_proto() -> void:
 	use_level_data(load(FLOOR_1_PATH).get_script_constant_map(), VOX_PROTO_ID)
 
 
+## A playtest level's own numbers, or null for every real level: the resource its TUNING const names (scripts/debug/gauntlet_config.gd):
+## HP, damage and XP by zone (Monster.max_hp / scaled, Party.add_xp) and where its saves go (SaveGame.slot).
+static var tuning: Resource = null
 static var theme := ""            # The level's tile theme (see use_level_data): the builder and wall_decor.gd pick their textures by it.
 static var voxel_look := false  # The level is drawn in voxels (voxel_builder.gd): set by use_level_data for VOX_PROTO_ID.
 static var explored := {}        # Cells the party has seen, for the maps' fog of war (cell -> true); saved.

@@ -66,6 +66,7 @@ const SQUEEZE_BULGE := 0.6  # How much wider it gets for each bit it is squashed
 static var _art_height_cache := {}  # Per sheet: the most opaque rows any frame has.
 var _squeeze := 1.0               # Its height as a share of the art's (1: as drawn).
 var _base_scale := Vector3.ONE    # The sprite's resting scale (squeezed under the ceiling, or 1).
+var zone := -1  # Which zone of a tuned playtest level it was placed in (DungeonMap.tuning): its HP and damage are scaled by it. Saved there.
 var max_hp_override := 0  # Above 0: its max HP instead of the MonsterDef's (a merged swarm slime: what its parts had). Saved.
 var swarm_size := 0        # A merged swarm slime: how many small slimes it is made of (0: its MonsterDef's swarm_size). Saved.
 var wobble_left := 0.0     # Seconds a just-merged swarm slime still wobbles and glows (slime_swarm.gd).
@@ -92,6 +93,7 @@ var _swinging := false  # The attack animation is playing and the blow lands whe
 func setup(monster_def: Resource, start_cell: Vector2i) -> void:
 	def = monster_def
 	cell = start_cell
+	zone = DungeonMap.tuning.zone_of(start_cell) if DungeonMap.tuning != null else -1
 	hp = max_hp()
 
 
@@ -99,11 +101,15 @@ func setup(monster_def: Resource, start_cell: Vector2i) -> void:
 func max_hp() -> int:
 	if max_hp_override > 0:
 		return max_hp_override
-	return Levelling.monster_max_hp(def)
+	var most := Levelling.monster_max_hp(def)
+	return most if zone < 0 or DungeonMap.tuning == null else DungeonMap.tuning.scale_hp(most, zone)
 
 
 func scaled() -> Object:
-	return Levelling.monster_stats(def)
+	var numbers := Levelling.monster_stats(def)
+	if zone >= 0 and DungeonMap.tuning != null:
+		DungeonMap.tuning.scale_damage(numbers, zone)
+	return numbers
 
 
 func _ready() -> void:
@@ -235,7 +241,7 @@ func save_state() -> Dictionary:
 	var list := []
 	for entry in statuses.values():
 		list.append({"def": entry.def.resource_path, "left": entry.left, "source": entry.source})
-	return {"def": def.resource_path, "cell": [cell.x, cell.y], "hp": hp, "attack_cooldown": attack_cooldown,
+	return {"def": def.resource_path, "cell": [cell.x, cell.y], "zone": zone, "hp": hp, "attack_cooldown": attack_cooldown,
 			"statuses": list, "boss_seen": _boss_seen, "smelled": smelled, "holds": holds_ground, "burst": burst_done, "max_hp": max_hp_override, "size": swarm_size}
 
 
@@ -243,6 +249,7 @@ func save_state() -> Dictionary:
 func load_state(d: Dictionary) -> void:
 	max_hp_override = int(d.get("max_hp", 0))  # (A merged swarm slime's own maximum; an older save has none.)
 	swarm_size = int(d.get("size", 0))
+	zone = int(d.get("zone", zone))  # (It may have been lured out of the one it belongs to.)
 	burst_done = bool(d.get("burst", false))
 	holds_ground = bool(d.get("holds", false))  # (An older save has none: it wanders.)
 	smelled = bool(d.get("smelled", false))
@@ -785,6 +792,7 @@ func take_hit(result: Dictionary) -> void:
 	var party := get_tree().get_first_node_in_group("party")
 	if party != null and party.has_method("perk_damage") and int(result.get("by", -1)) >= 0:
 		result.damage = party.perk_damage(int(result.by), self, int(result.damage))  # Smite, Executioner (the striker's perks).
+	Events.send(get_tree(), "monster_hurt", [self, mini(maxi(hp, 0), int(result.damage)), int(result.get("by", -1))])
 	hp -= result.damage
 	get_tree().call_group("enemy_bars", "monster_hit", self, result.damage, crit)
 	if gripping and hp > 0:  # Hurt it enough and the tentacles let go (MonsterDef.grab_break_damage).

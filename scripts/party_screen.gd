@@ -42,6 +42,7 @@ const ARROW_SIZE := Vector2(18, 14)
 const CLASS_WIDTH := 92.0
 const KIT_SIZE := 24.0
 const DRAG_THRESHOLD := 4.0
+const UNFINISHED := Color(0.32, 0.32, 0.36)  # The portrait of a class that cannot be played yet.
 const HOVER := Color(1.15, 1.13, 1.08)
 
 var defs: Array[Resource] = []
@@ -141,7 +142,14 @@ func _on_editor_closed() -> void:
 	play_button.grab_focus()
 
 
+## A class still being built is shown greyed: nobody can start with it yet.
+func _unfinished() -> bool:
+	return defs.any(func(def): return def.unfinished)
+
+
 func _play() -> void:
+	if _unfinished():
+		return
 	PartySetup.clear()
 	PartySetup.formation = formation.duplicate()
 	for i in scores.size():
@@ -247,6 +255,8 @@ func _rebuild_cards() -> void:
 		add_child(card)
 		move_child(card, back_button.get_index())  # Under the drag's outline and picture.
 		cards.append(card)
+	play_button.disabled = _unfinished()
+	play_button.tooltip_text = "A hero of an unfinished class is in the party." if play_button.disabled else ""
 
 
 func _make_card(pos: int, hero: int, numbers: RefCounted) -> Control:
@@ -260,14 +270,16 @@ func _make_card(pos: int, hero: int, numbers: RefCounted) -> Control:
 	card.mouse_entered.connect(func(): card.self_modulate = HOVER)
 	card.mouse_exited.connect(func(): card.self_modulate = Color.WHITE)
 
-	_picture(Portraits.texture(def, looks[hero]), PORTRAIT, card)
+	var face := _picture(Portraits.texture(def, looks[hero]), PORTRAIT, card)
+	if def.unfinished:
+		face.modulate = UNFINISHED
 	var width := CARD_SIZE.x - TEXT_X - 12.0
 	_label(names[hero] if names[hero] != "" else def.hero_name, Vector2(TEXT_X, 11), width, TORCH_300, 8, HORIZONTAL_ALIGNMENT_LEFT, card)
 	_arrow("<", Vector2(TEXT_X, 20), step_class.bind(hero, -1), card)
 	_label(def.display_name, Vector2(TEXT_X + ARROW_SIZE.x, 23), CLASS_WIDTH, STONE_100, 8, HORIZONTAL_ALIGNMENT_CENTER, card)
 	_arrow(">", Vector2(TEXT_X + ARROW_SIZE.x + CLASS_WIDTH, 20), step_class.bind(hero, 1), card)
 	_label(ClassList.ROLE_NAMES[def.role], Vector2(TEXT_X, 23), width, STONE_300, 8, HORIZONTAL_ALIGNMENT_RIGHT, card)
-	_label(def.summary, Vector2(TEXT_X, 37), width, BONE_300, 8, HORIZONTAL_ALIGNMENT_LEFT, card, 2)
+	_label(def.summary if not def.unfinished else "Not finished yet. Choose another class.", Vector2(TEXT_X, 37), width, BONE_300, 8, HORIZONTAL_ALIGNMENT_LEFT, card, 2)
 
 	var x := TEXT_X
 	for stat in [["HP", numbers.max_hp], ["Mana", numbers.max_mana], ["Attack", numbers.attack], ["Defence", numbers.defence]]:
@@ -375,10 +387,11 @@ func _make_theme() -> Theme:
 	t.set_color("font_hover_color", "Button", TORCH_300)
 	t.set_color("font_focus_color", "Button", TORCH_300)
 	t.set_color("font_pressed_color", "Button", TORCH_500)
-	for state in ["normal", "hover", "focus", "pressed"]:
+	t.set_color("font_disabled_color", "Button", STONE_300)
+	for state in ["normal", "hover", "focus", "pressed", "disabled"]:
 		var box := StyleBoxFlat.new()
 		box.bg_color = STONE_900
-		box.border_color = RUST_700 if state == "normal" else TORCH_500
+		box.border_color = RUST_700 if state in ["normal", "disabled"] else TORCH_500
 		box.set_border_width_all(2)
 		t.set_stylebox(state, "Button", box)
 	return t
