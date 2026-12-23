@@ -427,6 +427,50 @@ func slime_merge(cell: Vector2i) -> bool:
 	return true
 
 
+const MonsterBolt := preload("res://scripts/monster_bolt.gd")
+const DRAIN_SECONDS_PER_TILE := 0.14
+const RAISE_SCALE := 1.7
+const SHARDS_SCALE := 1.6
+
+
+## Life Drain: a red wisp (PixelLab VFX, art/spells/necromancer/bolt_sheet) torn out of the monster flies back to the party.
+func life_drain(from_cell: Vector2i, to_cell: Vector2i) -> void:
+	var bolt := MonsterBolt.new()
+	add_child(bolt)
+	var start := DungeonMap.cell_to_world(from_cell) + Vector3(0, 0.95, 0)
+	var end := DungeonMap.cell_to_world(to_cell) + Vector3(0, 0.75, 0)
+	var short := (start - end)
+	short.y = 0.0
+	var tiles := maxf(1.0, Vector2(to_cell - from_cell).length())
+	bolt.launch("necromancer", start, end + short.normalized() * 0.4, tiles * DRAIN_SECONDS_PER_TILE + 0.1)
+
+
+## Raise Dead: a grave opens on the tile, dark fingers claw up out of it and little skulls drift off (PixelLab VFX, raise_sheet).
+func raise_dead(cell: Vector2i) -> void:
+	_on_tile("raise", cell, RAISE_SCALE, 0.62)
+
+
+## Parting gift: a minion's bones burst over a monster (PixelLab VFX, shards_sheet).
+func bone_shards(cell: Vector2i) -> void:
+	_on_tile("shards", cell, SHARDS_SCALE, 0.9)
+
+
+## One of the Necromancer's one-shots standing on a tile, a little toward the party; drawn normally, not added.
+func _on_tile(sheet_name: String, cell: Vector2i, scale_by: float, height: float) -> void:
+	var sheet := _sheet("necromancer", sheet_name)
+	if sheet.is_empty():
+		return
+	var flip: MeshInstance3D = Flipbook.new()
+	flip.setup(sheet.texture, sheet.frames, sheet.fps, false, Config.get_config().fb_pixel_size, Color(1, 1, 1), false, scale_by)
+	var toward := DungeonMap.cell_to_world(DungeonMap.player_cell) - DungeonMap.cell_to_world(cell)
+	toward.y = 0.0
+	flip.position = DungeonMap.cell_to_world(cell) + Vector3(0, height, 0) + toward.normalized() * 0.35
+	add_child(flip)
+	live += 1
+	flip.finished.connect(func():
+		live -= 1)
+
+
 ## A flask of oil smashes on a tile (oil_field.gd): the splash plays (PixelLab VFX, art/spells/oil/burst_sheet.png), drawn normally, not added.
 func oil_burst(cell: Vector2i) -> void:
 	var sheet := _sheet("oil", "burst")

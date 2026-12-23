@@ -1454,6 +1454,17 @@ func _check_game() -> void:
 		heard.append("" if singer.songs.is_empty() else singer.songs[0].spell.song)
 	check("Home goes through a Bard's songs to silence", heard == ["marching", "supper", "patience", ""])
 	party.load_state(stood)
+	tools.change_class(load("res://data/party/necromancer.tres"))
+	var raiser = party.members.filter(func(m): return m.class_id() == "necromancer")[0]
+	raiser.mana = 0.0
+	press.call(KEY_PAGEUP)
+	var grave: Vector2i = player.cell + player.DIRS[player.facing]
+	var corpses: Node = get_first_node_in_group("dungeon").corpses
+	check("Page Up lays a corpse in front and fills his mana", corpses.corpse_at(grave) != null and raiser.mana == float(party.stats(raiser).max_mana))
+	check("...which he raises", party.cast(raiser.slot, party.ABILITY_HAND, load("res://data/spells/raise_dead.tres")) and party.minions.size() == 1)
+	party.dismiss_minions(true)
+	corpses.clear()
+	party.load_state(stood)
 	tools._spawn("res://data/monsters/slime.tres")
 	check("V spawns a monster in front", get_nodes_in_group("monsters").size() == 1)
 	tools._open_spawn_list()

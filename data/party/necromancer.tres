@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=7 format=3]
+[gd_resource type="Resource" load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/character_def.gd" id="def"]
 [ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="hand"]
@@ -6,13 +6,24 @@
 [ext_resource type="Texture2D" path="res://art/portraits/necromancer/portrait_hurt.png" id="face_hurt"]
 [ext_resource type="Texture2D" path="res://art/portraits/necromancer/portrait_dead.png" id="face_dead"]
 [ext_resource type="Resource" path="res://data/items/dagger.tres" id="dagger"]
+[ext_resource type="Resource" path="res://data/spells/raise_dead.tres" id="raise_dead"]
+[ext_resource type="Resource" path="res://data/spells/life_drain.tres" id="life_drain"]
+[ext_resource type="Resource" path="res://data/spells/bone_armour.tres" id="bone_armour"]
+[ext_resource type="Resource" path="res://data/perks/dear_departed.tres" id="dear_departed"]
+[ext_resource type="Resource" path="res://data/perks/long_goodbye.tres" id="long_goodbye"]
+[ext_resource type="Resource" path="res://data/perks/second_helping.tres" id="second_helping"]
+[ext_resource type="Resource" path="res://data/perks/good_posture.tres" id="good_posture"]
+[ext_resource type="Resource" path="res://data/perks/keepsakes.tres" id="keepsakes"]
+[ext_resource type="Resource" path="res://data/perks/marrow.tres" id="marrow"]
+[ext_resource type="Resource" path="res://data/perks/parting_gift.tres" id="parting_gift"]
+[ext_resource type="Resource" path="res://data/perks/one_of_the_family.tres" id="one_of_the_family"]
+[ext_resource type="Resource" path="res://data/perks/shared_cup.tres" id="shared_cup"]
 
 [resource]
 script = ExtResource("def")
 display_name = "Necromancer"
 class_id = "necromancer"
 role = "caster"
-unfinished = true
 hero_name = "Aubrey"
 random_names = PackedStringArray("Mortimer", "Lavinia", "Ambrose", "Cordelia", "Silas", "Prudence", "Crispin", "Octavia")
 summary = "Raises the dead, politely. Steals life."
@@ -44,3 +55,6 @@ gains_second = {}
 gains_fourth = {"defence": 1}
 key_scores = PackedStringArray("intelligence", "constitution")
 odd_scores = PackedStringArray("strength")
+no_holy_healing = true
+abilities = Array[Resource]([ExtResource("raise_dead"), ExtResource("life_drain"), ExtResource("bone_armour")])
+perks = Array[Resource]([ExtResource("dear_departed"), ExtResource("long_goodbye"), ExtResource("second_helping"), ExtResource("good_posture"), ExtResource("keepsakes"), ExtResource("marrow"), ExtResource("parting_gift"), ExtResource("one_of_the_family"), ExtResource("shared_cup")])

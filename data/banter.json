@@ -1,5 +1,7 @@
 {
 	"odd_score": {"chance": 1.0, "cooldown": 0, "lines": [
+			{"speaker": "necromancer", "about": "self", "urgent": true, "if": {"score": "strength"}, "text": "I shan't lift. I have people for that."},
+			{"speaker": "necromancer", "about": "self", "urgent": true, "if": {"score": "strength"}, "text": "Muscle. It does come off so easily."},
 			{"speaker": "ranger", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "Read a book once. Dry. Needed salt."},
 			{"speaker": "ranger", "about": "self", "urgent": true, "if": {"score": "wisdom"}, "text": "Don't eat the red ones. That's wisdom."},
 			{"speaker": "bard", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "I read a book. It had no tunes."},
@@ -99,6 +101,7 @@
 		"chance": 1.0,
 		"cooldown": 6,
 		"lines": [
+			{"speaker": "necromancer", "about": "other", "text": "I could help {target}. No? Fine."},
 			{"speaker": "ranger", "about": "other", "text": "Cover {target}. Rats come quick."},
 			{"speaker": "bard", "about": "other", "text": "{target} dies nobly. Revised."},
 			{"speaker": "bard", "about": "other", "text": "I'll give {target} a better death."},
@@ -122,6 +125,7 @@
 		"chance": 1.0,
 		"cooldown": 4,
 		"lines": [
+			{"speaker": "necromancer", "about": "self", "text": "Was I gone? How rude of me."},
 			{"speaker": "ranger", "about": "self", "text": "Lost a day. Who ate my boots?"},
 			{"speaker": "bard", "about": "other", "text": "A return. The crowd weeps."},
 			{"speaker": "bard", "about": "self", "text": "Was I tragic? Tell me I was tragic."},
@@ -151,6 +155,7 @@
 		"chance": 1.0,
 		"cooldown": 15,
 		"lines": [
+			{"speaker": "necromancer", "about": "self", "text": "Forgive me. I'm quite used up."},
 			{"speaker": "bard", "about": "self", "text": "Not now. I'm mid-chorus."},
 			{"speaker": "barbarian", "about": "other", "actor": "mage", "text": "Hit it with the book, then."},
 			{"speaker": "cleric", "about": "self", "text": "My god is not a well you can keep drawing from."},
@@ -167,6 +172,7 @@
 		"chance": 0.2,
 		"cooldown": 40,
 		"lines": [
+			{"speaker": "necromancer", "if": {"food": true}, "text": "Is that a finger? May I keep it?"},
 			{"speaker": "ranger", "if": {"food": true}, "text": "Smell it first. Then eat it anyway."},
 			{"speaker": "bard", "text": "A gleaming prize, I'll call it."},
 			{"speaker": "cleric", "in_fight": false, "text": "The Light provides.", "reply": [{"speaker": "thief", "text": "Then it can carry the bags."}]},
@@ -211,6 +217,7 @@
 		"chance": 0.5,
 		"cooldown": 30,
 		"lines": [
+			{"speaker": "necromancer", "text": "Try not to break them. I need them."},
 			{"speaker": "ranger", "text": "Keep low. Let me work."},
 			{"speaker": "bard", "text": "Verse four. The heroes, unafraid."},
 			{"speaker": "barbarian", "text": "Good. Something to hit."},
@@ -358,6 +365,7 @@
 		"chance": 0.8,
 		"cooldown": 20,
 		"lines": [
+			{"speaker": "necromancer", "text": "The dark. How restful."},
 			{"speaker": "ranger", "text": "Eyes adjust. Mostly."},
 			{"speaker": "bard", "text": "And darkness fell. Good line."},
 			{"speaker": "barbarian", "text": "The dark took it. I'll take it back."},
@@ -369,6 +377,7 @@
 		"chance": 1.0,
 		"cooldown": 0,
 		"lines": [
+			{"speaker": "necromancer", "text": "What a frame. I'd love to keep him."},
 			{"speaker": "ranger", "text": "Big. Slow. Aim for the joints."},
 			{"speaker": "bard", "text": "At last, a villain I can rhyme."},
 			{"speaker": "barbarian", "text": "Big one. More to hit."},
@@ -383,6 +392,7 @@
 		"chance": 1.0,
 		"cooldown": 0,
 		"lines": [
+			{"speaker": "necromancer", "priority": -1, "chance": 0.15, "rest": 90, "if": {"bones": true}, "text": "Oh, that one had lovely bones."},
 			{"speaker": "ranger", "priority": -1, "chance": 0.4, "rest": 90, "if": {"monster": "Plague Rat"}, "text": "That's supper."},
 			{"speaker": "ranger", "priority": -1, "chance": 0.25, "rest": 180, "if": {"monster": "Slime"}, "text": "Tastes of nothing. Filling, though."},
 			{"speaker": "bard", "priority": -1, "chance": 0.1, "rest": 120, "text": "Another foe for the second verse."},
@@ -453,6 +463,43 @@
 		]
 	},
 	"drain_tentacle": {"chance": 0.6, "cooldown": 90, "lines": [{"speaker": "mage", "in_fight": false, "text": "Did the drain just... look at me?", "reply": [{"speaker": "fighter", "text": "It's a drain."}]}, {"speaker": "thief", "in_fight": false, "text": "Something just waved at us. From a drain."}]},
+	"minion_raised": {
+		"chance": 1.0,
+		"cooldown": 10,
+		"lines": [
+			{"speaker": "necromancer", "text": "This is {minion}. {minion} was a {was}."},
+			{"speaker": "necromancer", "text": "Up you get, {minion}. There's a dear."}
+		]
+	},
+	"minion_fell": {
+		"chance": 1.0,
+		"cooldown": 10,
+		"lines": [
+			{"speaker": "necromancer", "text": "Goodbye, {minion}. You were good."},
+			{"speaker": "necromancer", "text": "Oh, {minion}. All over the floor."}
+		]
+	},
+	"heal_refused": {
+		"chance": 1.0,
+		"cooldown": 15,
+		"lines": [
+			{"speaker": "necromancer", "about": "target", "text": "I'm not offended. I'm used to it."}
+		]
+	},
+	"life_drain": {
+		"chance": 0.35,
+		"cooldown": 40,
+		"lines": [
+			{"speaker": "necromancer", "about": "self", "text": "Just a sip."}
+		]
+	},
+	"bone_armour": {
+		"chance": 0.6,
+		"cooldown": 30,
+		"lines": [
+			{"speaker": "necromancer", "about": "other", "text": "Wear it. They'd have wanted that."}
+		]
+	},
 	"song_started": {
 		"chance": 1.0,
 		"cooldown": 30,
@@ -526,6 +573,8 @@
 		]
 	},
 	"hero_levelled": {"chance": 1.0, "cooldown": 4, "lines": [
+			{"speaker": "necromancer", "about": "self", "text": "How kind. I feel almost warm."},
+			{"speaker": "necromancer", "about": "self", "text": "Better. Do forgive the smell."},
 			{"speaker": "ranger", "about": "self", "text": "Sharper. Still hungry."},
 			{"speaker": "ranger", "about": "self", "text": "Steadier hands. Same boots."},
 			{"speaker": "bard", "about": "self", "text": "Even better. Somebody write that down."},

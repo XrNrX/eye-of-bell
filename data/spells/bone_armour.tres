@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/spell_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+display_name = "Bone Armour"
+sound = "bone_armour"
+effect = "bone_armour"
+mana_cost = 3
+target = 1
+uses_corpse = true
+buff_defence = 3
+buff_group = "shell"
+duration = 40.0

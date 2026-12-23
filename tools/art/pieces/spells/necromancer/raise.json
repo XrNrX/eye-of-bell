@@ -1,0 +1,599 @@
+{
+ "frames": [
+  {
+   "filename": "raise-dead-grave 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 1.png",
+   "frame": {
+    "x": 64,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 2.png",
+   "frame": {
+    "x": 128,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 3.png",
+   "frame": {
+    "x": 192,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 4.png",
+   "frame": {
+    "x": 256,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 5.png",
+   "frame": {
+    "x": 0,
+    "y": 59,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 6.png",
+   "frame": {
+    "x": 64,
+    "y": 59,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 7.png",
+   "frame": {
+    "x": 128,
+    "y": 59,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 8.png",
+   "frame": {
+    "x": 192,
+    "y": 59,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 9.png",
+   "frame": {
+    "x": 256,
+    "y": 59,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 10.png",
+   "frame": {
+    "x": 0,
+    "y": 118,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 11.png",
+   "frame": {
+    "x": 64,
+    "y": 118,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 12.png",
+   "frame": {
+    "x": 128,
+    "y": 118,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 13.png",
+   "frame": {
+    "x": 192,
+    "y": 118,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 14.png",
+   "frame": {
+    "x": 256,
+    "y": 118,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 15.png",
+   "frame": {
+    "x": 0,
+    "y": 177,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 16.png",
+   "frame": {
+    "x": 64,
+    "y": 177,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 17.png",
+   "frame": {
+    "x": 128,
+    "y": 177,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 18.png",
+   "frame": {
+    "x": 192,
+    "y": 177,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 19.png",
+   "frame": {
+    "x": 256,
+    "y": 177,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 20.png",
+   "frame": {
+    "x": 0,
+    "y": 236,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  },
+  {
+   "filename": "raise-dead-grave 21.png",
+   "frame": {
+    "x": 64,
+    "y": 236,
+    "w": 64,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7457627118644068
+   },
+   "duration": 71
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "raise-dead-grave.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 320,
+   "h": 295
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 32,
+   "y": 44
+  },
+  "frameTags": [
+   {
+    "name": "raise-dead-grave",
+    "from": 0,
+    "to": 21,
+    "direction": "forward"
+   }
+  ]
+ }
+}

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/spell_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+display_name = "Raise Dead"
+sound = "raise_dead"
+effect = "raise"
+mana_cost = 6
+target = 0
+reach = 1
+uses_corpse = true
+raises_dead = true

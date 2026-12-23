@@ -580,6 +580,11 @@ func _open_menu(slot: int, hand: int, spells: Array = []) -> void:
 func _on_spell_chosen(spell: Resource) -> void:
 	var from := menu_owner
 	_close_menu()
+	var blocked: String = party.cast_blocked(spell)  # No corpse in front: say so now, not after a hero is picked.
+	if blocked != "":
+		catcher.visible = false
+		get_tree().call_group("hud", "show_message", blocked)
+		return
 	if spell.target == SpellDef.Target.HERO:
 		pending = {"caster": from.caster, "hand": from.hand, "spell": spell}
 		catcher.visible = true

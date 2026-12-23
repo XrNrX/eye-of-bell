@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/good_posture.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "good_posture"
+display_name = "Good posture"
+level = 9
+text = "Minions do a quarter more damage."
+placeholder = false
+quote = "Shoulders back. There. Lovely."
+effects = {"minion_damage": 0.25}
+icon = ExtResource("2_icon")

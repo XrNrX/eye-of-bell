@@ -131,6 +131,7 @@ func _init() -> void:
 	await _check_barbarian()
 	await _check_bard()
 	await _check_ranger()
+	await _check_necromancer()
 	_check_quiver()
 	_check_shield()
 	await _check_holy_light()
@@ -4684,6 +4685,188 @@ func _check_ranger() -> void:
 	party.fight._end()
 	_rest_everyone()
 	check("ranger: (the Thief is back)", r.class_id() == "thief" and r.level == 1)
+	CombatRules.rng().state = dice_state
+
+
+## The Necromancer (C.10): he stands in for the Mage, and the party is put back as it was at the end.
+func _check_necromancer() -> void:
+	var dice_state: int = CombatRules.rng().state
+	_rest_everyone()
+	dungeon.clear_monsters()
+	dungeon.corpses.clear()
+	player.restore(SPOT, EAST)
+	party.fight._end()
+	var before: Dictionary = party.save_state()
+	var LevellingScript: GDScript = load("res://scripts/levelling.gd")
+	var monster_level: int = LevellingScript.monster_level
+	var by_class := func(id): return party.members.filter(func(m): return m.class_id() == id)[0]
+	var n = by_class.call("mage")
+	var cleric = by_class.call("cleric")
+	var fighter = by_class.call("fighter")
+	var hands_was: Array = n.hands.duplicate()
+	n.def = load("res://data/party/necromancer.tres")
+	n.start = LevellingScript.class_scores(n.def)
+	n.hands = [null, null]
+	party._set_level(n, 1)
+	n.hp = party.stats(n).max_hp
+	_check_ladder_shape(n)
+	party.set_process(false)  # (The clock is moved by hand.)
+	var raise: Resource = load("res://data/spells/raise_dead.tres")
+	var drain: Resource = load("res://data/spells/life_drain.tres")
+	var bone: Resource = load("res://data/spells/bone_armour.tres")
+	var skeleton: Resource = load("res://data/monsters/skeleton.tres")
+	var goblin: Resource = load("res://data/monsters/goblin.tres")
+	var hud: Node = get_first_node_in_group("party_hud")
+	var log_line := func() -> String: return get_first_node_in_group("hud").last_message
+	var ready := func():
+		n.mana = 30.0
+		n.cooldown_left = 0.0
+	var cast := func(spell: Resource, target := -1) -> bool:
+		ready.call()
+		return party.cast(n.slot, party.ABILITY_HAND, spell, target)
+	check("necromancer: three abilities, no spellbook", party.spells_in(n.slot, party.ABILITY_HAND) == [raise, drain, bone] and not party.can_equip(n, load("res://data/items/spellbook.tres")))
+
+	# Raise Dead.
+	check("necromancer: no corpse, no cast, nothing spent: %s" % log_line.call(), not cast.call(raise) and n.mana == 30.0 and n.cooldown_left == 0.0)
+	dungeon.corpses.leave(skeleton, AHEAD_1)
+	check("necromancer: Raise Dead, the corpse gets up for 6 mana", cast.call(raise) and n.mana == 24.0 and n.cooldown_left > 0.0 and party.minions.size() == 1 and dungeon.corpses.corpse_at(AHEAD_1) == null)
+	var minion = party.minions[0]
+	check("necromancer: ...with half its HP, for 90 s", minion.hp == ceili(LevellingScript.monster_max_hp(skeleton) * 0.5) and is_equal_approx(minion.minion_left, 90.0) and minion.was == skeleton)
+	dungeon.corpses.leave(goblin, AHEAD_1)
+	cast.call(raise)
+	dungeon.corpses.leave(goblin, AHEAD_1)
+	check("necromancer: never a third, and the corpse stays: %s" % log_line.call(), not cast.call(raise) and party.minions.size() == 2 and n.mana == 30.0 and dungeon.corpses.corpse_at(AHEAD_1) == goblin)
+	party.dismiss_minions(true)
+	n.mana = 3.0
+	n.cooldown_left = 0.0
+	check("necromancer: too little mana leaves the corpse alone", not party.cast(n.slot, party.ABILITY_HAND, raise) and dungeon.corpses.corpse_at(AHEAD_1) == goblin)
+
+	# Bone Armour.
+	var plain: int = party.stats(fighter).defence
+	check("necromancer: Bone Armour, 3 mana and the corpse, +3 defence", cast.call(bone, fighter.slot) and n.mana == 27.0 and dungeon.corpses.corpse_at(AHEAD_1) == null and party.stats(fighter).defence == plain + 3)
+	check("necromancer: ...for 40 s", is_equal_approx(fighter.buffs[0].left, 40.0))
+	party._add_buff(fighter, load("res://data/spells/shield.tres"))
+	check("necromancer: ...it does not add to Shield", fighter.buffs.size() == 2 and party.stats(fighter).defence == plain + 3)
+	fighter.buffs.clear()
+	hud.menu_owner = {"caster": n.slot, "hand": party.ABILITY_HAND}
+	hud._on_spell_chosen(bone)
+	check("necromancer: with no corpse it never asks whom: %s" % log_line.call(), hud.pending.is_empty() and not hud.catcher.visible and "corpse" in log_line.call())
+
+	# Life Drain.
+	var foe: Node = _monster("troll", SPOT + Vector2i(4, 0))
+	foe.max_hp_override = 1000
+	foe.hp = 1000
+	var fair := true
+	var seen := {}
+	for i in 60:
+		n.hp = 1
+		foe.hp = 1000
+		cast.call(drain)
+		var took: int = 1000 - foe.hp
+		seen[took] = true
+		fair = fair and n.hp - 1 == ceili(took * 0.5)
+	check("necromancer: Life Drain, 3 to 7 from 4 tiles, half of it back", fair and seen.keys().min() == 3 and seen.keys().max() == 7 and n.mana == 26.0)
+	check("necromancer: ...he says so in the log: %s" % log_line.call(), "gains" in log_line.call())
+	dungeon.clear_monsters()
+	foe = _monster("skeleton", AHEAD_1)
+	foe.max_hp_override = 1000
+	foe.hp = 1000
+	n.hp = 1
+	cast.call(drain)
+	check("necromancer: ...nothing back from the undead: %s" % log_line.call(), foe.hp < 1000 and n.hp == 1 and log_line.call().ends_with("Nothing in it."))
+	dungeon.clear_monsters()
+	check("necromancer: ...nothing ahead, nothing spent", not cast.call(drain) and n.mana == 30.0)
+
+	# The Light will not have him.
+	var heal: Resource = load("res://data/spells/heal.tres")
+	var bless: Resource = load("res://data/spells/bless.tres")
+	var holy_hand: int = 0 if cleric.hands[0] != null and cleric.hands[0].def.type == ItemDef.Type.FOCUS else 1
+	cleric.cooldown_left = 0.0
+	cleric.mana = 12.0
+	n.hp = 1
+	check("necromancer: Heal is refused and costs nothing: %s" % log_line.call(), not party.cast(cleric.slot, holy_hand, heal, n.slot) and n.hp == 1 and cleric.mana == 12.0 and cleric.cooldown_left == 0.0)
+	fighter.hp = 1
+	_only_perks(cleric, ["shared_grace"])
+	check("necromancer: Shared grace passes him by", party.cast(cleric.slot, holy_hand, heal, fighter.slot) and fighter.hp > 1 and n.hp == 1)
+	party._set_level(cleric, 1)
+	cleric.cooldown_left = 0.0
+	cleric.mana = 12.0
+	party.cast(cleric.slot, holy_hand, bless)
+	check("necromancer: ...and so does Bless", n.buffs.is_empty() and fighter.buffs.size() == 1)
+	fighter.buffs.clear()
+	cleric.buffs.clear()
+	party.use_item(n.slot, load("res://data/items/healing_potion.tres"))
+	check("necromancer: a potion heals him", n.hp > 1)
+	n.hp = 0
+	party.revive(n.slot, load("res://data/items/scroll_resurrection.tres"))
+	check("necromancer: a Scroll of Resurrection raises him", n.hp > 0)
+
+	# The nine perks.
+	_only_perks(n, ["dear_departed", "long_goodbye", "keepsakes"])
+	dungeon.corpses.leave(goblin, AHEAD_1)
+	check("necromancer perks: Keepsakes, corpses lie for 90 s", is_equal_approx(dungeon.corpses.piles[AHEAD_1][0].left, 90.0))
+	cast.call(raise)
+	minion = party.minions[0]
+	check("necromancer perks: ...and raising costs 4", n.mana == 26.0)
+	check("necromancer perks: Dear departed, all its HP; Long goodbye, 180 s", minion.hp == LevellingScript.monster_max_hp(goblin) and is_equal_approx(minion.minion_left, 180.0))
+	party.dismiss_minions(true)
+	_only_perks(n, ["second_helping", "marrow"])
+	dungeon.corpses.leave(goblin, AHEAD_1)
+	cast.call(bone, fighter.slot)
+	check("necromancer perks: Marrow, 80 s", is_equal_approx(fighter.buffs[0].left, 80.0))
+	fighter.buffs.clear()
+	foe = _monster("troll", AHEAD_1)
+	foe.max_hp_override = 1000
+	foe.hp = 1000
+	n.hp = 1
+	cast.call(drain)
+	check("necromancer perks: Second helping, all of it back", n.hp - 1 == 1000 - foe.hp)
+	_only_perks(n, ["shared_cup"])
+	var other: Node = _monster("goblin", SPOT + Vector2i(2, 0))
+	other.max_hp_override = 1000
+	other.hp = 1000
+	foe.hp = 1000
+	n.hp = 1
+	cast.call(drain)
+	var took: int = 1000 - foe.hp
+	check("necromancer perks: Shared cup, half as much from a second (%d and %d)" % [took, 1000 - other.hp], 1000 - other.hp == ceili(took * 0.5) and n.hp - 1 == ceili(took * 0.5) + ceili(ceili(took * 0.5) * 0.5))
+	dungeon.clear_monsters()
+
+	_only_perks(n, ["good_posture", "parting_gift", "one_of_the_family"])
+	foe = _monster("troll", AHEAD_1)
+	foe.max_hp_override = 100000
+	foe.hp = 100000
+	minion = party.raise_minion(goblin)
+	var most := 0
+	for i in 200:
+		var hp_was: int = foe.hp
+		party._minion_strikes(minion, foe)
+		if get_first_node_in_group("hud").last_tone != "crit":
+			most = maxi(most, hp_was - foe.hp)
+	var top: int = LevellingScript.monster_stats(goblin).damage_max
+	check("necromancer perks: Good posture, a quarter more (%d, was %d)" % [most, top], most == ceili(top * 1.25))
+	party.hurt(minion, 9999, "test")
+	await process_frame
+	check("necromancer perks: One of the family, up again at half: %s" % log_line.call(), minion in party.minions and minion.hp == ceili(party.stats(minion).max_hp * 0.5))
+	check("necromancer: ...and that is saved", party.save_state().minions[0].again)
+	foe.hp = 100000
+	var behind: Node = _monster("goblin", SPOT + Vector2i(2, 0))
+	var behind_hp: int = behind.hp
+	party.hurt(minion, 9999, "test")
+	await process_frame
+	check("necromancer perks: ...only once; Parting gift, 14 at level 17 to the one beside", party.minions.is_empty() and 100000 - foe.hp == 14 and behind.hp == behind_hp)
+
+	dungeon.clear_monsters()
+	dungeon.corpses.clear()
+	party.set_process(true)
+	n.hands = hands_was
+	party.load_state(before)
+	LevellingScript.monster_level = monster_level
+	for m in party.members:
+		party.hp_changed.emit(m.slot)
+	party.fight._end()
+	_rest_everyone()
+	check("necromancer: (the Mage is back)", n.class_id() == "mage" and n.level == 1)
 	CombatRules.rng().state = dice_state
 
 

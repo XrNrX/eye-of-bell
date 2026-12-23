@@ -38,6 +38,7 @@ extends Resource
 @export var shot_growth := 0     # ...+1 shot damage every this many levels (0: never)...
 @export var ammo_back := 0.0     # ...and the share of missed arrows and stones left on the floor to pick up.
 @export var iron_stomach := false  # Raw and mouldy food never makes them sick (a bite still can).
+@export var no_holy_healing := false  # The Necromancer: a holy spell (SpellDef.holy) neither heals nor blesses them. A resurrection still works.
 @export var dodge := 0.0         # Chance (0 to 1) that a monster's landed blow finds nobody there. The dodge perks add to it.
 
 @export_group("Levelling")

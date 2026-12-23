@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/one_of_the_family.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "one_of_the_family"
+display_name = "One of the family"
+level = 17
+text = "A minion struck down gets up once, at half its HP."
+placeholder = false
+quote = "Up again? Oh, well done, you."
+effects = {"minion_again": 0.5}
+icon = ExtResource("2_icon")

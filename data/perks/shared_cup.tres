@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/shared_cup.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "shared_cup"
+display_name = "Shared cup"
+level = 17
+text = "Life Drain also takes half from a second monster."
+placeholder = false
+quote = "One each. It's only polite."
+effects = {"drain_second": 1}
+icon = ExtResource("2_icon")

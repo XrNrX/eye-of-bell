@@ -47,6 +47,13 @@ extends Resource
 ##   opening_shot    damage share added to a shot at an unhurt monster    food_more      share added to all the party's food
 ##   ammo_back       share of shots left to pick up, hit or miss          ignore_defence_shot  defence a shot ignores
 ##   double_shot     chance that a second shot follows a shot
+##   (the Necromancer's, C.10; docs/combat_design.md "The Necromancer")
+##   minion_hp       share of its old HP added to a raised minion         minion_longer  share added to a minion's time
+##   minion_damage   share added to a minion's damage                     minion_burst   damage a falling minion does to each monster beside the
+##   minion_again    a minion struck down gets up once, at this share                    party (+1 a level above the perk's)
+##   corpse_longer   share added to how long corpses lie                  cheap_raise    mana off Raise Dead
+##   drain_more      share of Life Drain's damage healed on top           drain_second   monsters it takes half as much from as well
+##   bone_longer     share added to Bone Armour's time
 
 @export var id := ""
 @export var display_name := ""

@@ -160,16 +160,38 @@ When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does
 
 - **No arrows from nothing:** a shot that cost no ammunition (Volley's third, Two strings' second) is never left on the floor.
 
+## The Necromancer (C.10)
+
+- **Raise Dead** (6 mana): the corpse on the tile in front gets up as a minion (see "Minions and the third row"): half its HP, 90 seconds, at most two. No corpse, or no room: refused, nothing spent. Never a hero.
+- **Life Drain** (4 mana, up to 4 tiles, never misses): 3-7 damage (Intelligence adds to it), and he heals half, rounded up. The undead give nothing back.
+- **Bone Armour** (3 mana, uses up the corpse in front, on any hero): +3 defence for 40 s. It never adds to Shield: the larger of the two counts (`SpellDef.buff_group`).
+- **The Light will not have him** (`CharacterDef.no_holy_healing`): Heal on him is refused and costs nothing; Bless and Shared grace pass him by. Potions, food, rest, Miracle and the Scroll of Resurrection work.
+- A minion's watch over a rest waits for interrupted rests (roadmap 7h.4).
+
+| Level | Perk | Rule |
+|---|---|---|
+| 3 | Dear departed | A raised minion has all its HP, not half. |
+| 5 | Long goodbye | Minions last twice as long. |
+| 5 | Second helping | Life Drain heals for all it takes. |
+| 9 | Good posture | Minions do a quarter more damage. |
+| 9 | Keepsakes | Corpses last twice as long. Raise Dead costs 2 less. |
+| 13 | Marrow | Bone Armour lasts twice as long. |
+| 13 | Parting gift | A minion that falls does 10 (+1 a level of his above 13) to every monster beside the party. |
+| 17 | One of the family | A minion struck down gets up once, at half its HP. Not one whose time runs out. |
+| 17 | Shared cup | Life Drain also takes half from a second monster within 2 tiles of the first, and heals from that too. |
+
+- The minion perks work while he lives; a minion already standing stays if he dies.
+
 ## Corpses (C.4)
 
 - A slain skeleton, skeleton guard, zombie, goblin, halberdier, red shaman, horned knight, bone spider or plague rat leaves a corpse on its tile (`MonsterDef.leaves_corpse`) for **45 seconds**. Slimes, the slug, the horror and minions leave none. **Tier 3 and above crumble at once.**
 - It blocks nothing, is on no map and is not saved. Several can lie on one tile; the newest is used first. A whole rest clears them, a rest cut short does not.
-- Nothing uses them yet: the Necromancer will (Raise Dead, Bone Armour).
+- The Necromancer uses them up (Raise Dead, Bone Armour).
 - `MonsterDef.cursed` marks what the curse made (slimes, the slug, the horror, the Warden), as `undead` marks the skeletons and the zombie. The Paladin's Judgement will read both.
 
 ## Minions and the third row (C.5)
 
-- A minion is a corpse on its feet, on the party's side: a member without a class. At most two, in the spare positions (4 and 5). Until the Necromancer is built only the test room raises one (F2).
+- A minion is a corpse on its feet, on the party's side: a member without a class. At most two, in the spare positions (4 and 5). The Necromancer raises them (Raise Dead); in the test room so does F2.
 - It has **half the HP** the monster had at the party's level (rounded up), and that monster's attack, defence, damage, crit chance and blow timing.
 - **It strikes by itself, only from the front row**, at whatever stands in front. With nothing there it holds its wind-up, so its first blow at a newcomer is not instant. It takes no -10 in the dark. Its kills pay the party's XP.
 - It is dragged like a hero. The hero it swaps with stands in the third row, who can throw, shoot and cast but never swing.

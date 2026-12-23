@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/spell_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+display_name = "Life Drain"
+sound = "life_drain"
+effect = "drain"
+mana_cost = 4
+target = 0
+damage_min = 3
+damage_max = 7
+drain_share = 0.5
+chain_range = 2
+chain_percent = 50

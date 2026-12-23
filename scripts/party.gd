@@ -105,6 +105,7 @@ class Member:
 	var slot: int        # Where they stand now: 0-3, front row first (4 or 5 with a minion in front of them). Changes when the formation does.
 	var was: Resource = null  # A minion (minion.gd): the MonsterDef it was. Null for a hero.
 	var minion_left := 0.0    # A minion: seconds until it falls apart.
+	var risen_again := false  # A minion: it has got up once already (One of the family).
 	var hp: int
 	var level := 1       # The level applied to this hero (see level_up).
 	var own_name := ""   # The name the player gave them on the party screen; "" for the hero's own (see name()). Saved.
@@ -800,6 +801,8 @@ func _tick_minions(delta: float) -> void:
 func _minion_strikes(m: Member, target: Node) -> void:
 	_cue("swing")
 	var result := CombatRules.resolve_attack(stats(m), target.scaled(), m.was.crit_chance, CombatRules.MONSTER_CRIT_MULT)
+	if result.hit:
+		result.damage = ceili(result.damage * (1.0 + party_perk_value("minion_damage")) - 0.001)  # Good posture.
 	result.by = m.hero_index
 	target.take_hit(result)
 	var foe: String = target.def.display_name
@@ -815,13 +818,91 @@ func _minion_strikes(m: Member, target: Node) -> void:
 func _minion_falls(m: Member, quiet := false) -> void:
 	if not m in minions:
 		return
+	var again := party_perk_value("minion_again")
+	if m.hp <= 0 and again > 0.0 and not m.risen_again and not quiet:  # One of the family: struck down, it gets up once.
+		m.risen_again = true
+		m.hp = maxi(1, ceili(stats(m).max_hp * again - 0.001))
+		hp_changed.emit(m.slot)
+		_cue("raise_dead")
+		_say("%s gets up again." % m.name())
+		return
 	minions.erase(m)
 	_close_ranks()
 	if quiet:
 		return
 	_cue("monster_die")
 	_say("%s falls apart." % m.name())
+	_burst_minion(m)
 	Events.send(get_tree(), "minion_fell", [m.name(), m.was])
+
+
+## Parting gift (a perk): the falling minion's bones hurt every monster beside the party.
+func _burst_minion(fallen: Member) -> void:
+	var owner: Member = null
+	for m in members:
+		if m.is_alive() and perk_value(m, "minion_burst") > 0.0:
+			owner = m
+	if owner == null or player == null:
+		return
+	var damage := int(perk_value(owner, "minion_burst")) + maxi(0, owner.level - BURST_FROM_LEVEL)
+	var struck := 0
+	for dir in player.DIRS:
+		var monster = DungeonMap.occupied.get(player.cell + dir)
+		if monster == null or not is_instance_valid(monster) or monster.dying or not _clear_between(player.cell, monster.cell):
+			continue
+		get_tree().call_group("spell_effects", "bone_shards", monster.cell)
+		monster.take_hit({"hit": true, "damage": damage, "chance": 100, "by": owner.hero_index})
+		struck += 1
+	if struck > 0:
+		_cue("bone_armour")
+		_say("%s's bones fly. %d %s hurt." % [fallen.name(), struck, "monster is" if struck == 1 else "monsters are"])
+
+
+# --------------------------------------------------------------------------
+# The dead (the Necromancer, SpellDef.uses_corpse / raises_dead / drain_share; docs/combat_design.md "The Necromancer")
+# --------------------------------------------------------------------------
+
+const BURST_FROM_LEVEL := 13  # Parting gift does 1 more for every level of his above this.
+
+
+func _corpses() -> Node:
+	var dungeon := get_tree().get_first_node_in_group("dungeon")
+	return dungeon.corpses if dungeon != null else null
+
+
+## Why this can't be cast at all just now, whoever it is for, or "". The party HUD asks before it asks "whom?".
+func cast_blocked(spell: Resource) -> String:
+	if not spell.uses_corpse:
+		return ""
+	var corpses := _corpses()
+	if corpses == null or corpses.corpse_at(player.cell + player.DIRS[player.facing]) == null:
+		return "There is no corpse in front."
+	if spell.raises_dead and minions.size() >= Minion.MOST:
+		return "There is no room for another."
+	return ""
+
+
+## Raise Dead: the corpse in front gets up. (cast has made sure there is one, and room.)
+func _raise_dead(m: Member, spell: Resource) -> void:
+	var cell: Vector2i = player.cell + player.DIRS[player.facing]
+	_spend_mana(m, spell)
+	_start_cooldown(m, 1.0 - perk_value(m, "cast_faster"))
+	_start_recast(m, spell)
+	_cue(spell.sound)
+	get_tree().call_group("spell_effects", "raise_dead", cell)
+	raise_minion(_corpses().take(cell), Minion.HP_SHARE + perk_value(m, "minion_hp"), Minion.SECONDS * (1.0 + perk_value(m, "minion_longer")))
+
+
+## Life Drain: what he gets back for what it did to each of these ([{"undead", "damage"}]). Returns the end of the log line.
+func _drain_back(m: Member, spell: Resource, struck: Array) -> String:
+	var share: float = spell.drain_share + perk_value(m, "drain_more")  # Second helping.
+	var living := struck.filter(func(s): return not s.undead)
+	if living.is_empty():
+		return " Nothing in it."
+	var gained := 0
+	for s in living:
+		gained += heal(m, ceili(s.damage * share - 0.001), "spell")
+	return " %s gains %d HP." % [m.name(), gained] if gained > 0 else ""
 
 
 ## Every minion falls apart (the party wakes from a rest, or leaves the level).
@@ -862,7 +943,7 @@ func save_state() -> Dictionary:
 			"songs": m.songs.map(func(s): return {"spell": s.spell.resource_path, "played": s.played}), "buffs": buffs, "base": m.base.to_data(), "start": m.start.duplicate(), "name": m.own_name, "look": m.look, "level": m.level, "points": m.points, "scores": Levelling.SCORES_VERSION, "perk_choices": _choices_data(m),
 		})
 	var raised := minions.filter(func(m): return m.is_alive()).map(func(m): return {"kind": m.was.resource_path, "name": m.name(), "hp": m.hp,
-			"max_hp": m.base.max_hp, "left": m.minion_left, "slot": m.slot})
+			"max_hp": m.base.max_hp, "left": m.minion_left, "slot": m.slot, "again": m.risen_again})
 	return {"formation": formation.duplicate(), "heroes": heroes, "xp": xp, "holy_light": holy_light_left, "minions": raised}
 
 
@@ -1044,6 +1125,7 @@ func load_state(d: Dictionary) -> void:
 		var most := maxi(1, int(e.max_hp))
 		var raised := _make_minion(load(e.kind), str(e.name), clampi(int(e.hp), 1, most), most, float(e.left))
 		raised.slot = slot
+		raised.risen_again = bool(e.get("again", false))
 		minions.append(raised)
 	var order := []
 	for h in d.formation:
@@ -1368,9 +1450,15 @@ func stats(m: Member, hand := -1, with_buffs := true, extra := {}) -> HeroStats:
 		if h != null and h.def.type == ItemDef.Type.SHIELD:
 			s.defence += h.def.defence_bonus
 	if with_buffs:
+		var shells := {}
 		for b in m.buffs:
 			s.attack += b.spell.buff_attack
-			s.defence += b.spell.buff_defence
+			if b.spell.buff_group == "":
+				s.defence += b.spell.buff_defence
+			else:  # Shield and Bone Armour: the larger, not both.
+				shells[b.spell.buff_group] = maxi(shells.get(b.spell.buff_group, 0), b.spell.buff_defence)
+		for group in shells:
+			s.defence += shells[group]
 	s.helpless_crit += int(perk_value(m, "helpless_crit"))  # Assassin.
 	s.spell_crit += int(perk_value(m, "spell_crit"))  # Sharp mind.
 	if m.hp * 2 < s.max_hp and m.hp > 0:
@@ -2040,6 +2128,8 @@ func spell_cost(m: Member, spell: Resource) -> int:
 	var cost: int = spell.mana_cost
 	if spell.resource_path.get_file().get_basename() == "magic_missile":
 		cost -= int(perk_value(m, "cheap_missile"))
+	if spell.raises_dead:
+		cost -= int(perk_value(m, "cheap_raise"))  # Keepsakes.
 	return maxi(1, cost) if spell.mana_cost > 0 else 0
 
 
@@ -2081,6 +2171,10 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 		return false
 	if spell.song != "":
 		return _toggle_song(m, spell)
+	var blocked := cast_blocked(spell)  # Raise Dead, Bone Armour: no corpse, no room.
+	if blocked != "":
+		_say(blocked)
+		return false
 	if not spell_ready(slot, spell):
 		_say("%s is not ready yet." % spell.display_name)
 		return false
@@ -2094,6 +2188,13 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 	if spell.target == SpellDef.Target.HERO and member(target_slot) != null and member(target_slot).is_minion():
 		_say("%s is past helping." % member(target_slot).name())  # Nothing is spent.
 		return false
+	if spell.target == SpellDef.Target.HERO and spell.holy and member(target_slot) != null and member(target_slot).is_alive() and member(target_slot).def.no_holy_healing:
+		_say("The Light turns away from %s." % member(target_slot).name())  # Nothing is spent.
+		_banter("heal_refused", m, null, {"target": member(target_slot).class_id()})
+		return false
+	if spell.raises_dead:
+		_raise_dead(m, spell)
+		return true
 	if spell.rewinds_time:  # PROTOTYPE: the rewind node takes the mana step by step and starts the cooldown when it is over.
 		var rewind := get_tree().get_first_node_in_group("rewind")
 		return rewind != null and rewind.cast()
@@ -2168,7 +2269,14 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 				if spell.breaks_walls:  # The shockwave cracks open any cracked wall beside the target.
 					opened = _break_walls_near(monster.cell, maxi(1, spell.splash_radius))
 				var leaps: Array[Vector2i] = []
-				if spell.chain_targets > 0:
+				var drained := [{"undead": monster.def.undead, "damage": dealt}]
+				var standing: Dictionary = DungeonMap.occupied.duplicate()
+				if spell.drain_share > 0.0:
+					_fx(spell.effect, struck)
+					for cell in _chain(monster, spell, damage, m.hero_index, int(perk_value(m, "drain_second"))):  # Shared cup.
+						drained.append({"undead": standing[cell].def.undead, "damage": maxi(1, ceili(damage * spell.chain_percent / 100.0 - 0.001))})
+						_fx(spell.effect, cell)
+				elif spell.chain_targets > 0:
 					leaps = _chain(monster, spell, damage, m.hero_index, int(perk_value(m, "chain_more")))
 					var path: Array[Vector2i] = [struck]
 					path.append_array(leaps)
@@ -2178,6 +2286,11 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 				text = "%s casts %s: it hits the %s for %d!" % [who, spell.display_name, monster.def.display_name, dealt]
 				if monster.hp <= 0:
 					text += " It dies!"
+				if drained.size() > 1:
+					text += " It takes from another too."
+				if spell.drain_share > 0.0:
+					text += _drain_back(m, spell, drained)
+					_banter.call_deferred("life_drain", m)  # (After the cast's own line.)
 				if caught > 0:
 					text += " %d more %s caught in the blast." % [caught, "is" if caught == 1 else "are"]
 				if opened > 0:
@@ -2201,12 +2314,17 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 				if share > 0.0:
 					var others := 0
 					for other in members:
-						if other != t and other.is_alive():
+						if other != t and other.is_alive() and not (spell.holy and other.def.no_holy_healing):
 							others += heal(other, ceili(amount * share - 0.001), "spell")
 					if others > 0:
 						text += " The others feel it too."
 			if spell.duration > 0.0:
-				_add_buff(t, spell, perk_value(m, "buff_longer"))
+				if spell.uses_corpse:  # Bone Armour (Marrow makes it last).
+					_corpses().take(player.cell + player.DIRS[player.facing])
+					_add_buff(t, spell, perk_value(m, "bone_longer"))
+					_banter.call_deferred("bone_armour", m, null, {"target": t.class_id()})
+				else:
+					_add_buff(t, spell, perk_value(m, "buff_longer"))
 				text = "%s casts %s on %s." % [who, spell.display_name, t.name()]
 		SpellDef.Target.PARTY:
 			if spell.light_seconds > 0.0:  # Holy Light: a light from the party, and the undead keep back.
@@ -2214,7 +2332,7 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 				text = "%s casts %s. The dark draws back." % [who, spell.display_name]
 			else:
 				for other in members:
-					if other.is_alive():
+					if other.is_alive() and not (spell.holy and other.def.no_holy_healing):  # (It passes the Necromancer by.)
 						_add_buff(other, spell, perk_value(m, "buff_longer"))
 				text = "%s casts %s." % [who, spell.display_name]
 	if spell.pocket_seconds > 0.0:  # Bless: a pocket where flames live, if the party stands in (or beside) a curse zone.
@@ -2232,13 +2350,13 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 	text += _turn_undead(m)
 	if spell.sound != "":
 		_cue(spell.sound)
-	if spell.effect in ["heal", "bless", "shield"]:  # Played over the portraits that got it (party_hud), not out in the dungeon where it looks aimed at the monster.
+	if spell.effect in ["heal", "bless", "shield", "bone_armour"]:  # Played over the portraits that got it (party_hud), not out in the dungeon where it looks aimed at the monster.
 		var slots := []
 		if spell.target == SpellDef.Target.HERO:
 			slots.append(target_slot)
 		else:
 			for other in members:
-				if other.is_alive():
+				if other.is_alive() and not (spell.holy and other.def.no_holy_healing):
 					slots.append(other.slot)
 		buff_cast.emit(slots, spell.effect)
 	elif spell.target != SpellDef.Target.AHEAD:
@@ -3928,6 +4046,8 @@ func _fx(effect: String, at := Vector2i(-1, -1)) -> void:
 		get_tree().call_group("spell_effects", "missile", player.cell, at)
 	elif effect == "fireball":
 		get_tree().call_group("spell_effects", "fireball", player.cell, at)
+	elif effect == "drain":
+		get_tree().call_group("spell_effects", "life_drain", at, player.cell)
 	else:
 		get_tree().call_group("spell_effects", "party_glow", effect)
 

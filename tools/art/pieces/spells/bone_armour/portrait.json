@@ -1,0 +1,443 @@
+{
+ "frames": [
+  {
+   "filename": "bone-armour-ribs 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.4939759036144578,
+    "y": 0.6164383561643836
+   },
+   "duration": 71
+  },
+  {
+   "filename": "bone-armour-ribs 1.png",
+   "frame": {
+    "x": 83,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.4939759036144578,
+    "y": 0.6164383561643836
+   },
+   "duration": 71
+  },
+  {
+   "filename": "bone-armour-ribs 2.png",
+   "frame": {
+    "x": 166,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.4939759036144578,
+    "y": 0.6164383561643836
+   },
+   "duration": 71
+  },
+  {
+   "filename": "bone-armour-ribs 3.png",
+   "frame": {
+    "x": 249,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.4939759036144578,
+    "y": 0.6164383561643836
+   },
+   "duration": 71
+  },
+  {
+   "filename": "bone-armour-ribs 4.png",
+   "frame": {
+    "x": 0,
+    "y": 73,
+    "w": 83,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.4939759036144578,
+    "y": 0.6164383561643836
+   },
+   "duration": 71
+  },
+  {
+   "filename": "bone-armour-ribs 5.png",
+   "frame": {
+    "x": 83,
+    "y": 73,
+    "w": 83,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.4939759036144578,
+    "y": 0.6164383561643836
+   },
+   "duration": 71
+  },
+  {
+   "filename": "bone-armour-ribs 6.png",
+   "frame": {
+    "x": 166,
+    "y": 73,
+    "w": 83,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.4939759036144578,
+    "y": 0.6164383561643836
+   },
+   "duration": 71
+  },
+  {
+   "filename": "bone-armour-ribs 7.png",
+   "frame": {
+    "x": 249,
+    "y": 73,
+    "w": 83,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.4939759036144578,
+    "y": 0.6164383561643836
+   },
+   "duration": 71
+  },
+  {
+   "filename": "bone-armour-ribs 8.png",
+   "frame": {
+    "x": 0,
+    "y": 146,
+    "w": 83,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.4939759036144578,
+    "y": 0.6164383561643836
+   },
+   "duration": 71
+  },
+  {
+   "filename": "bone-armour-ribs 9.png",
+   "frame": {
+    "x": 83,
+    "y": 146,
+    "w": 83,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.4939759036144578,
+    "y": 0.6164383561643836
+   },
+   "duration": 71
+  },
+  {
+   "filename": "bone-armour-ribs 10.png",
+   "frame": {
+    "x": 166,
+    "y": 146,
+    "w": 83,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.4939759036144578,
+    "y": 0.6164383561643836
+   },
+   "duration": 71
+  },
+  {
+   "filename": "bone-armour-ribs 11.png",
+   "frame": {
+    "x": 249,
+    "y": 146,
+    "w": 83,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.4939759036144578,
+    "y": 0.6164383561643836
+   },
+   "duration": 71
+  },
+  {
+   "filename": "bone-armour-ribs 12.png",
+   "frame": {
+    "x": 0,
+    "y": 219,
+    "w": 83,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.4939759036144578,
+    "y": 0.6164383561643836
+   },
+   "duration": 71
+  },
+  {
+   "filename": "bone-armour-ribs 13.png",
+   "frame": {
+    "x": 83,
+    "y": 219,
+    "w": 83,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.4939759036144578,
+    "y": 0.6164383561643836
+   },
+   "duration": 71
+  },
+  {
+   "filename": "bone-armour-ribs 14.png",
+   "frame": {
+    "x": 166,
+    "y": 219,
+    "w": 83,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.4939759036144578,
+    "y": 0.6164383561643836
+   },
+   "duration": 71
+  },
+  {
+   "filename": "bone-armour-ribs 15.png",
+   "frame": {
+    "x": 249,
+    "y": 219,
+    "w": 83,
+    "h": 73
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 73
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 73
+   },
+   "pivot": {
+    "x": 0.4939759036144578,
+    "y": 0.6164383561643836
+   },
+   "duration": 71
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "bone-armour-ribs.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 332,
+   "h": 292
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 41,
+   "y": 45
+  },
+  "frameTags": [
+   {
+    "name": "bone-armour-ribs",
+    "from": 0,
+    "to": 15,
+    "direction": "forward"
+   }
+  ]
+ }
+}

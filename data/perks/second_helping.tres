@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/second_helping.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "second_helping"
+display_name = "Second helping"
+level = 5
+text = "Life Drain heals for all it takes, not half."
+placeholder = false
+quote = "Would you mind if I had more?"
+effects = {"drain_more": 0.5}
+icon = ExtResource("2_icon")

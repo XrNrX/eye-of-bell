@@ -11,3 +11,4 @@ mana_cost = 4
 target = 1
 buff_defence = 3
 duration = 20.0
+buff_group = "shell"

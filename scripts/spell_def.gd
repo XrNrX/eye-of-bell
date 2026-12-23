@@ -24,6 +24,8 @@ enum Target { AHEAD, HERO, PARTY }  # First monster ahead / one hero you pick / 
 @export var heal_max := 0
 @export var buff_attack := 0     # HERO or PARTY: added to attack while it lasts.
 @export var buff_defence := 0    # Added to defence while it lasts.
+@export var buff_group := ""    # Buffs of one group never add their defence: the larger counts ("shell": Shield and Bone Armour).
+@export var holy := false        # The Light's own: refused by, or passing over, a hero with CharacterDef.no_holy_healing.
 @export var duration := 0.0      # Seconds a buff lasts; recasting refreshes it.
 @export var rewinds_time := false  # PROTOTYPE (data/debug/rewind.tres, test room only): turns time back (scripts/debug/rewind.gd), which charges mana for every step itself.
 @export var chain_targets := 0   # AHEAD: after the first monster the strike leaps on to this many more, each from the last one struck...
@@ -41,8 +43,10 @@ enum Target { AHEAD, HERO, PARTY }  # First monster ahead / one hero you pick / 
 ## The Bard's: a song, played until it is stopped or his mana runs out (Party "Songs"): "marching", "supper" or "patience". Never on himself.
 @export var song := ""
 @export var song_strength := 0.0  # What it does to the others at full strength 1: share off the wait / added to food's speed / added to mana regeneration.
+## The Necromancer's (Party "The dead"): needs a corpse on the tile in front, and uses it up...
+@export var uses_corpse := false
+@export var raises_dead := false # ...to raise it as a minion.
+@export var drain_share := 0.0   # AHEAD: the caster is healed this share of the damage (nothing from the undead).
 # Not read by anything yet: each is built with its class.
 @export var shape := ""          # The Druid's (C.14): the shape it changes the caster into: "bear", "wolf".
 @export var enchantment := ""    # The Spellsword's (C.13): what it puts on the weapon in hand: "fire", "frost", "shock".
-@export var uses_corpse := false # The Necromancer's (C.10): needs a corpse on the tile in front, and uses it up...
-@export var raises_dead := false # ...to raise it as a minion.

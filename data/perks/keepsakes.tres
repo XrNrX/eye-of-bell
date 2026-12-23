@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/keepsakes.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "keepsakes"
+display_name = "Keepsakes"
+level = 9
+text = "Corpses last twice as long. Raising costs 2 less."
+placeholder = false
+quote = "I never could throw one out."
+effects = {"corpse_longer": 1.0, "cheap_raise": 2}
+icon = ExtResource("2_icon")

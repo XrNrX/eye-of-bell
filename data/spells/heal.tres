@@ -11,3 +11,4 @@ mana_cost = 4
 target = 1
 heal_min = 4
 heal_max = 10
+holy = true

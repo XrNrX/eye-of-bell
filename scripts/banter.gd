@@ -413,7 +413,7 @@ func _listen() -> void:
 
 
 func _on_monster_killed(def: Resource, cell: Vector2i, killer: int) -> void:
-	event("monster_killed", {"actor": _class_of(killer), "monster": def.display_name, "cell": cell})
+	event("monster_killed", {"actor": _class_of(killer), "monster": def.display_name, "cell": cell, "bones": def.leaves_corpse})
 
 
 func _on_monster_held(monster: Node, source: int) -> void:

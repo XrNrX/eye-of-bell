@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/dear_departed.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "dear_departed"
+display_name = "Dear departed"
+level = 3
+text = "A raised minion has all its HP, not half."
+placeholder = false
+quote = "You look so much better, dear."
+effects = {"minion_hp": 0.5}
+icon = ExtResource("2_icon")

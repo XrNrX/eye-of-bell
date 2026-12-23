@@ -190,6 +190,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_fill_rage()
 		KEY_INSERT:
 			_ranger_target()
+		KEY_PAGEUP:
+			_lay_corpse()
 		KEY_HOME:
 			_next_song()
 		KEY_V:
@@ -341,7 +343,7 @@ func _camp_now() -> void:
 		_say("Nowhere to rest.")
 
 
-## The corpse in front gets up as a minion, or a skeleton out of nowhere if there is none (no Necromancer yet: roadmap C.10).
+## The corpse in front gets up as a minion, or a skeleton out of nowhere if there is none.
 func _raise_minion() -> void:
 	var dungeon := get_tree().get_first_node_in_group("dungeon")
 	var player := get_tree().get_first_node_in_group("player")
@@ -410,6 +412,22 @@ func _ranger_target() -> void:
 		return
 	get_tree().get_first_node_in_group("dungeon").spawn_monster(load(PACK_MONSTER), cell).holds_ground = true
 	_say("Quivers full. A skeleton two tiles ahead.")
+
+
+## Page Up: a corpse on the tile in front (another kind each time) and full mana, for the Necromancer.
+func _lay_corpse() -> void:
+	var player := get_tree().get_first_node_in_group("player")
+	corpse_turn += 1
+	var kind: String = ["skeleton", "goblin", "skeleton_guard", "knight"][corpse_turn % 4]
+	var party := _party()
+	for m in party.members:
+		m.mana = float(party.stats(m).max_mana)
+		m.cooldown_left = 0.0
+	if not get_tree().get_first_node_in_group("dungeon").corpses.leave(load("res://data/monsters/%s.tres" % kind), player.cell + player.DIRS[player.facing]):
+		_say("No room for a corpse there.")
+
+
+var corpse_turn := -1
 
 
 ## Home: the Bard's next song at once, with full mana; silence after the last.
@@ -819,6 +837,7 @@ func _refresh_help() -> void:
 		"F3  CHANGE A HERO'S CLASS",
 		"F4  FILL THE RAGE BAR (A BARBARIAN'S)",
 		"INS QUIVER FULL, SKELETON 2 AHEAD",
+		"PGUP CORPSE IN FRONT, FULL MANA",
 		"HOME NEXT SONG, FULL MANA (A BARD'S)",
 		"V   SPAWN MONSTER AHEAD",
 		"T   TELEPORT TO STATION",

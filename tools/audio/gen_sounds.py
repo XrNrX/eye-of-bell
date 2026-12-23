@@ -369,6 +369,30 @@ def drain_drip():
     return finish(plink, 0.3)
 
 
+def raise_dead():
+    """PLACEHOLDER: a grave giving something back: a low groan rising over grinding earth, then bones knocking into place."""
+    groan = gain(swell(lowpass(osc(glide(58, 92, 1.0), 1.0, "saw", 0.03, 5), 420), 0.35, 0.4), 0.7)
+    earth = gain(swell(lowpass(noise(0.9, 141), 380), 0.25, 0.5), 0.6)
+    knocks = [(gain(decay(bandpass(osc(f, 0.09, "tri"), 300, 2600), 0.02), 0.6), at) for f, at in ((620, 0.55), (760, 0.66), (540, 0.74), (880, 0.88))]
+    return finish(mix(groan, earth, *knocks), 0.6)
+
+
+def life_drain():
+    """PLACEHOLDER: something drawn out in one long breath: a rising wet hiss and two dull heartbeats."""
+    breath = gain(swell(bandpass(noise(0.6, 142), 500, 2400), 0.4, 0.12), 0.6)
+    pull = gain(swell(osc(glide(140, 330, 0.55), 0.55, "sine"), 0.35, 0.15), 0.4)
+    beat = decay(osc(glide(80, 45, 0.16), 0.16, "sine"), 0.06)
+    return finish(mix(breath, pull, (beat, 0.05), (beat, 0.42)), 0.6)
+
+
+def bone_armour():
+    """PLACEHOLDER: dry bones clacking together, quicker and quicker, then a click as they lock."""
+    clacks = [(gain(decay(bandpass(osc(f, 0.08, "tri"), 350, 3200), 0.018), 0.7), at)
+              for f, at in ((700, 0.0), (590, 0.12), (820, 0.22), (640, 0.30), (900, 0.36), (720, 0.41), (520, 0.46))]
+    lock = gain(decay(bandpass(noise(0.12, 143), 300, 1800), 0.03), 0.8)
+    return finish(mix(*clacks, (lock, 0.5)), 0.6)
+
+
 def slime_gloop():
     """Slimes about to merge (and merging, played lower): three wet blips sliding down over a low squelch."""
     squelch = gain(decay(lowpass(noise(0.55, 95), 320), 0.2), 0.9)
@@ -525,7 +549,7 @@ SOUNDS = {
     "turn": (turn, None), "bump": (bump, None),
     "door_open": (door_open, None), "door_close": (door_close, None), "door_locked": (door_locked, None),
     "unlock": (unlock, None), "lever": (lever, None), "plate": (plate, None),
-    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "troll_roar": (troll_roar, None), "rage": (rage, None), "song_marching": (song_marching, None), "song_supper": (song_supper, None), "song_patience": (song_patience, None), "song_stop": (song_stop, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
+    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "troll_roar": (troll_roar, None), "rage": (rage, None), "song_marching": (song_marching, None), "song_supper": (song_supper, None), "song_patience": (song_patience, None), "song_stop": (song_stop, None), "raise_dead": (raise_dead, None), "life_drain": (life_drain, None), "bone_armour": (bone_armour, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
     "pickup": (pickup, None), "drop": (drop, None),
     "swing": (swing, None), "whiff": (whiff, None), "hit": (hit, None), "throw": (throw, None),
     "crit_hit": (crit_hit, None), "crit_hurt": (crit_hurt, None), "fumble": (fumble, None),

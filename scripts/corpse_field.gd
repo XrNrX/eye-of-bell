@@ -6,7 +6,7 @@ extends Node3D
 ## (`corpse_picture`: art/monsters/corpses/<name>.png) that lies there `SECONDS` and crumbles. Tier CRUMBLE_TIER and above crumble at
 ## once and leave nothing. A corpse never blocks, is on no map, and is not saved: a loaded game has none, and a full rest clears them (Camp calls `clear`).
 ## Several may lie on one tile (the newest on top), each with its own time.
-## The Necromancer uses them up with `take` (Raise Dead, Bone Armour: roadmap C.10); nothing does yet.
+## The Necromancer uses them up with `take` (Raise Dead, Bone Armour: Party "The dead").
 ## News: GameEvents.corpse_left(def, cell) and corpse_gone(def, cell, used).
 
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
@@ -37,7 +37,9 @@ func leave(def: Resource, cell: Vector2i) -> bool:
 		return false
 	if not piles.has(cell):
 		piles[cell] = []
-	piles[cell].append({"def": def, "left": seconds, "age": 0.0})
+	var party := get_tree().get_first_node_in_group("party")
+	var longer: float = party.party_perk_value("corpse_longer") if party != null else 0.0  # Keepsakes.
+	piles[cell].append({"def": def, "left": seconds * (1.0 + longer), "age": 0.0})
 	_show(cell)
 	Events.send(get_tree(), "corpse_left", [def, cell])
 	return true
