@@ -1,6 +1,7 @@
 extends RefCounted
 ## THE PARTY THE PLAYER CHOSE on the party screen (roadmap 8b, party_screen.gd), waiting for main.tscn to build it. Party._ready
 ## reads it, so starting the same run again (Game over's Restart reloads the scene) keeps the choice. The main menu clears it.
+## Loading a save sets it from the saved party (save_game.gd calls `take`), so Restart then starts with THAT party, fresh.
 
 const Levelling := preload("res://scripts/levelling.gd")
 
@@ -33,6 +34,18 @@ static func clear() -> void:
 	scores = {}
 	names = {}
 	looks = {}
+
+
+## The heroes of a loaded save become the choice: who they are and where they stand, not their level, wounds or gear.
+static func take(party: Node) -> void:
+	clear()
+	formation.assign(party.formation)
+	for m in party.members:
+		scores[m.hero_index] = m.start.duplicate()
+		if m.own_name != "":
+			names[m.hero_index] = m.own_name
+		if m.look != 0:
+			looks[m.hero_index] = m.look
 
 
 ## The six scores a hero starts with: rolled, or the class's.

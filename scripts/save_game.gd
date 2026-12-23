@@ -8,7 +8,7 @@ extends RefCounted
 ## This file only GATHERS: each system writes and reads its own part, `save_state()` / `load_state(d)` / static
 ## `validate_state(d)`, and a new system adds its own functions and one line here (and one in `validate`):
 ##   party      Party:        the formation and, per hero: hp, mana, hands, armour, backpack, quick slots, buffs, food and
-##                            sickness, shaken
+##                            sickness, shaken, their rolled scores, name and portrait
 ##   player     Player:       cell and facing
 ##   dungeon    Dungeon (dungeon_builder.gd): floor piles (where thrown items came from, lights' burn time and whether
 ##                            they lie lit), open and unlocked doors, levers, live monsters (Monster.save_state: kind, cell,
@@ -32,6 +32,7 @@ extends RefCounted
 
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const SaveData := preload("res://scripts/save_data.gd")
+const PartySetup := preload("res://scripts/party_setup.gd")
 
 ## Where the save lives. A var so tests can point it elsewhere and never touch a real save.
 static var path := "user://savegame.json"
@@ -212,6 +213,8 @@ static func apply(tree: SceneTree, data: Dictionary) -> String:
 
 	dungeon.settled = false  # No puzzle news while the save goes back on.
 	party.load_state(data.party)
+	if not data.get("from_camp", false):  # (Back from the campfire zone it is the same run: the choice stands.)
+		PartySetup.take(party)
 	dungeon.load_state(data.dungeon)
 	DungeonMap.flags.clear()  # (An older save has none: the run starts with no flags set.)
 	var saved_flags = data.get("flags", {})

@@ -59,6 +59,7 @@ const EditorSave := preload("res://scripts/debug/editor_save.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const RunState := preload("res://scripts/run_state.gd")
 const SaveGame := preload("res://scripts/save_game.gd")
+const PartySetup := preload("res://scripts/party_setup.gd")
 const MAIN_SCENE := "res://scenes/main.tscn"
 const PARCHMENT := preload("res://art/ui/map_sheet.png")  # The stained paper of the M map (474x298), mirrored to cover the sheet.
 const FRAME := preload("res://art/ui/map_frame.png")
@@ -1459,6 +1460,7 @@ func build_level() -> void:
 	play_marker = {}
 	marks = []
 	DungeonMap.use_level_data(grid.level_data(), DungeonMap.EDITOR_PLAY_ID)
+	PartySetup.clear()  # The ready-made four, not the party screen's.
 	RunState.clear()  # A fresh party: nothing carried over, and no waiting save.
 	SaveGame.pending = {}
 	problem_dialog.visible = false

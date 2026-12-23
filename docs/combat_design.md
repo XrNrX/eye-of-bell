@@ -616,7 +616,8 @@ so handing them back is the only conversion that is fair to every build; nothing
 
 ## The party screen: rolled scores
 
-Roadmap 8b. **Built:** the screen (8b.2), the scores (8b.3), and names and portraits (8b.4: a name of up to 14 letters, typed or from `CharacterDef.random_names`; three portraits a class, `scripts/portraits.gd`). The idea is in `docs/design/expansion_design.md` section 3
+Roadmap 8b. **Built:** the screen (8b.2), the scores (8b.3), and names and portraits (8b.4: a name of up to 14 letters, typed or from `CharacterDef.random_names`; three portraits a class, `scripts/portraits.gd`). All of it is
+saved with the hero, and Restart starts again with the same people, after loading a save too (8b.5). The idea is in `docs/design/expansion_design.md` section 3
 "8b": the party starts as the ready-made four, Play is lit from the start, and any hero's name, portrait and scores may be
 changed first. No races. That page's formula table ((score - 10) / 2) is **out of date**: the rules here replace it.
 

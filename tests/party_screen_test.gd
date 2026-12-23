@@ -6,6 +6,7 @@ extends SceneTree
 const Settings := preload("res://scripts/settings.gd")
 const Levelling := preload("res://scripts/levelling.gd")
 const Portraits := preload("res://scripts/portraits.gd")
+const SaveGame := preload("res://scripts/save_game.gd")
 const PartySetup := preload("res://scripts/party_setup.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const SCREEN := "res://scenes/party_screen.tscn"
@@ -71,6 +72,8 @@ func _init() -> void:
 		await _settle()
 		check("starting the run again keeps the formation and the scores", get_first_node_in_group("party").formation == [3, 1, 2, 0]
 				and _hero(get_first_node_in_group("party"), "fighter").base.strength == 9)
+
+	await _check_saved_party()
 
 	# DEMO LEVEL opens it too, and the level chosen on the menu is the one that starts.
 	change_scene_to_file("res://scenes/main_menu.tscn")
@@ -233,6 +236,36 @@ func _check_rolled_hero(party: Node) -> void:
 	var broken: Dictionary = saved.duplicate(true)
 	broken.heroes[0].start.strength = "strong"
 	check("a damaged one is refused", party.validate_state(broken, 4) != "")
+
+
+## The rolled party saved to a file, loaded from the menu, and the run started again: the same people every time.
+func _check_saved_party() -> void:
+	SaveGame.path = "user://party_screen_test_save.json"  # Never the player's own save.
+	var party := get_first_node_in_group("party")
+	party.swap_positions(0, 1)
+	party.hurt(_hero(party, "fighter"), 5, "monster")
+	check("each hero starts with their class's own gear", party.members.all(func(m):
+		return range(m.def.start_hands.size()).all(func(h): return m.def.start_hands[h] == null or (m.hands[h] != null and m.hands[h].def == m.def.start_hands[h]))))
+	check("the game saves", SaveGame.save(self) == "")
+	change_scene_to_file("res://scenes/main_menu.tscn")
+	await _settle()
+	check("back at the menu nothing is chosen", PartySetup.names.is_empty() and PartySetup.scores.is_empty())
+	check("the save loads", SaveGame.load_game(self) == "")
+	await _settle()
+	_check_same_people("loading the save", 21)
+	reload_current_scene()  # What Restart does (end_screen.gd).
+	await _settle()
+	_check_same_people("Restart after loading it", 26)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
+
+
+func _check_same_people(when: String, hp: int) -> void:
+	var party := get_first_node_in_group("party")
+	var f = _hero(party, "fighter")
+	check("%s keeps the formation (%s)" % [when, party.formation], party.formation == [1, 3, 2, 0])
+	check("%s keeps the name, portrait and scores" % when, f.name() == "Greer" and f.look == 1 and f.start == POOR and f.base.strength == 9)
+	check("%s: %d HP (%d)" % [when, hp, f.hp], f.hp == hp)
+	check("%s leaves the others as they were" % when, _hero(party, "mage").name() == "Fennick" and _hero(party, "mage").look == 0)
 
 
 func _hero(party: Node, class_id: String):
