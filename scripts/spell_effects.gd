@@ -455,13 +455,21 @@ func bone_shards(cell: Vector2i) -> void:
 	_on_tile("shards", cell, SHARDS_SCALE, 0.9)
 
 
+## An enchanted blade bites (the Spellsword; PixelLab VFX, art/spells/enchant/<kind>_hit_sheet): greys tinted cold for frost and shock.
+const ENCHANT_TINTS := {"fire": Color(1.2, 1.0, 0.85), "frost": Color(0.75, 0.95, 1.25), "shock": Color(0.9, 1.0, 1.5)}
+
+
+func enchant_hit(kind: String, cell: Vector2i) -> void:
+	_on_tile(kind + "_hit", cell, 1.0, 0.8, "enchant", ENCHANT_TINTS[kind], true)
+
+
 ## One of the Necromancer's one-shots standing on a tile, a little toward the party; drawn normally, not added.
-func _on_tile(sheet_name: String, cell: Vector2i, scale_by: float, height: float) -> void:
-	var sheet := _sheet("necromancer", sheet_name)
+func _on_tile(sheet_name: String, cell: Vector2i, scale_by: float, height: float, folder := "necromancer", tint := Color(1, 1, 1), additive := false) -> void:
+	var sheet := _sheet(folder, sheet_name)
 	if sheet.is_empty():
 		return
 	var flip: MeshInstance3D = Flipbook.new()
-	flip.setup(sheet.texture, sheet.frames, sheet.fps, false, Config.get_config().fb_pixel_size, Color(1, 1, 1), false, scale_by)
+	flip.setup(sheet.texture, sheet.frames, sheet.fps, false, Config.get_config().fb_pixel_size, tint, additive, scale_by)
 	var toward := DungeonMap.cell_to_world(DungeonMap.player_cell) - DungeonMap.cell_to_world(cell)
 	toward.y = 0.0
 	flip.position = DungeonMap.cell_to_world(cell) + Vector3(0, height, 0) + toward.normalized() * 0.35

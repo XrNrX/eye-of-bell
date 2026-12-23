@@ -45,14 +45,14 @@ func _init() -> void:
 	var levels := [[1, "skeleton"], [5, "skeleton_guard"], [20, "skeleton_guard"]]
 	print("\n| Front line | Level 1, skeleton | Level 5, guard | Level 20, guard |\n|---|---|---|---|")
 	var swords := ["", "long_sword", "long_sword"]
-	for row in [["fighter", false], ["barbarian", false], ["barbarian", true], ["monk", false]]:
-		var text := "| %s%s |" % [row[0], " raging" if row[1] else ""]
+	for row in [["fighter", false], ["barbarian", false], ["barbarian", true], ["monk", false], ["spellsword", false], ["spellsword", true]]:
+		var text := "| %s%s |" % [row[0], "" if not row[1] else " raging" if row[0] == "barbarian" else ", blade always on fire (no cost counted)"]
 		for i in 3:
 			for with_perks in [false, true]:
-				var gear := {"hands": [swords[i], "shield" if row[0] == "fighter" else ""], "armour": "" if i == 0 else "leather_armour"}
+				var gear := {"hands": [swords[i] if row[0] != "spellsword" or i > 0 else "dagger", "shield" if row[0] == "fighter" else ""], "armour": "" if i == 0 else "leather_armour"}
 				if row[0] == "monk":
 					gear = {"hands": ["", ""], "armour": ""}  # (His counters come on top: they are not measured here.)
-				var m = _dress(0, row[0], levels[i][0], gear, ["strength", "constitution"], with_perks)
+				var m = _dress(0, row[0], levels[i][0], gear, ["intelligence" if row[0] == "spellsword" else "strength", "constitution"], with_perks)
 				var r: float = await _hammer(m, 0, levels[i][1], row[1])
 				text += (" %d / %.1f" % [_toughness(m, levels[i][1]), r]) if not with_perks else (" (perks %d / %.1f) |" % [_toughness(m, levels[i][1]), r])
 		print(text)
@@ -164,7 +164,9 @@ func _hammer(m, hand: int, kind: String, raging: bool) -> float:
 		foe.hp = 99999  # (Never whole: First arrow is for the first shot at a fresh monster.)
 		m.cooldown_left = 0.0
 		m.hands = hands.duplicate()
-		m.raging_left = 5.0 if raging else 0.0
+		m.raging_left = 5.0 if raging and m.def.rages else 0.0
+		if raging and m.def.class_id == "spellsword":
+			m.enchants = [{"spell": load("res://data/spells/enchant_fire.tres"), "hits": 4, "left": 20.0}]
 		if m.hands[1] != null and m.hands[1].def.holds_ammo != null:
 			m.hands[1].loaded = 40
 		party.act(m.slot, hand)

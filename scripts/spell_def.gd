@@ -47,6 +47,7 @@ enum Target { AHEAD, HERO, PARTY }  # First monster ahead / one hero you pick / 
 @export var uses_corpse := false
 @export var raises_dead := false # ...to raise it as a minion.
 @export var drain_share := 0.0   # AHEAD: the caster is healed this share of the damage (nothing from the undead).
-# Not read by anything yet: each is built with its class.
+# Not read by anything yet: built with its class.
 @export var shape := ""          # The Druid's (C.14): the shape it changes the caster into: "bear", "wolf".
-@export var enchantment := ""    # The Spellsword's (C.13): what it puts on the weapon in hand: "fire", "frost", "shock".
+## The Spellsword's (Party "The enchanted blade"): what it puts on the weapon in hand: "fire", "frost" or "shock".
+@export var enchantment := ""

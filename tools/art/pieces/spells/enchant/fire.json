@@ -1,0 +1,235 @@
+{
+ "frames": [
+  {
+   "filename": "enchant-fire-blade 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.5161290322580645,
+    "y": 0.8333333333333334
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-fire-blade 1.png",
+   "frame": {
+    "x": 31,
+    "y": 0,
+    "w": 31,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.5161290322580645,
+    "y": 0.8333333333333334
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-fire-blade 2.png",
+   "frame": {
+    "x": 62,
+    "y": 0,
+    "w": 31,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.5161290322580645,
+    "y": 0.8333333333333334
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-fire-blade 3.png",
+   "frame": {
+    "x": 0,
+    "y": 36,
+    "w": 31,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.5161290322580645,
+    "y": 0.8333333333333334
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-fire-blade 4.png",
+   "frame": {
+    "x": 31,
+    "y": 36,
+    "w": 31,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.5161290322580645,
+    "y": 0.8333333333333334
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-fire-blade 5.png",
+   "frame": {
+    "x": 62,
+    "y": 36,
+    "w": 31,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.5161290322580645,
+    "y": 0.8333333333333334
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-fire-blade 6.png",
+   "frame": {
+    "x": 0,
+    "y": 72,
+    "w": 31,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.5161290322580645,
+    "y": 0.8333333333333334
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-fire-blade 7.png",
+   "frame": {
+    "x": 31,
+    "y": 72,
+    "w": 31,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.5161290322580645,
+    "y": 0.8333333333333334
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "enchant-fire-blade.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 93,
+   "h": 108
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 16,
+   "y": 30
+  },
+  "frameTags": [
+   {
+    "name": "enchant-fire-blade",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ]
+ }
+}

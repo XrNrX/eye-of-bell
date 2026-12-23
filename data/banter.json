@@ -9,7 +9,10 @@
 			{"speaker": "bard", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "I read a book. It had no tunes."},
 			{"speaker": "bard", "about": "self", "urgent": true, "if": {"score": "wisdom"}, "text": "Wisdom. Nothing good rhymes with it."},
 			{"speaker": "barbarian", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "I learned a thing. It hurt."},
-			{"speaker": "barbarian", "about": "self", "urgent": true, "if": {"score": "wisdom"}, "text": "I thought first. Then I hit it."},{"speaker": "mage", "about": "self", "if": {"score": "strength"}, "urgent": true, "text": "I've been lifting. Books, mostly."}, {"speaker": "fighter", "about": "self", "if": {"score": "intelligence"}, "urgent": true, "text": "Thinking more. Don't like it."}, {"speaker": "fighter", "about": "self", "if": {"score": "wisdom"}, "urgent": true, "text": "Wiser. Still hitting things."}, {"speaker": "thief", "about": "self", "if": {"score": "intelligence"}, "urgent": true, "text": "Smarter. Prices just went up."}, {"speaker": "thief", "about": "self", "if": {"score": "wisdom"}, "urgent": true, "text": "Wiser. Still taking the silver."}, {"speaker": "cleric", "about": "self", "if": {"score": "intelligence"}, "urgent": true, "text": "A little reading. For the Light."}]},
+			{"speaker": "barbarian", "about": "self", "urgent": true, "if": {"score": "wisdom"}, "text": "I thought first. Then I hit it."},{"speaker": "mage", "about": "self", "if": {"score": "strength"}, "urgent": true, "text": "I've been lifting. Books, mostly."}, {"speaker": "fighter", "about": "self", "if": {"score": "intelligence"}, "urgent": true, "text": "Thinking more. Don't like it."}, {"speaker": "fighter", "about": "self", "if": {"score": "wisdom"}, "urgent": true, "text": "Wiser. Still hitting things."}, {"speaker": "thief", "about": "self", "if": {"score": "intelligence"}, "urgent": true, "text": "Smarter. Prices just went up."}, {"speaker": "thief", "about": "self", "if": {"score": "wisdom"}, "urgent": true, "text": "Wiser. Still taking the silver."}, {"speaker": "cleric", "about": "self", "if": {"score": "intelligence"}, "urgent": true, "text": "A little reading. For the Light."},
+			{"speaker": "spellsword", "about": "self", "urgent": true, "if": {"score": "wisdom"}, "text": "Wisdom. I left before that term."},
+			{"speaker": "spellsword", "about": "self", "urgent": true, "if": {"score": "wisdom"}, "text": "Wiser. Bit late, but wiser."}
+		]},
 	"crit": {
 		"chance": 0.15,
 		"cooldown": 20,
@@ -23,7 +26,8 @@
 			{"speaker": "cleric", "about": "self", "holding": "mace", "text": "The Light guides my mace."},
 			{"speaker": "cleric", "about": "self", "not_holding": "mace", "text": "The Light guides my hand."},
 			{"speaker": "mage", "about": "self", "text": "Was that me? That was me."},
-			{"speaker": "Grudge", "holding": "Grudge", "priority": 3, "text": "MORE."}
+			{"speaker": "Grudge", "holding": "Grudge", "priority": 3, "text": "MORE."},
+			{"speaker": "spellsword", "about": "self", "text": "Did you see that? Write that down."}
 		]
 	},
 	"fail": {
@@ -39,7 +43,8 @@
 			{"speaker": "mage", "about": "other", "text": "That was... unlikely."},
 			{"speaker": "cleric", "about": "other", "actor": "fighter", "priority": 2, "text": "The Light laughed at that."},
 			{"speaker": "Grudge", "holding": "Grudge", "always": true, "text": "Still here. Pity."},
-			{"speaker": "$actor", "alone": true, "priority": 1, "text": "Nobody saw that."}
+			{"speaker": "$actor", "alone": true, "priority": 1, "text": "Nobody saw that."},
+			{"speaker": "spellsword", "about": "self", "text": "This is why the guard let me go."}
 		]
 	},
 	"hit_behind": {
@@ -70,7 +75,8 @@
 			{"speaker": "cleric", "about": "other", "actor": "mage", "always": true, "text": "Fire. Against rot. Truly, a scholar."},
 			{"speaker": "mage", "actor": "mage", "always": true, "text": "It ATE it. The wall ate my fireball."},
 			{"speaker": "thief", "about": "self", "actor": "thief", "always": true, "text": "It's alive. I don't like stabbing things that are alive."},
-			{"speaker": "fighter", "about": "other", "actor": "cleric", "always": true, "text": "Don't look at me. You do the praying."}
+			{"speaker": "fighter", "about": "other", "actor": "cleric", "always": true, "text": "Don't look at me. You do the praying."},
+			{"speaker": "spellsword", "about": "self", "text": "Swords don't work. Nor spells. Lovely."}
 		]
 	},
 	"corruption_resists": {
@@ -123,7 +129,8 @@
 			{"speaker": "role:front", "about": "other", "text": "Not on my watch. Up."},
 			{"speaker": "role:healer", "about": "other", "text": "Hold on. I'm coming."},
 			{"speaker": "role:sneak", "about": "other", "text": "Well. That's worse."},
-			{"speaker": "role:caster", "about": "other", "text": "That's not good. That's really not."}
+			{"speaker": "role:caster", "about": "other", "text": "That's not good. That's really not."},
+			{"speaker": "spellsword", "about": "other", "text": "I trained for this. Briefly."}
 		]
 	},
 	"hero_revived": {
@@ -154,7 +161,8 @@
 			{"speaker": "role:front", "about": "other", "text": "Up. Stay close this time."},
 			{"speaker": "role:healer", "about": "other", "text": "Welcome back. Don't do that again."},
 			{"speaker": "role:sneak", "about": "other", "text": "You took your time, {target}."},
-			{"speaker": "role:caster", "about": "other", "text": "Sit down, {target}. You were dead."}
+			{"speaker": "role:caster", "about": "other", "text": "Sit down, {target}. You were dead."},
+			{"speaker": "spellsword", "about": "self", "text": "Back again. Like my exam resits."}
 		]
 	},
 	"mana_low": {
@@ -172,7 +180,8 @@
 			{"speaker": "mage", "about": "self", "text": "I'm out of mana. This is how I die."},
 			{"speaker": "mage", "about": "self", "text": "I'm empty. Nobody tell the monsters."},
 			{"speaker": "thief", "about": "other", "text": "Out of magic? Try a knife, {actor}."},
-			{"speaker": "fighter", "about": "other", "text": "No spells? Fine. Stand behind me."}
+			{"speaker": "fighter", "about": "other", "text": "No spells? Fine. Stand behind me."},
+			{"speaker": "spellsword", "about": "self", "text": "That's my lot. Sword it is."}
 		]
 	},
 	"item_picked_up": {
@@ -190,7 +199,8 @@
 			{"speaker": "fighter", "text": "Is it food?"},
 			{"speaker": "fighter", "text": "Pack it. Keep moving."},
 			{"speaker": "thief", "text": "I'd have found it sooner alone."},
-			{"speaker": "mage", "text": "I read that everything here is cursed."}
+			{"speaker": "mage", "text": "I read that everything here is cursed."},
+			{"speaker": "spellsword", "priority": 1, "if": {"item": "Spellbook"}, "text": "I was thrown out for less."}
 		]
 	},
 	"puzzle_solved": {
@@ -236,7 +246,8 @@
 			{"speaker": "role:front", "text": "Here we go."},
 			{"speaker": "role:healer", "text": "Try not to get hurt."},
 			{"speaker": "role:sneak", "text": "Go on. I'm behind you."},
-			{"speaker": "role:caster", "text": "Keep it away from me."}
+			{"speaker": "role:caster", "text": "Keep it away from me."},
+			{"speaker": "spellsword", "text": "Sword or spell? Bit of both."}
 		]
 	},
 	"fight_ended": {
@@ -256,7 +267,8 @@
 			{"speaker": "thief", "text": "Anything on them worth taking?"},
 			{"speaker": "thief", "text": "I'll check their pockets. For safety."},
 			{"speaker": "mage", "text": "Is it dead? Check it's dead."},
-			{"speaker": "mage", "text": "I counted six ways that went wrong."}
+			{"speaker": "mage", "text": "I counted six ways that went wrong."},
+			{"speaker": "spellsword", "text": "Not failing. A change of calling."}
 		]
 	},
 	"ambush_warning": {
@@ -297,7 +309,8 @@
 			{"speaker": "role:front", "urgent": true, "text": "Done. Anyone bleeding?"},
 			{"speaker": "role:healer", "urgent": true, "text": "Everyone breathing? Good."},
 			{"speaker": "role:sneak", "urgent": true, "text": "We're alive. Don't push it."},
-			{"speaker": "role:caster", "urgent": true, "text": "Is it over? Is it really over?"}
+			{"speaker": "role:caster", "urgent": true, "text": "Is it over? Is it really over?"},
+			{"speaker": "spellsword", "urgent": true, "text": "Two careers. Neither covered that."}
 		]
 	},
 	"monster_held": {
@@ -400,7 +413,8 @@
 			{"speaker": "role:front", "text": "That one's mine."},
 			{"speaker": "role:healer", "text": "That one will hurt. Stay close."},
 			{"speaker": "role:sneak", "text": "Big. Let's not stand in front."},
-			{"speaker": "role:caster", "text": "That's far too big. Far too big."}
+			{"speaker": "role:caster", "text": "That's far too big. Far too big."},
+			{"speaker": "spellsword", "text": "We did him in class. I left early."}
 		]
 	},
 	"monster_killed": {
@@ -515,6 +529,16 @@
 			{"speaker": "necromancer", "about": "other", "text": "Wear it. They'd have wanted that."}
 		]
 	},
+	"enchant": {
+		"chance": 0.35,
+		"cooldown": 45,
+		"lines": [
+			{"speaker": "spellsword", "about": "self", "if": {"kind": "fire"}, "text": "Fire. Mostly where I meant it."},
+			{"speaker": "spellsword", "about": "self", "if": {"kind": "fire"}, "text": "My sword's brighter than your torch."},
+			{"speaker": "spellsword", "about": "self", "if": {"kind": "frost"}, "text": "Frost. I nearly passed frost."},
+			{"speaker": "spellsword", "about": "self", "if": {"kind": "shock"}, "text": "Shock. Nobody touch me."}
+		]
+	},
 	"song_started": {
 		"chance": 1.0,
 		"cooldown": 30,
@@ -623,6 +647,8 @@
 		{"speaker": "$actor", "actor": "thief", "text": "Quicker hands. Not that I'd use them."},
 		{"speaker": "$actor", "actor": "thief", "text": "Worth it. Just about."},
 		{"speaker": "$actor", "actor": "mage", "text": "In theory, I'm cleverer now."},
-		{"speaker": "$actor", "actor": "mage", "text": "I read about this. It's real."}
-	]}
+		{"speaker": "$actor", "actor": "mage", "text": "I read about this. It's real."},
+			{"speaker": "spellsword", "about": "self", "text": "Better at both halves. Slightly."},
+			{"speaker": "spellsword", "about": "self", "text": "Look at that. Nearly qualified."}
+		]}
 }

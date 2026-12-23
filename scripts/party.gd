@@ -148,6 +148,7 @@ class Member:
 	var rage := 0.0         # CharacterDef.rages: the rage bar, 0 to RAGE_FULL (Party "Rage"). Saved.
 	var raging_left := 0.0  # ...and the seconds the rage has left once it has caught (0: not raging). Saved.
 	var songs: Array = []   # A Bard: the songs playing, oldest first, each {"spell": SpellDef, "played": seconds} (Party "Songs"). Saved.
+	var enchants: Array = []  # A Spellsword: what is on the blade, oldest first, each {"spell": SpellDef, "hits": landed blows left, "left": seconds} (Party "The enchanted blade"). Saved.
 	var calm_heal := 0.0    # Quiet breath (a perk): HP owed, given in whole points.
 	var song_heal := 0.0    # Hearty supper (a perk): HP owed to this hero by somebody's song, given in whole points.
 	var sour_used := false  # Sour note (a perk): once a fight. Not saved.
@@ -307,6 +308,7 @@ func _process(delta: float) -> void:
 		_tick_rage(delta)
 		_tick_songs(delta)
 		_tick_calm(delta)
+		_tick_enchants(delta)
 	_tick_tracking()
 	_tick_minions(delta)
 	if at_campfire():
@@ -348,6 +350,7 @@ func hurt(m: Member, amount: int, source := "", can_kill := true) -> int:
 		m.buffs.clear()
 		m.rage = 0.0
 		m.raging_left = 0.0
+		m.enchants.clear()
 		stop_songs(m)
 	hp_changed.emit(m.slot)
 	if m.is_minion():  # No hero: no news of one hurt or fallen. It goes at the end of the frame, once the blow has been told.
@@ -598,6 +601,163 @@ func _tick_songs(delta: float) -> void:
 				break
 
 
+# --------------------------------------------------------------------------
+# The enchanted blade (the Spellsword, SpellDef.enchantment; docs/combat_design.md "The Spellsword")
+# --------------------------------------------------------------------------
+
+const ENCHANT_HITS := 4          # Landed blows an enchantment lasts...
+const ENCHANT_SECONDS := 20.0    # ...or seconds, whichever comes first.
+const ENCHANT_FIRE := Vector2i(2, 4)  # Fire: added to each landed blow.
+const ENCHANT_SLOW := 4.0        # Frost: seconds of the slowed status, by the monster's tier.
+const ENCHANT_JOLT := 0.25       # Shock: the chance that a landed blow costs the monster its next one...
+const ENCHANT_JOLT_TOUGH := 0.10 # ...and the same at tier 3 and 4.
+const BLADE_GLOW := "res://data/spells/blade_glow.tres"  # The light of a burning blade (a LIGHT ItemDef).
+const BURNING := "res://data/statuses/burning.tres"      # Wildfire leaves it on the monster.
+const ENCHANT_WORDS := {  # kind: [as it goes on, as it ends]; {who} and {blade} are filled in.
+	"fire": ["Fire runs along {who}'s {blade}.", "The fire on {who}'s {blade} goes out."],
+	"frost": ["Frost creeps along {who}'s {blade}.", "The frost on {who}'s {blade} melts."],
+	"shock": ["Sparks crawl along {who}'s {blade}.", "The sparks on {who}'s {blade} die."],
+}
+
+
+## Everything this hero's class can do without an item: its abilities, and any a perk has taught (Spellstrike's `learns`).
+func abilities_of(m: Member) -> Array:
+	var out: Array = m.def.abilities.duplicate()
+	for perk in perks_of(m):
+		if perk.effects.has("learns"):
+			out.append(load(perk.effects.learns))
+	return out
+
+
+## The melee weapon in this hero's hands (what an enchantment goes on), or null: no fists, no torch, no bow.
+func blade_of(m: Member) -> Resource:
+	for hand in HAND_SLOTS:
+		if _is_blade(_melee_weapon_in(m, hand)):
+			return _melee_weapon_in(m, hand)
+	return null
+
+
+func _is_blade(weapon: Resource) -> bool:
+	return weapon != null and weapon.type == ItemDef.Type.WEAPON and weapon.melee
+
+
+func has_enchant(m: Member, kind: String) -> bool:
+	return m.enchants.any(func(e): return e.spell.enchantment == kind)
+
+
+## Is this hero's blade burning just now (so it counts as a flame and gives light)?
+func _blade_burns(m: Member) -> bool:
+	return m.is_alive() and has_enchant(m, "fire") and blade_of(m) != null
+
+
+func _fire_smothered() -> bool:
+	var dungeon := get_tree().get_first_node_in_group("dungeon")
+	return player != null and dungeon != null and dungeon.flame_blocked(player.cell)
+
+
+## Put an enchantment on the weapon in hand. The same one again starts afresh; another takes the oldest one's place, unless there is
+## room for both (Twin edge). Nothing is spent when it can't be done.
+func _enchant(m: Member, spell: Resource) -> bool:
+	var blade := blade_of(m)
+	if blade == null:
+		_say("%s has no weapon in hand to enchant." % m.name())
+		return false
+	if camping:
+		_say("Not while the party rests.")
+		return false
+	if spell.enchantment == "fire" and _fire_smothered():
+		_say("The air here hates fire.")
+		return false
+	if not can_afford(m.slot, spell):
+		_say("Not enough mana.")
+		Events.send(get_tree(), "mana_low", [m.hero_index])
+		return false
+	var longer := 1.0 + perk_value(m, "enchant_longer")  # Long edge.
+	m.enchants = m.enchants.filter(func(e): return e.spell != spell)
+	while m.enchants.size() >= 1 + int(perk_value(m, "enchants")):  # Twin edge: two at once.
+		m.enchants.pop_front()
+	m.enchants.append({"spell": spell, "hits": roundi(ENCHANT_HITS * longer), "left": ENCHANT_SECONDS * longer})
+	_spend_mana(m, spell)
+	if perk_value(m, "free_enchant") <= 0.0:  # Crib notes: no wait at all.
+		_start_cooldown(m, 1.0 - perk_value(m, "cast_faster"))
+	_cue(spell.sound)
+	_say(_enchant_words(m, spell.enchantment, 0, blade))
+	_banter("enchant", m, blade, {"kind": spell.enchantment})
+	return true
+
+
+func _enchant_words(m: Member, kind: String, which: int, blade: Resource) -> String:
+	return ENCHANT_WORDS[kind][which].format({"who": m.name(), "blade": blade.display_name.to_lower() if blade != null else "blade"})
+
+
+## Their time runs. Fire goes out at once where a curse zone lets no flame live.
+func _tick_enchants(delta: float) -> void:
+	for m in members:
+		for e in m.enchants.duplicate():
+			e.left -= delta
+			if e.spell.enchantment == "fire" and _fire_smothered():
+				m.enchants.erase(e)
+				_say("The dark smothers the fire on %s's blade." % m.name())
+			elif e.left <= 0.0:
+				_enchant_ends(m, e)
+
+
+func _enchant_ends(m: Member, e: Dictionary) -> void:
+	m.enchants.erase(e)
+	_say(_enchant_words(m, e.spell.enchantment, 1, blade_of(m)))
+
+
+## A landed blow with an enchanted weapon: his Intelligence once, and the fire. Returns the kinds on the blade ([]: none), for _enchant_bites.
+func _enchant_blow(m: Member, weapon: Resource, result: Dictionary) -> Array:
+	if not result.hit or m.enchants.is_empty() or not _is_blade(weapon):
+		return []
+	var kinds: Array = m.enchants.map(func(e): return e.spell.enchantment)
+	var more: int = stats(m).spell_damage_bonus
+	if "fire" in kinds:
+		more += CombatRules.rng().randi_range(ENCHANT_FIRE.x, ENCHANT_FIRE.y)
+	result.damage = maxi(1, result.damage + more)
+	return kinds
+
+
+## What the enchantments do once the blow has landed, and one blow fewer on each.
+func _enchant_bites(m: Member, kinds: Array, target: Node, result: Dictionary) -> void:
+	if kinds.is_empty():
+		return
+	for kind in kinds:
+		get_tree().call_group("spell_effects", "enchant_hit", kind, target.cell)
+	var foe: String = target.def.display_name.to_lower()
+	if target.hp > 0:
+		if "frost" in kinds:
+			var fresh: bool = not target.has_status("slowed")
+			if target.try_status(SLOWED, ENCHANT_SLOW, m.hero_index).outcome == "landed" and fresh:
+				_say("The %s slows." % foe)
+		if "shock" in kinds and CombatRules.rng().randf() < (ENCHANT_JOLT if target.def.tier < 3 else ENCHANT_JOLT_TOUGH) and target.lose_blow():
+			_say("The %s jerks and loses its blow." % foe)
+		var burns := perk_value(m, "fire_burns")  # Wildfire.
+		if "fire" in kinds and burns > 0.0:
+			target.try_status(load(BURNING), burns, m.hero_index)
+	if "shock" in kinds and perk_value(m, "shock_jump") > 0.0:
+		_shock_jumps.call_deferred(m, target, ceili(int(result.damage) * perk_value(m, "shock_jump") - 0.001))
+	m.mana = minf(stats(m).max_mana, m.mana + perk_value(m, "mana_on_hit"))  # Full marks.
+	for e in m.enchants.duplicate():
+		e.hits -= 1
+		if e.hits <= 0:
+			_enchant_ends.call_deferred(m, e)  # (Once the blow has been told.)
+
+
+## Live wire (a perk): the shock also strikes one monster beside the target.
+func _shock_jumps(m: Member, struck, damage: int) -> void:
+	if not is_instance_valid(struck):
+		return
+	var other := _monster_beside(struck)
+	if other == null:
+		return
+	var blow := {"hit": true, "damage": damage, "chance": 100, "crit": false, "by": m.hero_index}
+	get_tree().call_group("spell_effects", "enchant_hit", "shock", other.cell)
+	other.take_hit(blow)
+	_say("The shock jumps to the %s for %d." % [other.def.display_name.to_lower(), int(blow.damage)])
+
+
 ## Quiet breath (a perk): out of a fight the hero mends by themselves, a share of full HP every CALM_SECONDS.
 func _tick_calm(delta: float) -> void:
 	for m in members:
@@ -617,6 +777,7 @@ func _on_camp_perks() -> void:  # The once-between-camps perks come back.
 		stop_songs(m)
 		m.rage = 0.0  # A rest empties the rage bar.
 		m.raging_left = 0.0
+		m.enchants.clear()  # Nor does an enchantment last the night.
 		DungeonMap.flags.erase("perk.unbroken.%d" % m.hero_index)
 		DungeonMap.flags.erase("perk.miracle.%d" % m.hero_index)
 		for spell in m.def.abilities:
@@ -959,7 +1120,7 @@ func save_state() -> Dictionary:
 			"food": {"left": m.food_left, "rate": m.food_rate, "sick_left": m.sick_left, "sick_rate": m.sick_rate},
 			"hands": m.hands.map(SaveData.stack_to_data), "armour": SaveData.stack_to_data(m.armour),
 			"backpack": m.backpack.map(SaveData.stack_to_data), "quick": m.quick.map(SaveData.stack_to_data),
-			"songs": m.songs.map(func(s): return {"spell": s.spell.resource_path, "played": s.played}), "buffs": buffs, "base": m.base.to_data(), "start": m.start.duplicate(), "name": m.own_name, "look": m.look, "level": m.level, "points": m.points, "scores": Levelling.SCORES_VERSION, "perk_choices": _choices_data(m),
+			"enchants": m.enchants.map(func(e): return {"spell": e.spell.resource_path, "hits": e.hits, "left": e.left}), "songs": m.songs.map(func(s): return {"spell": s.spell.resource_path, "played": s.played}), "buffs": buffs, "base": m.base.to_data(), "start": m.start.duplicate(), "name": m.own_name, "look": m.look, "level": m.level, "points": m.points, "scores": Levelling.SCORES_VERSION, "perk_choices": _choices_data(m),
 		})
 	var raised := minions.filter(func(m): return m.is_alive()).map(func(m): return {"kind": m.was.resource_path, "name": m.name(), "hp": m.hp,
 			"max_hp": m.base.max_hp, "left": m.minion_left, "slot": m.slot, "again": m.risen_again})
@@ -1013,6 +1174,11 @@ static func validate_state(d, count := -1) -> String:
 			problem = SaveData.maybe(h, "songs", "array", "saved hero")  # (An older save has none.)
 		if problem == "":
 			problem = SaveData.each(h.get("songs", []), func(s): return "" if s is Dictionary and s.get("spell") is String and SaveData.is_number(s.get("played")) else "The saved songs are damaged.")
+		if problem == "":
+			problem = SaveData.maybe(h, "enchants", "array", "saved hero")  # (An older save has none.)
+		if problem == "":
+			problem = SaveData.each(h.get("enchants", []), func(e): return "" if e is Dictionary and e.get("spell") is String \
+					and SaveData.is_number(e.get("hits")) and SaveData.is_number(e.get("left")) else "The saved enchantments are damaged.")
 		if problem == "" and h.has("food"):
 			problem = SaveData.kind_error(h.food, "dict", "saved food")
 		if problem == "" and h.has("base"):  # (An older save has none: the class's numbers, plus its levels.)
@@ -1135,6 +1301,10 @@ func load_state(d: Dictionary) -> void:
 		for s in h.get("songs", []) if alive else []:
 			if ResourceLoader.exists(str(s.spell)) and load(s.spell) in m.def.abilities:
 				m.songs.append({"spell": load(s.spell), "played": float(s.played)})
+		m.enchants.clear()
+		for e in h.get("enchants", []) if alive else []:
+			if ResourceLoader.exists(str(e.spell)) and load(e.spell) in m.def.abilities and int(e.hits) > 0:
+				m.enchants.append({"spell": load(e.spell), "hits": int(e.hits), "left": float(e.left)})
 	if refunded:  # Said after the load's own messages.
 		_say.call_deferred("The rules for ability points have changed. Spend them again at a camp.")
 	for m in members:
@@ -1484,6 +1654,8 @@ func stats(m: Member, hand := -1, with_buffs := true, extra := {}) -> HeroStats:
 				shells[b.spell.buff_group] = maxi(shells.get(b.spell.buff_group, 0), b.spell.buff_defence)
 		for group in shells:
 			s.defence += shells[group]
+		if not m.enchants.is_empty():
+			s.defence += int(perk_value(m, "enchant_defence"))  # Old drill.
 	s.helpless_crit += int(perk_value(m, "helpless_crit"))  # Assassin.
 	s.spell_crit += int(perk_value(m, "spell_crit"))  # Sharp mind.
 	if m.hp * 2 < s.max_hp and m.hp > 0:
@@ -2106,7 +2278,7 @@ func spells_in(slot: int, hand: int) -> Array:
 	if cast_refusal(slot, hand) != "":
 		return []
 	if hand == ABILITY_HAND:
-		return member(slot).def.abilities if member(slot) != null else []
+		return abilities_of(member(slot)) if member(slot) != null else []
 	return member(slot).hands[hand].def.spells
 
 
@@ -2155,6 +2327,8 @@ func spell_cost(m: Member, spell: Resource) -> int:
 		cost -= int(perk_value(m, "cheap_missile"))
 	if spell.raises_dead:
 		cost -= int(perk_value(m, "cheap_raise"))  # Keepsakes.
+	if spell.enchantment != "":
+		cost -= int(perk_value(m, "cheap_enchant"))  # Crib notes.
 	return maxi(1, cost) if spell.mana_cost > 0 else 0
 
 
@@ -2204,6 +2378,8 @@ func _cast(slot: int, hand: int, spell: Resource, target_slot: int) -> bool:
 		return false
 	if spell.song != "":
 		return _toggle_song(m, spell)
+	if spell.enchantment != "":
+		return _enchant(m, spell)
 	var blocked := cast_blocked(spell)  # Raise Dead, Bone Armour: no corpse, no room.
 	if blocked != "":
 		_say(blocked)
@@ -3125,7 +3301,14 @@ func held_lights() -> Array:
 			for stack in m.hands:
 				if stack != null and stack.def.is_light() and not snuffed(stack):
 					out.append(stack)
+			if _blade_burns(m):  # The Spellsword's fire: a small light of its own.
+				if _blade_light == null:
+					_blade_light = ItemStack.of(load(BLADE_GLOW), 1)
+				out.append(_blade_light)
 	return out
+
+
+var _blade_light: RefCounted = null
 
 
 ## Holy Light: `light` shines from the party for `seconds` (recasting refreshes it) and the undead keep off its side.
@@ -3239,6 +3422,8 @@ func _attack_mods(m: Member, target: Node, weapon: Resource, helpless: bool, ran
 		crit = maxi(crit, mini(crit + int(perk_value(m, "dark_crit")), cap))
 	if finale_left > 0.0:  # Finale.
 		crit = maxi(crit, mini(crit + finale_crit, cap))
+	if perk_value(m, "slowed_crit") > 0.0 and target.has_status("slowed"):  # Black ice.
+		crit = maxi(crit, mini(crit + int(perk_value(m, "slowed_crit")), cap))
 	if perk_value(m, "backstab") > 0.0 and int(target.get("blows_struck")) == 0:
 		crit = 100  # (Only a landed blow can crit: the hit roll is untouched.)
 	var mult := minf(CombatRules.CRIT_MULT + perk_value(m, "crit_mult"), CombatRules.CRIT_MULT_CAP)
@@ -3844,7 +4029,7 @@ func _melee(m: Member, hand: int) -> void:
 	_cue("swing")
 	var front: Vector2i = player.cell + player.DIRS[player.facing]
 	var swung: Resource = equipped_weapon(m) if hand < 0 else _melee_weapon_in(m, hand)
-	if swung != null and swung.is_light() and (not flames_out or swung.curse_proof):  # A lit torch's swing at a slick lights it, hit or miss.
+	if swung != null and ((swung.is_light() and (not flames_out or swung.curse_proof)) or (_is_blade(swung) and has_enchant(m, "fire"))):  # A lit torch's swing at a slick lights it, hit or miss.
 		get_tree().call_group("oil", "ignite", front)
 	var target = DungeonMap.occupied.get(front)
 	if target == null or not is_instance_valid(target) or target.dying:
@@ -3865,12 +4050,13 @@ func _melee(m: Member, hand: int) -> void:
 	if result.hit and weapon != null and weapon.is_light() and weapon.fire_damage_max > 0:
 		fire = CombatRules.rng().randi_range(weapon.fire_damage_min, weapon.fire_damage_max)
 		result.damage += fire
+	var enchanted := _enchant_blow(m, weapon, result)
 	var oil_fire := 0  # A weapon with oil on it: its next landed hits burn.
-	if result.hit and m.oiled_hits > 0 and weapon != null and not weapon.is_light():
+	if result.hit and m.oiled_hits > 0 and weapon != null and not weapon.is_light() and not "fire" in enchanted:  # (Oil and a fire enchantment do not add up: the oil keeps.)
 		oil_fire = int(LightConfig.get_config().oiled_bonus)
 		result.damage += oil_fire
 		m.oiled_hits -= 1
-	if fire > 0 or oil_fire > 0:
+	if fire > 0 or oil_fire > 0 or "fire" in enchanted:
 		result.fire = true  # Fire: a doused monster takes the bonus and burns (Monster.take_hit).
 	var swung_with = _item_hit(m, weapon, hand, target, result)
 	var hp_before: int = target.hp
@@ -3880,7 +4066,7 @@ func _melee(m: Member, hand: int) -> void:
 		_cleave.call_deferred(m, target, int(result.damage) - hp_before)  # (After the kill's own line.)
 	if raging and result.hit and perk_value(m, "rage_splash") > 0.0:
 		_wide_swing.call_deferred(m, target, ceili(int(result.damage) * perk_value(m, "rage_splash") - 0.001))
-	var recoiled: bool = (fire > 0 or result.get("recoil", false)) and target.hp > 0 and target.def.fears_fire  # (An item behaviour may ask for the flinch too: result.recoil.)
+	var recoiled: bool = (fire > 0 or "fire" in enchanted or result.get("recoil", false)) and target.hp > 0 and target.def.fears_fire  # (An item behaviour may ask for the flinch too: result.recoil.)
 	if recoiled:
 		target.recoil(player.cell)
 	if helpless and result.hit:
@@ -3898,6 +4084,7 @@ func _melee(m: Member, hand: int) -> void:
 		_say_hit("%s hits the %s for %d." % [m.name(), target.def.display_name, result.damage], m, weapon, result.crit)
 	if recoiled:
 		_say("The %s recoils from the flame." % target.def.display_name.to_lower())
+	_enchant_bites(m, enchanted, target, result)
 	if oil_fire > 0:
 		_say("The oil on the %s burns." % weapon.display_name.to_lower() if m.oiled_hits > 0 else "The last of the oil on the %s burns." % weapon.display_name.to_lower())
 	if followed:

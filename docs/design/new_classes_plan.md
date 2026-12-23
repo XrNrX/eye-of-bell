@@ -235,6 +235,11 @@ The Ranger is the strongest of the four on floor 1, and the Bard hits least, as 
 the plan's 408). His counters come on top. On floor 1, 20 runs with him in the Fighter's place: 145 s fighting, 25 s waiting, lowest HP 57%,
 nobody lost, 42% of the party's damage.
 
+**The Spellsword, measured in C.13** (the same bench, points in Intelligence, then Constitution): 36 / 1.8 bare, 70 / 2.8, 285 / 3.2; with the
+blade always on fire (its cost left out) 2.9, 6.5 and 10.9. So an enchanted blade takes him close to the Fighter's damage with 55 to 60%
+of his toughness, and an empty mana bar leaves him with little: half a fighter, as meant. On floor 1, 20 runs with him in the Mage's place, in
+the front row beside the Fighter: 140 s fighting, 9 s waiting, lowest HP 63%, nobody lost, 33% of the party's damage (the Mage does 28%).
+
 - **Healer.** The Cleric heals most and fastest and has Bless, Holy Light and Turn Undead. The Druid heals more for each mana but
   slowly, and can be a tank or a scout. The Paladin heals least but is a second front-liner with an aura.
 - **Bard.** Little damage; makes the other three better. Mana returns at 1 every 6 s and a song drains 1 every 3 s, so level 1's 10

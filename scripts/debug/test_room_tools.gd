@@ -194,6 +194,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_lay_corpse()
 		KEY_PAGEDOWN:
 			_sure_dodge()
+		KEY_END:
+			_next_enchantment()
 		KEY_HOME:
 			_next_song()
 		KEY_V:
@@ -380,6 +382,7 @@ func change_class(def: Resource) -> void:
 		m.perk_choices.clear()
 		m.rage = 0.0
 		m.songs.clear()
+		m.enchants.clear()
 		m.raging_left = 0.0
 		for h in 2:  # What the class starts with, in its hands.
 			var item = def.start_hands[h] if h < def.start_hands.size() else null
@@ -463,6 +466,25 @@ func _next_song() -> void:
 				party.stop_songs(m)
 			return
 	_say("No Bard here. F3 changes a class.")
+
+
+## End: the Spellsword's next enchantment at once, with full mana; a bare blade after the last.
+func _next_enchantment() -> void:
+	var party := _party()
+	for m in party.members:
+		var all: Array = m.def.abilities.filter(func(s): return s.enchantment != "")
+		if all.is_empty() or not m.is_alive():
+			continue
+		var at: int = -1 if m.enchants.is_empty() else all.find(m.enchants[-1].spell)
+		m.mana = float(party.stats(m).max_mana)
+		m.cooldown_left = 0.0
+		if at + 1 < all.size():
+			party.cast(m.slot, party.ABILITY_HAND, all[at + 1])
+		else:
+			m.enchants.clear()
+			_say("%s's blade is bare again." % m.name())
+		return
+	_say("No Spellsword here. F3 changes a class.")
 
 
 func _kill_all() -> void:
@@ -857,6 +879,7 @@ func _refresh_help() -> void:
 		"PGUP CORPSE IN FRONT, FULL MANA",
 		"PGDN SURE DODGE   %s" % _on(_party().sure_dodge),
 		"HOME NEXT SONG, FULL MANA (A BARD'S)",
+		"END NEXT ENCHANTMENT, FULL MANA (A SPELLSWORD'S)",
 		"V   SPAWN MONSTER AHEAD",
 		"T   TELEPORT TO STATION",
 		"B   BANTER        %s" % _banter_status(),

@@ -76,6 +76,10 @@ func _init() -> void:
 	player = get_first_node_in_group("player")
 	dungeon = get_first_node_in_group("dungeon")
 	camp = get_first_node_in_group("camp")
+	for m in party.members:
+		if m.class_id() == "spellsword" and m.slot != 1:  # He fights: beside the front hero, the healer in the row behind.
+			party.swap_positions(m.slot, 1)
+			break
 	var events := root.get_node("GameEvents")
 	events.hero_hurt.connect(func(h, amount, _source): _add(taken, _class_of(h), amount))
 	events.hero_died.connect(func(h): deaths.append("%s @%s" % [_class_of(h), place]))
@@ -389,6 +393,8 @@ func _one_action() -> bool:
 				did = _mage(m, ahead)
 			"necromancer":
 				did = _drain(m, ahead)
+			"spellsword":
+				did = _spellsword(m, ahead)
 		if did or _use_hands(m, ahead):
 			_count(m.class_id())
 			return true
@@ -426,8 +432,20 @@ func _mage(m, ahead) -> bool:
 	return false
 
 
+## In front: fire on the blade whenever it is bare and something is close enough to hit. Magic Missile (once he has it) while they come.
+func _spellsword(m, ahead) -> bool:
+	if ahead == null or _dist(ahead.cell) > 4:
+		return false
+	var missile := _ability(m, "magic_missile")
+	if party.can_melee(m.slot) and _dist(ahead.cell) <= 1:
+		var fire := _ability(m, "enchant_fire")
+		return m.enchants.is_empty() and party.can_afford(m.slot, fire) and party.cast(m.slot, party.ABILITY_HAND, fire)
+	var keep: int = party.spell_cost(m, _ability(m, "enchant_fire")) if party.can_melee(m.slot) else 0
+	return missile != null and m.mana >= party.spell_cost(m, missile) + keep and party.cast(m.slot, party.ABILITY_HAND, missile)
+
+
 func _ability(m, id: String) -> Resource:
-	for s in m.def.abilities:
+	for s in party.abilities_of(m):
 		if s.resource_path.get_file().get_basename() == id:
 			return s
 	return null

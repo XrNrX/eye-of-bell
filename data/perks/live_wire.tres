@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/live_wire.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "live_wire"
+display_name = "Live wire"
+level = 9
+text = "Shock also strikes a monster beside the target."
+placeholder = false
+quote = "It jumped. I meant it to jump."
+effects = {"shock_jump": 0.5}
+icon = ExtResource("2_icon")

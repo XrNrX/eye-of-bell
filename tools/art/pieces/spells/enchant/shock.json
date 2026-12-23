@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "enchant-shock-blade 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.48484848484848486,
+    "y": 0.5277777777777778
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-shock-blade 1.png",
+   "frame": {
+    "x": 33,
+    "y": 0,
+    "w": 33,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.48484848484848486,
+    "y": 0.5277777777777778
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-shock-blade 2.png",
+   "frame": {
+    "x": 66,
+    "y": 0,
+    "w": 33,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.48484848484848486,
+    "y": 0.5277777777777778
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-shock-blade 3.png",
+   "frame": {
+    "x": 99,
+    "y": 0,
+    "w": 33,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.48484848484848486,
+    "y": 0.5277777777777778
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-shock-blade 4.png",
+   "frame": {
+    "x": 0,
+    "y": 36,
+    "w": 33,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.48484848484848486,
+    "y": 0.5277777777777778
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-shock-blade 5.png",
+   "frame": {
+    "x": 33,
+    "y": 36,
+    "w": 33,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.48484848484848486,
+    "y": 0.5277777777777778
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-shock-blade 6.png",
+   "frame": {
+    "x": 66,
+    "y": 36,
+    "w": 33,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.48484848484848486,
+    "y": 0.5277777777777778
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-shock-blade 7.png",
+   "frame": {
+    "x": 99,
+    "y": 36,
+    "w": 33,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.48484848484848486,
+    "y": 0.5277777777777778
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-shock-blade 8.png",
+   "frame": {
+    "x": 0,
+    "y": 72,
+    "w": 33,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.48484848484848486,
+    "y": 0.5277777777777778
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-shock-blade 9.png",
+   "frame": {
+    "x": 33,
+    "y": 72,
+    "w": 33,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.48484848484848486,
+    "y": 0.5277777777777778
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-shock-blade 10.png",
+   "frame": {
+    "x": 66,
+    "y": 72,
+    "w": 33,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.48484848484848486,
+    "y": 0.5277777777777778
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-shock-blade 11.png",
+   "frame": {
+    "x": 99,
+    "y": 72,
+    "w": 33,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.48484848484848486,
+    "y": 0.5277777777777778
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "enchant-shock-blade.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 132,
+   "h": 108
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 16,
+   "y": 19
+  },
+  "frameTags": [
+   {
+    "name": "enchant-shock-blade",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}

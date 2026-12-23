@@ -1,0 +1,443 @@
+{
+ "frames": [
+  {
+   "filename": "enchant-frost-blade 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.48717948717948717
+   },
+   "duration": 100
+  },
+  {
+   "filename": "enchant-frost-blade 1.png",
+   "frame": {
+    "x": 55,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.48717948717948717
+   },
+   "duration": 100
+  },
+  {
+   "filename": "enchant-frost-blade 2.png",
+   "frame": {
+    "x": 110,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.48717948717948717
+   },
+   "duration": 100
+  },
+  {
+   "filename": "enchant-frost-blade 3.png",
+   "frame": {
+    "x": 165,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.48717948717948717
+   },
+   "duration": 100
+  },
+  {
+   "filename": "enchant-frost-blade 4.png",
+   "frame": {
+    "x": 0,
+    "y": 39,
+    "w": 55,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.48717948717948717
+   },
+   "duration": 100
+  },
+  {
+   "filename": "enchant-frost-blade 5.png",
+   "frame": {
+    "x": 55,
+    "y": 39,
+    "w": 55,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.48717948717948717
+   },
+   "duration": 100
+  },
+  {
+   "filename": "enchant-frost-blade 6.png",
+   "frame": {
+    "x": 110,
+    "y": 39,
+    "w": 55,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.48717948717948717
+   },
+   "duration": 100
+  },
+  {
+   "filename": "enchant-frost-blade 7.png",
+   "frame": {
+    "x": 165,
+    "y": 39,
+    "w": 55,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.48717948717948717
+   },
+   "duration": 100
+  },
+  {
+   "filename": "enchant-frost-blade 8.png",
+   "frame": {
+    "x": 0,
+    "y": 78,
+    "w": 55,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.48717948717948717
+   },
+   "duration": 100
+  },
+  {
+   "filename": "enchant-frost-blade 9.png",
+   "frame": {
+    "x": 55,
+    "y": 78,
+    "w": 55,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.48717948717948717
+   },
+   "duration": 100
+  },
+  {
+   "filename": "enchant-frost-blade 10.png",
+   "frame": {
+    "x": 110,
+    "y": 78,
+    "w": 55,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.48717948717948717
+   },
+   "duration": 100
+  },
+  {
+   "filename": "enchant-frost-blade 11.png",
+   "frame": {
+    "x": 165,
+    "y": 78,
+    "w": 55,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.48717948717948717
+   },
+   "duration": 100
+  },
+  {
+   "filename": "enchant-frost-blade 12.png",
+   "frame": {
+    "x": 0,
+    "y": 117,
+    "w": 55,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.48717948717948717
+   },
+   "duration": 100
+  },
+  {
+   "filename": "enchant-frost-blade 13.png",
+   "frame": {
+    "x": 55,
+    "y": 117,
+    "w": 55,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.48717948717948717
+   },
+   "duration": 100
+  },
+  {
+   "filename": "enchant-frost-blade 14.png",
+   "frame": {
+    "x": 110,
+    "y": 117,
+    "w": 55,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.48717948717948717
+   },
+   "duration": 100
+  },
+  {
+   "filename": "enchant-frost-blade 15.png",
+   "frame": {
+    "x": 165,
+    "y": 117,
+    "w": 55,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.48717948717948717
+   },
+   "duration": 100
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "enchant-frost-blade.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 220,
+   "h": 156
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 27,
+   "y": 19
+  },
+  "frameTags": [
+   {
+    "name": "enchant-frost-blade",
+    "from": 0,
+    "to": 15,
+    "direction": "forward"
+   }
+  ]
+ }
+}

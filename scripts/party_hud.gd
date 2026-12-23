@@ -349,6 +349,7 @@ func _show_hand(m, i: int, hand: TextureButton) -> void:
 		hand.texture_normal = tex
 	hand.get_child(0).set_count(stack.shown_count() if stack else 0)
 	_show_light(m, stack, hand)
+	_show_enchants(m, stack, hand)
 	match party.action_for(m.slot, i):
 		party.Act.MELEE: hand.tooltip_text = "Attack"
 		party.Act.THROW: hand.tooltip_text = "Throw"
@@ -357,6 +358,9 @@ func _show_hand(m, i: int, hand: TextureButton) -> void:
 		party.Act.CANT_REACH: hand.tooltip_text = "Can't reach"
 		party.Act.USE: hand.tooltip_text = "Use (right-click to take it out)"
 		_: hand.tooltip_text = ""
+	if hand.tooltip_text == "Attack" and stack != null and party.blade_of(m) == stack.def:
+		for e in m.enchants:
+			hand.tooltip_text += "\n%s: %d more blow%s, %d s" % [e.spell.display_name, e.hits, "" if e.hits == 1 else "s", ceili(e.left)]
 	LegendaryMark.sync(hand, stack)
 	if stack and stack.def.legendary:
 		hand.tooltip_text = "%s\n%s%s" % [stack.def.display_name, stack.def.legend_text(), "\n" + hand.tooltip_text if hand.tooltip_text != "" else ""]
@@ -405,6 +409,86 @@ func _show_light(m, stack, hand: TextureButton) -> void:
 		var top: Vector2 = _icon_top(stack.def.hud_texture())
 		flame.position = (HAND_SIZE - Vector2(32, 32)) / 2.0 + top - FLAME_FOOT * FLAME_SCALE
 		_gutter_flame(flame, hand.get_meta("wisp"))
+
+
+# --------------------------------------------------------------------------
+# An enchanted blade in a hand: the PixelLab glow over its icon and a pip for each blow it has left
+# --------------------------------------------------------------------------
+
+const ENCHANT_SHEET := "res://art/spells/enchant/%s_sheet"
+const ENCHANT_LOOK := {  # The glow's tint (greys tinted cold; the palette has no blue), its scale and the pips' palette colour (torch_500, stone_100, bone_300).
+	"fire": {"tint": Color(1, 1, 1), "scale": 0.5, "pip": Color("d99a36")},
+	"frost": {"tint": Color(0.7, 0.9, 1.2), "scale": 0.5, "pip": Color("aaa9b4")},
+	"shock": {"tint": Color(0.85, 0.95, 1.4), "scale": 1.0, "pip": Color("c9c0a4")},
+}
+const PIP := Vector2(3, 2)
+var enchant_frames := {}  # kind -> {"frames": Array[Texture2D], "fps": float, "size": Vector2}
+
+
+## Up to two glows on the hand that holds the enchanted weapon, and a row of pips along its foot for each: the blows left. They blink
+## in its last 3 seconds.
+func _show_enchants(m, stack, hand: TextureButton) -> void:
+	var on: Array = m.enchants if stack != null and m.is_alive() and party._is_blade(stack.def) else []
+	if on.is_empty() and not hand.has_meta("enchants"):
+		return
+	if not hand.has_meta("enchants"):
+		var made := []
+		for i in 2:
+			var glow := TextureRect.new()
+			glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			var mat := CanvasItemMaterial.new()
+			mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			glow.material = mat
+			hand.add_child(glow)
+			var pips := Control.new()
+			pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			for n in 8:
+				var pip := ColorRect.new()
+				pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				pip.size = PIP
+				pip.position = Vector2(2 + n * (PIP.x + 1), HAND_SIZE.y - 4 - 3 * i)
+				pips.add_child(pip)
+			hand.add_child(pips)
+			made.append({"glow": glow, "pips": pips})
+		hand.set_meta("enchants", made)
+	var t := Time.get_ticks_msec() / 1000.0
+	for i in 2:
+		var row: Dictionary = hand.get_meta("enchants")[i]
+		row.glow.visible = i < on.size()
+		row.pips.visible = i < on.size() and (on[i].left > 3.0 or Settings.reduce_flashing or int(t * 4.0) % 2 == 0)
+		if i >= on.size():
+			continue
+		var kind: String = on[i].spell.enchantment
+		var look: Dictionary = ENCHANT_LOOK[kind]
+		var art := _enchant_art(kind)
+		row.glow.visible = not art.is_empty()
+		if not art.is_empty():
+			row.glow.texture = art.frames[0 if Settings.reduce_flashing and kind == "shock" else int(t * art.fps) % art.frames.size()]
+			row.glow.size = art.size * look.scale
+			row.glow.position = ((HAND_SIZE - row.glow.size) / 2.0).floor()
+			row.glow.modulate = look.tint
+		for n in 8:
+			row.pips.get_child(n).visible = n < on[i].hits
+			row.pips.get_child(n).color = look.pip
+
+
+func _enchant_art(kind: String) -> Dictionary:
+	if not enchant_frames.has(kind):
+		enchant_frames[kind] = {}
+		var base := ENCHANT_SHEET % kind
+		if ResourceLoader.exists(base + ".png") and FileAccess.file_exists(base + ".json"):
+			var info = JSON.parse_string(FileAccess.get_file_as_string(base + ".json"))
+			var size := Vector2(int(info.frame_w), int(info.frame_h))
+			var frames: Array[Texture2D] = []
+			for i in int(info.frames):
+				var atlas := AtlasTexture.new()
+				atlas.atlas = load(base + ".png")
+				atlas.region = Rect2(Vector2(i * size.x, 0), size)
+				frames.append(atlas)
+			enchant_frames[kind] = {"frames": frames, "fps": float(info.fps), "size": size}
+	return enchant_frames[kind]
 
 
 ## A flame sputtering in a curse zone bends this way and that, gutters (drops out now and then) and a wisp of murky fog curls up round it,

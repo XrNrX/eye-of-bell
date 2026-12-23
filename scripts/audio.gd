@@ -48,6 +48,9 @@ const CUES := {
 	"raise_dead": {"db": -3.0, "pitch": 0.03},
 	"life_drain": {"db": -3.0, "pitch": 0.05},
 	"bone_armour": {"db": -3.0, "pitch": 0.05},
+	"enchant_fire": {"db": -3.0, "pitch": 0.05},
+	"enchant_frost": {"db": -3.0, "pitch": 0.05},
+	"enchant_shock": {"db": -3.0, "pitch": 0.05},
 	"thunder": {"db": -2.0, "pitch": 0.08},
 	"lightning": {"db": 0.0, "pitch": 0.05},  # Chain Lightning: the loudest cast.
 	"door_open": {"db": -3.0},

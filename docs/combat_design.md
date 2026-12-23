@@ -77,7 +77,7 @@ A monster that dies while held is not "released" (no signal, no shatter). Status
 - Every status source puts a status on through `Monster.try_status(status, seconds, source)`, which reads the tier table: the spell now, a bear trap or anything else later.
 - **Test room:** the "Held monster" station (a skeleton, a skeleton guard and a slime); 9 holds the monster in front without a roll or mana, 0 frees every held monster.
 
-**Slowed** (`data/statuses/slowed.tres`, C.2): steps and blows at half speed. Tier row 100 / 100 / 60 / 30%, tiers 3 and 4 for half the time. The Ranger's Hamstring uses it; the Spellsword's frost will.
+**Slowed** (`data/statuses/slowed.tres`, C.2): steps and blows at half speed. Tier row 100 / 100 / 60 / 30%, tiers 3 and 4 for half the time. The Ranger's Hamstring and the Spellsword's frost use it.
 
 ## Class abilities (C.2)
 
@@ -202,6 +202,30 @@ When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does
 | 17 | No mind | Dodges one more blow in ten (35%). |
 
 - Grudge will refuse him, and he it, once Grudge exists (7g.2).
+
+## The Spellsword (C.13)
+
+- A caster by role who belongs in the front row. **Enchant** is his three abilities (`SpellDef.enchantment`): 3 mana, on the melee weapon in his hand (no fists, bows or torches), for his next **4 landed blows or 20 seconds**, whichever ends first. One at a time: a new one takes the old one's place, the same one starts afresh.
+- **Fire:** 2-4 more damage. It counts as a torch's flame: a monster that fears fire recoils, a doused one takes the +6 and burns, a slick in front lights. The blade is a small light (0.6, three tiles), so no -10 in the dark.
+- **Frost:** the monster is slowed for 4 s (the tier table's `slowed` row; held wins while both last).
+- **Shock:** a 25% chance (10% at tiers 3 and 4) that the monster loses its next blow: its attack timer starts again. Nothing on a held monster.
+- **Intelligence:** his spell damage bonus is added once to every enchanted blow, whichever the kind, after a crit's doubling.
+- **Oil** does not add to Fire: the oiled hits are kept until the fire is gone. **A curse zone** puts Fire out and refuses it, at no cost; Frost and Shock work there.
+- It ends with his death and when the party makes camp. Saved.
+
+| Level | Perk | Rule |
+|---|---|---|
+| 3 | Spellstrike | Learns Magic Missile: cast from his abilities, no book. |
+| 5 | Long edge | Enchantments last 8 blows or 40 s. |
+| 5 | Crib notes | Enchanting starts no wait and costs 2 mana, not 3. |
+| 9 | Live wire | A landed Shock blow also does half as much to one monster beside the target. |
+| 9 | Black ice | +15 crit against a slowed monster, whoever slowed it (the 40% cap holds). |
+| 13 | Wildfire | Fire leaves the monster burning for 4 s (2 a second). |
+| 13 | Old drill | +2 defence while the blade is enchanted. |
+| 17 | Twin edge | Two enchantments at once; a third takes the oldest one's place. |
+| 17 | Full marks | Each landed enchanted blow gives back 1 mana. |
+
+- With Full marks a blade can pay for itself (four landed blows give back 4 mana, one more than it cost). As planned, and only at level 17.
 
 ## Corpses (C.4)
 

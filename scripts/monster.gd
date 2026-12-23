@@ -853,6 +853,16 @@ func flinch(from_cell: Vector2i) -> bool:
 	return true
 
 
+## A shock (the Spellsword's): the blow it was working up to is lost and its wait starts again. Nothing on a monster that is not swinging
+## at all (held). Returns whether it lost one.
+func lose_blow() -> bool:
+	if dying or _status_flag("stops_attacking"):
+		return false
+	_swinging = false
+	attack_cooldown = def.attack_interval
+	return true
+
+
 ## It loses the blow it was winding up and gives ground if it can. Returns whether it stepped back.
 func _back_off(from_cell: Vector2i) -> bool:
 	if dying:

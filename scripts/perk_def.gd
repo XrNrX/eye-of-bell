@@ -59,6 +59,13 @@ extends Resource
 ##   calm_heal       share of full HP healed every 5 s out of a fight     ignore_defence  defence a bare fist ignores (Party._striker)
 ##   double_strike   chance that a landed melee blow is followed by a     crit_holds     seconds a critical blow with a bare hand holds the monster
 ##                   second, bare-handed, with its own hit roll                          (by its tier, as Hold Monster)
+##   (the Spellsword's, C.13; docs/combat_design.md "The Spellsword")
+##   learns          a spell file added to his abilities (a path, not a number: Party.abilities_of)
+##   enchant_longer  share added to an enchantment's blows and time       free_enchant   enchanting starts no wait
+##   cheap_enchant   mana off an enchantment (Party.spell_cost)           shock_jump     share of a shocked blow a monster beside takes too
+##   slowed_crit     crit added against a slowed monster (_attack_mods)   fire_burns     seconds a burning blade leaves the monster burning
+##   enchant_defence defence added while the blade is enchanted           enchants       more enchantments at once
+##   mana_on_hit     mana given back by each landed enchanted blow
 
 @export var id := ""
 @export var display_name := ""

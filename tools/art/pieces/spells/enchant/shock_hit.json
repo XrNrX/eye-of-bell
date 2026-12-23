@@ -1,0 +1,287 @@
+{
+ "frames": [
+  {
+   "filename": "enchant-shock-hit 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.3968253968253968,
+    "y": 0.425531914893617
+   },
+   "duration": 56
+  },
+  {
+   "filename": "enchant-shock-hit 1.png",
+   "frame": {
+    "x": 63,
+    "y": 0,
+    "w": 63,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.3968253968253968,
+    "y": 0.425531914893617
+   },
+   "duration": 56
+  },
+  {
+   "filename": "enchant-shock-hit 2.png",
+   "frame": {
+    "x": 126,
+    "y": 0,
+    "w": 63,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.3968253968253968,
+    "y": 0.425531914893617
+   },
+   "duration": 56
+  },
+  {
+   "filename": "enchant-shock-hit 3.png",
+   "frame": {
+    "x": 189,
+    "y": 0,
+    "w": 63,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.3968253968253968,
+    "y": 0.425531914893617
+   },
+   "duration": 56
+  },
+  {
+   "filename": "enchant-shock-hit 4.png",
+   "frame": {
+    "x": 0,
+    "y": 47,
+    "w": 63,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.3968253968253968,
+    "y": 0.425531914893617
+   },
+   "duration": 56
+  },
+  {
+   "filename": "enchant-shock-hit 5.png",
+   "frame": {
+    "x": 63,
+    "y": 47,
+    "w": 63,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.3968253968253968,
+    "y": 0.425531914893617
+   },
+   "duration": 56
+  },
+  {
+   "filename": "enchant-shock-hit 6.png",
+   "frame": {
+    "x": 126,
+    "y": 47,
+    "w": 63,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.3968253968253968,
+    "y": 0.425531914893617
+   },
+   "duration": 56
+  },
+  {
+   "filename": "enchant-shock-hit 7.png",
+   "frame": {
+    "x": 189,
+    "y": 47,
+    "w": 63,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.3968253968253968,
+    "y": 0.425531914893617
+   },
+   "duration": 56
+  },
+  {
+   "filename": "enchant-shock-hit 8.png",
+   "frame": {
+    "x": 0,
+    "y": 94,
+    "w": 63,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.3968253968253968,
+    "y": 0.425531914893617
+   },
+   "duration": 56
+  },
+  {
+   "filename": "enchant-shock-hit 9.png",
+   "frame": {
+    "x": 63,
+    "y": 94,
+    "w": 63,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.3968253968253968,
+    "y": 0.425531914893617
+   },
+   "duration": 56
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "enchant-shock-hit.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 252,
+   "h": 141
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 25,
+   "y": 20
+  },
+  "frameTags": [
+   {
+    "name": "enchant-shock-hit",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ]
+ }
+}

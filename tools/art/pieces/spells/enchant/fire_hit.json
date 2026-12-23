@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "enchant-fire-hit 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.543859649122807,
+    "y": 0.44642857142857145
+   },
+   "duration": 71
+  },
+  {
+   "filename": "enchant-fire-hit 1.png",
+   "frame": {
+    "x": 57,
+    "y": 0,
+    "w": 57,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.543859649122807,
+    "y": 0.44642857142857145
+   },
+   "duration": 71
+  },
+  {
+   "filename": "enchant-fire-hit 2.png",
+   "frame": {
+    "x": 114,
+    "y": 0,
+    "w": 57,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.543859649122807,
+    "y": 0.44642857142857145
+   },
+   "duration": 71
+  },
+  {
+   "filename": "enchant-fire-hit 3.png",
+   "frame": {
+    "x": 171,
+    "y": 0,
+    "w": 57,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.543859649122807,
+    "y": 0.44642857142857145
+   },
+   "duration": 71
+  },
+  {
+   "filename": "enchant-fire-hit 4.png",
+   "frame": {
+    "x": 0,
+    "y": 56,
+    "w": 57,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.543859649122807,
+    "y": 0.44642857142857145
+   },
+   "duration": 71
+  },
+  {
+   "filename": "enchant-fire-hit 5.png",
+   "frame": {
+    "x": 57,
+    "y": 56,
+    "w": 57,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.543859649122807,
+    "y": 0.44642857142857145
+   },
+   "duration": 71
+  },
+  {
+   "filename": "enchant-fire-hit 6.png",
+   "frame": {
+    "x": 114,
+    "y": 56,
+    "w": 57,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.543859649122807,
+    "y": 0.44642857142857145
+   },
+   "duration": 71
+  },
+  {
+   "filename": "enchant-fire-hit 7.png",
+   "frame": {
+    "x": 171,
+    "y": 56,
+    "w": 57,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.543859649122807,
+    "y": 0.44642857142857145
+   },
+   "duration": 71
+  },
+  {
+   "filename": "enchant-fire-hit 8.png",
+   "frame": {
+    "x": 0,
+    "y": 112,
+    "w": 57,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.543859649122807,
+    "y": 0.44642857142857145
+   },
+   "duration": 71
+  },
+  {
+   "filename": "enchant-fire-hit 9.png",
+   "frame": {
+    "x": 57,
+    "y": 112,
+    "w": 57,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.543859649122807,
+    "y": 0.44642857142857145
+   },
+   "duration": 71
+  },
+  {
+   "filename": "enchant-fire-hit 10.png",
+   "frame": {
+    "x": 114,
+    "y": 112,
+    "w": 57,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.543859649122807,
+    "y": 0.44642857142857145
+   },
+   "duration": 71
+  },
+  {
+   "filename": "enchant-fire-hit 11.png",
+   "frame": {
+    "x": 171,
+    "y": 112,
+    "w": 57,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.543859649122807,
+    "y": 0.44642857142857145
+   },
+   "duration": 71
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "enchant-fire-hit.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 228,
+   "h": 168
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 31,
+   "y": 25
+  },
+  "frameTags": [
+   {
+    "name": "enchant-fire-hit",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}

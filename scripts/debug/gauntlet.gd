@@ -369,7 +369,7 @@ func _use(hero: int, ability: String) -> void:
 
 ## Everything this hero could have cast: their class's abilities and the spells of the books and symbols they carry.
 func abilities_of(m) -> Array:
-	var out: Array = Array(m.def.abilities).map(func(s): return s.display_name)
+	var out: Array = party.abilities_of(m).map(func(s): return s.display_name)
 	for stack in m.hands + m.quick + m.backpack:
 		if stack != null and stack.def.type == ItemDef.Type.FOCUS and stack.def.magic == m.def.magic and m.base.max_mana > 0:
 			for s in stack.def.spells:

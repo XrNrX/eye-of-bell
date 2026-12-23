@@ -1454,6 +1454,16 @@ func _check_game() -> void:
 		heard.append("" if singer.songs.is_empty() else singer.songs[0].spell.song)
 	check("Home goes through a Bard's songs to silence", heard == ["marching", "supper", "patience", ""])
 	party.load_state(stood)
+	press.call(KEY_END)
+	check("End with no Spellsword says so", "No Spellsword" in str(get_first_node_in_group("hud").last_message))
+	tools.change_class(load("res://data/party/spellsword.tres"))
+	var corwin = party.members.filter(func(m): return m.class_id() == "spellsword")[0]
+	var blades := []
+	for i in 4:
+		press.call(KEY_END)
+		blades.append("" if corwin.enchants.is_empty() else corwin.enchants[0].spell.enchantment)
+	check("End goes through a Spellsword's enchantments to a bare blade %s" % [blades], blades == ["fire", "frost", "shock", ""])
+	party.load_state(stood)
 	tools.change_class(load("res://data/party/monk.tres"))
 	var tam = party.members.filter(func(m): return m.class_id() == "monk")[0]
 	check("F3 to a Monk leaves him 4 things to carry", tam.backpack.size() == 4)

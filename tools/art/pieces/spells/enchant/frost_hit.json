@@ -1,0 +1,287 @@
+{
+ "frames": [
+  {
+   "filename": "enchant-frost-hit 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 54,
+    "h": 71
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 54,
+    "h": 71
+   },
+   "sourceSize": {
+    "w": 54,
+    "h": 71
+   },
+   "pivot": {
+    "x": 0.5185185185185185,
+    "y": 0.36619718309859156
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-frost-hit 1.png",
+   "frame": {
+    "x": 54,
+    "y": 0,
+    "w": 54,
+    "h": 71
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 54,
+    "h": 71
+   },
+   "sourceSize": {
+    "w": 54,
+    "h": 71
+   },
+   "pivot": {
+    "x": 0.5185185185185185,
+    "y": 0.36619718309859156
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-frost-hit 2.png",
+   "frame": {
+    "x": 108,
+    "y": 0,
+    "w": 54,
+    "h": 71
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 54,
+    "h": 71
+   },
+   "sourceSize": {
+    "w": 54,
+    "h": 71
+   },
+   "pivot": {
+    "x": 0.5185185185185185,
+    "y": 0.36619718309859156
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-frost-hit 3.png",
+   "frame": {
+    "x": 162,
+    "y": 0,
+    "w": 54,
+    "h": 71
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 54,
+    "h": 71
+   },
+   "sourceSize": {
+    "w": 54,
+    "h": 71
+   },
+   "pivot": {
+    "x": 0.5185185185185185,
+    "y": 0.36619718309859156
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-frost-hit 4.png",
+   "frame": {
+    "x": 0,
+    "y": 71,
+    "w": 54,
+    "h": 71
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 54,
+    "h": 71
+   },
+   "sourceSize": {
+    "w": 54,
+    "h": 71
+   },
+   "pivot": {
+    "x": 0.5185185185185185,
+    "y": 0.36619718309859156
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-frost-hit 5.png",
+   "frame": {
+    "x": 54,
+    "y": 71,
+    "w": 54,
+    "h": 71
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 54,
+    "h": 71
+   },
+   "sourceSize": {
+    "w": 54,
+    "h": 71
+   },
+   "pivot": {
+    "x": 0.5185185185185185,
+    "y": 0.36619718309859156
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-frost-hit 6.png",
+   "frame": {
+    "x": 108,
+    "y": 71,
+    "w": 54,
+    "h": 71
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 54,
+    "h": 71
+   },
+   "sourceSize": {
+    "w": 54,
+    "h": 71
+   },
+   "pivot": {
+    "x": 0.5185185185185185,
+    "y": 0.36619718309859156
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-frost-hit 7.png",
+   "frame": {
+    "x": 162,
+    "y": 71,
+    "w": 54,
+    "h": 71
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 54,
+    "h": 71
+   },
+   "sourceSize": {
+    "w": 54,
+    "h": 71
+   },
+   "pivot": {
+    "x": 0.5185185185185185,
+    "y": 0.36619718309859156
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-frost-hit 8.png",
+   "frame": {
+    "x": 0,
+    "y": 142,
+    "w": 54,
+    "h": 71
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 54,
+    "h": 71
+   },
+   "sourceSize": {
+    "w": 54,
+    "h": 71
+   },
+   "pivot": {
+    "x": 0.5185185185185185,
+    "y": 0.36619718309859156
+   },
+   "duration": 83
+  },
+  {
+   "filename": "enchant-frost-hit 9.png",
+   "frame": {
+    "x": 54,
+    "y": 142,
+    "w": 54,
+    "h": 71
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 54,
+    "h": 71
+   },
+   "sourceSize": {
+    "w": 54,
+    "h": 71
+   },
+   "pivot": {
+    "x": 0.5185185185185185,
+    "y": 0.36619718309859156
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "enchant-frost-hit.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 216,
+   "h": 213
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 28,
+   "y": 26
+  },
+  "frameTags": [
+   {
+    "name": "enchant-frost-hit",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ]
+ }
+}

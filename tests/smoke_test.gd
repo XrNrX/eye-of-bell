@@ -133,6 +133,7 @@ func _init() -> void:
 	await _check_ranger()
 	await _check_necromancer()
 	await _check_monk()
+	await _check_spellsword()
 	_check_quiver()
 	_check_shield()
 	await _check_holy_light()
@@ -4867,6 +4868,265 @@ func _check_monk() -> void:
 
 
 ## The Necromancer (C.10): he stands in for the Mage, and the party is put back as it was at the end.
+func _check_spellsword() -> void:
+	var dice_state: int = CombatRules.rng().state
+	_rest_everyone()
+	dungeon.clear_monsters()
+	dungeon.oil.load_state({"slicks": [], "burning": []})
+	player.restore(SPOT, EAST)
+	party.fight._end()
+	var before: Dictionary = party.save_state()
+	var LevellingScript: GDScript = load("res://scripts/levelling.gd")
+	var monster_level: int = LevellingScript.monster_level
+	var m = party.members.filter(func(o): return o.class_id() == "mage")[0]
+	if m.slot != 0:
+		party.swap_positions(m.slot, 0)
+	m.def = load("res://data/party/spellsword.tres")
+	m.start = LevellingScript.class_scores(m.def)
+	m.hands = [ItemStack.of(load("res://data/items/dagger.tres"), 1), null]
+	m.armour = null
+	party._set_level(m, 1)
+	m.hp = party.stats(m).max_hp
+	_check_ladder_shape(m)
+	party.set_process(false)  # (The clock is moved by hand.)
+	var hud: Node = get_first_node_in_group("hud")
+	var kinds := {}
+	for k in ["fire", "frost", "shock"]:
+		kinds[k] = load("res://data/spells/enchant_%s.tres" % k)
+	var put := func(kind: String) -> bool:
+		m.mana = 30.0
+		m.cooldown_left = 0.0
+		return party.cast(m.slot, party.ABILITY_HAND, kinds[kind])
+	var foe: Node = _monster("troll", AHEAD_1)
+	foe.set_process(false)
+	foe.max_hp_override = 1000000
+	# Blows with one kind on the blade, each enchantment kept fresh. {least, most, slowed, jolts, fire}
+	var fight := func(foe, on: Array, times: int) -> Dictionary:
+		var out := {"least": 999, "most": 0, "landed": 0, "slowed": 0, "jolts": 0, "mana": 0}
+		for i in times:
+			m.enchants.clear()
+			for k in on:
+				m.enchants.append({"spell": kinds[k], "hits": 4, "left": 20.0})
+			foe.hp = 1000000
+			for id in ["slowed", "burning", "held"]:
+				foe.remove_status(id, false)
+			foe.attack_cooldown = 0.01
+			m.cooldown_left = 0.0
+			m.mana = 1.0
+			m.hands[0] = ItemStack.of(load("res://data/items/dagger.tres"), 1)  # (It may have slipped.)
+			party.act(m.slot, 0)
+			var dealt: int = 1000000 - foe.hp
+			if dealt == 0:
+				continue
+			out.landed += 1
+			out.slowed += int(foe.has_status("slowed"))
+			out.jolts += int(foe.attack_cooldown > 1.0)
+			out.mana += int(m.mana >= 2.0)
+			out.least = mini(out.least, dealt)
+			out.most = maxi(out.most, dealt)
+		return out
+
+	# Putting it on.
+	m.hands[0] = null
+	m.mana = 6.0
+	check("spellsword: no weapon, no enchantment and no mana spent: %s" % hud.last_message, not put.call("frost") and m.mana == 30.0 and m.enchants.is_empty())
+	m.hands[0] = ItemStack.of(load("res://data/items/bow.tres"), 1)
+	check("spellsword: nor on a bow", not put.call("frost"))
+	m.hands[0] = ItemStack.of(load("res://data/items/dagger.tres"), 1)
+	check("spellsword: Frost, 3 mana, 4 blows or 20 s, and his wait starts: %s" % hud.last_message, put.call("frost") and m.mana == 27.0 and m.cooldown_left > 0.0
+			and m.enchants.size() == 1 and m.enchants[0].hits == 4 and is_equal_approx(m.enchants[0].left, 20.0))
+	put.call("shock")
+	check("spellsword: one at a time, the new one takes its place", m.enchants.size() == 1 and party.has_enchant(m, "shock"))
+	m.mana = 1.0
+	m.cooldown_left = 0.0
+	check("spellsword: too little mana: refused", not party.cast(m.slot, party.ABILITY_HAND, kinds.fire) and party.has_enchant(m, "shock") and m.mana == 1.0)
+
+	# What it does. (Seeded dice; his Intelligence gives nothing until he puts points in.)
+	m.base.crit_base = -100  # (No crits, so the damage is what it is.)
+	var s = party.stats(m, 0)
+	var bare: Dictionary = fight.call(foe, [], 300)
+	check("spellsword: a bare blade %d-%d" % [bare.least, bare.most], bare.least == s.damage_min and bare.most == s.damage_max and bare.slowed == 0 and bare.jolts == 0)
+	var fire: Dictionary = fight.call(foe, ["fire"], 500)
+	check("spellsword: Fire, 2 to 4 more (%d-%d)" % [fire.least, fire.most], fire.least == s.damage_min + 2 and fire.most == s.damage_max + 4)
+	m.base.intelligence += 9
+	var bright: int = party.stats(m).spell_damage_bonus
+	var frost: Dictionary = fight.call(foe, ["frost"], 300)
+	check("spellsword: his Intelligence on a Frost blow (+%d: %d-%d)" % [bright, frost.least, frost.most], bright > 0 and frost.least == s.damage_min + bright and frost.most == s.damage_max + bright)
+	fire = fight.call(foe, ["fire"], 500)
+	check("spellsword: ...and once on a Fire one", fire.least == s.damage_min + 2 + bright and fire.most == s.damage_max + 4 + bright)
+	m.base.intelligence -= 9
+	check("spellsword: Frost slows a troll about six times in ten (%d of %d)" % [frost.slowed, frost.landed], frost.slowed > frost.landed * 0.45 and frost.slowed < frost.landed * 0.75)
+	var shock: Dictionary = fight.call(foe, ["shock"], 600)
+	check("spellsword: Shock costs a troll its blow about one time in ten (%d of %d)" % [shock.jolts, shock.landed], shock.jolts > shock.landed * 0.05 and shock.jolts < shock.landed * 0.16)
+	foe.add_status(load("res://data/statuses/held.tres"), 5.0, -1, true)
+	check("spellsword: ...a held monster has no blow to lose", not foe.lose_blow())
+	foe.remove_status("held", false)
+	foe.queue_free()
+	DungeonMap.occupied.erase(AHEAD_1)
+	await process_frame
+	foe = _monster("skeleton", AHEAD_1)
+	foe.set_process(false)
+	foe.max_hp_override = 1000000
+	shock = fight.call(foe, ["shock"], 600)
+	check("spellsword: ...a skeleton one in four (%d of %d)" % [shock.jolts, shock.landed], shock.jolts > shock.landed * 0.18 and shock.jolts < shock.landed * 0.32)
+	frost = fight.call(foe, ["frost"], 60)
+	check("spellsword: ...and Frost always slows it", frost.slowed == frost.landed and frost.landed > 0)
+
+	# It wears off by blows and by time.
+	m.enchants = [{"spell": kinds.frost, "hits": 4, "left": 20.0}]
+	var landed := 0
+	for i in 60:
+		foe.hp = 1000000
+		m.hands[0] = ItemStack.of(load("res://data/items/dagger.tres"), 1)
+		m.cooldown_left = 0.0
+		party.act(m.slot, 0)
+		landed += int(foe.hp < 1000000)
+		await process_frame
+		if m.enchants.is_empty():
+			break
+	check("spellsword: four landed blows and it is gone (%d): %s" % [landed, hud.last_message], landed == 4 and m.enchants.is_empty())
+	put.call("shock")
+	party._tick_enchants(19.0)
+	var still: bool = party.has_enchant(m, "shock")
+	party._tick_enchants(1.1)
+	check("spellsword: ...or 20 s: %s" % hud.last_message, still and m.enchants.is_empty() and "sparks" in hud.last_message)
+
+	# Fire is a flame: oil, light, a curse zone.
+	var doused: Resource = load("res://data/statuses/doused.tres")
+	m.enchants = [{"spell": kinds.fire, "hits": 40, "left": 20.0}]
+	m.oiled_hits = 3
+	foe.remove_status("burning", false)
+	foe.add_status(doused, 20.0, -1, true)
+	var burnt := false
+	for i in 40:
+		m.cooldown_left = 0.0
+		m.hands[0] = ItemStack.of(load("res://data/items/dagger.tres"), 1)
+		foe.hp = 1000000
+		party.act(m.slot, 0)
+		if foe.hp < 1000000:
+			burnt = foe.has_status("burning") and 1000000 - foe.hp >= s.damage_min + 2 + 6
+			break
+	check("spellsword: his fire sets a doused monster burning, and the oil on the blade is kept", burnt and m.oiled_hits == 3)
+	m.oiled_hits = 0
+	for o in party.members:
+		if o != m:
+			o.hands = [null, null]
+	party.holy_light_left = 0.0
+	var lights: Array = party.held_lights()
+	check("spellsword: a burning blade is a small light, less than a candle", lights.size() == 1 and lights[0].def.light_energy < load("res://data/items/candle.tres").light_energy and party.light_level() > 0.0)
+	m.enchants = [{"spell": kinds.frost, "hits": 4, "left": 20.0}]
+	check("spellsword: a frosted one is not", party.held_lights().is_empty())
+	var zones_were: Array = DungeonMap.CURSE_ZONES
+	dungeon.curse.pocket_left = 0.0  # (An earlier Bless.)
+	DungeonMap.CURSE_ZONES = [{"id": "blade_zone", "tiles": [SPOT]}]
+	m.enchants = [{"spell": kinds.fire, "hits": 4, "left": 20.0}, {"spell": kinds.frost, "hits": 4, "left": 20.0}]
+	party._tick_enchants(0.01)
+	check("spellsword: a curse zone puts the fire out and leaves the frost: %s" % hud.last_message, dungeon.flame_blocked(SPOT) and not party.has_enchant(m, "fire") and party.has_enchant(m, "frost"))
+	check("spellsword: ...and it cannot be lit there, at no cost", not put.call("fire") and m.mana == 30.0)
+	DungeonMap.CURSE_ZONES = zones_were
+
+	# Saved; ended by death and by a rest.
+	m.enchants = [{"spell": kinds.shock, "hits": 3, "left": 11.5}]
+	var stored = JSON.parse_string(JSON.stringify(party.save_state()))
+	m.enchants.clear()
+	party.load_state(stored)
+	check("spellsword: saved and loaded", m.enchants.size() == 1 and m.enchants[0].spell == kinds.shock and m.enchants[0].hits == 3 and is_equal_approx(m.enchants[0].left, 11.5))
+	var bad = stored.duplicate(true)
+	for h in bad.heroes:
+		h.enchants = [{"spell": 4}]
+	check("spellsword: a damaged one is refused", party.validate_state(bad) != "" and party.validate_state(stored) == "")
+	party._on_camp_perks()
+	check("spellsword: a rest ends it", m.enchants.is_empty())
+	put.call("fire")
+	party.hurt(m, 9999, "test")
+	check("spellsword: so does his death", m.enchants.is_empty())
+	party.heal(m, 9999, "test", true)
+
+	# The nine perks.
+	var missile: Resource = load("res://data/spells/magic_missile.tres")
+	check("spellsword perks: no Magic Missile before Spellstrike", not missile in party.spells_in(m.slot, party.ABILITY_HAND))
+	_only_perks(m, [])
+	m.mana = 20.0
+	m.cooldown_left = 0.0
+	foe.hp = 1000000
+	check("spellsword perks: Spellstrike casts it with no book", missile in party.spells_in(m.slot, party.ABILITY_HAND) and party.cast(m.slot, party.ABILITY_HAND, missile) and foe.hp < 1000000)
+	_only_perks(m, ["long_edge"])
+	put.call("fire")
+	check("spellsword perks: Long edge, 8 blows or 40 s", m.enchants[0].hits == 8 and is_equal_approx(m.enchants[0].left, 40.0))
+	_only_perks(m, ["crib_notes"])
+	m.enchants.clear()
+	put.call("fire")
+	check("spellsword perks: Crib notes, 2 mana and no wait", m.enchants.size() == 1 and m.mana == 28.0 and m.cooldown_left == 0.0)
+	_only_perks(m, ["black_ice"])
+	foe.remove_status("slowed", false)
+	var dagger: Resource = m.hands[0].def
+	var warm: int = party._attack_mods(m, foe, dagger, false, false).crit
+	foe.add_status(load("res://data/statuses/slowed.tres"), 9.0, -1, true)
+	check("spellsword perks: Black ice, +15 crit on a slowed monster", party._attack_mods(m, foe, dagger, false, false).crit == mini(warm + 15, CombatRules.CRIT_CAP))
+	foe.remove_status("slowed", false)
+	_only_perks(m, ["old_drill"])
+	m.enchants.clear()
+	var plain: int = party.stats(m).defence
+	put.call("frost")
+	check("spellsword perks: Old drill, +2 defence while it lasts", party.stats(m).defence == plain + 2 and party.stats(m, -1, false).defence == plain)
+	_only_perks(m, ["twin_edge"])
+	m.enchants.clear()
+	put.call("fire")
+	put.call("frost")
+	check("spellsword perks: Twin edge, two at once", m.enchants.size() == 2)
+	put.call("shock")
+	check("spellsword perks: ...and a third takes the oldest one's place", m.enchants.size() == 2 and not party.has_enchant(m, "fire"))
+	_only_perks(m, ["full_marks"])
+	var marks: Dictionary = fight.call(foe, ["frost"], 40)
+	check("spellsword perks: Full marks, 1 mana for each landed blow", marks.landed > 0 and marks.mana == marks.landed)
+	_only_perks(m, ["wildfire"])
+	m.enchants = [{"spell": kinds.fire, "hits": 40, "left": 20.0}]
+	foe.remove_status("burning", false)
+	for i in 40:
+		m.cooldown_left = 0.0
+		m.hands[0] = ItemStack.of(load("res://data/items/dagger.tres"), 1)
+		foe.hp = 1000000
+		party.act(m.slot, 0)
+		if foe.hp < 1000000:
+			break
+	check("spellsword perks: Wildfire leaves it burning 4 s (%.1f)" % foe.status_left("burning"), is_equal_approx(foe.status_left("burning"), 4.0))
+	_only_perks(m, ["live_wire"])
+	var beside: Node = _monster("skeleton", AHEAD_1 + Vector2i(1, 0))
+	beside.set_process(false)
+	beside.max_hp_override = 1000
+	beside.hp = 1000
+	m.enchants = [{"spell": kinds.shock, "hits": 40, "left": 20.0}]
+	for i in 40:
+		m.cooldown_left = 0.0
+		m.hands[0] = ItemStack.of(load("res://data/items/dagger.tres"), 1)
+		foe.hp = 1000000
+		party.act(m.slot, 0)
+		if foe.hp < 1000000:
+			break
+	var first: int = 1000000 - foe.hp
+	await process_frame
+	check("spellsword perks: Live wire, half of a %d blow to the one beside (%d)" % [first, 1000 - beside.hp], 1000 - beside.hp == ceili(first * 0.5))
+
+	# On the party panel.
+	m.enchants = [{"spell": kinds.fire, "hits": 3, "left": 12.0}]
+	await process_frame
+	await process_frame
+	var panel: Node = get_first_node_in_group("party_hud")
+	var button = panel.panels[m.slot].hands[0]
+	var row: Dictionary = button.get_meta("enchants")[0]
+	check("spellsword: the hand shows its glow and 3 pips, and says so: %s" % button.tooltip_text, row.glow.visible and row.glow.texture != null and row.pips.get_children().filter(func(p): return p.visible).size() == 3
+			and "3 more blows" in button.tooltip_text)
+	m.enchants.clear()
+	await process_frame
+	await process_frame
+	check("spellsword: ...and nothing when it is gone", not row.glow.visible and not row.pips.visible)
+	party.set_process(true)
+	dungeon.clear_monsters()
+	party.load_state(before)
+	LevellingScript.monster_level = monster_level
+	CombatRules.rng().state = dice_state
+
+
 func _check_necromancer() -> void:
 	var dice_state: int = CombatRules.rng().state
 	_rest_everyone()

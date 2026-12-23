@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=7 format=3]
+[gd_resource type="Resource" load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/character_def.gd" id="def"]
 [ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="hand"]
@@ -6,13 +6,24 @@
 [ext_resource type="Texture2D" path="res://art/portraits/spellsword/portrait_hurt.png" id="face_hurt"]
 [ext_resource type="Texture2D" path="res://art/portraits/spellsword/portrait_dead.png" id="face_dead"]
 [ext_resource type="Resource" path="res://data/items/dagger.tres" id="dagger"]
+[ext_resource type="Resource" path="res://data/spells/enchant_fire.tres" id="enchant_fire"]
+[ext_resource type="Resource" path="res://data/spells/enchant_frost.tres" id="enchant_frost"]
+[ext_resource type="Resource" path="res://data/spells/enchant_shock.tres" id="enchant_shock"]
+[ext_resource type="Resource" path="res://data/perks/spellstrike.tres" id="spellstrike"]
+[ext_resource type="Resource" path="res://data/perks/long_edge.tres" id="long_edge"]
+[ext_resource type="Resource" path="res://data/perks/crib_notes.tres" id="crib_notes"]
+[ext_resource type="Resource" path="res://data/perks/live_wire.tres" id="live_wire"]
+[ext_resource type="Resource" path="res://data/perks/black_ice.tres" id="black_ice"]
+[ext_resource type="Resource" path="res://data/perks/wildfire.tres" id="wildfire"]
+[ext_resource type="Resource" path="res://data/perks/old_drill.tres" id="old_drill"]
+[ext_resource type="Resource" path="res://data/perks/twin_edge.tres" id="twin_edge"]
+[ext_resource type="Resource" path="res://data/perks/full_marks.tres" id="full_marks"]
 
 [resource]
 script = ExtResource("def")
 display_name = "Spellsword"
 class_id = "spellsword"
 role = "caster"
-unfinished = true
 hero_name = "Corwin"
 random_names = PackedStringArray("Jory", "Tamar", "Bastian", "Linnea", "Evander", "Sabine", "Rufus", "Petra")
 summary = "Half a mage, half a guard. Enchants blades."
@@ -44,3 +55,5 @@ gains_second = {"attack": 1}
 gains_fourth = {"defence": 1}
 key_scores = PackedStringArray("intelligence", "strength")
 odd_scores = PackedStringArray("wisdom")
+abilities = Array[Resource]([ExtResource("enchant_fire"), ExtResource("enchant_frost"), ExtResource("enchant_shock")])
+perks = Array[Resource]([ExtResource("spellstrike"), ExtResource("long_edge"), ExtResource("crib_notes"), ExtResource("live_wire"), ExtResource("black_ice"), ExtResource("wildfire"), ExtResource("old_drill"), ExtResource("twin_edge"), ExtResource("full_marks")])
