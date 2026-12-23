@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "mana_shield"
+display_name = "Mana shield"
+level = 13
+text = "Half of any blow comes off his mana while he has it."
+placeholder = false
+quote = "In theory the mana takes the hit."
+effects = {"mana_shield": 0.5}

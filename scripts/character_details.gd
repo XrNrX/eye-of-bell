@@ -123,8 +123,12 @@ func refresh(a_party: Node, slot: int) -> void:
 	condition_label.add_theme_color_override("font_color", TEXT if lines[0] == "Well" else WORSE)
 
 	var perks: Array = party.perks_of(m) if party.has_method("perks_of") else []
-	var perk_lines := []
+	var perk_lines := []  # Names only, one a line (five at level 17); what each does is in the tooltip.
+	var perk_tips := []
 	for perk in perks:
-		perk_lines.append("%s: %s" % [perk.display_name, perk.text])
+		perk_lines.append(perk.display_name)
+		perk_tips.append("%s: %s" % [perk.display_name, perk.text])
 	perks_label.text = "\n".join(perk_lines) if not perk_lines.is_empty() else "None yet"
+	perks_label.tooltip_text = "\n".join(perk_tips)
+	perks_label.mouse_filter = Control.MOUSE_FILTER_STOP if not perk_tips.is_empty() else Control.MOUSE_FILTER_IGNORE
 	perks_label.add_theme_color_override("font_color", TITLE if not perk_lines.is_empty() else MUTED)

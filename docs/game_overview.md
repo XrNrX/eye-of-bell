@@ -16,6 +16,7 @@ They can't stand each other but would die for each other. (In data a hero has a 
 Dark, desaturated, cursed (`docs/art_style.md`). Sickly green means the curse and danger. Spells: fire orange, holy gold, arcane pale blue. Torchlight is the only warm colour.
 
 ## Systems built so far
+- Levelling to 20 (shared XP, levels taken at a camp fire on one level-up screen), ability points where every point does something, and a perk ladder: a perk at levels 3, 5, 9, 13 and 17 for each class, a pick of two from level 5 (32 perks, each with its hero's line).
 - Real-time grid movement, first-person 3D view at 416x260 inside a stone frame, 640x360 integer-scaled. Screen layout for six heroes: the view in the middle and three hero panels down each side (the party is still four; two panels are empty).
 - Test room (debug builds only, F12 or the main menu): a hall with stations for combat, an ambush stand-in, a puzzle, each wall type, every item and not-yet-built systems, wall signs and debug keys (god mode, refill, kill all, spawn, teleport, toggles). Add a station when a new system lands.
 - Making camp (bedroll): a rest screen with a fire and a bedroll for each hero, 30 s of HP and mana climbing evenly, cleared sickness and shaken, saved game; click a bedroll for that hero's pack. A 3D camp (fire, spit, bedrolls) and ash camp spots exist as scenery in the test room. Cook raw rat meat and mouldy bread at the fire (the COOK button or food held on the fire): cooked food heals more and never makes you sick. No interruptions or levelling at camp yet.

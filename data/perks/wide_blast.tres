@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "wide_blast"
+display_name = "Wide blast"
+level = 5
+text = "Fireball's splash: three quarters, not half."
+placeholder = false
+quote = "Bigger. Technically, that is safer."
+effects = {"splash_more": 0.25}

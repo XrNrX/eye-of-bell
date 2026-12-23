@@ -3863,6 +3863,16 @@ func _check_perk_ladder() -> void:
 	await _check_fighter_perks(by)
 	await _check_cleric_perks(by)
 	await _check_thief_perks(by)
+	await _check_mage_perks(by)
+	_only_perks(by.fighter, ["cleave", "brutal", "iron_gut", "executioner"])
+	var inv: Node = get_first_node_in_group("inventory")
+	inv.show_screen(by.fighter.slot, true)
+	await process_frame
+	check("perk ladder: the sheet shows the newest perk and how many more (%s)" % inv.sheet.perk_label.text, inv.sheet.perk_label.text == "Perks: Executioner +4"
+			and inv.sheet.perk_label.tooltip_text.split("\n").size() == 5)
+	check("perk ladder: the details list all five by name, what each does in the tooltip", inv.details.perks_label.text.split("\n").size() == 5
+			and "Cleave: " in inv.details.perks_label.tooltip_text)
+	inv.hide_screen()
 	for m in party.members:
 		m.perk_choices.clear()
 		party._set_level(m, 1)
@@ -3909,6 +3919,87 @@ func _cast_now(m, spell_file: String, target_slot := -1) -> bool:
 	m.cooldown_left = 0.0
 	m.spell_wait.clear()
 	return party.cast(m.slot, _focus_hand(m), load("res://data/spells/%s.tres" % spell_file), target_slot)
+
+
+func _check_mage_perks(by: Dictionary) -> void:
+	var g = by.mage
+	_check_ladder_shape(g)
+	_rest_everyone()
+	dungeon.clear_monsters()
+	player.restore(SPOT, EAST)
+	await create_timer(0.2).timeout
+	CombatRules.seed_rng(31)
+	check("mage perks: (the mage holds the spellbook)", _focus_hand(g) >= 0)
+	var no_crit: int = g.base.spell_crit
+	g.base.spell_crit = -100  # (No spell crits in this block: the numbers below are plain rolls.)
+
+	var missile: Resource = load("res://data/spells/magic_missile.tres")
+	_only_perks(g, ["thrift"])
+	check("mage perks: Thrift, Magic Missile costs 1 less, Fireball the same", party.spell_cost(g, missile) == missile.mana_cost - 1
+			and party.spell_cost(g, load("res://data/spells/fireball.tres")) == 6)
+
+	_only_perks(g, ["wide_blast"])
+	var main: Node = _monster("knight", AHEAD_2)
+	var beside: Node = _monster("knight", Vector2i(9, 13))
+	var main_hp: int = main.hp
+	var beside_hp: int = beside.hp
+	_cast_now(g, "fireball")
+	var dealt: int = main_hp - main.hp
+	check("mage perks: Wide blast, the splash is three quarters of the roll (%d, then %d)" % [dealt, beside_hp - beside.hp],
+			dealt > 0 and beside_hp - beside.hp == maxi(1, ceili(dealt * 0.75)))
+	dungeon.clear_monsters()
+
+	_only_perks(g, ["forked"])
+	for x in [7, 8, 9, 10]:
+		_monster("knight", Vector2i(x, 13))
+	_cast_now(g, "chain_lightning")
+	check("mage perks: Forked, Chain Lightning leaps to three more, not two", "leaps to 3 more" in str(get_first_node_in_group("hud").last_message)
+			or get_first_node_in_group("hud").lines.slice(-4).any(func(l): return "leaps to 3 more" in str(l)))
+	dungeon.clear_monsters()
+
+	_only_perks(g, ["long_hold", "quick_study"])
+	var held: Node = _monster("skeleton", AHEAD_1)
+	var hold: Resource = load("res://data/spells/hold_monster.tres")
+	for i in 6:
+		if held.has_status("held"):
+			break
+		_cast_now(g, "hold_monster")
+	check("mage perks: Long hold, held half as long again (%.1f s)" % held.status_left("held"), held.status_left("held") > hold.status_seconds * 1.4)
+	check("mage perks: Quick study, the recast is half as long", is_equal_approx(g.spell_wait.get(hold, 0.0), hold.recast_seconds * 0.5))
+	dungeon.clear_monsters()
+
+	_only_perks(g, ["sharp_mind"])
+	check("mage perks: Sharp mind, +8 spell crit", party.stats(g).spell_crit == g.base.spell_crit + 8)
+
+	_only_perks(g, ["arcane_surge"])
+	_monster("skeleton", AHEAD_1, 1)
+	_cast_now(g, "magic_missile")
+	check("mage perks: Arcane surge, a kill with a spell makes the next one free", g.free_spell and party.spell_cost(g, missile) == 0)
+	var target: Node = _monster("knight", AHEAD_1)
+	g.cooldown_left = 0.0
+	var mana_before: float = g.mana
+	party.cast(g.slot, _focus_hand(g), missile)
+	check("mage perks: Arcane surge, the free spell costs nothing, then the price is back", is_equal_approx(g.mana, mana_before) and not g.free_spell
+			and party.spell_cost(g, missile) == missile.mana_cost)
+	dungeon.clear_monsters()
+
+	_only_perks(g, ["mana_shield"])
+	_rest_everyone()
+	var side := Vector2i(5, 13) if party._reachable_from(Vector2i(5, 13)).has(g) else AHEAD_1
+	var hitter: Node = _monster("knight", side)
+	var shielded := false
+	for i in 60:
+		for m in party.members:
+			m.hp = party.stats(m).max_hp
+		g.mana = float(party.stats(g).max_mana)
+		party.take_hit_from(hitter)
+		if g.mana < party.stats(g).max_mana and g.hp < party.stats(g).max_hp:
+			shielded = (party.stats(g).max_mana - int(g.mana)) == (party.stats(g).max_hp - g.hp + (party.stats(g).max_mana - int(g.mana))) / 2
+			break
+	check("mage perks: Mana shield, half of a blow comes off his mana", shielded)
+	g.base.spell_crit = no_crit
+	dungeon.clear_monsters()
+	_rest_everyone()
 
 
 func _check_thief_perks(by: Dictionary) -> void:

@@ -4,9 +4,10 @@
 
 [resource]
 script = ExtResource("1_perk")
-id = "fifth_spell"
-display_name = "A fifth spell"
+id = "thrift"
+display_name = "Thrift"
 level = 5
-text = "Not learned yet."
-placeholder = true
-effects = {}
+text = "Magic Missile costs 1 less mana."
+placeholder = false
+quote = "Cheaper casting. I did the sums."
+effects = {"cheap_missile": 1}

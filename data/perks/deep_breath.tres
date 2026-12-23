@@ -10,5 +10,6 @@ display_name = "Deep breath"
 level = 3
 text = "Mana returns a quarter faster."
 placeholder = false
+quote = "Breathe in. Breathe out. Don't die."
 effects = {"mana_faster": 0.25}
 icon = ExtResource("2_icon")

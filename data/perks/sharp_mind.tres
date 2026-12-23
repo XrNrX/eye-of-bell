@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "sharp_mind"
+display_name = "Sharp mind"
+level = 13
+text = "+8 crit with his spells."
+placeholder = false
+quote = "I know exactly where it hurts."
+effects = {"spell_crit": 8}

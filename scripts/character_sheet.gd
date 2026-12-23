@@ -198,7 +198,8 @@ func refresh(a_party: Node, slot: int) -> void:
 	xp_fill.size.x = floorf(XP_BAR_WIDTH * clampf(part, 0.0, 1.0))
 	var perks: Array = party.perks_of(m) if party.has_method("perks_of") else []
 	perk_label.visible = not perks.is_empty()
-	perk_label.text = "\n".join(perks.map(func(p): return "Perk: " + p.display_name))  # for p in perks: one line each
+	# One line: the newest perk, and how many more (up to five by level 17); the tooltip and the Details panel list them all.
+	perk_label.text = ("Perk: " + perks[-1].display_name) if perks.size() == 1 else ("Perks: %s +%d" % [perks[-1].display_name, perks.size() - 1]) if not perks.is_empty() else ""
 	perk_label.tooltip_text = "\n".join(perks.map(func(p): return "%s: %s" % [p.display_name, p.text]))
 	_show(rows.hp, "%d/%d" % [m.hp, party.stats(m).max_hp], "", TEXT, "")
 	mana_row.visible = party.stats(m).max_mana > 0

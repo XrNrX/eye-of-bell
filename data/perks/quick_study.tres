@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "quick_study"
+display_name = "Quick study"
+level = 17
+text = "His spell recasts take half as long."
+placeholder = false
+quote = "I said I'd learn it faster."
+effects = {"recast_faster": 0.5}
