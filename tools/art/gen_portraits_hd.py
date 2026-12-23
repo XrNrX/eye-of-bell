@@ -1,13 +1,13 @@
 """The 128x128 party portraits (hires-720 branch) from PixelLab pieces in tools/art/pieces/portraits_hd/<hero>.png.
 
-Each piece is the old 64x64 portrait doubled and redrawn by PixelLab (img2img, init strength 130: same face and pose, far finer drawing).
-PixelLab flattens the old transparent background onto a flat grey, so every pixel of exactly that colour (the corner pixel's) becomes
-transparent again. The picture is snapped to the palette and saved as portrait.png; the hurt and dead pictures are derived from it as
-before (gen_portraits.hurt_variant / cursed_dead_variant), now at 128. party_hud scales a portrait to its 64x64 box
+Every piece is a PixelLab picture (create_image_pro_from_style, 128x128, transparent). The first pieces were img2img of the old 64x64
+portraits; they were redrawn on 23 Dec 2026 in the style of the later ones so that all twelve match (the old ones are in git before that).
+The picture is snapped to the palette, its greens are turned to grey (`ungreen`) and it is saved as portrait.png; the hurt and dead
+pictures are derived from it (gen_portraits.hurt_variant / cursed_dead_variant). party_hud scales a portrait to its box
 (`ignore_texture_size`), so no code depends on the size.
 
-A class's other portraits (the party screen's arrows, scripts/portraits.gd) are <hero>_2.png, <hero>_3.png...: PixelLab pictures made
-with the four originals as the style reference, already transparent. They become portrait_2.png, portrait_2_hurt.png, portrait_2_dead.png.
+A class's other portraits (the party screen's arrows, scripts/portraits.gd) are <hero>_2.png, <hero>_3.png...: they become
+portrait_2.png, portrait_2_hurt.png, portrait_2_dead.png.
 
     python tools/art/gen_portraits_hd.py
 """
@@ -26,7 +26,7 @@ PIECES = Path(__file__).parent / "pieces" / "portraits_hd"
 HEROES = ["fighter", "cleric", "thief", "mage"]
 
 
-# Pale steel and skin snap onto the palette's greens, which belong to the curse: the later portraits get the grey as light instead.
+# Pale steel and skin snap onto the palette's greens, which belong to the curse: the portraits get the grey as light instead.
 UNGREEN = {"curse_300": "stone_100", "curse_500": "stone_100", "slime_300": "stone_300", "curse_700": "stone_500", "moss_500": "stone_500",
            "moss_700": "stone_700", "moss_900": "stone_900"}
 
@@ -45,7 +45,7 @@ def keyed(path):
     img = Image.open(path).convert("RGBA")
     a = np.asarray(img).copy()
     if a[0, 0, 3] == 0:
-        return img  # Already transparent (the later portraits).
+        return img  # Already transparent.
     bg = a[0, 0, :3].copy()
     same = (a[..., :3] == bg).all(axis=2)
     a[same, 3] = 0
@@ -56,7 +56,7 @@ def build():
     os.environ["ART_OVERWRITE_IMPORTED"] = "1"  # The portraits are listed as imported art; this replaces them on purpose.
     written = []
     for h in HEROES:
-        living = PAL.snap(keyed(PIECES / f"{h}.png"))
+        living = ungreen(PAL.snap(keyed(PIECES / f"{h}.png")))
         written.append(save_png(living, f"portraits/{h}/portrait.png"))
         written.append(save_png(hurt_variant(living), f"portraits/{h}/portrait_hurt.png"))
         written.append(save_png(cursed_dead_variant(living), f"portraits/{h}/portrait_dead.png"))
