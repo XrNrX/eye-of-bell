@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=11 format=3]
+[gd_resource type="Resource" load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/character_def.gd" id="1_def"]
 [ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="2_hand"]
@@ -8,9 +8,16 @@
 [ext_resource type="Resource" path="res://data/items/holy_symbol.tres" id="21_kit"]
 [ext_resource type="Resource" path="res://data/items/torch.tres" id="22_torch"]
 [ext_resource type="Resource" path="res://data/items/candle.tres" id="23_candle"]
+
 [ext_resource type="Resource" path="res://data/perks/firm_hand.tres" id="60_perk0"]
 [ext_resource type="Resource" path="res://data/perks/turn_undead.tres" id="60_perk1"]
-
+[ext_resource type="Resource" path="res://data/perks/shared_grace.tres" id="60_perk2"]
+[ext_resource type="Resource" path="res://data/perks/long_blessing.tres" id="60_perk3"]
+[ext_resource type="Resource" path="res://data/perks/quick_prayer.tres" id="60_perk4"]
+[ext_resource type="Resource" path="res://data/perks/last_rites.tres" id="60_perk5"]
+[ext_resource type="Resource" path="res://data/perks/lantern_bearer.tres" id="60_perk6"]
+[ext_resource type="Resource" path="res://data/perks/miracle.tres" id="60_perk7"]
+[ext_resource type="Resource" path="res://data/perks/smite.tres" id="60_perk8"]
 [resource]
 script = ExtResource("1_def")
 display_name = "Cleric"
@@ -41,4 +48,4 @@ crit_base = 3
 finesse_crit = 0
 helpless_crit = 8
 spell_crit = 0
-perks = Array[Resource]([ExtResource("60_perk0"), ExtResource("60_perk1")])
+perks = Array[Resource]([ExtResource("60_perk0"), ExtResource("60_perk1"), ExtResource("60_perk2"), ExtResource("60_perk3"), ExtResource("60_perk4"), ExtResource("60_perk5"), ExtResource("60_perk6"), ExtResource("60_perk7"), ExtResource("60_perk8")])

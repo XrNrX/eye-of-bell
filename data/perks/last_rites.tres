@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "last_rites"
+display_name = "Last rites"
+level = 13
+text = "While he lives, Resurrection raises at full HP."
+placeholder = false
+quote = "Up you get. Do say thank you."
+effects = {"revive_full": 1}

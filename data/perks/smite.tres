@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "smite"
+display_name = "Smite"
+level = 17
+text = "+50% damage with any blow or spell on the undead."
+placeholder = false
+quote = "The Light forgives. I hit."
+effects = {"smite": 0.5}

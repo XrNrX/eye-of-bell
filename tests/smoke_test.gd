@@ -3861,6 +3861,7 @@ func _check_perk_ladder() -> void:
 	for m in party.members:
 		by[m.class_id()] = m
 	await _check_fighter_perks(by)
+	await _check_cleric_perks(by)
 	for m in party.members:
 		m.perk_choices.clear()
 		party._set_level(m, 1)
@@ -3891,6 +3892,97 @@ func _only_perks(m, ids: Array) -> void:
 		if p.id in ids and p.level > 3:
 			m.perk_choices[p.level] = p.id
 	m.hp = party.stats(m).max_hp
+
+
+## The hand that holds this hero's spells (-1: none).
+func _focus_hand(m) -> int:
+	for h in 2:
+		if not party.spells_in(m.slot, h).is_empty():
+			return h
+	return -1
+
+
+## Cast as this hero, ready and paid for: mana full, no wait, no recast.
+func _cast_now(m, spell_file: String, target_slot := -1) -> bool:
+	m.mana = float(party.stats(m).max_mana)
+	m.cooldown_left = 0.0
+	m.spell_wait.clear()
+	return party.cast(m.slot, _focus_hand(m), load("res://data/spells/%s.tres" % spell_file), target_slot)
+
+
+func _check_cleric_perks(by: Dictionary) -> void:
+	var c = by.cleric
+	var f = by.fighter
+	_check_ladder_shape(c)
+	_rest_everyone()
+	dungeon.clear_monsters()
+	player.restore(SPOT, EAST)
+	await create_timer(0.2).timeout
+	CombatRules.seed_rng(11)
+	check("cleric perks: (the cleric holds the holy symbol)", _focus_hand(c) >= 0)
+
+	_only_perks(c, ["turn_undead"])
+	var bones: Node = _monster("skeleton", AHEAD_2)
+	var slime: Node = _monster("slime", Vector2i(6, 12) if not DungeonMap.is_wall(Vector2i(6, 12)) else Vector2i(9, 13))
+	for i in 6:
+		if bones.has_status("held"):
+			break
+		_cast_now(c, "bless")
+	check("cleric perks: Turn Undead, a holy spell holds the skeleton two tiles off, not the slime", bones.has_status("held") and not slime.has_status("held"))
+	var smite_plain: int = party.perk_damage(c.hero_index, bones, 10)
+	_only_perks(c, ["smite"])
+	check("cleric perks: Smite, +50% on the undead only", smite_plain == 10 and party.perk_damage(c.hero_index, bones, 10) == 15
+			and party.perk_damage(c.hero_index, slime, 10) == 10)
+	dungeon.clear_monsters()
+
+	_only_perks(c, ["shared_grace"])
+	_rest_everyone()
+	for m in party.members:
+		m.hp = 1
+	_cast_now(c, "heal", f.slot)
+	var others_up: int = party.members.filter(func(m): return m != f and m.hp > 1).size()
+	check("cleric perks: Shared grace, a Heal on one mends the other three a little (%d of 3, %d HP to the target)" % [others_up, f.hp], others_up == 3 and f.hp > 1
+			and party.members.filter(func(m): return m != f).all(func(m): return m.hp - 1 <= ceili((f.hp - 1) * 0.25) + 1))
+	_rest_everyone()
+
+	var bless: Resource = load("res://data/spells/bless.tres")
+	_only_perks(c, ["long_blessing"])
+	_cast_now(c, "bless")
+	var left: float = f.buffs.filter(func(b): return b.spell == bless)[0].left if f.buffs.any(func(b): return b.spell == bless) else 0.0
+	check("cleric perks: Long blessing, Bless lasts half as long again (%.1f s)" % left, is_equal_approx(left, bless.duration * 1.5))
+	_rest_everyone()
+	_only_perks(c, ["quick_prayer"])
+	_cast_now(c, "bless")
+	check("cleric perks: Quick prayer, a quarter less wait after a spell", is_equal_approx(c.cooldown_left, CombatRules.hero_cooldown(party.stats(c).speed) * 0.75))
+	_rest_everyone()
+
+	_only_perks(c, ["lantern_bearer"])
+	_cast_now(c, "holy_light")
+	var holy: Resource = load("res://data/spells/holy_light.tres")
+	check("cleric perks: Lantern bearer, Holy Light shines twice as long (%.0f s)" % party.holy_light_left, is_equal_approx(party.holy_light_left, holy.light_seconds * 2.0))
+	party.end_holy_light(true)
+
+	_only_perks(c, ["last_rites"])
+	var t = by.thief
+	party.hurt(t, 999, "test")
+	party.revive(t.slot, load("res://data/items/scroll_resurrection.tres"))
+	check("cleric perks: Last rites, the scroll raises at full HP", t.hp == party.stats(t).max_hp)
+	party.hurt(c, 999, "test")
+	party.revive(c.slot, load("res://data/items/scroll_resurrection.tres"))
+	check("cleric perks: Last rites works only while he lives: raised himself, he comes back shaken as ever", c.shaken_left > 0.0)
+	_rest_everyone()
+
+	_only_perks(c, ["miracle"])
+	party.hurt(t, 999, "test")
+	check("cleric perks: Miracle, the fallen lie still a moment", t.hp == 0)
+	await create_timer(party.MIRACLE_SECONDS + 0.3).timeout
+	check("cleric perks: Miracle, then rise with a quarter of their HP (%d)" % t.hp, t.hp == ceili(party.stats(t).max_hp * 0.25))
+	party.hurt(t, 999, "test")
+	await create_timer(party.MIRACLE_SECONDS + 0.3).timeout
+	check("cleric perks: Miracle, once between camps", t.hp == 0)
+	party._on_camp_perks()
+	party.heal(t, 999, "test", true)
+	_rest_everyone()
 
 
 func _check_fighter_perks(by: Dictionary) -> void:

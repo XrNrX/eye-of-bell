@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "shared_grace"
+display_name = "Shared grace"
+level = 5
+text = "Heal also heals every other hero for a quarter."
+placeholder = false
+quote = "The Light shares. I merely allow it."
+effects = {"heal_share": 0.25}

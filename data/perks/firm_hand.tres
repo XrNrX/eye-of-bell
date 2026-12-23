@@ -10,5 +10,6 @@ display_name = "Firm hand"
 level = 3
 text = "Heal mends half as much again."
 placeholder = false
+quote = "My healing has improved. You're welcome."
 effects = {"heal_more": 0.5}
 icon = ExtResource("2_icon")

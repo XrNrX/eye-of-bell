@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "quick_prayer"
+display_name = "Quick prayer"
+level = 9
+text = "The wait after each spell is a quarter shorter."
+placeholder = false
+quote = "The Light answers me first. Naturally."
+effects = {"cast_faster": 0.25}

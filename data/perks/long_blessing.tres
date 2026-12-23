@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "long_blessing"
+display_name = "Long blessing"
+level = 9
+text = "Bless and Shield last half as long again."
+placeholder = false
+quote = "My blessings linger. Like my advice."
+effects = {"buff_longer": 0.5}

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "lantern_bearer"
+display_name = "Lantern bearer"
+level = 13
+text = "Holy Light shines twice as long."
+placeholder = false
+quote = "Follow the light. Mine, specifically."
+effects = {"holy_light_longer": 1.0}
