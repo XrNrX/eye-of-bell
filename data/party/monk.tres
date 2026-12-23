@@ -1,0 +1,42 @@
+[gd_resource type="Resource" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/character_def.gd" id="def"]
+[ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="hand"]
+[ext_resource type="Texture2D" path="res://art/portraits/fighter/portrait_3.png" id="face"]
+[ext_resource type="Texture2D" path="res://art/portraits/fighter/portrait_3_hurt.png" id="face_hurt"]
+[ext_resource type="Texture2D" path="res://art/portraits/fighter/portrait_3_dead.png" id="face_dead"]
+
+[resource]
+script = ExtResource("def")
+display_name = "Monk"
+class_id = "monk"
+role = "front"
+unfinished = true
+hero_name = "Tam"
+random_names = PackedStringArray("Ren", "Lark", "Bede", "Ash", "Senna", "Wick", "Ebb", "Col")
+summary = "Bare fists, light feet. Carries very little."
+max_hp = 24
+attack = 4
+defence = 5
+speed = 4
+damage_min = 2
+damage_max = 7
+hand_icon = ExtResource("hand")
+portrait = ExtResource("face")
+portrait_hurt = ExtResource("face_hurt")
+portrait_dead = ExtResource("face_dead")
+strength = 12
+constitution = 12
+intelligence = 9
+wisdom = 13
+charisma = 7
+dexterity = 15
+crit_base = 5
+finesse_crit = 0
+helpless_crit = 15
+spell_crit = 0
+gains_each = {"max_hp": 5}
+gains_second = {"attack": 1, "damage_max": 1}
+gains_fourth = {"defence": 1, "damage_max": 1, "damage_min": 1}
+key_scores = PackedStringArray("dexterity", "strength")
+odd_scores = PackedStringArray("intelligence", "wisdom")

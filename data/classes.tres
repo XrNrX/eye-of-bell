@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/class_list.gd" id="list"]
+[ext_resource type="Resource" path="res://data/party/fighter.tres" id="fighter"]
+[ext_resource type="Resource" path="res://data/party/barbarian.tres" id="barbarian"]
+[ext_resource type="Resource" path="res://data/party/monk.tres" id="monk"]
+[ext_resource type="Resource" path="res://data/party/cleric.tres" id="cleric"]
+[ext_resource type="Resource" path="res://data/party/druid.tres" id="druid"]
+[ext_resource type="Resource" path="res://data/party/paladin.tres" id="paladin"]
+[ext_resource type="Resource" path="res://data/party/thief.tres" id="thief"]
+[ext_resource type="Resource" path="res://data/party/ranger.tres" id="ranger"]
+[ext_resource type="Resource" path="res://data/party/bard.tres" id="bard"]
+[ext_resource type="Resource" path="res://data/party/mage.tres" id="mage"]
+[ext_resource type="Resource" path="res://data/party/necromancer.tres" id="necromancer"]
+[ext_resource type="Resource" path="res://data/party/spellsword.tres" id="spellsword"]
+
+[resource]
+script = ExtResource("list")
+classes = Array[Resource]([ExtResource("fighter"), ExtResource("barbarian"), ExtResource("monk"), ExtResource("cleric"), ExtResource("druid"), ExtResource("paladin"), ExtResource("thief"), ExtResource("ranger"), ExtResource("bard"), ExtResource("mage"), ExtResource("necromancer"), ExtResource("spellsword")])

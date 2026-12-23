@@ -1,0 +1,49 @@
+[gd_resource type="Resource" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/character_def.gd" id="def"]
+[ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="hand"]
+[ext_resource type="Texture2D" path="res://art/portraits/cleric/portrait_2.png" id="face"]
+[ext_resource type="Texture2D" path="res://art/portraits/cleric/portrait_2_hurt.png" id="face_hurt"]
+[ext_resource type="Texture2D" path="res://art/portraits/cleric/portrait_2_dead.png" id="face_dead"]
+[ext_resource type="Resource" path="res://data/items/torch.tres" id="torch"]
+[ext_resource type="Resource" path="res://data/items/candle.tres" id="candle"]
+
+[resource]
+script = ExtResource("def")
+display_name = "Druid"
+class_id = "druid"
+role = "healer"
+unfinished = true
+hero_name = "Morwen"
+random_names = PackedStringArray("Bramble", "Rowan", "Hazel", "Sedge", "Tamsin", "Bryony", "Yarrow", "Kerensa")
+summary = "Slow, strong cures. Turns bear or wolf."
+max_hp = 22
+attack = 2
+defence = 2
+speed = 2
+damage_min = 1
+damage_max = 6
+hand_icon = ExtResource("hand")
+portrait = ExtResource("face")
+portrait_hurt = ExtResource("face_hurt")
+portrait_dead = ExtResource("face_dead")
+max_mana = 10
+magic = 2
+start_hands = Array[Resource]([ExtResource("torch")])
+start_quick = Array[Resource]([ExtResource("candle")])
+start_quick_counts = Array[int]([2])
+strength = 11
+constitution = 12
+intelligence = 10
+wisdom = 15
+charisma = 9
+dexterity = 11
+crit_base = 2
+finesse_crit = 0
+helpless_crit = 8
+spell_crit = 0
+gains_each = {"max_hp": 4, "max_mana": 2}
+gains_second = {}
+gains_fourth = {"defence": 1}
+key_scores = PackedStringArray("wisdom", "strength")
+odd_scores = PackedStringArray("intelligence")

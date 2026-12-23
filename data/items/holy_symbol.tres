@@ -18,3 +18,4 @@ hud_icon = ExtResource("90_hud")
 icon_pixel_size = 0.01
 magic = 2
 spells = Array[Resource]([ExtResource("4_a"), ExtResource("5_b"), ExtResource("6_c")])
+cant_use = PackedStringArray("druid", "paladin")

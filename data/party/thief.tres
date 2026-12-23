@@ -22,6 +22,7 @@
 script = ExtResource("1_def")
 display_name = "Thief"
 class_id = "thief"
+role = "sneak"
 hero_name = "Wren"
 random_names = PackedStringArray("Magpie", "Finch", "Jackdaw", "Sparrow", "Nettle", "Flint", "Sorrel", "Rook")
 summary = "Quick and exact. Throws, stabs, sets traps."
@@ -50,3 +51,8 @@ helpless_crit = 25
 trap_set_time = 0.5
 spell_crit = 0
 perks = Array[Resource]([ExtResource("60_perk0"), ExtResource("60_perk1"), ExtResource("60_perk2"), ExtResource("60_perk3"), ExtResource("60_perk4"), ExtResource("60_perk5"), ExtResource("60_perk6"), ExtResource("60_perk7"), ExtResource("60_perk8")])
+gains_each = {"max_hp": 4}
+gains_second = {"attack": 1}
+gains_fourth = {"attack": 1}
+key_scores = PackedStringArray("dexterity", "strength")
+odd_scores = PackedStringArray("intelligence", "wisdom")

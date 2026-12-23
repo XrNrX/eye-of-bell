@@ -18,13 +18,7 @@ const SECRET_XP := 40     # A wall in the level's SECRETS broken or purified.
 const LEGENDARY_XP := 30
 const REMAINS_XP := 5
 
-## By class id: "each" at every level gained, then what a particular level adds on top. Keys are HeroStats' fields.
-const GAINS := {
-	"fighter": {"each": {"max_hp": 6}, 2: {"attack": 1}, 4: {"defence": 1}},
-	"cleric": {"each": {"max_hp": 5, "max_mana": 2}, 4: {"defence": 1}},
-	"thief": {"each": {"max_hp": 4}, 2: {"attack": 1}, 4: {"attack": 1}},
-	"mage": {"each": {"max_hp": 3, "max_mana": 3}, 4: {"defence": 1}},
-}
+## What each level gives a class is data on the class (CharacterDef "Levelling"): see gains().
 
 ## Ability scores and points (7i.6; docs/combat_design.md "Ability scores and points").
 const POINTS_PER_LEVEL := 5
@@ -64,25 +58,33 @@ static func roll_scores(dice: RandomNumberGenerator) -> Dictionary:
 
 
 ## The score this class cannot do without.
-static func needed_score(class_id: String) -> String:
-	return KEY_SCORES[class_id][0] if KEY_SCORES.has(class_id) else ""
+static func needed_score(class_def: Resource) -> String:
+	return class_def.key_scores[0] if not class_def.key_scores.is_empty() else ""
 
 
 ## "" if this class can use these scores, else the line that refuses them.
-static func roll_refusal(class_id: String, scores: Dictionary) -> String:
-	var key := needed_score(class_id)
+static func roll_refusal(class_def: Resource, scores: Dictionary) -> String:
+	var key := needed_score(class_def)
 	if key == "" or int(scores.get(key, KEY_SCORE_MIN)) >= KEY_SCORE_MIN:
 		return ""
 	return "%s came up %d. It must be %d or more." % [SCORE_NAMES[key], int(scores[key]), KEY_SCORE_MIN]
 
 
+## The kinds of magic (ItemDef.Magic), and how much stronger one step of Charisma makes a Bard's songs (percent).
+const ARCANE := 1
+const DIVINE := 2
+const SONG := 3
+const SONG_STEP := 5
+
+
 ## What `n` points spent on a score give (docs/combat_design.md "Ability scores and points"): every point a small step, in a
 ## repeating cycle. Strength: +1 max damage, +1 min damage, +1% to hit. Dexterity: +1% to hit, +1% crit. Constitution: +1 HP.
-## Intelligence (arcane casters) and Wisdom (divine): +1 mana, +1 mana, +1 spell damage / healing. Charisma: 1% of blows each.
-## Keys: max_damage, min_damage, hit, crit, hp, mana, spell, heal, charm.
-static func score_gains(key: String, n: int, arcane: bool, divine: bool) -> Dictionary:
+## Intelligence (arcane casters) and Wisdom (divine): +1 mana, +1 mana, +1 spell damage / healing. Charisma: 1% of blows each, or
+## for a Bard, whose magic is song: +1 mana, +1 mana, songs SONG_STEP % stronger. `magic` is ItemDef.Magic.
+## Keys: max_damage, min_damage, hit, crit, hp, mana, spell, heal, charm, song.
+static func score_gains(key: String, n: int, magic: int) -> Dictionary:
 	if n < 0:  # Rolled under the class's score: the same steps, taken away.
-		var lost := score_gains(key, -n, arcane, divine)
+		var lost := score_gains(key, -n, magic)
 		for gain in lost:
 			lost[gain] = -lost[gain]
 		return lost
@@ -94,16 +96,16 @@ static func score_gains(key: String, n: int, arcane: bool, divine: bool) -> Dict
 		"constitution":
 			return {"hp": n}
 		"intelligence":
-			return {"mana": n - n / 3, "spell": n / 3} if arcane else {}
+			return {"mana": n - n / 3, "spell": n / 3} if magic == ARCANE else {}
 		"wisdom":
-			return {"mana": n - n / 3, "heal": n / 3} if divine else {}
+			return {"mana": n - n / 3, "heal": n / 3} if magic == DIVINE else {}
 		"charisma":
-			return {"charm": n}
+			return {"mana": n - n / 3, "song": n / 3} if magic == SONG else {"charm": n}
 	return {}
 
 
 ## What the next point in this score would give, for the points panel ("Next: +1 min damage"); at most 21 characters.
-static func next_step(key: String, n: int, at_cap: bool, arcane: bool, divine: bool) -> String:
+static func next_step(key: String, n: int, at_cap: bool, magic: int) -> String:
 	if at_cap:
 		return "At its limit."
 	if n < 0:  # Still under the class's score: the point wins back the last step that was lost.
@@ -116,11 +118,11 @@ static func next_step(key: String, n: int, at_cap: bool, arcane: bool, divine: b
 		"constitution":
 			return "Next: +1 HP"
 		"intelligence":
-			return "Next: " + ["+1 mana", "+1 mana", "+1 spell damage"][n % 3] if arcane else "No use: not a mage."
+			return "Next: " + ["+1 mana", "+1 mana", "+1 spell damage"][n % 3] if magic == ARCANE else "No use to this hero."
 		"wisdom":
-			return "Next: " + ["+1 mana", "+1 mana", "+1 healing"][n % 3] if divine else "No use: not a cleric."
+			return "Next: " + ["+1 mana", "+1 mana", "+1 healing"][n % 3] if magic == DIVINE else "No use to this hero."
 		"charisma":
-			return "Next: 1% fewer blows"
+			return "Next: " + ["+1 mana", "+1 mana", "+%d%% song power" % SONG_STEP][n % 3] if magic == SONG else "Next: 1% fewer blows"
 	return ""
 
 
@@ -129,16 +131,15 @@ const SCORE_HINTS := {
 	"strength": "Hits harder up close, and lands more.",
 	"dexterity": "Better aim, nastier hits. Any weapon.",
 	"constitution": "+1 HP. Harder to kill, slower to bury.",
-	"intelligence": "Mage only. More mana, harder spells.",
-	"wisdom": "Cleric only. More mana, better healing.",
+	"intelligence": "Arcane magic: more mana, harder spells.",
+	"wisdom": "Divine magic: more mana, better healing.",
 	"charisma": "Monsters would rather hit someone else.",
 }
-const KEY_SCORES := {"fighter": ["strength", "constitution"], "cleric": ["wisdom", "constitution"],
-		"thief": ["dexterity", "strength"], "mage": ["intelligence", "constitution"]}
-## Scores a class has no use for: a point there gets a remark (banter event "odd_score").
-const ODD_SCORES := {"fighter": ["intelligence", "wisdom"], "cleric": ["intelligence"],
-		"thief": ["intelligence", "wisdom"], "mage": ["strength"]}
 
+
+## The hint for this score to a hero with this magic: a Bard's Charisma is their music.
+static func score_hint(key: String, magic: int) -> String:
+	return "Song magic: more mana, stronger songs." if key == "charisma" and magic == SONG else SCORE_HINTS[key]
 
 ## Monsters grow with the party (docs/combat_design.md "Monsters and the party's level"): the level is the highest any hero has
 ## taken (Party sets it), so a waiting level makes nothing harder. Up to level 5: +15% HP a level, +1 attack and damage every
@@ -217,11 +218,10 @@ static func level_for(xp: int, curve: Array) -> int:
 
 
 ## What reaching `level` adds to a hero of this class: field -> amount.
-static func gains(class_id: String, level: int) -> Dictionary:
-	var table: Dictionary = GAINS.get(class_id, {})
-	var out: Dictionary = table.get("each", {}).duplicate()
+static func gains(class_def: Resource, level: int) -> Dictionary:
+	var out: Dictionary = class_def.gains_each.duplicate()
 	# The level 2 and level 4 extras come round again every four levels (6, 10, 14, 18 and 8, 12, 16, 20).
-	var extra := 2 if level % 4 == 2 else (4 if level % 4 == 0 else 0)
-	for key in table.get(extra, {}):
-		out[key] = out.get(key, 0) + table[extra][key]
+	var extra: Dictionary = class_def.gains_second if level % 4 == 2 else (class_def.gains_fourth if level % 4 == 0 else {})
+	for key in extra:
+		out[key] = out.get(key, 0) + extra[key]
 	return out

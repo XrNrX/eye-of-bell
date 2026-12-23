@@ -240,7 +240,7 @@ func refresh(a_party: Node, slot: int) -> void:
 		spent_total += maxi(0, spent)
 		l.text = "%s %d" % [key.substr(0, 3).to_upper(), int(m.base.get(key))]
 		l.add_theme_color_override("font_color", BETTER if spent > 0 else TEXT)
-		l.tooltip_text = "%s. %s%s" % [Levelling.SCORE_NAMES[key], Levelling.SCORE_HINTS[key], " (+%d spent)" % spent if spent > 0 else ""]
+		l.tooltip_text = "%s. %s%s" % [Levelling.SCORE_NAMES[key], Levelling.score_hint(key, m.def.magic), " (+%d spent)" % spent if spent > 0 else ""]
 	points_label.visible = m.points > 0 or spent_total > 0  # The allocated total, and what waits.
 	points_label.text = "Spent %d Left %d" % [spent_total, m.points] if m.points > 0 else "Spent %d" % spent_total
 	points_label.tooltip_text = "Points put into scores, and those still to spend at a camp fire."

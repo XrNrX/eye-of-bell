@@ -621,6 +621,8 @@ saved with the hero, and Restart starts again with the same people, after loadin
 "8b": the party starts as the ready-made four, Play is lit from the start, and any hero's name, portrait and scores may be
 changed first. No races. That page's formula table ((score - 10) / 2) is **out of date**: the rules here replace it.
 
+- **Class (C.1):** the arrows on a card choose between the three classes of that hero's role (front, healer, sneak, caster). A new class
+  brings its own name, portrait and scores. Stats, gains and key scores of all twelve: `docs/design/new_classes_plan.md` section 3.
 - **Rolling:** 4d6, drop the lowest, for each of the six scores (3 to 18). All six roll together, as often as the player likes.
 - **Key score:** the class's first key score must be 9 or more, or the roll is refused with a line (about one roll in ten):
   Fighter Strength, Cleric Wisdom, Thief Dexterity, Mage Intelligence.

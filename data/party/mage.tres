@@ -21,6 +21,7 @@
 script = ExtResource("1_def")
 display_name = "Mage"
 class_id = "mage"
+role = "caster"
 hero_name = "Fennick"
 random_names = PackedStringArray("Quillon", "Pellam", "Isolde", "Wystan", "Tibalt", "Merrin", "Odile", "Hesper")
 summary = "Easily broken. Fire from the back row."
@@ -48,3 +49,8 @@ finesse_crit = 0
 helpless_crit = 8
 spell_crit = 8
 perks = Array[Resource]([ExtResource("60_perk0"), ExtResource("60_perk1"), ExtResource("60_perk2"), ExtResource("60_perk3"), ExtResource("60_perk4"), ExtResource("60_perk5"), ExtResource("60_perk6"), ExtResource("60_perk7"), ExtResource("60_perk8")])
+gains_each = {"max_hp": 3, "max_mana": 3}
+gains_second = {}
+gains_fourth = {"defence": 1}
+key_scores = PackedStringArray("intelligence", "constitution")
+odd_scores = PackedStringArray("strength")

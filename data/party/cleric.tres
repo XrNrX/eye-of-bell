@@ -22,6 +22,7 @@
 script = ExtResource("1_def")
 display_name = "Cleric"
 class_id = "cleric"
+role = "healer"
 hero_name = "Brother Felix"
 random_names = PackedStringArray("Brother Wilmot", "Brother Piers", "Brother Osric", "Brother Hobb", "Sister Maud", "Sister Edith", "Sister Tansy", "Sister Prue")
 summary = "Heals, blesses and turns back the curse."
@@ -51,3 +52,8 @@ finesse_crit = 0
 helpless_crit = 8
 spell_crit = 0
 perks = Array[Resource]([ExtResource("60_perk0"), ExtResource("60_perk1"), ExtResource("60_perk2"), ExtResource("60_perk3"), ExtResource("60_perk4"), ExtResource("60_perk5"), ExtResource("60_perk6"), ExtResource("60_perk7"), ExtResource("60_perk8")])
+gains_each = {"max_hp": 5, "max_mana": 2}
+gains_second = {}
+gains_fourth = {"defence": 1}
+key_scores = PackedStringArray("wisdom", "constitution")
+odd_scores = PackedStringArray("intelligence")

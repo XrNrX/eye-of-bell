@@ -1,0 +1,46 @@
+[gd_resource type="Resource" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/character_def.gd" id="def"]
+[ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="hand"]
+[ext_resource type="Texture2D" path="res://art/portraits/thief/portrait_3.png" id="face"]
+[ext_resource type="Texture2D" path="res://art/portraits/thief/portrait_3_hurt.png" id="face_hurt"]
+[ext_resource type="Texture2D" path="res://art/portraits/thief/portrait_3_dead.png" id="face_dead"]
+[ext_resource type="Resource" path="res://data/items/dagger.tres" id="dagger"]
+
+[resource]
+script = ExtResource("def")
+display_name = "Bard"
+class_id = "bard"
+role = "sneak"
+unfinished = true
+hero_name = "Odo"
+random_names = PackedStringArray("Florian", "Dulcie", "Barnaby", "Rosalind", "Merriman", "Celestine", "Fabian", "Lorimer")
+summary = "Songs that help everyone except the bard."
+max_hp = 18
+attack = 2
+defence = 2
+speed = 3
+damage_min = 1
+damage_max = 4
+hand_icon = ExtResource("hand")
+portrait = ExtResource("face")
+portrait_hurt = ExtResource("face_hurt")
+portrait_dead = ExtResource("face_dead")
+max_mana = 10
+magic = 3
+start_hands = Array[Resource]([ExtResource("dagger")])
+strength = 9
+constitution = 10
+intelligence = 12
+wisdom = 8
+charisma = 16
+dexterity = 13
+crit_base = 1
+finesse_crit = 0
+helpless_crit = 8
+spell_crit = 0
+gains_each = {"max_hp": 4, "max_mana": 2}
+gains_second = {"attack": 1}
+gains_fourth = {"defence": 1}
+key_scores = PackedStringArray("charisma", "dexterity")
+odd_scores = PackedStringArray("intelligence", "wisdom")

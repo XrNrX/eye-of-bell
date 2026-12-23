@@ -64,6 +64,14 @@ static func of(item_def: Resource, n := 1) -> RefCounted:
 	return s
 
 
+## One stack of a class's starting kit: for a quiver, `n` is the arrows in it (CharacterDef.start_hand_counts).
+static func of_kit(item_def: Resource, n: int) -> RefCounted:
+	var s := of(item_def, 1 if item_def.holds_ammo != null else maxi(1, n))
+	if item_def.holds_ammo != null:
+		s.loaded = clampi(n, 0, item_def.ammo_capacity)
+	return s
+
+
 ## Accepts an ItemDef (wrapped as a stack of 1), an ItemStack (returned as is) or
 ## null, so callers can pass whichever they have.
 static func wrap(item) -> RefCounted:

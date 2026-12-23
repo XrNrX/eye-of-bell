@@ -35,6 +35,7 @@ var melee_bonus := 0         # Melee and thrown damage, added to the minimum (St
 var melee_max_bonus := 0     # ...and to the maximum (Strength's cycle raises the maximum first).
 var spell_damage_bonus := 0  # Damage spells (Intelligence, a Mage).
 var heal_bonus := 0          # Heal spells (Wisdom, a Cleric).
+var song_bonus := 0          # Percent stronger songs (Charisma, a Bard).
 var charm := 0               # Charisma spent: monsters that could hit two heroes pick the other one more often.
 
 
@@ -48,17 +49,16 @@ func take(source: Object) -> void:
 ## Work the six scores into the other numbers: every point above the class's own score is a small step up, every one below it (a
 ## poor roll on the party screen) the same step down (Levelling.score_gains). Party.stats and the party screen both use this.
 func apply_scores(class_def: Resource) -> void:
-	var arcane: bool = class_def.magic == 1  # ItemDef.Magic ARCANE
-	var divine: bool = class_def.magic == 2  # DIVINE
 	var up := {}
 	for key in Levelling.SCORES:
-		up[key] = Levelling.score_gains(key, int(get(key)) - int(class_def.get(key)), arcane, divine)
+		up[key] = Levelling.score_gains(key, int(get(key)) - int(class_def.get(key)), class_def.magic)
 	max_hp = maxi(1, max_hp + int(up.constitution.hp))
-	max_mana = maxi(0, max_mana + int(up.intelligence.get("mana", 0)) + int(up.wisdom.get("mana", 0)))
+	max_mana = maxi(0, max_mana + int(up.intelligence.get("mana", 0)) + int(up.wisdom.get("mana", 0)) + int(up.charisma.get("mana", 0)))
 	melee_bonus = int(up.strength.min_damage)
 	melee_max_bonus = int(up.strength.max_damage)
 	hit_bonus = int(up.strength.hit) + int(up.dexterity.hit)
-	charm = int(up.charisma.charm)
+	charm = int(up.charisma.get("charm", 0))
+	song_bonus = Levelling.SONG_STEP * int(up.charisma.get("song", 0))
 	spell_damage_bonus = int(up.intelligence.get("spell", 0))
 	heal_bonus = int(up.wisdom.get("heal", 0))
 	dexterity = class_def.dexterity + int(up.dexterity.crit)  # Crit reads Dexterity: 1% for every crit step.

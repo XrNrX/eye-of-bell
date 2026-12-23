@@ -3748,7 +3748,7 @@ func _check_xp() -> void:
 	var pts: Node = screen.points
 	check("camp levels: NEXT turns the page to that hero's points", screen.visible and screen.mode == "points" and pts.visible
 			and pts.member == first and screen.name_label.text == first.name() and party.members[1].level == 1 and not screen.next_button.visible)
-	var keys: Array = Levelling.KEY_SCORES[first.class_id()]
+	var keys: Array = Array(first.def.key_scores)
 	check("camp levels: the key scores carry the gold marker, the rest none", Levelling.SCORES.all(func(k): return (pts.rows[k].marker.modulate.a > 0.0) == (k in keys)))
 	check("camp levels: a hint on hover, in a line", Levelling.SCORES.all(func(k): return pts.rows[k].name.tooltip_text == Levelling.SCORE_HINTS[k] and Levelling.SCORE_HINTS[k].length() <= 42))
 	pts.rows.wisdom.name.mouse_entered.emit()
@@ -4401,23 +4401,23 @@ func _check_points() -> void:
 		for key in Levelling.SCORES:
 			var useless: bool = (key == "intelligence" and m.def.magic != 1) or (key == "wisdom" and m.def.magic != 2)
 			for n in range(1, Levelling.SCORE_ROOM + 1):
-				var a: Dictionary = Levelling.score_gains(key, n - 1, m.def.magic == 1, m.def.magic == 2)
-				var b: Dictionary = Levelling.score_gains(key, n, m.def.magic == 1, m.def.magic == 2)
+				var a: Dictionary = Levelling.score_gains(key, n - 1, m.def.magic)
+				var b: Dictionary = Levelling.score_gains(key, n, m.def.magic)
 				var grew := 0
 				for g in b:
 					grew += int(b[g]) - int(a.get(g, 0))
 				if grew != (0 if useless else 1):
 					every = false
 	check("points: every point is one small step (none for a score the class can't use)", every)
-	check("points: the panel's next step (Strength, 0 then 1 then 2 spent)", Levelling.next_step("strength", 0, false, false, false) == "Next: +1 max damage"
-			and Levelling.next_step("strength", 1, false, false, false) == "Next: +1 min damage" and Levelling.next_step("strength", 2, false, false, false) == "Next: +1% to hit")
-	check("points: at the limit, or of no use", Levelling.next_step("dexterity", 40, true, false, false) == "At its limit."
-			and Levelling.next_step("wisdom", 0, false, true, false) == "No use: not a cleric.")
+	check("points: the panel's next step (Strength, 0 then 1 then 2 spent)", Levelling.next_step("strength", 0, false, 0) == "Next: +1 max damage"
+			and Levelling.next_step("strength", 1, false, 0) == "Next: +1 min damage" and Levelling.next_step("strength", 2, false, 0) == "Next: +1% to hit")
+	check("points: at the limit, or of no use", Levelling.next_step("dexterity", 40, true, 0) == "At its limit."
+			and Levelling.next_step("wisdom", 0, false, 1) == "No use to this hero.")
 	var fits := true
 	for key in Levelling.SCORES:
 		for n in 3:
-			for kind in [[false, false], [true, false], [false, true]]:
-				fits = fits and Levelling.next_step(key, n, false, kind[0], kind[1]).length() <= 21
+			for kind in 4:
+				fits = fits and Levelling.next_step(key, n, false, kind).length() <= 21
 	check("points: every next step fits its line (21 characters)", fits)
 	f.points = 10
 	var hp_before: int = f.hp

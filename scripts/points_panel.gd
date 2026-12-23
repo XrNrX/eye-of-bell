@@ -143,7 +143,7 @@ func _ready() -> void:
 
 
 func _show_hint(key: String) -> void:
-	hint_label.text = Levelling.SCORE_HINTS.get(key, IDLE_HINT)
+	hint_label.text = Levelling.score_hint(key, member.def.magic if member != null else 0) if key != "" else IDLE_HINT
 
 
 func _label(text: String, colour: Color) -> Label:
@@ -223,7 +223,7 @@ func refresh() -> void:
 	var left: int = member.points - spent()
 	left_label.text = "LEFT %d" % left if paper else "POINTS %d" % left
 	left_label.add_theme_color_override("font_color", (BETTER if paper else GOLD) if left > 0 else MUTED)
-	var keys: Array = Levelling.KEY_SCORES.get(member.class_id(), [])
+	var keys: Array = Array(member.def.key_scores)
 	for key in Levelling.SCORES:
 		var r: Dictionary = rows[key]
 		var moved: int = pending.get(key, 0)
@@ -235,9 +235,9 @@ func refresh() -> void:
 		r.minus.disabled = moved <= 0
 		var cap: int = Levelling.score_cap(member.start, key)
 		r.plus.disabled = left <= 0 or score >= cap
-		r.next.text = Levelling.next_step(key, score - int(member.def.get(key)), score >= cap,
-				member.def.magic == 1, member.def.magic == 2)  # (ItemDef.Magic ARCANE, DIVINE)
-		r.value.tooltip_text = "%s Limit %d." % [Levelling.SCORE_HINTS[key], cap]
+		r.next.text = Levelling.next_step(key, score - int(member.def.get(key)), score >= cap, member.def.magic)
+		r.name.tooltip_text = Levelling.score_hint(key, member.def.magic)
+		r.value.tooltip_text = "%s Limit %d." % [r.name.tooltip_text, cap]
 	var now = party.stats(member, -1, false)
 	var then = party.stats(member, -1, false, pending)
 	_derived("hp", "HP %d" % then.max_hp, then.max_hp != now.max_hp)

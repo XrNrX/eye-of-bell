@@ -4,7 +4,7 @@ extends Control
 ## ROLL throws all six again (4d6,
 ## the lowest die dropped) as often as the player likes; RESET puts the ready-made scores back; DONE (or Escape) closes it. Beside
 ## the scores stand the numbers they give, each with its change from the ready-made hero. A roll the class cannot use is refused
-## with a line and the scores stay as they were. The class is fixed here.
+## with a line and the scores stay as they were. The class is chosen on the card.
 ## Rules: docs/combat_design.md "The party screen: rolled scores".
 
 signal closed
@@ -113,9 +113,8 @@ func _ready() -> void:
 		var hover := Control.new()  # The whole row tells what the score does.
 		hover.position = Vector2(SCORES_X, y)
 		hover.size = Vector2(184, ROW)
-		hover.tooltip_text = Levelling.SCORE_HINTS[key]
 		window.add_child(hover)
-		score_rows[key] = {"marker": marker, "value": value, "change": change}
+		score_rows[key] = {"marker": marker, "hover": hover, "value": value, "change": change}
 	for key in ["hp", "mana", "damage", "hit", "crit", "magic"]:
 		number_rows[key] = {"name": _label("", Vector2(NUMBERS_X, 0), 72, BONE_300), "value": _label("", Vector2(NUMBERS_X + 74, 0), 40, BONE_300),
 				"change": _label("", Vector2(NUMBERS_X + 114, 0), 40, BONE_300)}
@@ -232,7 +231,7 @@ func _land() -> void:
 	roll_button.disabled = false
 	if visible:
 		roll_button.grab_focus()  # (A disabled button had let go of it: Enter rolls again.)
-	var why := Levelling.roll_refusal(def.class_id, rolled)
+	var why := Levelling.roll_refusal(def, rolled)
 	if why == "":
 		scores = rolled.duplicate()
 	_say(why)
@@ -258,7 +257,8 @@ func _show(shown: Dictionary) -> void:
 	var ready_made := Levelling.class_scores(def)
 	for key in Levelling.SCORES:
 		var row: Dictionary = score_rows[key]
-		row.marker.visible = key in Levelling.KEY_SCORES.get(def.class_id, [])
+		row.marker.visible = key in def.key_scores
+		row.hover.tooltip_text = Levelling.score_hint(key, def.magic)
 		row.value.text = str(shown[key])
 		row.value.add_theme_color_override("font_color", BONE_300)
 		_change(row.change, int(shown[key]) - int(ready_made[key]))
@@ -275,6 +275,8 @@ func _show(shown: Dictionary) -> void:
 		lines.append(["magic", "Spells", "%+d" % now.spell_damage_bonus, now.spell_damage_bonus, " "])
 	elif def.magic == 2:
 		lines.append(["magic", "Healing", "%+d" % now.heal_bonus, now.heal_bonus, " "])
+	elif def.magic == Levelling.SONG:
+		lines.append(["magic", "Songs", "%+d%%" % now.song_bonus, now.song_bonus, " "])
 	for key in number_rows:
 		for l in number_rows[key].values():
 			l.visible = false
@@ -307,7 +309,7 @@ static func _to_hit(s: HeroStats) -> int:
 ## The line under the numbers: why a roll was refused, else what the class must have.
 func _say(refusal: String) -> void:
 	line_label.text = refusal if refusal != "" else "A %s needs %d or more in %s." % [def.display_name.to_lower(), Levelling.KEY_SCORE_MIN,
-			Levelling.SCORE_NAMES[Levelling.needed_score(def.class_id)]]
+			Levelling.SCORE_NAMES[Levelling.needed_score(def)]]
 	line_label.add_theme_color_override("font_color", WORSE if refusal != "" else STONE_100)
 
 

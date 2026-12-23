@@ -1,0 +1,46 @@
+[gd_resource type="Resource" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/character_def.gd" id="def"]
+[ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="hand"]
+[ext_resource type="Texture2D" path="res://art/portraits/mage/portrait_2.png" id="face"]
+[ext_resource type="Texture2D" path="res://art/portraits/mage/portrait_2_hurt.png" id="face_hurt"]
+[ext_resource type="Texture2D" path="res://art/portraits/mage/portrait_2_dead.png" id="face_dead"]
+[ext_resource type="Resource" path="res://data/items/dagger.tres" id="dagger"]
+
+[resource]
+script = ExtResource("def")
+display_name = "Necromancer"
+class_id = "necromancer"
+role = "caster"
+unfinished = true
+hero_name = "Aubrey"
+random_names = PackedStringArray("Mortimer", "Lavinia", "Ambrose", "Cordelia", "Silas", "Prudence", "Crispin", "Octavia")
+summary = "Raises the dead, politely. Steals life."
+max_hp = 16
+attack = 1
+defence = 1
+speed = 2
+damage_min = 1
+damage_max = 4
+hand_icon = ExtResource("hand")
+portrait = ExtResource("face")
+portrait_hurt = ExtResource("face_hurt")
+portrait_dead = ExtResource("face_dead")
+max_mana = 12
+magic = 1
+start_hands = Array[Resource]([ExtResource("dagger")])
+strength = 8
+constitution = 10
+intelligence = 16
+wisdom = 11
+charisma = 11
+dexterity = 11
+crit_base = 2
+finesse_crit = 0
+helpless_crit = 8
+spell_crit = 0
+gains_each = {"max_hp": 3, "max_mana": 3}
+gains_second = {}
+gains_fourth = {"defence": 1}
+key_scores = PackedStringArray("intelligence", "constitution")
+odd_scores = PackedStringArray("strength")

@@ -25,5 +25,8 @@ static func texture(class_def: Resource, look: int, state := "") -> Texture2D:
 	return class_def.portrait
 
 
+## (A class standing in with another's picture has only that one: it is not named portrait.png.)
 static func _path(class_def: Resource, look: int, state: String) -> String:
+	if class_def.portrait.resource_path.get_file() != "portrait.png":
+		return ""
 	return FILE % [class_def.portrait.resource_path.get_base_dir(), look + 1, "" if state == "" else "_" + state]

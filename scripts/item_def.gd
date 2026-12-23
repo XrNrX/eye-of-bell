@@ -15,7 +15,7 @@ extends Resource
 
 # New values go at the end: .tres files store the number.
 enum Type { WEAPON, ARMOUR, CONSUMABLE, KEY, FOCUS, AMMO, TRAP, LIGHT, OFFERING, QUIVER, SHIELD }  # New values go at the end (stored as numbers).
-enum Magic { NONE, ARCANE, DIVINE }
+enum Magic { NONE, ARCANE, DIVINE, SONG }  # SONG: the Bard. No FOCUS item has it.
 
 @export var display_name := "Item"
 @export var type: Type = Type.KEY

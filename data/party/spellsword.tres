@@ -1,0 +1,46 @@
+[gd_resource type="Resource" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/character_def.gd" id="def"]
+[ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="hand"]
+[ext_resource type="Texture2D" path="res://art/portraits/mage/portrait_3.png" id="face"]
+[ext_resource type="Texture2D" path="res://art/portraits/mage/portrait_3_hurt.png" id="face_hurt"]
+[ext_resource type="Texture2D" path="res://art/portraits/mage/portrait_3_dead.png" id="face_dead"]
+[ext_resource type="Resource" path="res://data/items/dagger.tres" id="dagger"]
+
+[resource]
+script = ExtResource("def")
+display_name = "Spellsword"
+class_id = "spellsword"
+role = "caster"
+unfinished = true
+hero_name = "Corwin"
+random_names = PackedStringArray("Jory", "Tamar", "Bastian", "Linnea", "Evander", "Sabine", "Rufus", "Petra")
+summary = "Half a mage, half a guard. Enchants blades."
+max_hp = 22
+attack = 3
+defence = 3
+speed = 3
+damage_min = 2
+damage_max = 6
+hand_icon = ExtResource("hand")
+portrait = ExtResource("face")
+portrait_hurt = ExtResource("face_hurt")
+portrait_dead = ExtResource("face_dead")
+max_mana = 6
+magic = 1
+start_hands = Array[Resource]([ExtResource("dagger")])
+strength = 12
+constitution = 11
+intelligence = 14
+wisdom = 8
+charisma = 10
+dexterity = 12
+crit_base = 3
+finesse_crit = 0
+helpless_crit = 10
+spell_crit = 0
+gains_each = {"max_hp": 5, "max_mana": 1}
+gains_second = {"attack": 1}
+gains_fourth = {"defence": 1}
+key_scores = PackedStringArray("intelligence", "strength")
+odd_scores = PackedStringArray("wisdom")

@@ -20,6 +20,7 @@
 script = ExtResource("1_def")
 display_name = "Fighter"
 class_id = "fighter"
+role = "front"
 hero_name = "Brannoc"
 random_names = PackedStringArray("Morag", "Hamish", "Greer", "Torrin", "Struan", "Kenna", "Murdo", "Ailsa")
 summary = "Holds the front row and takes the blows."
@@ -45,3 +46,8 @@ finesse_crit = 0
 helpless_crit = 10
 spell_crit = 0
 perks = Array[Resource]([ExtResource("60_perk0"), ExtResource("60_perk1"), ExtResource("60_perk2"), ExtResource("60_perk3"), ExtResource("60_perk4"), ExtResource("60_perk5"), ExtResource("60_perk6"), ExtResource("60_perk7"), ExtResource("60_perk8")])
+gains_each = {"max_hp": 6}
+gains_second = {"attack": 1}
+gains_fourth = {"defence": 1}
+key_scores = PackedStringArray("strength", "constitution")
+odd_scores = PackedStringArray("intelligence", "wisdom")

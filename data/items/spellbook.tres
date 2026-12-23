@@ -20,3 +20,4 @@ hud_icon = ExtResource("90_hud")
 icon_pixel_size = 0.01
 magic = 1
 spells = Array[Resource]([ExtResource("4_a"), ExtResource("5_b"), ExtResource("6_c"), ExtResource("7_d"), ExtResource("8_e")])
+cant_use = PackedStringArray("necromancer", "spellsword")

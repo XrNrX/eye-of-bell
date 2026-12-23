@@ -5,14 +5,15 @@ extends Control
 ## the hero editor (hero_editor.gd: their name, portrait and ability scores). BACK or Escape returns to
 ## the menu. What is chosen goes into PartySetup, which Party._ready reads.
 ##
-## A card shows who the hero is and what they bring, read from their CharacterDef and scores. The class has a row to itself: C.1 puts the
-## arrows that change class there.
+## A card shows who the hero is and what they bring, read from their CharacterDef and scores. The arrows either side of the class
+## step through that role's classes (class_list.gd; C.1): a new class brings its own name, portrait and scores.
 
 const MAIN_SCENE := "res://scenes/main.tscn"
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 const TITLE_ART := "res://art/ui/title.png"
 const PartySetup := preload("res://scripts/party_setup.gd")
 const Portraits := preload("res://scripts/portraits.gd")
+const ClassList := preload("res://scripts/class_list.gd")
 const HeroEditor := preload("res://scripts/hero_editor.gd")
 const Levelling := preload("res://scripts/levelling.gd")
 const StonePanel := preload("res://scripts/stone_panel.gd")
@@ -22,6 +23,7 @@ const UiArt := preload("res://scripts/ui_art.gd")
 const INK := Color("0b0a10")
 const STONE_900 := Color("14131b")
 const STONE_100 := Color("aaa9b4")
+const STONE_300 := Color("7b7a88")
 const BONE_300 := Color("c9c0a4")
 const TORCH_500 := Color("d99a36")
 const TORCH_300 := Color("f5cf80")
@@ -36,6 +38,8 @@ const CARD_X := [12.0, 326.0]
 const CARD_Y := [46.0, 178.0]
 const PORTRAIT := Rect2(12, 25, 64, 64)  # The 128 px art, 1:1 at 1280x720.
 const TEXT_X := 86.0
+const ARROW_SIZE := Vector2(18, 14)
+const CLASS_WIDTH := 92.0
 const KIT_SIZE := 24.0
 const DRAG_THRESHOLD := 4.0
 const HOVER := Color(1.15, 1.13, 1.08)
@@ -61,7 +65,7 @@ var drop_edge: Panel             # The gold outline round the card a drag would 
 func _ready() -> void:
 	theme = _make_theme()
 	for path in HEROES:
-		defs.append(load(path))
+		defs.append(PartySetup.class_for(formation.size(), load(path)))
 		scores.append(PartySetup.scores_for(formation.size(), defs[-1]))
 		names.append(str(PartySetup.names.get(formation.size(), "")))
 		looks.append(int(PartySetup.looks.get(formation.size(), 0)))
@@ -107,6 +111,16 @@ func swap(a: int, b: int) -> void:
 	_sound("ui_swap")
 
 
+## The next or last class of this hero's role, with its own name, portrait and scores.
+func step_class(hero: int, by: int) -> void:
+	defs[hero] = ClassList.step(defs[hero], by)
+	scores[hero] = Levelling.class_scores(defs[hero])
+	names[hero] = ""
+	looks[hero] = 0
+	_rebuild_cards()
+	_sound("ui_click")
+
+
 ## Open the hero standing in this position in the editor.
 func edit(pos: int) -> void:
 	editing = formation[pos]
@@ -131,6 +145,8 @@ func _play() -> void:
 	PartySetup.clear()
 	PartySetup.formation = formation.duplicate()
 	for i in scores.size():
+		if defs[i].resource_path != HEROES[i]:
+			PartySetup.classes[i] = defs[i].class_id
 		if scores[i] != Levelling.class_scores(defs[i]):
 			PartySetup.scores[i] = scores[i].duplicate()
 		if names[i] != "":
@@ -247,7 +263,10 @@ func _make_card(pos: int, hero: int, numbers: RefCounted) -> Control:
 	_picture(Portraits.texture(def, looks[hero]), PORTRAIT, card)
 	var width := CARD_SIZE.x - TEXT_X - 12.0
 	_label(names[hero] if names[hero] != "" else def.hero_name, Vector2(TEXT_X, 11), width, TORCH_300, 8, HORIZONTAL_ALIGNMENT_LEFT, card)
-	_label(def.display_name, Vector2(TEXT_X, 23), width, STONE_100, 8, HORIZONTAL_ALIGNMENT_LEFT, card)
+	_arrow("<", Vector2(TEXT_X, 20), step_class.bind(hero, -1), card)
+	_label(def.display_name, Vector2(TEXT_X + ARROW_SIZE.x, 23), CLASS_WIDTH, STONE_100, 8, HORIZONTAL_ALIGNMENT_CENTER, card)
+	_arrow(">", Vector2(TEXT_X + ARROW_SIZE.x + CLASS_WIDTH, 20), step_class.bind(hero, 1), card)
+	_label(ClassList.ROLE_NAMES[def.role], Vector2(TEXT_X, 23), width, STONE_300, 8, HORIZONTAL_ALIGNMENT_RIGHT, card)
 	_label(def.summary, Vector2(TEXT_X, 37), width, BONE_300, 8, HORIZONTAL_ALIGNMENT_LEFT, card, 2)
 
 	var x := TEXT_X
@@ -322,6 +341,7 @@ func _label(text: String, at: Vector2, width: float, colour: Color, font_size: i
 	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(out)
 	out.size = Vector2(width, font_size * rows + 2 * (rows - 1))
+	out.set_deferred("size", out.size if rows > 1 else Vector2(width, font_size))  # (A card's label is measured in the big font until the card is on the screen.)
 	return out
 
 
@@ -333,6 +353,18 @@ func _button(text: String, rect: Rect2, action: Callable) -> Button:
 	out.pressed.connect(action)
 	add_child(out)
 	return out
+
+
+## A small button on a card. It takes the press, so the card neither opens nor drags; PLAY keeps the keyboard.
+func _arrow(text: String, at: Vector2, action: Callable, card: Control) -> void:
+	var out := Button.new()
+	out.text = text
+	out.focus_mode = Control.FOCUS_NONE
+	out.add_theme_font_size_override("font_size", 8)
+	out.position = at
+	out.pressed.connect(action, CONNECT_DEFERRED)  # The cards are built again, this button with them.
+	card.add_child(out)
+	out.set_deferred("size", ARROW_SIZE)  # Once it is on the screen: before that it is measured with the big font.
 
 
 ## The main menu's slabs: the focused or hovered button lights up like torchlight.

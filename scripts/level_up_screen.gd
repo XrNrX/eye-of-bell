@@ -126,7 +126,7 @@ static func preview(party: Node, m, to_level: int, line: String) -> Dictionary:
 	var before := snapshot(party, m)
 	var after := before.duplicate()
 	for level in range(m.level + 1, to_level + 1):
-		var add: Dictionary = Levelling.gains(m.class_id(), level)
+		var add: Dictionary = Levelling.gains(m.def, level)
 		for key in add:
 			if after.has(key):
 				after[key] = int(after[key]) + int(add[key])

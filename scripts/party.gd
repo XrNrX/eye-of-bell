@@ -19,6 +19,7 @@ extends Node
 
 const Events := preload("res://scripts/game_events.gd")
 const PartySetup := preload("res://scripts/party_setup.gd")
+const ClassList := preload("res://scripts/class_list.gd")
 const Portraits := preload("res://scripts/portraits.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const CombatRules := preload("res://scripts/combat_rules.gd")
@@ -80,7 +81,7 @@ var webbed_left := 0.0  # Seconds the party is stuck in a spider's web (web_part
 var camping := false   # The party is resting at a camp (camp.gd): burn timers, meals and slow mana regeneration wait.
 var god_mode := false  # Debug (the test room's G key): monsters' blows land on nobody.
 
-## Hero definitions (CharacterDef .tres), in slot order.
+## The ready-made four (CharacterDef .tres), in slot order. In a run: the class each hero has (PartySetup, or a loaded save).
 @export var hero_defs: Array[Resource] = []
 @export var player_path: NodePath
 
@@ -88,6 +89,8 @@ var god_mode := false  # Debug (the test room's G key): monsters' blows land on 
 ## Backpack size and hand-slot count, shared by every member (see inventory_screen.gd).
 const BACKPACK_SIZE := 12
 const HAND_SLOTS := 2
+## The classes of a save made before there was a choice, by hero_index.
+const READY_MADE := ["fighter", "cleric", "thief", "mage"]
 
 
 class Member:
@@ -199,7 +202,9 @@ func _ready() -> void:
 	fight = FightTracker.new()
 	fight.name = "FightTracker"
 	add_child(fight)
+	hero_defs = hero_defs.duplicate()  # (The scene's own array stays the ready-made four.)
 	for i in hero_defs.size():
+		hero_defs[i] = PartySetup.class_for(i, hero_defs[i])
 		var m := Member.new()
 		m.def = hero_defs[i]
 		m.base = HeroStats.new()
@@ -217,7 +222,7 @@ func _ready() -> void:
 			var item: Resource = m.def.start_hands[h]
 			if item != null:
 				var n: int = m.def.start_hand_counts[h] if h < m.def.start_hand_counts.size() else 1
-				m.hands[h] = ItemStack.of(item, maxi(1, n))
+				m.hands[h] = ItemStack.of_kit(item, n)
 		for q in mini(QUICK_SLOTS, m.def.start_quick.size()):
 			var item: Resource = m.def.start_quick[q]
 			if item != null:
@@ -492,7 +497,7 @@ func save_state() -> Dictionary:
 		for b in m.buffs:
 			buffs.append({"spell": b.spell.resource_path, "left": b.left})
 		heroes.append({
-			"hero": m.hero_index, "hp": m.hp, "mana": m.mana, "shaken": m.shaken_left, "oiled": m.oiled_hits,
+			"hero": m.hero_index, "class": m.class_id(), "hp": m.hp, "mana": m.mana, "shaken": m.shaken_left, "oiled": m.oiled_hits,
 			"food": {"left": m.food_left, "rate": m.food_rate, "sick_left": m.sick_left, "sick_rate": m.sick_rate},
 			"hands": m.hands.map(SaveData.stack_to_data), "armour": SaveData.stack_to_data(m.armour),
 			"backpack": m.backpack.map(SaveData.stack_to_data), "quick": m.quick.map(SaveData.stack_to_data),
@@ -548,6 +553,10 @@ static func validate_state(d, count := -1) -> String:
 		if problem == "" and h.has("start"):
 			problem = SaveData.each(h.start.values(), func(v): return "" if SaveData.is_number(v) else "The saved scores are damaged.")
 		if problem == "":
+			problem = SaveData.maybe(h, "class", "string", "saved hero")  # (An older save has none: the ready-made four.)
+		if problem == "" and h.has("class") and ClassList.find(h["class"]) == null:
+			problem = "The save has a class this game doesn't."
+		if problem == "":
 			problem = SaveData.maybe(h, "name", "string", "saved hero")
 		if problem == "":
 			problem = SaveData.maybe(h, "look", "number", "saved hero")
@@ -599,6 +608,10 @@ func load_state(d: Dictionary) -> void:
 	var refunded := false
 	for h in d.heroes:
 		var m = by_hero[int(h.hero)]
+		var saved_class := str(h.get("class", READY_MADE[m.hero_index] if m.hero_index < READY_MADE.size() else m.class_id()))
+		if saved_class != m.class_id():
+			m.def = ClassList.find(saved_class)
+			hero_defs[m.hero_index] = m.def
 		# Their levels and numbers first: HP and mana are held to these maximums. (A v0.16 save has XP but no level: it applied
 		# levels at once. One without saved numbers is the class's, raised by its levels.)
 		m.own_name = PartySetup.clean_name(str(h.get("name", "")))  # (An older save: their own name and portrait.)
@@ -839,7 +852,7 @@ func allocate(m: Member, adds: Dictionary) -> String:
 		m.mana += maxf(0.0, float(after.max_mana - before.max_mana))
 	hp_changed.emit(m.slot)
 	for key in adds:
-		if int(adds[key]) > 0 and key in Levelling.ODD_SCORES.get(m.class_id(), []):
+		if int(adds[key]) > 0 and key in m.def.odd_scores:
 			_banter("odd_score", m, null, {"score": key})
 			break
 	return ""
@@ -862,7 +875,7 @@ func level_up_party() -> void:
 func _apply_level(m: Member) -> Dictionary:
 	m.level += 1
 	m.points += Levelling.POINTS_PER_LEVEL
-	var add: Dictionary = Levelling.gains(m.class_id(), m.level)
+	var add: Dictionary = Levelling.gains(m.def, m.level)
 	for key in add:
 		m.base.set(key, m.base.get(key) + add[key])
 	return add

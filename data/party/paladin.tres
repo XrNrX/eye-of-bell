@@ -1,0 +1,49 @@
+[gd_resource type="Resource" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/character_def.gd" id="def"]
+[ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="hand"]
+[ext_resource type="Texture2D" path="res://art/portraits/cleric/portrait_3.png" id="face"]
+[ext_resource type="Texture2D" path="res://art/portraits/cleric/portrait_3_hurt.png" id="face_hurt"]
+[ext_resource type="Texture2D" path="res://art/portraits/cleric/portrait_3_dead.png" id="face_dead"]
+[ext_resource type="Resource" path="res://data/items/torch.tres" id="torch"]
+[ext_resource type="Resource" path="res://data/items/candle.tres" id="candle"]
+
+[resource]
+script = ExtResource("def")
+display_name = "Paladin"
+class_id = "paladin"
+role = "healer"
+unfinished = true
+hero_name = "Ser Aldric"
+random_names = PackedStringArray("Ser Roland", "Ser Elowen", "Ser Gawen", "Ser Maren", "Ser Perrin", "Ser Ysmay", "Ser Godfrey", "Ser Blanche")
+summary = "Heals a little. Guards everyone. Keeps a vow."
+max_hp = 28
+attack = 4
+defence = 4
+speed = 2
+damage_min = 1
+damage_max = 6
+hand_icon = ExtResource("hand")
+portrait = ExtResource("face")
+portrait_hurt = ExtResource("face_hurt")
+portrait_dead = ExtResource("face_dead")
+max_mana = 6
+magic = 2
+start_hands = Array[Resource]([ExtResource("torch")])
+start_quick = Array[Resource]([ExtResource("candle")])
+start_quick_counts = Array[int]([2])
+strength = 14
+constitution = 13
+intelligence = 8
+wisdom = 11
+charisma = 13
+dexterity = 9
+crit_base = 5
+finesse_crit = 0
+helpless_crit = 10
+spell_crit = 0
+gains_each = {"max_hp": 5, "max_mana": 1}
+gains_second = {"attack": 1}
+gains_fourth = {"defence": 1}
+key_scores = PackedStringArray("strength", "wisdom")
+odd_scores = PackedStringArray("intelligence")

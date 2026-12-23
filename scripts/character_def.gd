@@ -5,6 +5,8 @@ extends Resource
 @export var display_name := "Hero"  # The CLASS as the player reads it ("Cleric"): the sheet's subtitle.
 @export var class_id := ""     # The class as a key, never shown ("cleric"): banter speakers, ItemDef.cant_use. Empty: display_name in lower case.
 @export var hero_name := ""    # The hero's own name ("Brother Felix"), what every message and panel shows. Empty: display_name.
+@export var role := "front"    # Which of the four slots it fills, a key never shown: front, healer, sneak or caster (class_list.gd).
+@export var unfinished := false  # Its abilities are not built yet: a release export leaves it off the party screen (ClassList.offered).
 @export var random_names := PackedStringArray()  # What RANDOM offers on the party screen: at most 14 letters each (PartySetup.NAME_MAX).
 @export var summary := ""      # One plain line on what the class does, for the party screen: at most two rows of 25 characters.
 @export var max_hp := 20
@@ -15,14 +17,23 @@ extends Resource
 @export var damage_max := 6
 @export var hand_icon: Texture2D  # An empty hand's button on the party HUD.
 @export var max_mana := 0         # 0: no mana bar, no spells.
-@export var magic := 0            # ItemDef.Magic: which FOCUS items this hero can cast from.
+@export var magic := 0            # ItemDef.Magic: which FOCUS items this hero can cast from, and which score is their mana (Levelling.score_gains).
 @export var start_hands: Array[Resource] = []  # ItemDef per hand (null for empty), at the start of a run.
-@export var start_hand_counts: Array[int] = []  # Stack size per hand (missing or 0 means 1), e.g. 6 darts.
+@export var start_hand_counts: Array[int] = []  # Stack size per hand (missing or 0 means 1), e.g. 6 darts; for a quiver, the arrows in it.
 @export var start_quick: Array[Resource] = []  # ItemDef per quick slot (null for empty), at the start of a run (the Cleric's candles).
 @export var start_quick_counts: Array[int] = []  # Stack size per quick slot (missing or 0 means 1).
 @export var start_backpack: Array[Resource] = []  # ItemDefs in the backpack at the start of a run, one each (Wren's empty quiver).
 ## The class's perks (PerkDef, data/perks/), each unlocked at its own level (roadmap 7i.4; Party.perk_value reads them).
 @export var perks: Array[Resource] = []
+
+@export_group("Levelling")
+## What a level gives (Levelling.gains), as HeroStats field -> amount: at every level, and on top at levels 2, 6, 10... and 4, 8, 12...
+@export var gains_each := {}
+@export var gains_second := {}
+@export var gains_fourth := {}
+## The scores that suit the class, marked in gold; a roll must have 9 or more in the first. Points put in an odd one get a remark.
+@export var key_scores := PackedStringArray()
+@export var odd_scores := PackedStringArray()
 
 @export_group("Ability scores")
 ## The character generator's six scores (8b), 3 to 18. Each effect counts from these starting values (docs/combat_design.md

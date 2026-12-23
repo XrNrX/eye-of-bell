@@ -14,4 +14,4 @@ floor_icon = ExtResource("3_floor")
 hud_icon = ExtResource("90_hud")
 icon_pixel_size = 0.01
 defence_bonus = 2
-cant_use = PackedStringArray("cleric", "thief", "mage")
+cant_use = PackedStringArray("cleric", "thief", "mage", "barbarian", "monk", "druid", "ranger", "bard", "necromancer", "spellsword")

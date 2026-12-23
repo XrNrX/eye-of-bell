@@ -1,0 +1,42 @@
+[gd_resource type="Resource" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/character_def.gd" id="def"]
+[ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="hand"]
+[ext_resource type="Texture2D" path="res://art/portraits/fighter/portrait_2.png" id="face"]
+[ext_resource type="Texture2D" path="res://art/portraits/fighter/portrait_2_hurt.png" id="face_hurt"]
+[ext_resource type="Texture2D" path="res://art/portraits/fighter/portrait_2_dead.png" id="face_dead"]
+
+[resource]
+script = ExtResource("def")
+display_name = "Barbarian"
+class_id = "barbarian"
+role = "front"
+unfinished = true
+hero_name = "Hrolf"
+random_names = PackedStringArray("Gunnar", "Sigrun", "Bjarte", "Ragna", "Ulf", "Torvald", "Astrid", "Yrsa")
+summary = "Gets angrier with every blow. No potions."
+max_hp = 40
+attack = 4
+defence = 2
+speed = 3
+damage_min = 2
+damage_max = 7
+hand_icon = ExtResource("hand")
+portrait = ExtResource("face")
+portrait_hurt = ExtResource("face_hurt")
+portrait_dead = ExtResource("face_dead")
+strength = 15
+constitution = 16
+intelligence = 7
+wisdom = 8
+charisma = 9
+dexterity = 11
+crit_base = 4
+finesse_crit = 0
+helpless_crit = 10
+spell_crit = 0
+gains_each = {"max_hp": 7}
+gains_second = {"attack": 1}
+gains_fourth = {"defence": 1}
+key_scores = PackedStringArray("strength", "constitution")
+odd_scores = PackedStringArray("intelligence", "wisdom")

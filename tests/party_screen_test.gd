@@ -163,13 +163,13 @@ func _check_editor(screen: Node) -> void:
 	check("ROLL tumbles first", ed.tumble_left > 0.0 and ed.roll_button.disabled)
 	await create_timer(0.8).timeout
 	check("then lands on the roll", ed.tumble_left == 0.0 and not ed.roll_button.disabled
-			and (ed.scores == ed.rolled or Levelling.roll_refusal("fighter", ed.rolled) != ""))
+			and (ed.scores == ed.rolled or Levelling.roll_refusal(ed.def, ed.rolled) != ""))
 	var in_range := true
 	var refused := 0
 	for i in 2000:
 		var r: Dictionary = Levelling.roll_scores(ed.dice)
 		in_range = in_range and r.size() == 6 and r.values().all(func(v): return v >= 3 and v <= 18)
-		refused += 1 if Levelling.roll_refusal("fighter", r) != "" else 0
+		refused += 1 if Levelling.roll_refusal(ed.def, r) != "" else 0
 	check("every roll is 3 to 18, and about one in ten is refused (%d of 2000)" % refused, in_range and refused > 120 and refused < 300)
 
 	ed.reset()
@@ -201,13 +201,13 @@ func _check_rolled_hero(party: Node) -> void:
 			and f.portrait("hurt") == Portraits.texture(f.def, 1, "hurt"))
 	check("the others are untouched", _hero(party, "mage").name() == "Fennick" and _hero(party, "mage").look == 0 and _hero(party, "mage").start == Levelling.class_scores(_hero(party, "mage").def) and _hero(party, "mage").hp == 14)
 	check("the cap counts from the roll", Levelling.score_cap(f.start, "strength") == 49)
-	check("the first point wins back what the roll lost", Levelling.next_step("strength", 9 - 14, false, false, false) == "Next: +1 min damage"
-			and Levelling.next_step("constitution", -4, false, false, false) == "Next: +1 HP")
+	check("the first point wins back what the roll lost", Levelling.next_step("strength", 9 - 14, false, 0) == "Next: +1 min damage"
+			and Levelling.next_step("constitution", -4, false, 0) == "Next: +1 HP")
 	var every := true  # From -15 up to +40, each point is still exactly one step.
 	for key in ["strength", "dexterity", "constitution", "charisma"]:
 		for n in range(-15, 41):
-			var a: Dictionary = Levelling.score_gains(key, n - 1, false, false)
-			var b: Dictionary = Levelling.score_gains(key, n, false, false)
+			var a: Dictionary = Levelling.score_gains(key, n - 1, 0)
+			var b: Dictionary = Levelling.score_gains(key, n, 0)
 			var grew := 0
 			for g in b:
 				grew += int(b[g]) - int(a.get(g, 0))

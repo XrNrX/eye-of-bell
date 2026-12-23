@@ -4,9 +4,12 @@ extends RefCounted
 ## Loading a save sets it from the saved party (save_game.gd calls `take`), so Restart then starts with THAT party, fresh.
 
 const Levelling := preload("res://scripts/levelling.gd")
+const ClassList := preload("res://scripts/class_list.gd")
 
 ## The hero_index standing in each position (Party.formation), or empty for the ready-made order.
 static var formation: Array[int] = []
+## hero_index -> class id. A hero with no entry has the ready-made class (Party.hero_defs in main.tscn).
+static var classes := {}
 ## hero_index -> their rolled scores (score -> value). A hero with no entry has the class's own.
 static var scores := {}
 
@@ -31,6 +34,7 @@ static func clean_name(text: String, trim := true) -> String:
 
 static func clear() -> void:
 	formation = []
+	classes = {}
 	scores = {}
 	names = {}
 	looks = {}
@@ -41,11 +45,18 @@ static func take(party: Node) -> void:
 	clear()
 	formation.assign(party.formation)
 	for m in party.members:
+		classes[m.hero_index] = m.class_id()
 		scores[m.hero_index] = m.start.duplicate()
 		if m.own_name != "":
 			names[m.hero_index] = m.own_name
 		if m.look != 0:
 			looks[m.hero_index] = m.look
+
+
+## The class this hero has: the one chosen, else `ready_made`.
+static func class_for(hero_index: int, ready_made: Resource) -> Resource:
+	var def := ClassList.find(str(classes.get(hero_index, "")))
+	return def if def != null else ready_made
 
 
 ## The six scores a hero starts with: rolled, or the class's.
