@@ -30,6 +30,7 @@ const FRAME := "res://art/ui/map_frame.png"  # The map's rusted iron frame, a ni
 const FRAME_BORDER := 4
 const UiArt := preload("res://scripts/ui_art.gd")
 const PERK_GAP := 12.0  # Between the two perks of a pick.
+const PERK_ICON := 64.0  # The perk card's icon box: the 32 px art at twice its size.
 const PAGE_SIZE := Vector2(520, 300)  # Floats over the whole 640x360 screen (it was 360x216 inside the 3D view).
 
 const ROW_SECONDS := 0.45   # Each changed number counts up over this long...
@@ -372,9 +373,11 @@ func _fill_perks(list: Array) -> void:
 		box.add_child(row)
 		var icon := TextureRect.new()
 		icon.texture = p.get("icon")
-		icon.visible = icon.texture != null  # Most perks have no icon yet: the words take the room.
-		icon.custom_minimum_size = Vector2(32, 32)
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		icon.visible = icon.texture != null  # Every perk has one; a perk without would let the words take the room.
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE  # The 32 px art doubled: 64 units, a 4x4 block an art pixel at 1280x720.
+		icon.stretch_mode = TextureRect.STRETCH_SCALE
+		icon.custom_minimum_size = Vector2(PERK_ICON, PERK_ICON)
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(icon)
 		var col := VBoxContainer.new()
@@ -386,7 +389,7 @@ func _fill_perks(list: Array) -> void:
 		col.add_child(head)
 		var text := _label(str(p.text), INK)
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		text.custom_minimum_size.x = width - (56.0 if p.get("icon") != null else 18.0)
+		text.custom_minimum_size.x = width - (PERK_ICON + 24.0 if p.get("icon") != null else 18.0)
 		col.add_child(text)
 		perk_box.add_child(box)
 		perk_boxes.append({"root": box, "id": str(p.id)})
