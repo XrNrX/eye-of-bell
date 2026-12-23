@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "dead_eye"
+display_name = "Dead eye"
+level = 9
+text = "Throws and shots: +10% to hit, +2 damage."
+placeholder = false
+quote = "Name the spot. Small fee."
+effects = {"ranged_hit": 10, "ranged_damage": 2}

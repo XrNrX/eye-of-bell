@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "trapper"
+display_name = "Trapper"
+level = 9
+text = "Their traps hold 1.5 s longer and bite for 2 more."
+placeholder = false
+quote = "Mind your feet. Not you. Them."
+effects = {"trap_longer": 1.5, "trap_damage": 2}

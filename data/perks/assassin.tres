@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "assassin"
+display_name = "Assassin"
+level = 17
+text = "+25 crit against a held monster (cap 60)."
+placeholder = false
+quote = "Hold it still. I'll do the rest."
+effects = {"helpless_crit": 25}

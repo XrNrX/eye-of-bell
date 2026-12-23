@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "quick_hands"
+display_name = "Quick hands"
+level = 5
+text = "Throws and shots: a third less wait."
+placeholder = false
+quote = "Faster. Nobody saw a thing."
+effects = {"ranged_faster": 0.33}

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=11 format=3]
+[gd_resource type="Resource" load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/character_def.gd" id="1_def"]
 [ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="2_hand"]
@@ -8,9 +8,16 @@
 [ext_resource type="Resource" path="res://data/items/darts.tres" id="20_kit"]
 [ext_resource type="Resource" path="res://data/items/dagger.tres" id="21_kit"]
 [ext_resource type="Resource" path="res://data/items/quiver.tres" id="30_quiver"]
+
 [ext_resource type="Resource" path="res://data/perks/light_fingers.tres" id="60_perk0"]
 [ext_resource type="Resource" path="res://data/perks/backstab.tres" id="60_perk1"]
-
+[ext_resource type="Resource" path="res://data/perks/quick_hands.tres" id="60_perk2"]
+[ext_resource type="Resource" path="res://data/perks/trapper.tres" id="60_perk3"]
+[ext_resource type="Resource" path="res://data/perks/dead_eye.tres" id="60_perk4"]
+[ext_resource type="Resource" path="res://data/perks/second_pocket.tres" id="60_perk5"]
+[ext_resource type="Resource" path="res://data/perks/nimble.tres" id="60_perk6"]
+[ext_resource type="Resource" path="res://data/perks/assassin.tres" id="60_perk7"]
+[ext_resource type="Resource" path="res://data/perks/shadow.tres" id="60_perk8"]
 [resource]
 script = ExtResource("1_def")
 display_name = "Thief"
@@ -40,4 +47,4 @@ finesse_crit = 8
 helpless_crit = 25
 trap_set_time = 0.5
 spell_crit = 0
-perks = Array[Resource]([ExtResource("60_perk0"), ExtResource("60_perk1")])
+perks = Array[Resource]([ExtResource("60_perk0"), ExtResource("60_perk1"), ExtResource("60_perk2"), ExtResource("60_perk3"), ExtResource("60_perk4"), ExtResource("60_perk5"), ExtResource("60_perk6"), ExtResource("60_perk7"), ExtResource("60_perk8")])

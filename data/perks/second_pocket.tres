@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "second_pocket"
+display_name = "Second pocket"
+level = 13
+text = "A monster they kill rolls its drop twice."
+placeholder = false
+quote = "Two pockets. Both full."
+effects = {"double_drop": 1}

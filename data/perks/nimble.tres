@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "nimble"
+display_name = "Nimble"
+level = 13
+text = "A blow at them misses outright one time in seven."
+placeholder = false
+quote = "Wasn't there. Never was."
+effects = {"dodge": 0.143}

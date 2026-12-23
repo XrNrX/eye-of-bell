@@ -3862,6 +3862,7 @@ func _check_perk_ladder() -> void:
 		by[m.class_id()] = m
 	await _check_fighter_perks(by)
 	await _check_cleric_perks(by)
+	await _check_thief_perks(by)
 	for m in party.members:
 		m.perk_choices.clear()
 		party._set_level(m, 1)
@@ -3908,6 +3909,88 @@ func _cast_now(m, spell_file: String, target_slot := -1) -> bool:
 	m.cooldown_left = 0.0
 	m.spell_wait.clear()
 	return party.cast(m.slot, _focus_hand(m), load("res://data/spells/%s.tres" % spell_file), target_slot)
+
+
+func _check_thief_perks(by: Dictionary) -> void:
+	var t = by.thief
+	var f = by.fighter
+	_check_ladder_shape(t)
+	_rest_everyone()
+	dungeon.clear_monsters()
+	player.restore(SPOT, EAST)
+	await create_timer(0.2).timeout
+	CombatRules.seed_rng(23)
+
+	var bones: Node = _monster("skeleton", AHEAD_1)
+	_only_perks(t, [])
+	var plain: Dictionary = party._attack_mods(t, bones, null, false, false)
+	_only_perks(t, ["backstab"])
+	check("thief perks: Backstab, a sure crit on a monster that has not struck yet", party._attack_mods(t, bones, null, false, false).crit == 100)
+	bones.blows_struck = 1
+	check("thief perks: Backstab, gone once it has struck", party._attack_mods(t, bones, null, false, false).crit == plain.crit)
+	_only_perks(t, ["dead_eye"])
+	check("thief perks: Dead eye, +10 to hit with throws and shots, not swings", party._attack_mods(t, bones, null, false, true).hit == plain.hit + 10
+			and party._attack_mods(t, bones, null, false, false).hit == plain.hit)
+	_only_perks(t, ["assassin"])
+	check("thief perks: Assassin, +25 crit against a held monster, capped at 60", party.stats(t).helpless_crit == t.base.helpless_crit + 25
+			and party._attack_mods(t, bones, null, true, false).crit <= CombatRules.HELPLESS_CRIT_CAP)
+	_only_perks(t, ["shadow"])
+	check("thief perks: Shadow, no dark penalty for them, as ever for the others", party.dark_penalty(t) == 0
+			and party.dark_penalty(f) == (0 if party.tile_is_lit() else int(LightConfig.get_config().dark_hit_penalty)))
+
+	_only_perks(t, ["quick_hands"])
+	var dart_hand := -1
+	for h in 2:
+		if t.hands[h] != null and t.hands[h].def.can_throw():
+			dart_hand = h
+	t.cooldown_left = 0.0
+	party.act(t.slot, dart_hand, true)
+	check("thief perks: Quick hands, a third less wait after a throw", dart_hand >= 0
+			and is_equal_approx(t.cooldown_left, CombatRules.hero_cooldown(party.stats(t).speed) * (1.0 - 0.33)))
+	dungeon.clear_monsters()
+
+	_only_perks(t, ["trapper"])
+	var traps: Node = dungeon.traps
+	var trap_def: Resource = load("res://data/items/bear_trap.tres")
+	traps.arm(AHEAD_2, trap_def, t.hero_index)
+	var caught: Node = _monster("skeleton", AHEAD_2)
+	var whole: int = caught.hp
+	traps.monster_entered(caught)
+	check("thief perks: Trapper, their trap bites for 2 more and holds 1.5 s longer (%d lost, held %.1f s)" % [whole - caught.hp, caught.status_left("held")],
+			whole - caught.hp >= trap_def.trap_damage_min + 2 and caught.status_left("held") > trap_def.trap_seconds + 1.0)
+	dungeon.clear_monsters()
+	for item in dungeon.items.keys():
+		if item == AHEAD_2:
+			dungeon.items.erase(item)
+
+	_only_perks(t, ["second_pocket"])
+	var looted: Node = _monster("skeleton", AHEAD_1)
+	looted.def = looted.def.duplicate()
+	looted.def.drop_chance = 1.0
+	var count_at := func(cell: Vector2i) -> int:
+		return dungeon.items[cell].pile.filter(func(st): return st.def == looted.def.drop_item).reduce(func(n, st): return n + st.count, 0) if dungeon.items.has(cell) else 0
+	var pile_before: int = count_at.call(AHEAD_1)
+	looted._drop_loot(t.hero_index)
+	var theirs: int = count_at.call(AHEAD_1) - pile_before
+	looted._drop_loot(f.hero_index)
+	var his: int = count_at.call(AHEAD_1) - pile_before - theirs
+	check("thief perks: Second pocket, a monster they kill drops twice, the fighter's once (%d, %d)" % [theirs, his], theirs == 2 and his == 1)
+	dungeon.clear_monsters()
+
+	_only_perks(t, ["nimble"])
+	_rest_everyone()
+	var side := Vector2i(5, 13) if party._reachable_from(Vector2i(5, 13)).has(t) else AHEAD_1  # Whichever side reaches the thief.
+	var behind: Node = _monster("skeleton", side)
+	var slips := 0
+	for i in 400:
+		for m in party.members:
+			m.hp = party.stats(m).max_hp
+		party.take_hit_from(behind)
+		if "slips the" in str(get_first_node_in_group("hud").last_message):
+			slips += 1
+	check("thief perks: Nimble, some blows at them miss outright (%d slips in 400 blows)" % slips, slips > 5 and slips < 60)
+	dungeon.clear_monsters()
+	_rest_everyone()
 
 
 func _check_cleric_perks(by: Dictionary) -> void:
