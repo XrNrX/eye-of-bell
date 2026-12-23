@@ -25,6 +25,7 @@ const SaveData := preload("res://scripts/save_data.gd")
 const LightConfig := preload("res://scripts/light_config.gd")
 const CurseZones := preload("res://scripts/curse_zones.gd")
 const OilField := preload("res://scripts/oil_field.gd")
+const CorpseField := preload("res://scripts/corpse_field.gd")
 const GasField := preload("res://scripts/gas_field.gd")
 const BloodMarks := preload("res://scripts/blood_marks.gd")
 const SlimeSwarm := preload("res://scripts/slime_swarm.gd")
@@ -104,6 +105,7 @@ var door_want := {}   # Vector2i cell -> true if the door is currently told to b
 var door_tweens := {} # Vector2i cell -> the Tween moving it
 var alcoves := []         # The wall niches with a candle ({cell, node, lit_mesh, out_mesh, light, lit}): wall_decor.add_alcove fills it; a curse zone can put them out.
 var sconces := {}       # Vector3i(x, z, side) -> {"sprite": Node3D, "light": OmniLight3D or null}: what hangs in each wall sconce now.
+var corpses: Node3D    # What slain monsters leave (corpse_field.gd, group "corpses").
 var gas: Node3D        # Toxic gas clouds (gas_field.gd, group "gas").
 var oil: Node3D        # Oil slicks and burning tiles (oil_field.gd, group "oil").
 var curse: Node3D      # The curse zones: haze, Bless pockets, flames that die (curse_zones.gd, group "curse_zones").
@@ -238,6 +240,9 @@ func _ready() -> void:
 	oil = OilField.new()
 	oil.name = "Oil"
 	add_child(oil)
+	corpses = CorpseField.new()
+	corpses.name = "Corpses"
+	add_child(corpses)
 	gas = GasField.new()
 	gas.name = "Gas"
 	add_child(gas)

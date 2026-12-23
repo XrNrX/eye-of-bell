@@ -880,6 +880,7 @@ func _die(big := false, killer := -1) -> void:
 	_drop_loot(killer)
 	_release_gas()
 	_release_tiles()
+	get_tree().call_group("corpses", "leave", def, cell)
 	if def.merge_into != "" or def.split_into != "" or def.swarm_size > 1:  # A swarm slime: if it was the biggest, the swarm grows no more (slime_swarm.gd).
 		get_tree().call_group("slime_swarm", "slime_died", self)
 	if def.split_into != "":  # A merged swarm slime breaks into the tier below (slime_swarm.gd). (The Gloopocalypse has none: nothing comes out of him.)

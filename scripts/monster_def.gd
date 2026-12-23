@@ -43,6 +43,10 @@ extends Resource
 ## A boss, or a monster that is part of a wall (giant hand, tentacles): it gets the wide named bar
 ## across the top of the view, not a small bar over its sprite (enemy_bars.gd). Needs no other change.
 @export var undead := false  # Skeletons, the zombie: Holy Light keeps it from the party's side (not a boss).
+## Made by the curse: slimes, the slug, the horror, the Warden. (The Paladin's Judgement will hurt these and the undead more: roadmap C.15.)
+@export var cursed := false
+@export var leaves_corpse := false     # Slain, it leaves a corpse on its tile for a while (corpse_field.gd). Never at tier 3 or above.
+@export var corpse_picture := "body"   # Which heap: art/monsters/corpses/<name>.png ("bones", "body").
 @export var fears_fire := false  # A torch's fire makes it recoil: it backs off a tile if it can and its next blow comes later (slimes).
 @export var boss := false
 @export var wall_monster := false

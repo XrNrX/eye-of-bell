@@ -334,6 +334,8 @@ func _kill_all() -> void:
 	var n := get_tree().get_nodes_in_group("monsters").size()
 	var dungeon := get_tree().get_first_node_in_group("dungeon")
 	if dungeon:
+		for m in get_tree().get_nodes_in_group("monsters"):
+			dungeon.corpses.leave(m.def, m.cell)
 		dungeon.clear_monsters()
 	_say("%d monster%s removed." % [n, "" if n == 1 else "s"])
 

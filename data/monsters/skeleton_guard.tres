@@ -37,3 +37,5 @@ undead = true
 tier = 2
 hit_effect = "guard_axe"
 crit_chance = 4
+leaves_corpse = true
+corpse_picture = "bones"

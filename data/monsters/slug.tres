@@ -36,3 +36,4 @@ hurt_fps = 10.0
 walk_fps = 6.0
 death_fps = 10.0
 pixel_size = 0.01382
+cursed = true

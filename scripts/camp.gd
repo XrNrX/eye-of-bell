@@ -152,6 +152,7 @@ func _process(delta: float) -> void:
 	_refresh_cook_button()
 	picture.queue_redraw()
 	if elapsed >= REST_SECONDS:
+		get_tree().call_group("corpses", "clear")  # A whole rest: the corpses are gone by morning.
 		end(false)
 
 

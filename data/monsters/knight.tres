@@ -34,3 +34,4 @@ attack_fps = 9.0
 hurt_fps = 10.0
 walk_fps = 8.0
 pixel_size = 0.01434
+leaves_corpse = true

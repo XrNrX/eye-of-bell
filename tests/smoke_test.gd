@@ -93,6 +93,7 @@ func _init() -> void:
 	await _check_item_glow()
 	await _check_red_shaman()
 	await _check_goblin()
+	await _check_corpses()
 	await _check_knight()
 	await _check_spider()
 	await _check_horror_grab()
@@ -2358,6 +2359,58 @@ func _check_red_shaman() -> void:
 	CombatRules.rng().state = dice_state
 
 ## The Goblin (data/monsters/goblin.tres): tier 1 fodder, a spear jab from the next tile only.
+## What a slain monster leaves (corpse_field.gd, roadmap C.4).
+func _check_corpses() -> void:
+	_rest_everyone()
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	player.restore(SPOT, EAST)
+	var field: Node = dungeon.corpses
+	field.clear()
+	var leaving := ["skeleton", "skeleton_guard", "zombie", "goblin", "halberdier", "red_shaman", "knight", "spider", "plague_rat"]
+	var none := ["slime", "slime_acid", "slug", "horror", "warden", "troll", "swarm_slime", "swarm_ooze", "swarm_megaslimezoid", "swarm_gloopocalypse"]
+	var get_def := func(n): return load("res://data/monsters/%s.tres" % n)
+	check("corpses: nine kinds leave one, and there is a picture for each", leaving.all(func(n): return get_def.call(n).leaves_corpse and get_def.call(n).tier < 3 and ResourceLoader.exists(field.PICTURE % get_def.call(n).corpse_picture)))
+	check("corpses: slimes, the slug, the horror and anything of tier 3 leave none", none.all(func(n): return not field.leave(get_def.call(n), AHEAD_2)) and field.piles.is_empty())
+	check("cursed: slimes, the slug, the horror and the Warden, and nothing else", none.all(func(n): return get_def.call(n).cursed == (n != "troll")) and leaving.all(func(n): return not get_def.call(n).cursed))
+	var bus: Node = root.get_node("GameEvents")
+	var news := []
+	var on_left := func(def, cell): news.append(["left", def.display_name, cell])
+	var on_gone := func(def, cell, used): news.append(["gone", def.display_name, cell, used])
+	bus.corpse_left.connect(on_left)
+	bus.corpse_gone.connect(on_gone)
+	var skeleton: Node = _monster("skeleton", AHEAD_1)
+	skeleton.take_hit({"hit": true, "damage": 999, "by": 0})
+	check("corpses: a slain skeleton leaves one on its tile, with news", field.corpse_at(AHEAD_1) == get_def.call("skeleton") and news == [["left", "Skeleton", AHEAD_1]])
+	check("corpses: it blocks nothing", not DungeonMap.is_occupied(AHEAD_1) and not DungeonMap.is_blocked(AHEAD_1))
+	check("corpses: hidden while the monster is still falling", not field.sprites[AHEAD_1].visible)
+	field._process(1.0)
+	check("corpses: then a heap standing on the floor", field.sprites[AHEAD_1].visible and field.sprites[AHEAD_1].position.y > 0.05 and field.sprites[AHEAD_1].position.y < 0.3)
+	field.leave(get_def.call("goblin"), AHEAD_1)
+	check("corpses: two can lie on a tile, the newest is taken first", field.corpse_at(AHEAD_1).display_name == "Goblin" and field.take(AHEAD_1).display_name == "Goblin"
+			and news.back() == ["gone", "Goblin", AHEAD_1, true] and field.corpse_at(AHEAD_1).display_name == "Skeleton")
+	check("corpses: they are not saved", "corpse" not in JSON.stringify(dungeon.save_state()).to_lower())
+	field._process(43.5)
+	check("corpses: still there after 44 seconds", field.corpse_at(AHEAD_1) != null)
+	field._process(1.0)
+	check("corpses: crumbled after 45", field.corpse_at(AHEAD_1) == null and field.sprites.is_empty() and news.back() == ["gone", "Skeleton", AHEAD_1, false])
+	check("corpses: nothing to take from an empty tile", field.take(AHEAD_1) == null)
+	field.leave(get_def.call("zombie"), AHEAD_2)
+	var camp: Node = get_first_node_in_group("camp")
+	party.fight.in_fight = false  # (The blow above began one.)
+	camp.begin()
+	camp.stop()
+	check("corpses: a short rest leaves them", field.corpse_at(AHEAD_2) != null)
+	camp.begin()
+	camp._process(camp.REST_SECONDS + 1.0)
+	check("corpses: a whole rest clears them", not camp.active and field.piles.is_empty())
+	bus.corpse_left.disconnect(on_left)
+	bus.corpse_gone.disconnect(on_gone)
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	await create_timer(0.1).timeout
+
+
 func _check_goblin() -> void:
 	_rest_everyone()
 	dungeon.clear_monsters()

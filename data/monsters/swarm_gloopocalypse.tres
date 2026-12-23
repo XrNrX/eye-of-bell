@@ -50,3 +50,4 @@ status_overrides = {
 hit_effect = "slime_splat"
 fears_fire = true
 crit_chance = 4
+cursed = true

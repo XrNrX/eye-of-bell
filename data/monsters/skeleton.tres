@@ -37,3 +37,5 @@ undead = true
 tier = 1
 hit_effect = "skeleton_claws"
 crit_chance = 3
+leaves_corpse = true
+corpse_picture = "bones"

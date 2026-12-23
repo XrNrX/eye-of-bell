@@ -1412,6 +1412,7 @@ func _check_game() -> void:
 	check("R refills HP and mana", party.members[0].hp == party.members[0].def.max_hp and party.members[0].mana == float(party.members[0].def.max_mana))
 	press.call(KEY_Z)
 	check("Z kills all monsters", get_nodes_in_group("monsters").size() == 0)
+	check("...and they leave their corpses", get_first_node_in_group("corpses").piles.size() > 3)
 	tools._spawn("res://data/monsters/slime.tres")
 	check("V spawns a monster in front", get_nodes_in_group("monsters").size() == 1)
 	tools._open_spawn_list()

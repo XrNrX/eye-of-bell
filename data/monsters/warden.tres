@@ -35,3 +35,4 @@ tier = 3
 boss = true
 hit_effect = "guard_axe"
 crit_chance = 5
+cursed = true

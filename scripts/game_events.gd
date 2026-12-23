@@ -85,6 +85,10 @@ signal food_cooked(def: Resource, hero: int)
 ## Never sent while a save loads (levels are put back with Party._set_level).
 signal hero_levelled(hero: int, level: int)
 
+## A slain monster left a corpse on this tile (corpse_field.gd), and it is gone again: crumbled, or used up (`used`). `def` is its MonsterDef.
+signal corpse_left(def: Resource, cell: Vector2i)
+signal corpse_gone(def: Resource, cell: Vector2i, used: bool)
+
 # Sent by Party.hurt, Party.cast (mana_low) and the fight tracker.
 signal hero_hurt(hero: int, amount: int, source: String)  # Sent by Party.hurt: a hero lost HP (source: "monster", "sickness"...).
 signal fight_started                                      # Sent by the fight tracker (fight_tracker.gd): the first blow, or a monster noticed the party.

@@ -41,3 +41,4 @@ tier = 1
 hit_effect = "rat_bite"
 fears_fire = true
 crit_chance = 2
+leaves_corpse = true

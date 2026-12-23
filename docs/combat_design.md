@@ -91,6 +91,13 @@ A monster that dies while held is not "released" (no signal, no shatter). Status
 
 When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does to one that fears fire: it loses the blow it was winding up, its next comes later, and it gives a tile if it can. Tiers 1 and 2 only; tiers 3 and 4, bosses and wall monsters stand their ground. No perk uses it yet.
 
+## Corpses (C.4)
+
+- A slain skeleton, skeleton guard, zombie, goblin, halberdier, red shaman, horned knight, bone spider or plague rat leaves a corpse on its tile (`MonsterDef.leaves_corpse`) for **45 seconds**. Slimes, the slug, the horror and minions leave none. **Tier 3 and above crumble at once.**
+- It blocks nothing, is on no map and is not saved. Several can lie on one tile; the newest is used first. A whole rest clears them, a rest cut short does not.
+- Nothing uses them yet: the Necromancer will (Raise Dead, Bone Armour).
+- `MonsterDef.cursed` marks what the curse made (slimes, the slug, the horror, the Warden), as `undead` marks the skeletons and the zombie. The Paladin's Judgement will read both.
+
 ## Mana
 
 Mana comes back at **1 point per 6 seconds** (`Party.MANA_REGEN_TIME`), always, in or out of a fight. It was 1 per 2.5 s until 14 Nov 2026.
