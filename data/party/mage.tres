@@ -22,6 +22,7 @@ script = ExtResource("1_def")
 display_name = "Mage"
 class_id = "mage"
 hero_name = "Fennick"
+random_names = PackedStringArray("Quillon", "Pellam", "Isolde", "Wystan", "Tibalt", "Merrin", "Odile", "Hesper")
 summary = "Easily broken. Fire from the back row."
 max_hp = 14
 attack = 1

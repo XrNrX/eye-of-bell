@@ -21,6 +21,7 @@ script = ExtResource("1_def")
 display_name = "Fighter"
 class_id = "fighter"
 hero_name = "Brannoc"
+random_names = PackedStringArray("Morag", "Hamish", "Greer", "Torrin", "Struan", "Kenna", "Murdo", "Ailsa")
 summary = "Holds the front row and takes the blows."
 max_hp = 30
 attack = 4

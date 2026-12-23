@@ -23,6 +23,7 @@ script = ExtResource("1_def")
 display_name = "Thief"
 class_id = "thief"
 hero_name = "Wren"
+random_names = PackedStringArray("Magpie", "Finch", "Jackdaw", "Sparrow", "Nettle", "Flint", "Sorrel", "Rook")
 summary = "Quick and exact. Throws, stabs, sets traps."
 max_hp = 18
 attack = 3

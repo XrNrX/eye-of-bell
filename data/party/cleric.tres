@@ -23,6 +23,7 @@ script = ExtResource("1_def")
 display_name = "Cleric"
 class_id = "cleric"
 hero_name = "Brother Felix"
+random_names = PackedStringArray("Brother Wilmot", "Brother Piers", "Brother Osric", "Brother Hobb", "Sister Maud", "Sister Edith", "Sister Tansy", "Sister Prue")
 summary = "Heals, blesses and turns back the curse."
 max_hp = 24
 attack = 3

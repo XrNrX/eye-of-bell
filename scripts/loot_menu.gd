@@ -97,7 +97,7 @@ func setup(a_party: Node, a_dungeon: Node, a_player: Node, a_cell: Vector2i) -> 
 		var b := _row(col)
 		var line: HBoxContainer = b.get_child(0)
 		line.add_child(_label(str(rows.size() + 1) if rows.size() < 4 else " ", KEY_COLOUR, false))
-		line.add_child(_icon(m.def.portrait if m.is_alive() else m.def.portrait_dead, m.is_alive()))
+		line.add_child(_icon(m.portrait(), m.is_alive()))
 		var name_label := _label(m.short_name(), TEXT if usable else TEXT_OFF, true)
 		line.add_child(name_label)
 		line.add_child(_label("" if usable else "CAN'T USE", TEXT_OFF, false))

@@ -957,7 +957,7 @@ func _update_hp(slot: int) -> void:
 	p.mana_bar.modulate.a = 1.0 if party.stats(m).max_mana > 0 else 0.0
 	p.hp_bar.max_value = party.stats(m).max_hp
 	p.hp_bar.value = m.hp
-	p.portrait.texture_normal = m.def.portrait if m.is_alive() else m.def.portrait_dead
+	p.portrait.texture_normal = m.portrait()
 	p.root.modulate = Color(0.5, 0.5, 0.5) if not m.is_alive() else Color.WHITE
 	p.shaken.visible = m.shaken_left > 0.0 and m.is_alive()
 
@@ -988,11 +988,11 @@ func _on_hero_hit(slot: int, damage: int) -> void:
 			flash.color.a = 0.35
 			create_tween().tween_property(flash, "color:a", 0.0, 0.35)
 		if m.is_alive():  # Still alive: flash the hurt portrait, then revert. Dead
-			p.portrait.texture_normal = m.def.portrait_hurt  # already shows portrait_dead permanently.
+			p.portrait.texture_normal = m.portrait("hurt")  # already shows portrait_dead permanently.
 			var timer := get_tree().create_timer(HURT_FLASH_TIME)
 			timer.timeout.connect(func():
 				if m.is_alive():  # The hero may have moved to another position meanwhile.
-					panels[m.slot].portrait.texture_normal = m.def.portrait)
+					panels[m.slot].portrait.texture_normal = m.portrait())
 
 
 # --------------------------------------------------------------------------
@@ -1033,7 +1033,7 @@ func _begin_drag() -> void:
 	drag_from = press_slot
 	var m = party.member(drag_from)
 	ghost = TextureRect.new()
-	ghost.texture = m.def.portrait if m.is_alive() else m.def.portrait_dead
+	ghost.texture = m.portrait()
 	ghost.size = PORTRAIT_SIZE
 	ghost.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ghost.stretch_mode = TextureRect.STRETCH_SCALE
@@ -1186,7 +1186,7 @@ func _make_panel(m) -> Dictionary:
 
 	# A button (not a plain TextureRect) so clicking it can open the inventory.
 	var portrait := TextureButton.new()
-	portrait.texture_normal = m.def.portrait
+	portrait.texture_normal = m.portrait()
 	portrait.custom_minimum_size = PORTRAIT_SIZE
 	portrait.ignore_texture_size = true
 	portrait.stretch_mode = TextureButton.STRETCH_SCALE

@@ -136,7 +136,7 @@ func refresh() -> void:
 	var filled: bool
 	if kind == Kind.CHARACTER:
 		var m = screen.party.member(member_slot)
-		icon.texture = m.def.portrait if m.is_alive() else m.def.portrait_dead
+		icon.texture = m.portrait()
 		filled = member_slot == screen.focused_slot  # Highlight whichever member is shown.
 		tooltip_text = m.name()
 	else:

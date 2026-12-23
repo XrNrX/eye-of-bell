@@ -178,7 +178,7 @@ func _stat_row(parent: Control, key: String, text: String) -> Control:
 func refresh(a_party: Node, slot: int) -> void:
 	party = a_party
 	var m = party.member(slot)
-	portrait.texture = m.def.portrait if m.is_alive() else m.def.portrait_dead
+	portrait.texture = m.portrait()
 	title.text = m.name()
 	class_label.text = m.def.display_name  # The class: "Fighter", "Mage"...
 	row_label.text = "Front row" if slot < 2 else "Back row"

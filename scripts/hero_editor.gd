@@ -1,8 +1,10 @@
 extends Control
-## THE HERO EDITOR (roadmap 8b.3): a window over the party screen for one hero's six ability scores. ROLL throws all six again (4d6,
+## THE HERO EDITOR (roadmap 8b.3): a window over the party screen for one hero: their name (typed, or RANDOM
+## from the class's list; left empty, the hero's own), their portrait (the arrows step through the class's) and their six ability scores.
+## ROLL throws all six again (4d6,
 ## the lowest die dropped) as often as the player likes; RESET puts the ready-made scores back; DONE (or Escape) closes it. Beside
 ## the scores stand the numbers they give, each with its change from the ready-made hero. A roll the class cannot use is refused
-## with a line and the scores stay as they were. The class is fixed here. Names and portraits (8b.4) go in the left column.
+## with a line and the scores stay as they were. The class is fixed here.
 ## Rules: docs/combat_design.md "The party screen: rolled scores".
 
 signal closed
@@ -12,9 +14,12 @@ const HeroStats := preload("res://scripts/hero_stats.gd")
 const CombatRules := preload("res://scripts/combat_rules.gd")
 const StonePanel := preload("res://scripts/stone_panel.gd")
 const UiArt := preload("res://scripts/ui_art.gd")
+const PartySetup := preload("res://scripts/party_setup.gd")
+const Portraits := preload("res://scripts/portraits.gd")
 const Settings := preload("res://scripts/settings.gd")
 
 const INK := Color("0b0a10")
+const STONE_700 := Color("31303c")
 const STONE_100 := Color("aaa9b4")
 const BONE_300 := Color("c9c0a4")
 const TORCH_500 := Color("d99a36")
@@ -40,8 +45,13 @@ var tumble_left := 0.0
 var step_left := 0.0
 
 var window: Panel
+var hero_name := ""      # The name given, "" for the hero's own.
+var look := 0            # Which portrait.
 var portrait: TextureRect
-var name_label: Label
+var name_edit: LineEdit
+var random_button: Button
+var look_buttons: Array[Button] = []
+var look_label: Label
 var class_label: Label
 var score_rows := {}     # score -> {"marker", "value", "change"}
 var number_rows := {}    # "hp", "mana"... -> {"name", "value", "change"}
@@ -70,11 +80,16 @@ func _ready() -> void:
 	portrait = TextureRect.new()
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	portrait.position = Vector2(LEFT_X, ROWS_Y)
+	portrait.position = Vector2(LEFT_X, 20)
 	portrait.size = Vector2(128, 128)
 	window.add_child(portrait)
-	name_label = _label("", Vector2(LEFT_X, 186), 144, TORCH_300)
-	class_label = _label("", Vector2(LEFT_X, 200), 144, STONE_100)
+	look_buttons = [_small_button("<", Rect2(LEFT_X, 152, 24, 18), step_look.bind(-1)), _small_button(">", Rect2(LEFT_X + 104, 152, 24, 18), step_look.bind(1))]
+	look_label = _label("", Vector2(LEFT_X + 24, 157), 80, BONE_300)
+	look_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_edit = _name_box(Rect2(LEFT_X, 174, 128, 20))
+	random_button = _small_button("RANDOM NAME", Rect2(LEFT_X, 198, 128, 18), random_name)
+	class_label = _label("", Vector2(LEFT_X, 222), 128, STONE_100)
+	class_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	_label("ABILITY SCORES", Vector2(SCORES_X, 22), 180, TORCH_300)
 	_label("WHAT THEY GIVE", Vector2(NUMBERS_X, 22), 150, TORCH_300)
@@ -105,7 +120,7 @@ func _ready() -> void:
 		number_rows[key] = {"name": _label("", Vector2(NUMBERS_X, 0), 72, BONE_300), "value": _label("", Vector2(NUMBERS_X + 74, 0), 40, BONE_300),
 				"change": _label("", Vector2(NUMBERS_X + 114, 0), 40, BONE_300)}
 
-	line_label = _label("", Vector2(LEFT_X, 226), WINDOW.size.x - LEFT_X * 2, STONE_100)
+	line_label = _label("", Vector2(SCORES_X, 222), WINDOW.size.x - SCORES_X - LEFT_X, STONE_100)
 	line_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	roll_button = _button("ROLL", Rect2(24, 252, 160, 34), roll)
 	reset_button = _button("RESET", Rect2(196, 252, 160, 34), reset)
@@ -115,11 +130,14 @@ func _ready() -> void:
 
 
 ## Show this hero, with the scores they have now.
-func open(class_def: Resource, now: Dictionary) -> void:
+func open(class_def: Resource, now: Dictionary, own_name := "", own_look := 0) -> void:
 	def = class_def
 	scores = now.duplicate()
-	portrait.texture = def.portrait
-	name_label.text = def.hero_name
+	hero_name = own_name
+	name_edit.text = own_name
+	name_edit.placeholder_text = def.hero_name
+	look = own_look
+	step_look(0)
 	class_label.text = def.display_name
 	_say("")
 	_show(scores)
@@ -130,6 +148,10 @@ func open(class_def: Resource, now: Dictionary) -> void:
 func close() -> void:
 	if tumble_left > 0.0:
 		_land()  # Leaving mid-roll keeps the roll.
+	hero_name = PartySetup.clean_name(name_edit.text)
+	if hero_name == def.hero_name:
+		hero_name = ""
+	name_edit.release_focus()
 	_sound("ui_click")
 	visible = false
 	closed.emit()
@@ -143,6 +165,36 @@ func reset() -> void:
 	_sound("ui_click")
 	_say("")
 	_show(scores)
+
+
+## The next or the last portrait, round and round.
+func step_look(by: int) -> void:
+	var n := Portraits.count(def)
+	look = posmod(look + by, n)
+	portrait.texture = Portraits.texture(def, look)
+	look_label.text = "%d of %d" % [look + 1, n]
+	for c in [look_label] + look_buttons:
+		c.visible = n > 1
+	if by != 0:
+		_sound("ui_click")
+
+
+## A name from the class's list, never the one already there.
+func random_name() -> void:
+	var others := Array(def.random_names).filter(func(n): return n != name_edit.text)  # for n in random_names: keep it unless it is the one shown
+	if others.is_empty():
+		return
+	name_edit.text = others[dice.randi_range(0, others.size() - 1)]
+	_sound("ui_click")
+
+
+## Only what a name may hold can be typed or pasted.
+func _on_name_typed(text: String) -> void:
+	var fit := PartySetup.clean_name(text, false)
+	if fit != text:
+		var at := name_edit.caret_column
+		name_edit.text = fit
+		name_edit.caret_column = mini(maxi(0, at - (text.length() - fit.length())), fit.length())
 
 
 ## Throw all six. The numbers tumble for a moment (not with Reduce flashing) and then land.
@@ -269,6 +321,39 @@ func _label(text: String, at: Vector2, width: float, colour: Color) -> Label:
 	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	window.add_child(out)
 	out.size = Vector2(width, 8)
+	return out
+
+
+func _small_button(text: String, rect: Rect2, action: Callable) -> Button:
+	var out := _button(text, rect, action)
+	out.add_theme_font_size_override("font_size", 8)
+	out.size = rect.size  # Again: the big font had stretched it.
+	return out
+
+
+func _name_box(rect: Rect2) -> LineEdit:
+	var out := LineEdit.new()
+	out.max_length = PartySetup.NAME_MAX
+	out.context_menu_enabled = false
+	out.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	out.add_theme_font_size_override("font_size", 8)
+	out.add_theme_color_override("font_color", TORCH_300)
+	out.add_theme_color_override("font_placeholder_color", TORCH_300)  # Their own name is a name, not a prompt.
+	out.add_theme_color_override("caret_color", TORCH_300)
+	for state in ["normal", "focus"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = INK
+		box.border_color = TORCH_500 if state == "focus" else STONE_700
+		box.set_border_width_all(2)
+		box.content_margin_left = 4
+		box.content_margin_right = 4
+		out.add_theme_stylebox_override(state, box)
+	out.position = rect.position
+	out.size = rect.size
+	out.tooltip_text = "Click to change the name."
+	out.text_changed.connect(_on_name_typed)
+	out.text_submitted.connect(func(_text): done_button.grab_focus())
+	window.add_child(out)
 	return out
 
 

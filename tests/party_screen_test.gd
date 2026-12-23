@@ -5,6 +5,7 @@ extends SceneTree
 
 const Settings := preload("res://scripts/settings.gd")
 const Levelling := preload("res://scripts/levelling.gd")
+const Portraits := preload("res://scripts/portraits.gd")
 const PartySetup := preload("res://scripts/party_setup.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const SCREEN := "res://scenes/party_screen.tscn"
@@ -116,6 +117,44 @@ func _check_editor(screen: Node) -> void:
 		for l in ed.number_rows[key].values():
 			check("%s is inside the window" % l.text, Rect2(Vector2.ZERO, ed.window.size).encloses(Rect2(l.position, l.get_minimum_size()))) if l.visible else null
 
+	# The name: typed through the keyboard, cleaned, or picked at random.
+	check("the box shows the hero's own name until one is given", ed.name_edit.text == "" and ed.name_edit.placeholder_text == "Brannoc")
+	ed.name_edit.grab_focus()
+	for c in "Mo2r{ag":
+		var key := InputEventKey.new()
+		key.unicode = c.unicode_at(0)
+		key.pressed = true
+		root.push_input(key, true)
+	await process_frame
+	check("only letters go into a name (%s)" % ed.name_edit.text, ed.name_edit.text == "Morag")
+	check("names are cleaned: 14 long, single spaces, no braces", PartySetup.clean_name("  Sir  {name} O'Bell-Smithson") == "Sir name O'Bel" and PartySetup.clean_name("123 %s") == "s"
+			and PartySetup.clean_name("---") == "")
+	for def in screen.defs:
+		var list: Array = Array(def.random_names)
+		check("%s has a list of names that fit" % def.display_name, list.size() >= 6 and list.all(func(n): return PartySetup.clean_name(n) == n and n != def.hero_name))
+	var last := ""
+	var moved := true
+	for i in 30:
+		ed.random_name()
+		moved = moved and ed.name_edit.text != last and ed.name_edit.text in ed.def.random_names
+		last = ed.name_edit.text
+	check("RANDOM NAME always gives another one", moved)
+	ed.name_edit.text = "Greer"
+	check("the small buttons keep to the portrait's width", ed.random_button.size == Vector2(128, 18) and ed.look_buttons.all(func(b): return b.size == Vector2(24, 18)))
+
+	# Portraits: every look has its living, hurt and dead picture, the size of the first.
+	for def in screen.defs:
+		for n in range(1, Portraits.count(def)):
+			for state in ["", "hurt", "dead"]:
+				var pic: Texture2D = Portraits.texture(def, n, state)
+				check("%s portrait %d %s" % [def.display_name, n + 1, state], pic != Portraits.texture(def, 0, state) and pic.get_size() == Vector2(128, 128))
+	check("the arrows go round the Fighter's portraits", Portraits.count(ed.def) > 1)
+	for i in Portraits.count(ed.def):
+		ed.step_look(1)
+	check("and come back to the first", ed.look == 0)
+	ed.step_look(1)
+	check("the picture changes", ed.look == 1 and ed.portrait.texture == Portraits.texture(ed.def, 1))
+
 	ed.dice.seed = 5
 	ed.roll()
 	check("ROLL tumbles first", ed.tumble_left > 0.0 and ed.roll_button.disabled)
@@ -145,7 +184,8 @@ func _check_editor(screen: Node) -> void:
 	esc.pressed = true
 	root.push_input(esc, true)
 	await process_frame
-	check("Escape closes the editor, not the screen, and keeps the scores", not ed.visible and current_scene == screen and screen.scores[0] == POOR)
+	check("Escape closes the editor, not the screen, and keeps the scores", not ed.visible and current_scene == screen and screen.scores[0] == POOR
+			and screen.names[0] == "Greer" and screen.looks[0] == 1)
 
 
 ## Brannoc in the game, with the POOR scores: weaker, levelled and capped from what he rolled, saved and loaded.
@@ -154,7 +194,9 @@ func _check_rolled_hero(party: Node) -> void:
 	var s = party.stats(f, -1, false)
 	check("the rolled hero starts the game with their numbers", f.start == POOR and f.hp == 26 and s.max_hp == 26 and s.damage_min == 1 and s.damage_max == 4
 			and s.hit_bonus == -3 and s.charm == -5)
-	check("the others are untouched", _hero(party, "mage").start == Levelling.class_scores(_hero(party, "mage").def) and _hero(party, "mage").hp == 14)
+	check("under the name and portrait they were given", f.name() == "Greer" and f.short_name() == "Greer" and f.portrait() == Portraits.texture(f.def, 1)
+			and f.portrait("hurt") == Portraits.texture(f.def, 1, "hurt"))
+	check("the others are untouched", _hero(party, "mage").name() == "Fennick" and _hero(party, "mage").look == 0 and _hero(party, "mage").start == Levelling.class_scores(_hero(party, "mage").def) and _hero(party, "mage").hp == 14)
 	check("the cap counts from the roll", Levelling.score_cap(f.start, "strength") == 49)
 	check("the first point wins back what the roll lost", Levelling.next_step("strength", 9 - 14, false, false, false) == "Next: +1 min damage"
 			and Levelling.next_step("constitution", -4, false, false, false) == "Next: +1 HP")
@@ -172,15 +214,21 @@ func _check_rolled_hero(party: Node) -> void:
 	check("points go on top", party.allocate(f, {"strength": 5}) == "" and f.base.strength == 14 and party.stats(f, -1, false).damage_max == 6)
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(party.save_state()))
 	f.start = Levelling.class_scores(f.def)
+	f.own_name = ""
+	f.look = 0
 	party._set_level(f, 1)
 	check("the save is good", party.validate_state(saved, 4) == "")
 	party.load_state(saved)
+	check("the name and portrait are saved", f.name() == "Greer" and f.look == 1)
 	check("the roll and the points are both saved", f.start == POOR and f.base.strength == 14 and f.points == 5 and party.stats(f).max_hp == 26)
 	var older: Dictionary = saved.duplicate(true)
 	for h in older.heroes:
 		h.erase("start")
+		h.erase("name")
+		h.erase("look")
 		h.erase("base")
 	party.load_state(older)
+	check("and the ready-made name and portrait", f.name() == "Brannoc" and f.look == 0)
 	check("an older save has the ready-made scores", f.start == Levelling.class_scores(f.def) and party.stats(f, -1, false).max_hp == 30)
 	var broken: Dictionary = saved.duplicate(true)
 	broken.heroes[0].start.strength = "strong"

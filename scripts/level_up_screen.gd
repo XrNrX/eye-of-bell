@@ -116,7 +116,7 @@ static func gather(party: Node, m, before: Dictionary, from_level: int, line: St
 		perks = []  # The newest perk level is the one shown.
 		for p in options:
 			perks.append({"id": p.id, "name": p.display_name, "text": p.text, "icon": p.icon, "level": level, "quote": p.quote})
-	return {"name": m.name(), "class": m.def.display_name, "portrait": m.def.portrait, "from": from_level, "to": m.level,
+	return {"name": m.name(), "class": m.def.display_name, "portrait": m.portrait(), "from": from_level, "to": m.level,
 			"rows": out_rows, "perks": perks, "line": line, "speaker": m.name()}
 
 
@@ -140,7 +140,7 @@ static func preview(party: Node, m, to_level: int, line: String) -> Dictionary:
 		var options: Array = Levelling.perk_options(m.def, level)
 		if not options.is_empty():
 			perks = options.map(func(p): return {"id": p.id, "name": p.display_name, "text": p.text, "icon": p.icon, "level": level, "quote": p.quote})
-	return {"name": m.name(), "class": m.def.display_name, "portrait": m.def.portrait, "from": m.level, "to": to_level,
+	return {"name": m.name(), "class": m.def.display_name, "portrait": m.portrait(), "from": m.level, "to": to_level,
 			"rows": out_rows, "perks": perks, "line": line, "speaker": m.name()}
 
 
@@ -184,7 +184,7 @@ func open_points(party: Node, m) -> void:
 	data = {}
 	t = 0.0
 	done = true
-	portrait.texture = m.def.portrait
+	portrait.texture = m.portrait()
 	name_label.text = m.name()
 	class_label.text = m.def.display_name
 	level_label.text = "LEVEL %d" % m.level

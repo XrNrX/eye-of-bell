@@ -9,10 +9,30 @@ static var formation: Array[int] = []
 ## hero_index -> their rolled scores (score -> value). A hero with no entry has the class's own.
 static var scores := {}
 
+## hero_index -> the name the player gave them. No entry: their own.
+static var names := {}
+## hero_index -> which portrait (portraits.gd). No entry: the class's own, 0.
+static var looks := {}
+
+const NAME_MAX := 14
+
+
+## A name fit to use: letters, single spaces, hyphens and apostrophes, at most NAME_MAX long. "" when nothing is left.
+static func clean_name(text: String, trim := true) -> String:
+	var out := ""
+	for c in text:
+		var letter := c.to_lower() != c.to_upper()
+		if letter or ((c == " " or c == "-" or c == "'") and out != "" and not out.right(1) in [" ", "-", "'"]):
+			out += c
+	out = out.left(NAME_MAX)
+	return out.strip_edges() if trim else out
+
 
 static func clear() -> void:
 	formation = []
 	scores = {}
+	names = {}
+	looks = {}
 
 
 ## The six scores a hero starts with: rolled, or the class's.

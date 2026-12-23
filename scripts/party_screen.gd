@@ -2,7 +2,7 @@ extends Control
 ## THE PARTY SCREEN (roadmap 8b.2; docs/design/expansion_design.md section 3 "8b"): New Game and DEMO LEVEL open it (the menu has already put the level in place). The four ready-made
 ## heroes stand in their 2x2 formation, front row on top, with PLAY already lit, so one click (or Enter) starts the game with
 ## the party as it is. Dragging one hero onto another swaps their places, as on the party panels; clicking one opens
-## the hero editor (hero_editor.gd: their ability scores). BACK or Escape returns to
+## the hero editor (hero_editor.gd: their name, portrait and ability scores). BACK or Escape returns to
 ## the menu. What is chosen goes into PartySetup, which Party._ready reads.
 ##
 ## A card shows who the hero is and what they bring, read from their CharacterDef and scores. The class has a row to itself: C.1 puts the
@@ -12,6 +12,7 @@ const MAIN_SCENE := "res://scenes/main.tscn"
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 const TITLE_ART := "res://art/ui/title.png"
 const PartySetup := preload("res://scripts/party_setup.gd")
+const Portraits := preload("res://scripts/portraits.gd")
 const HeroEditor := preload("res://scripts/hero_editor.gd")
 const Levelling := preload("res://scripts/levelling.gd")
 const StonePanel := preload("res://scripts/stone_panel.gd")
@@ -41,6 +42,8 @@ const HOVER := Color(1.15, 1.13, 1.08)
 
 var defs: Array[Resource] = []
 var scores: Array[Dictionary] = []  # By hero_index: their six ability scores (the class's, or rolled).
+var names: Array[String] = []    # By hero_index: the name given, "" for their own.
+var looks: Array[int] = []       # By hero_index: which portrait (portraits.gd).
 var editor: Control              # The hero editor, hidden until a card is clicked.
 var editing := -1                # The hero_index in it, or -1.
 var formation: Array[int] = []   # The hero_index in each position, as Party.formation.
@@ -60,6 +63,8 @@ func _ready() -> void:
 	for path in HEROES:
 		defs.append(load(path))
 		scores.append(PartySetup.scores_for(formation.size(), defs[-1]))
+		names.append(str(PartySetup.names.get(formation.size(), "")))
+		looks.append(int(PartySetup.looks.get(formation.size(), 0)))
 		formation.append(formation.size())
 	if PartySetup.formation.size() == formation.size():
 		formation.assign(PartySetup.formation)
@@ -108,11 +113,13 @@ func edit(pos: int) -> void:
 	_sound("ui_click")
 	for b in [play_button, back_button]:
 		b.focus_mode = Control.FOCUS_NONE  # The keyboard belongs to the window.
-	editor.open(defs[editing], scores[editing])
+	editor.open(defs[editing], scores[editing], names[editing], looks[editing])
 
 
 func _on_editor_closed() -> void:
 	scores[editing] = editor.scores.duplicate()
+	names[editing] = editor.hero_name
+	looks[editing] = editor.look
 	editing = -1
 	_rebuild_cards()
 	for b in [play_button, back_button]:
@@ -126,6 +133,10 @@ func _play() -> void:
 	for i in scores.size():
 		if scores[i] != Levelling.class_scores(defs[i]):
 			PartySetup.scores[i] = scores[i].duplicate()
+		if names[i] != "":
+			PartySetup.names[i] = names[i]
+		if looks[i] != 0:
+			PartySetup.looks[i] = looks[i]
 	_sound("ui_click")
 	get_tree().change_scene_to_file(MAIN_SCENE)
 
@@ -181,7 +192,7 @@ func _on_card_input(event: InputEvent, pos: int) -> void:
 
 func _begin_drag() -> void:
 	dragging = true
-	ghost = _picture(defs[formation[press_pos]].portrait, Rect2(Vector2.ZERO, PORTRAIT.size), self)
+	ghost = _picture(Portraits.texture(defs[formation[press_pos]], looks[formation[press_pos]]), Rect2(Vector2.ZERO, PORTRAIT.size), self)
 	ghost.modulate.a = 0.6
 	cards[press_pos].modulate = Color(0.5, 0.5, 0.55)  # The place looks vacated.
 
@@ -216,13 +227,14 @@ func _rebuild_cards() -> void:
 		card.queue_free()
 	cards.clear()
 	for pos in formation.size():
-		var card := _make_card(pos, defs[formation[pos]], HeroEditor.numbers(defs[formation[pos]], scores[formation[pos]]))
+		var card := _make_card(pos, formation[pos], HeroEditor.numbers(defs[formation[pos]], scores[formation[pos]]))
 		add_child(card)
 		move_child(card, back_button.get_index())  # Under the drag's outline and picture.
 		cards.append(card)
 
 
-func _make_card(pos: int, def: Resource, numbers: RefCounted) -> Control:
+func _make_card(pos: int, hero: int, numbers: RefCounted) -> Control:
+	var def := defs[hero]
 	var card := Panel.new()
 	card.add_theme_stylebox_override("panel", StonePanel.make())
 	card.position = Vector2(CARD_X[pos % 2], CARD_Y[pos / 2])
@@ -232,9 +244,9 @@ func _make_card(pos: int, def: Resource, numbers: RefCounted) -> Control:
 	card.mouse_entered.connect(func(): card.self_modulate = HOVER)
 	card.mouse_exited.connect(func(): card.self_modulate = Color.WHITE)
 
-	_picture(def.portrait, PORTRAIT, card)
+	_picture(Portraits.texture(def, looks[hero]), PORTRAIT, card)
 	var width := CARD_SIZE.x - TEXT_X - 12.0
-	_label(def.hero_name, Vector2(TEXT_X, 11), width, TORCH_300, 8, HORIZONTAL_ALIGNMENT_LEFT, card)
+	_label(names[hero] if names[hero] != "" else def.hero_name, Vector2(TEXT_X, 11), width, TORCH_300, 8, HORIZONTAL_ALIGNMENT_LEFT, card)
 	_label(def.display_name, Vector2(TEXT_X, 23), width, STONE_100, 8, HORIZONTAL_ALIGNMENT_LEFT, card)
 	_label(def.summary, Vector2(TEXT_X, 37), width, BONE_300, 8, HORIZONTAL_ALIGNMENT_LEFT, card, 2)
 

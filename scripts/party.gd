@@ -19,6 +19,7 @@ extends Node
 
 const Events := preload("res://scripts/game_events.gd")
 const PartySetup := preload("res://scripts/party_setup.gd")
+const Portraits := preload("res://scripts/portraits.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const CombatRules := preload("res://scripts/combat_rules.gd")
 const ItemDef := preload("res://scripts/item_def.gd")
@@ -96,6 +97,8 @@ class Member:
 	var slot: int        # Where they stand now: 0-3, front row first. Changes when the formation does.
 	var hp: int
 	var level := 1       # The level applied to this hero (see level_up).
+	var own_name := ""   # The name the player gave them on the party screen; "" for the hero's own (see name()). Saved.
+	var look := 0        # Which of the class's portraits (portraits.gd). Saved.
 	var start := {}      # The six ability scores they began with (score -> value): the class's, or rolled on the party screen. Points count from here. Saved.
 	var points := 0      # Ability points earned and not yet spent (Party.allocate, at a camp).
 	var perk_choices := {}  # Level -> perk id, where the class offers two perks at a level (Party.choose_perk; saved).
@@ -138,7 +141,13 @@ class Member:
 
 	## What the player sees: the hero's own name ("Brother Felix"), or their class if they have none.
 	func name() -> String:
+		if own_name != "":
+			return own_name
 		return def.hero_name if def.hero_name != "" else def.display_name
+
+	## Their picture: alive or dead as they are now, or "hurt" for the flash when struck.
+	func portrait(state := "") -> Texture2D:
+		return Portraits.texture(def, look, state if state != "" else ("" if is_alive() else "dead"))
 
 	## The class as a key ("cleric"): what banter and ItemDef.cant_use match, whatever the hero is called.
 	func class_id() -> String:
@@ -195,6 +204,8 @@ func _ready() -> void:
 		m.def = hero_defs[i]
 		m.base = HeroStats.new()
 		m.start = PartySetup.scores_for(i, m.def)
+		m.own_name = str(PartySetup.names.get(i, ""))
+		m.look = int(PartySetup.looks.get(i, 0))
 		_reset_base(m)
 		m.hero_index = i
 		m.slot = i
@@ -485,7 +496,7 @@ func save_state() -> Dictionary:
 			"food": {"left": m.food_left, "rate": m.food_rate, "sick_left": m.sick_left, "sick_rate": m.sick_rate},
 			"hands": m.hands.map(SaveData.stack_to_data), "armour": SaveData.stack_to_data(m.armour),
 			"backpack": m.backpack.map(SaveData.stack_to_data), "quick": m.quick.map(SaveData.stack_to_data),
-			"buffs": buffs, "base": m.base.to_data(), "start": m.start.duplicate(), "level": m.level, "points": m.points, "scores": Levelling.SCORES_VERSION, "perk_choices": _choices_data(m),
+			"buffs": buffs, "base": m.base.to_data(), "start": m.start.duplicate(), "name": m.own_name, "look": m.look, "level": m.level, "points": m.points, "scores": Levelling.SCORES_VERSION, "perk_choices": _choices_data(m),
 		})
 	return {"formation": formation.duplicate(), "heroes": heroes, "xp": xp, "holy_light": holy_light_left}
 
@@ -537,6 +548,10 @@ static func validate_state(d, count := -1) -> String:
 		if problem == "" and h.has("start"):
 			problem = SaveData.each(h.start.values(), func(v): return "" if SaveData.is_number(v) else "The saved scores are damaged.")
 		if problem == "":
+			problem = SaveData.maybe(h, "name", "string", "saved hero")
+		if problem == "":
+			problem = SaveData.maybe(h, "look", "number", "saved hero")
+		if problem == "":
 			problem = SaveData.maybe(h, "level", "number", "saved hero")
 		if problem == "":
 			problem = SaveData.maybe(h, "points", "number", "saved hero")
@@ -586,6 +601,8 @@ func load_state(d: Dictionary) -> void:
 		var m = by_hero[int(h.hero)]
 		# Their levels and numbers first: HP and mana are held to these maximums. (A v0.16 save has XP but no level: it applied
 		# levels at once. One without saved numbers is the class's, raised by its levels.)
+		m.own_name = PartySetup.clean_name(str(h.get("name", "")))  # (An older save: their own name and portrait.)
+		m.look = maxi(0, int(h.get("look", 0)))
 		m.start = Levelling.class_scores(m.def)
 		for key in h.get("start", {}):
 			if key in Levelling.SCORES:

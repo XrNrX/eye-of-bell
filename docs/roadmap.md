@@ -1751,7 +1751,7 @@ You don't roll four strangers: you're handed Brannoc, Brother Felix, Wren and Fe
 - [x] 8b.1 Stats rules into the combat page
 - [x] 8b.2 Party screen
 - [x] 8b.3 Scores and rolling
-- [ ] 8b.4 Portrait picker and names
+- [x] 8b.4 Portrait picker and names
 - [ ] 8b.5 Finishing the generator
 
 **Read first (23 Dec 2026):** the rules are `docs/combat_design.md` "The party screen: rolled scores". They replace the modifier table in the expansion design: a rolled score counts as its difference from the ready-made one, as spent ability points do. So under the scores 8b.3 shows HP, mana, damage, to hit, crit and spell power (attack and defence are never rolled). The screen follows the six-hero layout, and leaves room for C.1's class arrows.

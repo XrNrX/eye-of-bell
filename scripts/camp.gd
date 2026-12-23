@@ -429,7 +429,7 @@ func _refresh_beds() -> void:
 			continue
 		var alive: bool = m.is_alive()
 		b.name.text = m.short_name(12)
-		b.portrait.texture = m.def.portrait if alive else m.def.portrait_dead
+		b.portrait.texture = m.portrait()
 		b.bed.modulate = Color.WHITE if alive else Color(0.5, 0.5, 0.55)
 		b.hp_fill.size.x = 70.0 * float(m.hp) / maxf(1.0, float(party.stats(m).max_hp))
 		b.mana_fill.size.x = 70.0 * m.mana / maxf(1.0, float(party.stats(m).max_mana)) if party.stats(m).max_mana > 0 else 0.0
