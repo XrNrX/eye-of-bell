@@ -23,6 +23,7 @@ const Puzzles := preload("res://scripts/puzzles.gd")
 const ItemDef := preload("res://scripts/item_def.gd")
 const UiLayout := preload("res://scripts/ui_layout.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
+const Levelling := preload("res://scripts/levelling.gd")
 const Events := preload("res://scripts/game_events.gd")
 const Settings := preload("res://scripts/settings.gd")
 const SpellEffectsConfigScript := preload("res://scripts/spell_effects_config.gd")
@@ -166,6 +167,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_party().grant_level()
 		KEY_APOSTROPHE:
 			_open_fake_level_list()
+		KEY_K:
+			_open_perk_jump_list()
 		KEY_Z:
 			_kill_all()
 		KEY_V:
@@ -520,6 +523,44 @@ func _open_spawn_list() -> void:
 
 
 ## ' (apostrophe): the level-up screen for a hero, faked: up to level 3 (the perk) or one level on, changing nothing.
+## K: a hero to their next perk level (3, 5, 9, 13, 17). Every level below it is taken at once (a choice on the way takes the
+## first perk); the perk level itself waits, so camping (.) shows it on the real level-up screen with its choice of two.
+func _open_perk_jump_list() -> void:
+	var party := _party()
+	if party == null:
+		return
+	var rows := []
+	for m in party.members:
+		var next := next_perk_level(m)
+		var label := "%s (%s) -> %d" % [m.name().to_upper(), m.def.display_name.to_upper(), next] if next > 0 else "%s: EVERY PERK TAKEN" % m.name().to_upper()
+		rows.append([label, jump_to_perk.bind(m)])
+	_open_menu("NEXT PERK LEVEL", rows)
+
+
+## The next level above this hero's where their class has a perk, or 0.
+static func next_perk_level(m) -> int:
+	var levels: Array = m.def.perks.filter(func(p): return p != null and not p.placeholder and p.level > m.level).map(func(p): return p.level)
+	return levels.min() if not levels.is_empty() else 0
+
+
+func jump_to_perk(m) -> void:
+	_close_menu()
+	var party := _party()
+	var target := next_perk_level(m)
+	if party == null or target <= 0:
+		_say("%s has every perk there is." % m.name())
+		return
+	var need: int = party.curve()[target - 1]
+	if party.xp < need:
+		party.add_xp(need - party.xp, "test")
+	while m.level < target - 1 and party.level_up_ready(m):
+		party.level_up(m)
+		var options: Array = Levelling.perk_options(m.def, m.level)
+		if options.size() > 1 and not m.perk_choices.has(m.level):
+			party.choose_perk(m, m.level, options[0].id)
+	_say("%s waits at level %d. Camp (.) to take level %d." % [m.name(), m.level, target])
+
+
 func _open_fake_level_list() -> void:
 	var rows := []
 	var party := _party()
@@ -660,6 +701,7 @@ func _refresh_help() -> void:
 		"X   +500 XP",
 		"U   +1 LEVEL (CAMP: . KEY)",
 		"'   FAKE LEVEL-UP SCREEN",
+		"K   HERO TO NEXT PERK LEVEL (CAMP . TO TAKE IT)",
 		"Z   KILL ALL MONSTERS",
 		"V   SPAWN MONSTER AHEAD",
 		"T   TELEPORT TO STATION",

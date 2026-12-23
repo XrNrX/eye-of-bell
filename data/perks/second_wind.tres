@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "second_wind"
+display_name = "Second wind"
+level = 13
+text = "Once a fight, under a quarter HP: a quarter back."
+placeholder = false
+quote = "Not yet. Not today."
+effects = {"second_wind": 0.25}

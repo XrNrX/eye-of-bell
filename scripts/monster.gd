@@ -780,6 +780,9 @@ func take_hit(result: Dictionary) -> void:
 		result.damage += int(c.doused_fire_bonus)
 		remove_status("doused")
 		try_status(load(BURNING), c.burning_seconds, int(result.get("by", -1)))
+	var party := get_tree().get_first_node_in_group("party")
+	if party != null and party.has_method("perk_damage") and int(result.get("by", -1)) >= 0:
+		result.damage = party.perk_damage(int(result.by), self, int(result.damage))  # Smite, Executioner (the striker's perks).
 	hp -= result.damage
 	get_tree().call_group("enemy_bars", "monster_hit", self, result.damage, crit)
 	if gripping and hp > 0:  # Hurt it enough and the tentacles let go (MonsterDef.grab_break_damage).
@@ -860,7 +863,7 @@ func _die(big := false, killer := -1) -> void:
 	for id in statuses.keys():
 		remove_status(id, false)  # It dies held: no "released" news and no shatter.
 	Events.send(get_tree(), "monster_killed", [def, cell, killer])
-	_drop_loot()
+	_drop_loot(killer)
 	_release_gas()
 	_release_tiles()
 	if def.merge_into != "" or def.split_into != "" or def.swarm_size > 1:  # A swarm slime: if it was the biggest, the swarm grows no more (slime_swarm.gd).
@@ -884,20 +887,25 @@ func _die(big := false, killer := -1) -> void:
 
 ## Maybe leave something on this tile (MonsterDef.drop_item, drop_chance), rolled with the combat dice so tests
 ## can seed it. The dungeon puts it on the floor (a pile if something is already there).
-func _drop_loot() -> void:
+func _drop_loot(killer := -1) -> void:
 	if def.drop_item == null or def.drop_chance <= 0.0:
 		return
 	var chance: float = def.drop_chance
+	var rolls := 1
 	var party := get_tree().get_first_node_in_group("party")
 	if party != null and party.has_method("party_perk_value"):
 		chance = minf(1.0, chance * (1.0 + party.party_perk_value("drop_more")))  # Light fingers: half as often again.
-	if CombatRules.rng().randf() >= chance:
-		return
+		var by = party.member_by_hero(killer) if killer >= 0 else null
+		if by != null:
+			rolls += int(party.perk_value(by, "double_drop"))  # Second pocket: her kills roll twice.
 	var dungeon := get_tree().get_first_node_in_group("dungeon")
 	if dungeon == null:
 		return
-	dungeon.place_item(cell, ItemStack.wrap(def.drop_item))
-	get_tree().call_group("hud", "show_message", "The %s leaves %s." % [def.display_name.to_lower(), def.drop_item.display_name.to_lower()])
+	for i in rolls:
+		if CombatRules.rng().randf() >= chance:
+			continue
+		dungeon.place_item(cell, ItemStack.wrap(def.drop_item))
+		get_tree().call_group("hud", "show_message", "The %s leaves %s." % [def.display_name.to_lower(), def.drop_item.display_name.to_lower()])
 
 
 ## Its belly bursts (MonsterDef.burst_hp_percent, once): acid sprays every living hero if the party is near, and gas is left round it.

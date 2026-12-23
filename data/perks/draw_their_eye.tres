@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "draw_their_eye"
+display_name = "Draw their eye"
+level = 9
+text = "A monster that can choose hits him 3 times in 4."
+placeholder = false
+quote = "Over here. Aye, you."
+effects = {"draw_blows": 0.75}

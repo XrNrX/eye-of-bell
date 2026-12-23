@@ -1465,6 +1465,7 @@ func _check_game() -> void:
 	await _check_polymorph(player)
 	await _check_swarm(player, tools, press)
 	_check_fake_level_up(tools, press)
+	_check_perk_jump(tools, press)
 	press.call(KEY_X)
 	press.call(KEY_U)
 	# The ambush: walk onto the trigger.
@@ -1555,6 +1556,39 @@ func _check_game() -> void:
 
 
 ## ' opens the fake level-up list: each class through the same level-up screen, faked up to level 3, changing nothing.
+## K: a hero to their next perk level, which waits for a camp; there the real screen offers the pick of two, and the pick's line shows.
+func _check_perk_jump(tools: Node, press: Callable) -> void:
+	var party: Node = get_first_node_in_group("party")
+	var camp: Node = get_first_node_in_group("camp")
+	var f = party.members.filter(func(m): return m.class_id() == "fighter")[0]
+	var keep := {"xp": party.xp, "level": f.level, "points": f.points, "choices": f.perk_choices.duplicate(), "base": f.base.to_data()}
+	press.call(KEY_K)
+	check("K opens the next-perk list", tools.has_method("_open_perk_jump_list") and get_first_node_in_group("popups") != null)
+	tools._close_menu()
+	party._set_level(f, 3)
+	tools.jump_to_perk(f)
+	check("K: the fighter waits at level 4 with level 5 to take at a camp", f.level == 4 and party.level_up_ready(f) and tools.next_perk_level(f) == 5)
+	if camp == null:
+		check("K: a camp node to take it at", false)
+		return
+	camp.begin()
+	camp.click_hero(f.slot)
+	var screen: Control = camp.screen
+	check("K then camp: the level-up screen offers the pick of two (%s)" % ", ".join(screen.data.get("perks", []).map(func(p): return p.name)),
+			screen.visible and screen.data.perks.size() == 2 and screen.perk_boxes.size() == 2)
+	screen.finish()
+	screen.choose("cleave")
+	check("K then camp: picking Cleave shows his line (%s)" % screen.line_label.text, screen.line_label.text == f.name() + ": One swing. Two problems.")
+	screen.press_next()
+	check("K then camp: the pick is his", f.perk_choices.get(5) == "cleave" and party.perk_value(f, "cleave") > 0.0)
+	camp.end(false)
+	party.xp = keep.xp
+	party._set_level(f, keep.level)
+	f.base.from_data(keep.base)
+	f.points = keep.points
+	f.perk_choices = keep.choices
+
+
 func _check_fake_level_up(tools: Node, press: Callable) -> void:
 	var party: Node = get_first_node_in_group("party")
 	var levels: Array = party.members.map(func(m): return m.level)

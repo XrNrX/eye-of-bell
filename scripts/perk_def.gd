@@ -11,13 +11,34 @@ extends Resource
 ##   drop_more       share added to every monster's drop chance while the hero lives (Monster._drop_loot)
 ##   traps_hold      above 0: a trap the hero set never breaks its spring (TrapField)
 ##   mana_faster     share added to the hero's mana regeneration, 0.25 = a quarter faster (Party._process)
+##   (the perk ladder, levels 5 to 17; docs/combat_design.md "The perk ladder")
+##   low_hp_defence  defence added below half HP (Party.stats)            no_drag        the tentacle cannot drag the party (Party.grab_party)
+##   cleave          a kill carries its leftover damage on (Party._cleave) draw_blows     share of a two-way monster's blows he takes (_pick_target)
+##   crit_mult       added to the weapon crit multiplier (_attack_mods)   second_wind    share of max HP back, once a fight (Party.hurt)
+##   food_faster     food heals this much faster (Party.eat)              no_sickness    no sickness from food or bites
+##   unbroken        once between camps a killing blow leaves 1 HP        execute        damage share added on a monster under a quarter HP (perk_damage)
+##   turn_undead     reach of the hold a holy spell puts on undead        heal_share     share of a Heal given to every other hero
+##   buff_longer     share added to Bless and Shield (Party._add_buff)    cast_faster    share off the wait after a spell
+##   revive_full     Resurrection raises at full HP, nobody shaken        holy_light_longer  share added to Holy Light's time
+##   miracle         share of HP a fallen hero rises with, once between camps    smite  damage share added against undead
+##   backstab        a sure crit on a monster with no blows struck yet    ranged_faster  share off the wait after a throw or shot
+##   trap_longer     seconds added to a trap's hold (TrapField)           trap_damage    damage added to a trap's bite
+##   ranged_hit      to-hit added to throws and shots                     ranged_damage  damage added to throws and shots
+##   double_drop     extra drop rolls on the hero's kills (Monster._drop_loot)   dodge  chance a monster's landed blow misses
+##   helpless_crit   crit added against a held monster (Party.stats)      dark_ok / dark_crit  no dark penalty / crit added in the dark
+##   splash_more     share added to Fireball's splash                     cheap_missile  mana off Magic Missile (Party.spell_cost)
+##   status_longer   share added to Hold Monster's time                   chain_more     extra Chain Lightning leaps
+##   mana_shield     share of a monster's blow taken from mana            spell_crit     crit added to the hero's spells
+##   surge           a spell kill makes the next spell free                recast_faster  share off a spell's recast wait
 
 @export var id := ""
 @export var display_name := ""
 @export var level := 3
 ## One line, the narrator's voice (docs/tone.md): what it does. Shown on the level-up screen and the character details.
 @export_multiline var text := ""
-## A named perk that does nothing yet (the level 5 ones): never unlocked, never shown.
+## What the hero says when they learn it, in their own voice (docs/tone.md, at most 40 characters): the level-up screen's line.
+@export var quote := ""
+## A named perk that does nothing yet: never unlocked, never shown. (None is left: every perk on the ladder is built.)
 @export var placeholder := false
 ## 32x32, shown on the level-up screen (art/ui/perks/, tools/art/gen_level_up.py).
 @export var icon: Texture2D

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "unbroken"
+display_name = "Unbroken"
+level = 17
+text = "Once between camps, a killing blow leaves 1 HP."
+placeholder = false
+quote = "Still standing. Annoyed now."
+effects = {"unbroken": 1}

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "cleave"
+display_name = "Cleave"
+level = 5
+text = "A kill carries its leftover damage into a neighbour."
+placeholder = false
+quote = "One swing. Two problems."
+effects = {"cleave": 1}

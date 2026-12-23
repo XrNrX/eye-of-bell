@@ -125,6 +125,7 @@ func _init() -> void:
 	await _check_xp()
 	await _check_points()
 	_check_perks()
+	await _check_perk_ladder()
 	_check_quiver()
 	_check_shield()
 	await _check_holy_light()
@@ -3852,6 +3853,136 @@ func _check_xp() -> void:
 
 ## Ability points (7i.6): 5 a level, spent at camp, each score's effect counted from the class's starting value, saved.
 ## Class perks (7i.4): data on each class, unlocked at level 3, each doing its one thing through Party.perk_value.
+## The perk ladder (docs/combat_design.md "The perk ladder"): a class's perks at 3, 5, 9, 13 and 17, a pick of two from level 5,
+## every perk working through the system it touches. Each class has its own block.
+func _check_perk_ladder() -> void:
+	var dice_state: int = CombatRules.rng().state
+	var by := {}
+	for m in party.members:
+		by[m.class_id()] = m
+	await _check_fighter_perks(by)
+	for m in party.members:
+		m.perk_choices.clear()
+		party._set_level(m, 1)
+		m.second_wind_used = false
+		m.free_spell = false
+	for key in DungeonMap.flags.keys():
+		if str(key).begins_with("perk."):
+			DungeonMap.flags.erase(key)
+	party.fight.in_fight = false
+	dungeon.clear_monsters()
+	_rest_everyone()
+	CombatRules.rng().state = dice_state
+
+
+## A class's ladder: one perk at 3, a pick of two at 5, 9, 13 and 17, all built, each with a short rule and a short line.
+func _check_ladder_shape(m) -> void:
+	var perks: Array = m.def.perks
+	var shape := [3, 5, 9, 13, 17].all(func(l): return perks.filter(func(p): return p.level == l).size() == (1 if l == 3 else 2))
+	var words := perks.all(func(p): return not p.placeholder and p.text.length() <= 54 and p.quote.length() > 0 and p.quote.length() <= 40)
+	check("perk ladder: the %s has one perk at 3 and a pick of two at 5, 9, 13 and 17, all built, every line short" % m.class_id(), shape and perks.size() == 9 and words)
+
+
+## Only these perks for this hero (and the level 3 one), at level 17.
+func _only_perks(m, ids: Array) -> void:
+	party._set_level(m, 17)
+	m.perk_choices.clear()
+	for p in m.def.perks:
+		if p.id in ids and p.level > 3:
+			m.perk_choices[p.level] = p.id
+	m.hp = party.stats(m).max_hp
+
+
+func _check_fighter_perks(by: Dictionary) -> void:
+	var f = by.fighter
+	var c = by.cleric
+	_check_ladder_shape(f)
+	_rest_everyone()
+	dungeon.clear_monsters()
+	player.restore(SPOT, EAST)
+	await create_timer(0.2).timeout
+	CombatRules.seed_rng(7)
+
+	_only_perks(f, ["stand_fast"])
+	var full: int = party.stats(f).defence
+	f.hp = party.stats(f).max_hp / 2 - 1
+	check("fighter perks: Stand fast, +2 defence below half HP only", party.stats(f).defence == full + 2)
+	var horror: Node = _monster("horror", Vector2i(9, 13))
+	var cell_before: Vector2i = player.cell
+	party.grab_party(horror, AHEAD_1)
+	check("fighter perks: Stand fast, the tentacles hold the party where it stands", party.is_grabbed() and player.cell == cell_before and DungeonMap.player_cell == cell_before)
+	party.release_grab("time")
+	dungeon.clear_monsters()
+	f.hp = party.stats(f).max_hp
+
+	_only_perks(f, ["cleave"])
+	var first: Node = _monster("skeleton", AHEAD_1, 1)
+	var second: Node = _monster("skeleton", AHEAD_2)
+	var full_hp: int = second.hp
+	for i in 30:
+		if first.hp <= 0:
+			break
+		f.cooldown_left = 0.0
+		party._melee(f, 0)
+	await process_frame
+	check("fighter perks: Cleave, the kill's leftover damage goes into the monster beside it (%d of %d)" % [second.hp, full_hp], first.hp <= 0 and second.hp < full_hp)
+	dungeon.clear_monsters()
+
+	_only_perks(f, ["draw_their_eye"])
+	var his := 0
+	for i in 400:
+		if party._pick_target([f, c]) == f:
+			his += 1
+	check("fighter perks: Draw their eye, about 3 blows in 4 come to him (%d of 400)" % his, his > 260 and his < 340)
+
+	_only_perks(f, ["brutal"])
+	var target: Node = _monster("skeleton", AHEAD_1)
+	check("fighter perks: Brutal, his crits do x2.5", is_equal_approx(party._attack_mods(f, target, null, false, false).mult, 2.5)
+			and is_equal_approx(party._attack_mods(c, target, null, false, false).mult, 2.0))
+	_only_perks(f, ["executioner"])
+	var whole: int = party.perk_damage(f.hero_index, target, 10)
+	target.hp = 1
+	check("fighter perks: Executioner, +50% on a monster under a quarter HP only", whole == 10 and party.perk_damage(f.hero_index, target, 10) == 15
+			and party.perk_damage(c.hero_index, target, 10) == 10)
+	dungeon.clear_monsters()
+
+	_only_perks(f, ["second_wind"])
+	party.fight.in_fight = true
+	var top: int = party.stats(f).max_hp
+	party.hurt(f, top - 2, "test")
+	var after_wind: int = f.hp
+	party.hurt(f, maxi(1, f.hp - 2), "test")
+	check("fighter perks: Second wind, under a quarter HP a quarter comes back, once a fight (%d, then %d)" % [after_wind, f.hp], after_wind == 2 + ceili(top * 0.25) and f.hp == 2)
+	party._on_fight_over_perks()
+	check("fighter perks: Second wind, ready again when the fight is over", not f.second_wind_used)
+	party.fight.in_fight = false
+	f.hp = top
+
+	_only_perks(f, ["iron_gut"])
+	f.hp = 1
+	var bread: Resource = load("res://data/items/mouldy_bread.tres")
+	var sick := false
+	for i in 20:
+		f.food_left = 0.0
+		f.sick_left = 0.0
+		f.hp = 1
+		party.eat(f.slot, bread)
+		sick = sick or f.sick_left > 0.0
+	check("fighter perks: Iron gut, food heals in half the time and mouldy bread never sickens him", not sick and is_equal_approx(f.food_left, bread.food_seconds / 2.0))
+	f.food_left = 0.0
+	f.hp = top
+
+	_only_perks(f, ["unbroken"])
+	party.hurt(f, 999, "test")
+	var held_on: bool = f.hp == 1
+	party.hurt(f, 999, "test")
+	check("fighter perks: Unbroken, the first killing blow leaves 1 HP, the next one kills", held_on and f.hp == 0)
+	party._on_camp_perks()
+	check("fighter perks: Unbroken, a camp makes it ready again", not DungeonMap.has_flag("perk.unbroken.%d" % f.hero_index))
+	party.heal(f, 999, "test", true)
+	_rest_everyone()
+
+
 func _check_perks() -> void:
 	var Levelling := load("res://scripts/levelling.gd")
 	var by := {}
@@ -3863,8 +3994,6 @@ func _check_perks() -> void:
 	var names := {"fighter": "Follow-through", "cleric": "Firm hand", "thief": "Light fingers", "mage": "Deep breath"}
 	for id in names:
 		check("perks: the %s's level 3 perk is %s" % [id, names[id]], Levelling.perk_at(by[id].def, 3).get("name", "") == names[id])
-		check("perks: the %s's level 5 perk is only a name" % id, Levelling.perk_at(by[id].def, 5).is_empty()
-				and by[id].def.perks.any(func(p): return p.level == 5 and p.placeholder))
 	check("perks: none before level 3", party.members.all(func(m): return party.perks_of(m).is_empty()) and party.perk_value(by.fighter, "follow_through") == 0.0)
 	for m in party.members:
 		party._set_level(m, 3)

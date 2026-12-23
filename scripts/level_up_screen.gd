@@ -104,7 +104,7 @@ static func gather(party: Node, m, before: Dictionary, from_level: int, line: St
 			continue
 		perks = []  # The newest perk level is the one shown.
 		for p in options:
-			perks.append({"id": p.id, "name": p.display_name, "text": p.text, "icon": p.icon, "level": level})
+			perks.append({"id": p.id, "name": p.display_name, "text": p.text, "icon": p.icon, "level": level, "quote": p.quote})
 	return {"name": m.name(), "class": m.def.display_name, "portrait": m.def.portrait, "from": from_level, "to": m.level,
 			"rows": out_rows, "perks": perks, "line": line, "speaker": m.name()}
 
@@ -128,7 +128,7 @@ static func preview(party: Node, m, to_level: int, line: String) -> Dictionary:
 	for level in range(m.level + 1, to_level + 1):
 		var options: Array = Levelling.perk_options(m.def, level)
 		if not options.is_empty():
-			perks = options.map(func(p): return {"id": p.id, "name": p.display_name, "text": p.text, "icon": p.icon, "level": level})
+			perks = options.map(func(p): return {"id": p.id, "name": p.display_name, "text": p.text, "icon": p.icon, "level": level, "quote": p.quote})
 	return {"name": m.name(), "class": m.def.display_name, "portrait": m.def.portrait, "from": m.level, "to": to_level,
 			"rows": out_rows, "perks": perks, "line": line, "speaker": m.name()}
 
@@ -156,7 +156,11 @@ func present(d: Dictionary, more_after := false) -> void:
 	level_label.text = "LEVEL %d -> LEVEL %d" % [int(d.get("from", 1)), int(d.get("to", 2))]
 	_fill_rows(d.get("rows", []))
 	_fill_perks(d.get("perks", []))
-	line_label.text = ("%s: %s" % [d.get("speaker", ""), d.line]) if str(d.get("line", "")) != "" else ""
+	var said := str(d.get("line", ""))
+	var perks: Array = d.get("perks", [])
+	if perks.size() == 1 and str(perks[0].get("quote", "")) != "":
+		said = str(perks[0].quote)  # A new perk: the hero says its line (PerkDef.quote) instead of banter.
+	line_label.text = ("%s: %s" % [d.get("speaker", ""), said]) if said != "" else ""
 	line_label.visible = false
 	visible = true
 	_refresh()
@@ -236,6 +240,9 @@ func press_skip() -> void:
 
 func choose(perk_id: String) -> void:
 	chosen = perk_id
+	for p in data.get("perks", []):  # The picked perk's own line.
+		if p.id == perk_id and str(p.get("quote", "")) != "":
+			line_label.text = "%s: %s" % [data.get("speaker", ""), p.quote]
 	_refresh()
 
 

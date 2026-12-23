@@ -164,6 +164,7 @@ func monster_entered(monster: Node) -> void:
 		get_tree().call_group("spell_effects", "trap_snap", cell)
 		get_tree().call_group("fight_tracker", "blow")
 	var damage := CombatRules.roll_damage(def.trap_damage_min, def.trap_damage_max) if def.trap_damage_max > 0 else 0
+	damage += int(_setter_perk(entry.setter, "trap_damage"))  # Trapper: her traps bite harder...
 	if damage > 0:
 		monster.take_hit({"hit": true, "damage": damage, "chance": 100, "crit": false, "by": entry.setter})
 	var text := "The trap snaps shut on the %s." % monster_name
@@ -173,7 +174,7 @@ func monster_entered(monster: Node) -> void:
 		var tough: bool = int(monster.def.tier) >= int(tiers.trap_once_from_tier)
 		var result := {"outcome": "resisted", "message": ""}  # A tough monster already caught this fight tears free at once.
 		if not (tough and caught.has(monster.get_instance_id())):
-			result = monster.try_status(def.trap_status, def.trap_seconds, entry.setter, def.trap_row)
+			result = monster.try_status(def.trap_status, def.trap_seconds + _setter_perk(entry.setter, "trap_longer"), entry.setter, def.trap_row)  # ...and hold longer.
 			if tough and result.outcome == "landed":
 				caught[monster.get_instance_id()] = true
 		if result.outcome == "resisted":
@@ -198,10 +199,16 @@ func monster_entered(monster: Node) -> void:
 
 ## Light fingers (a perk, traps_hold): a trap this hero set never breaks its spring.
 func _setter_keeps_traps(setter: int) -> bool:
+	return _setter_perk(setter, "traps_hold") > 0.0
+
+
+## One perk value of the hero who set a trap (0 with no party or no such hero).
+func _setter_perk(setter: int, key: String) -> float:
 	var party := get_tree().get_first_node_in_group("party")
 	if party == null or not party.has_method("member_by_hero"):
-		return false
-	return party.perk_value(party.member_by_hero(setter), "traps_hold") > 0.0
+		return 0.0
+	var m = party.member_by_hero(setter)
+	return party.perk_value(m, key) if m != null else 0.0
 
 
 ## For the save: every armed trap (and any being set, as if it were done).

@@ -380,7 +380,7 @@ starting value + 40).
 Monsters follow the old table up to level 5, then gently: +10% HP a level, +1 attack every fourth level, +1 damage every third,
 +1 defence every sixth (a skeleton at 20: 38 HP, attack 8, defence 5, damage 8-13).
 
-Roadmap phase 7i. **Built:** shared XP, the curve, the gains, levels that wait until the player asks for them at a camp (7i.2), levelling up by the fire (7i.3), the level 3 perks (7i.4), and level-up banter with the perks on the character sheet (7i.5). The level 5 perks are names only. The source is `docs/design/expansion_design.md` sections 2 and 3 "7i".
+Roadmap phase 7i. **Built:** shared XP, the curve, the gains, levels that wait until the player asks for them at a camp (7i.2), levelling up by the fire (7i.3), the level 3 perks (7i.4), and level-up banter with the perks on the character sheet (7i.5). The perk ladder (levels 3, 5, 9, 13, 17, a pick of two from 5) is below. The source is `docs/design/expansion_design.md` sections 2 and 3 "7i".
 
 **XP** is one number for the whole party, shared by everyone, dead or alive. Clever play earns as much as fighting.
 
@@ -405,12 +405,12 @@ Floor 1 as designed holds about 930 XP: level 5 for a thorough party. Each floor
 
 | Hero | Each level | Level 2 | Level 3 (perk) | Level 4 | Level 5 (perk, floor 2) |
 |---|---|---|---|---|---|
-| Fighter | +6 HP | +1 attack | Follow-through | +1 defence | Stand fast |
-| Cleric | +5 HP, +2 mana | - | Firm hand | +1 defence | Turn Undead |
-| Thief | +4 HP | +1 attack | Light fingers | +1 attack | Backstab |
-| Mage | +3 HP, +3 mana | - | Deep breath | +1 defence | A fifth spell |
+| Fighter | +6 HP | +1 attack | Follow-through | +1 defence | Stand fast or Cleave |
+| Cleric | +5 HP, +2 mana | - | Firm hand | +1 defence | Turn Undead or Shared grace |
+| Thief | +4 HP | +1 attack | Light fingers | +1 attack | Backstab or Quick hands |
+| Mage | +3 HP, +3 mana | - | Deep breath | +1 defence | Wide blast or Thrift |
 
-**Perks at level 3** (one line each on the character sheet; the level 5 perks are named only):
+**Perks at level 3** (one line each on the character sheet; the later ones are in "The perk ladder" below):
 
 - **Follow-through** (Fighter): a landed blow has a 20% chance to halve his wait.
 - **Firm hand** (Cleric): Heal restores half as much again.
@@ -418,6 +418,89 @@ Floor 1 as designed holds about 930 XP: level 5 for a thorough party. Each floor
 - **Deep breath** (Mage): his mana returns a quarter faster.
 
 How they work in the game: Follow-through is rolled on each landed melee blow (not throws or shots) and the log says "{hero} follows through."; Firm hand multiplies every healing spell the Cleric casts, Wisdom bonus included, rounded up; Light fingers raises every monster's drop chance by half while the Thief is alive (whoever lands the kill), and a bear trap she set never snaps its spring; Deep breath shortens the Mage's 6 s a point to 4.8 s. Each is data (`data/perks/`), shown on the level-up screen (with a choice of two where a class offers two perks at one level: the player picks, and the pick is saved) and on the character details panel.
+
+### The perk ladder (agreed 23 Dec 2026)
+
+**A perk at levels 3, 5, 9, 13 and 17 for every class.** Level 3 stays one perk (the four already built). **From level 5 every
+perk level offers two, and the player picks one** on the level-up screen's choice panel (the pick is saved; SKIP ALL or a rest
+ended takes the first). So a level 17 hero has five perks, four of them chosen, and two Fighters can play differently. Every perk
+is small, none is needed to finish a floor, and each one is a number that an existing system already reads (`Party.perk_value`),
+so nothing is a special case. Each has a name, the rule (the tables below; the panel shows it in 54 characters or fewer, so it
+fits three lines beside its rival) and one line the hero says when it is learned (their own voice, `docs/tone.md`, at most
+40 characters).
+
+**Changed from the old plan:** "A fifth spell" for the Mage is dropped, because the spellbook already holds five spells (Magic
+Missile, Shield... the five in `spellbook.tres`); his level 5 is a choice like everyone else's. Stand fast cannot mean "not knocked
+back", because nothing in the game knocks a hero back; the nearest thing is the tentacle's drag, so it uses that.
+
+**Fighter (Brannoc)**
+
+| Level | Perk | Effect | His line |
+|---|---|---|---|
+| 3 | Follow-through (built) | A landed blow may halve the wait before the next (20%). | "Again. Faster." |
+| 5 | Stand fast | +2 defence below half HP. No tentacle can drag the party while he stands. | "Not moving. Go round." |
+| 5 | Cleave | A killing blow carries its leftover damage into a monster beside it. | "One swing. Two problems." |
+| 9 | Draw their eye | A monster that can reach him and another hero hits him 3 times in 4. | "Over here. Aye, you." |
+| 9 | Brutal | His critical hits do x2.5, not x2. | "Harder. That's the trick." |
+| 13 | Second wind | Once a fight, falling under a quarter HP heals him a quarter. | "Not yet. Not today." |
+| 13 | Iron gut | Food heals him twice as fast; no food or bite makes him sick. | "Ate worse than that." |
+| 17 | Unbroken | Once between camps, a killing blow leaves him at 1 HP. | "Still standing. Annoyed now." |
+| 17 | Executioner | +50% damage to a monster under a quarter of its HP. | "Finish it. Then dinner." |
+
+**Cleric (Brother Felix)**
+
+| Level | Perk | Effect | His line |
+|---|---|---|---|
+| 3 | Firm hand (built) | Heal restores half as much again. | "My healing has improved. You're welcome." |
+| 5 | Turn Undead | His holy spells hold undead within 2 tiles for 3 s (the tier table decides). | "Back to your graves. Kindly." |
+| 5 | Shared grace | His Heal also heals every other living hero for a quarter. | "The Light shares. I merely allow it." |
+| 9 | Long blessing | Bless and Shield last half as long again. | "My blessings linger. Like my advice." |
+| 9 | Quick prayer | The wait after each of his spells is a quarter shorter. | "The Light answers me first. Naturally." |
+| 13 | Last rites | While he lives, a Scroll of Resurrection raises at full HP, and nobody is shaken. | "Up you get. Do say thank you." |
+| 13 | Lantern bearer | Holy Light shines twice as long. | "Follow the light. Mine, specifically." |
+| 17 | Miracle | Once between camps, a hero who falls is raised at a quarter HP 3 s later, while he lives. | "Not on my watch, my child." |
+| 17 | Smite | +50% damage with any blow or spell against undead. | "The Light forgives. I hit." |
+
+**Thief (Wren)**
+
+| Level | Perk | Effect | Their line |
+|---|---|---|---|
+| 3 | Light fingers (built) | Monsters drop loot half as often again; their traps never break. | "Finders keepers. Always was." |
+| 5 | Backstab | Their blow on a monster that has not yet struck the party is a sure crit. | "They never look behind them." |
+| 5 | Quick hands | Their throws and shots: a third less wait. | "Faster. Nobody saw a thing." |
+| 9 | Trapper | Their traps hold 1.5 s longer and bite for 2 more. | "Mind your feet. Not you. Them." |
+| 9 | Dead eye | Throws and shots: +10% to hit and +2 damage. | "Name the spot. Small fee." |
+| 13 | Second pocket | A monster they kill rolls its drop twice. | "Two pockets. Both full." |
+| 13 | Nimble | A monster's blow at them misses outright one time in seven. | "Wasn't there. Never was." |
+| 17 | Assassin | +25 crit against a held monster (over their own 25; the cap of 60 stays). | "Hold it still. I'll do the rest." |
+| 17 | Shadow | No penalty fighting in the dark, and +10 crit there. | "Dark's cheaper than armour." |
+
+**Mage (Fennick)**
+
+| Level | Perk | Effect | His line |
+|---|---|---|---|
+| 3 | Deep breath (built) | His mana returns a quarter faster. | "Breathe in. Breathe out. Don't die." |
+| 5 | Wide blast | Fireball's splash does three quarters, not half. | "Bigger. Technically, that is safer." |
+| 5 | Thrift | Magic Missile costs 1 less mana. | "Cheaper casting. I did the sums." |
+| 9 | Long hold | Hold Monster lasts half as long again. | "It stays held. Probably. Mostly." |
+| 9 | Forked | Chain Lightning leaps to one more monster. | "It jumps further now. Oh no." |
+| 13 | Mana shield | Half of any blow he takes comes off his mana while he has it. | "In theory the mana takes the hit." |
+| 13 | Sharp mind | +8 crit with his spells. | "I know exactly where it hurts." |
+| 17 | Arcane surge | A kill with a spell makes his next spell free. | "One down. The next one's free." |
+| 17 | Quick study | His spell recasts (Hold Monster's 12 s) take half as long. | "I said I'd learn it faster." |
+
+**Checked against the game.** Nothing makes a fight free: the biggest are Brutal (a crit 25% bigger; the Fighter crits 5 to 15%),
+Executioner (only finishes what is nearly dead), Mana shield (spends the mana he fights with), Miracle and Unbroken (once between
+camps, and a camp is a Hearth Coal or a bedroll). No perk passes a cap: hit stays 10-95%, crit 40% (60 against a held monster),
+Charisma's 80/20 rule still holds (Draw their eye sets 75/25). Bosses keep their rules: Turn Undead and Long hold go through the
+tier table, so the Warden is held rarely and briefly, as now.
+
+**How it is built:** each perk is a `data/perks/*.tres` with `level`, `effects` (one or two plain keys) and a new `quote`
+(his line, shown on the level-up screen when it is learned, instead of a banter line); `CharacterDef.perks` lists both of a pair
+at the same level (the level-up screen already offers two side by side); the systems read `Party.perk_value(m, key)` where the
+thing happens (blows, crits, spells, statuses, traps, drops, food, the grab, being hit); the "once between camps" perks keep a
+run flag cleared by `camp_made`. The character details panel lists a hero's perks; in the test room K jumps a hero to just below their next perk level, and
+camping (.) takes it on the real screen. Committed a class at a time.
 
 **Rules**
 

@@ -36,6 +36,9 @@ const CAMP_MONSTER_REACH := 4   # No living monster within this many tiles (a sq
 const CAMP_SIGHT_REACH := 12    # ...or in sight, up to this far.
 const CAMP_AMBUSH_REACH := 2    # ...and no armed ambush trigger this close.
 const NO_CELL := Vector2i(-1, -1)
+const TURN_STATUS := "res://data/statuses/held.tres"  # Turn Undead (a perk): what it puts on the undead...
+const TURN_SECONDS := 3.0                              # ...and for how long (the tier table scales it).
+const MIRACLE_SECONDS := 3.0  # Miracle (a perk): how long a fallen hero lies before rising.
 const MISSILE_RANGE := 4  # How many tiles down the corridor ahead a scroll's missile reaches.
 const QUICK_SLOTS := 2        # Quick slots per member (see use_quick), shown under their portrait.
 const QUICK_COOLDOWN := 1.0   # Seconds a quick slot is unusable after an item is used from it.
@@ -122,6 +125,8 @@ class Member:
 	var sick_rate := 0.0
 	var sick_acc := 0.0
 	var spell_wait := {}    # SpellDef -> seconds before this hero may cast it again (SpellDef.recast_seconds).
+	var second_wind_used := false  # Second wind (a perk): once a fight; cleared when the fight is over. Not saved.
+	var free_spell := false        # Arcane surge (a perk): a spell kill makes the next spell cost nothing. Not saved.
 	var oiled_hits := 0     # Oil on the weapon: this many more landed melee hits do +2 fire (a flask used on it: LightConfig "Oil").
 	var shaken_left := 0.0  # A resurrected Cleric: seconds until their faith steadies (no mana, no prayer until then).
 	var had_light := false  # Held a lit light last frame (banter when one is taken up; see _tick_lights).
@@ -178,6 +183,8 @@ func _ready() -> void:
 		bus.legendary_found.connect(_on_legendary_xp, CONNECT_DEFERRED)
 		bus.remains_searched.connect(_on_remains_xp, CONNECT_DEFERRED)
 		bus.ambush_survived.connect(_on_ambush_xp, CONNECT_DEFERRED)
+		bus.fight_ended.connect(_on_fight_over_perks)
+		bus.camp_made.connect(_on_camp_perks)
 	fight = FightTracker.new()
 	fight.name = "FightTracker"
 	add_child(fight)
@@ -270,18 +277,64 @@ func _process(delta: float) -> void:
 func hurt(m: Member, amount: int, source := "", can_kill := true) -> int:
 	if m == null or not m.is_alive() or amount <= 0:
 		return 0
+	if can_kill and amount >= m.hp and perk_value(m, "unbroken") > 0.0 and not DungeonMap.flag("perk.unbroken.%d" % m.hero_index, false):
+		can_kill = false  # Unbroken: once between camps, the killing blow leaves 1 HP.
+		DungeonMap.set_flag("perk.unbroken.%d" % m.hero_index, true)
+		_say.call_deferred("%s will not go down." % m.name())
 	var lost := mini(amount, m.hp if can_kill else m.hp - 1)
 	if lost <= 0:
 		return 0
 	m.hp -= lost
+	var wind := perk_value(m, "second_wind")
+	if wind > 0.0 and m.hp > 0 and m.hp * 4 < stats(m).max_hp and not m.second_wind_used and fight != null and fight.in_fight:
+		m.second_wind_used = true  # Second wind: once a fight.
+		m.hp = mini(stats(m).max_hp, m.hp + ceili(stats(m).max_hp * wind))
+		_say.call_deferred("%s finds a second wind." % m.name())
 	if m.hp == 0:
 		m.buffs.clear()
 	hp_changed.emit(m.slot)
 	Events.send(get_tree(), "hero_hurt", [m.hero_index, lost, source])
 	if m.hp == 0:
 		Events.send(get_tree(), "hero_died", [m.hero_index])
+		_try_miracle(m)
 		_check_wiped.call_deferred()
 	return lost
+
+
+## Miracle (a perk): while its owner lives, once between camps, a hero who falls is raised 3 s later at a share of their HP.
+func _try_miracle(fallen: Member) -> void:
+	for saint in members:
+		var share := perk_value(saint, "miracle")
+		if saint != fallen and saint.is_alive() and share > 0.0 and not DungeonMap.flag("perk.miracle.%d" % saint.hero_index, false):
+			DungeonMap.set_flag("perk.miracle.%d" % saint.hero_index, true)
+			_wipe_shown = true  # (Not over yet: the wipe check waits for the miracle.)
+			get_tree().create_timer(MIRACLE_SECONDS, false).timeout.connect(_miracle.bind(saint, fallen, share))
+			return
+
+
+func _miracle(saint: Member, fallen: Member, share: float) -> void:
+	_wipe_shown = false
+	if not saint.is_alive() or fallen.is_alive():
+		_check_wiped()
+		return
+	heal(fallen, ceili(stats(fallen).max_hp * share), "revive", true)
+	fallen.shaken_left = 0.0
+	fallen.mana = 0.0
+	_cue("bless")
+	revived.emit(fallen.slot, false)
+	Events.send(get_tree(), "hero_revived", [fallen.hero_index, false])
+	_say("The Light answers %s: %s rises." % [saint.name(), fallen.name()])
+
+
+func _on_fight_over_perks() -> void:
+	for m in members:
+		m.second_wind_used = false
+
+
+func _on_camp_perks() -> void:  # The once-between-camps perks come back.
+	for m in members:
+		DungeonMap.flags.erase("perk.unbroken.%d" % m.hero_index)
+		DungeonMap.flags.erase("perk.miracle.%d" % m.hero_index)
 
 
 ## Give a living hero up to `amount` HP, never above their maximum. `source` says what did it ("food", "potion",
@@ -351,11 +404,12 @@ func eat(slot: int, def: Resource) -> Dictionary:
 		return {"used": false, "message": "%s is dead." % m.name(), "close": false}
 	if m.hp >= stats(m).max_hp:
 		return {"used": false, "message": "%s is not hungry." % m.name(), "close": false}
-	m.food_left = def.food_seconds
-	m.food_rate = float(def.food_heal) / def.food_seconds
+	var faster := 1.0 + perk_value(m, "food_faster")  # Iron gut: the same healing in half the time.
+	m.food_left = def.food_seconds / faster
+	m.food_rate = float(def.food_heal) / m.food_left
 	m.food_acc = 0.0
 	var text := "%s eats the %s." % [m.name(), def.display_name.to_lower()]
-	if def.food_sick_chance > 0.0 and def.food_sick_seconds > 0.0 and CombatRules.rng().randf() < def.food_sick_chance:
+	if def.food_sick_chance > 0.0 and def.food_sick_seconds > 0.0 and perk_value(m, "no_sickness") <= 0.0 and CombatRules.rng().randf() < def.food_sick_chance:
 		m.sick_left = def.food_sick_seconds
 		m.sick_rate = float(def.food_sick_damage) / def.food_sick_seconds
 		m.sick_acc = 0.0
@@ -695,6 +749,33 @@ func _choices_data(m: Member) -> Dictionary:
 
 
 ## The hero in this party with this hero_index (a trap's setter), or null.
+## The striker's damage perks, asked by Monster.take_hit for every landed blow, missile or spell: Smite (more against the
+## undead) and Executioner (more against a monster already under a quarter of its HP). Shares add; rounded up.
+func perk_damage(hero_index: int, monster: Node, damage: int) -> int:
+	var m := member_by_hero(hero_index)
+	if m == null or damage <= 0:
+		return damage
+	var more := 0.0
+	if monster.def.undead:
+		more += perk_value(m, "smite")
+	if monster.hp * 4 < monster.max_hp():
+		more += perk_value(m, "execute")
+	return ceili(damage * (1.0 + more) - 0.001) if more > 0.0 else damage
+
+
+## Cleave (a perk): a melee kill carries what was left of the blow into a living monster beside the one that fell.
+func _cleave(m: Member, fallen: Node, overflow: int) -> void:
+	if overflow <= 0 or perk_value(m, "cleave") <= 0.0:
+		return
+	for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+		var other = DungeonMap.occupied.get(fallen.cell + dir)
+		if other != null and is_instance_valid(other) and not other.dying and other != fallen:
+			var blow := {"hit": true, "damage": overflow, "chance": 100, "crit": false, "by": m.hero_index}
+			other.take_hit(blow)
+			_say("%s cleaves into the %s for %d." % [m.name(), other.def.display_name.to_lower(), int(blow.damage)])
+			return
+
+
 func member_by_hero(hero_index: int) -> Member:
 	for m in members:
 		if m.hero_index == hero_index:
@@ -857,6 +938,10 @@ func stats(m: Member, hand := -1, with_buffs := true, extra := {}) -> HeroStats:
 		for b in m.buffs:
 			s.attack += b.spell.buff_attack
 			s.defence += b.spell.buff_defence
+	s.helpless_crit += int(perk_value(m, "helpless_crit"))  # Assassin.
+	s.spell_crit += int(perk_value(m, "spell_crit"))  # Sharp mind.
+	if m.hp * 2 < s.max_hp and m.hp > 0:
+		s.defence += int(perk_value(m, "low_hp_defence"))  # Stand fast: below half HP.
 	return s
 
 
@@ -1034,7 +1119,7 @@ func _fire(m: Member, hand: int) -> void:
 		if monster != null and is_instance_valid(monster) and not monster.dying:
 			target = monster
 			break
-	_start_cooldown(m)
+	_start_cooldown(m, 1.0 - perk_value(m, "ranged_faster"))  # Quick hands.
 	if quiver != null:  # The quiver first, then the pack.
 		quiver.loaded -= 1
 		quick_changed.emit(m.slot)
@@ -1061,7 +1146,10 @@ func _fire(m: Member, hand: int) -> void:
 	s.damage_min = weapon.shot_damage_min
 	s.damage_max = weapon.shot_damage_max
 	var helpless: bool = target.is_helpless()
-	var result := CombatRules.resolve_attack(s, target.scaled(), CombatRules.crit_chance(stats(m), weapon, 0, helpless), CombatRules.CRIT_MULT, stats(m).hit_bonus - dark_penalty())
+	s.damage_min += int(perk_value(m, "ranged_damage"))  # Dead eye.
+	s.damage_max += int(perk_value(m, "ranged_damage"))
+	var mods := _attack_mods(m, target, weapon, helpless, true)
+	var result := CombatRules.resolve_attack(s, target.scaled(), mods.crit, mods.mult, mods.hit)
 	result.by = m.hero_index  # Who struck: GameEvents.monster_killed names the killer.
 	result.blood = weapon.ammo.blood  # An arrow cuts, a sling stone crushes (only a monster that bleeds shows it).
 	var shot_with = _item_hit(m, weapon, -1, target, result)  # (An item behaviour may change the damage.)
@@ -1268,7 +1356,7 @@ func _do_throw(m: Member, source: Dictionary) -> bool:
 			break
 	while land != player.cell and DungeonMap.is_altar(land):  # Nothing thrown comes to rest on an altar: only a hand offers.
 		land -= dir
-	_start_cooldown(m)
+	_start_cooldown(m, 1.0 - perk_value(m, "ranged_faster"))  # Quick hands.
 	var piece: RefCounted = stack.take_one()
 	piece.origin = {"hero": m.hero_index, "where": source.where, "index": source.index}
 	if def.is_light():  # A lit torch keeps burning where it lands (and never merges into a pile while it burns); one a curse zone put out is cold.
@@ -1298,7 +1386,10 @@ func _do_throw(m: Member, source: Dictionary) -> bool:
 	s.damage_min = def.throw_damage_min + stats(m).melee_bonus
 	s.damage_max = def.throw_damage_max + stats(m).melee_max_bonus
 	var helpless: bool = target.is_helpless()
-	var result := CombatRules.resolve_attack(s, target.scaled(), CombatRules.crit_chance(stats(m), def, 0, helpless), CombatRules.CRIT_MULT, stats(m).hit_bonus - dark_penalty())
+	s.damage_min += int(perk_value(m, "ranged_damage"))  # Dead eye.
+	s.damage_max += int(perk_value(m, "ranged_damage"))
+	var mods := _attack_mods(m, target, def, helpless, true)
+	var result := CombatRules.resolve_attack(s, target.scaled(), mods.crit, mods.mult, mods.hit)
 	result.fail = not result.hit and CombatRules.roll_fumble()
 	result.by = m.hero_index  # Who struck: GameEvents.monster_killed names the killer.
 	result.blood = def.blood  # A dagger or darts cut (only a monster that bleeds shows it).
@@ -1368,12 +1459,45 @@ func spell_wait_left(slot: int, spell: Resource) -> float:
 
 func _start_recast(m: Member, spell: Resource) -> void:
 	if spell.recast_seconds > 0.0:
-		m.spell_wait[spell] = spell.recast_seconds
+		m.spell_wait[spell] = spell.recast_seconds * (1.0 - perk_value(m, "recast_faster"))  # Quick study.
 
 
 func can_afford(slot: int, spell: Resource) -> bool:
 	var m := member(slot)
-	return m != null and int(m.mana) >= spell.mana_cost
+	return m != null and int(m.mana) >= spell_cost(m, spell)
+
+
+## What this spell costs this hero: its mana cost, less Thrift (a perk, on Magic Missile), nothing after Arcane surge.
+func spell_cost(m: Member, spell: Resource) -> int:
+	if m == null or spell == null:
+		return 0
+	if m.free_spell:
+		return 0
+	var cost: int = spell.mana_cost
+	if spell.resource_path.get_file().get_basename() == "magic_missile":
+		cost -= int(perk_value(m, "cheap_missile"))
+	return maxi(1, cost) if spell.mana_cost > 0 else 0
+
+
+func _spend_mana(m: Member, spell: Resource) -> void:
+	m.mana = maxf(0.0, m.mana - spell_cost(m, spell))
+	m.free_spell = false
+
+
+## Turn Undead (a perk): a holy spell holds every undead monster within its reach for a moment, through the tier table.
+func _turn_undead(m: Member) -> String:
+	var reach := int(perk_value(m, "turn_undead"))
+	if reach <= 0 or m.def.magic != ItemDef.Magic.DIVINE:
+		return ""
+	var held := 0
+	var status: Resource = load(TURN_STATUS)
+	for monster in DungeonMap.occupied.values():
+		if not is_instance_valid(monster) or monster.dying or not monster.def.undead:
+			continue
+		var d: Vector2i = (monster.cell - player.cell).abs()
+		if maxi(d.x, d.y) <= reach and monster.try_status(status, TURN_SECONDS, m.hero_index).outcome == "landed":
+			held += 1
+	return " %d undead %s back." % [held, "shrinks" if held == 1 else "shrink"] if held > 0 else ""
 
 
 ## Cast a spell from the FOCUS in a hand. target_slot is the hero for HERO spells
@@ -1405,8 +1529,8 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 		var status_text := _cast_status_all(m, spell) if spell.status_radius > 0 else _cast_status(m, spell)
 		if status_text == "":
 			return false
-		m.mana -= spell.mana_cost
-		_start_cooldown(m)
+		_spend_mana(m, spell)
+		_start_cooldown(m, 1.0 - perk_value(m, "cast_faster"))
 		_start_recast(m, spell)
 		if spell.sound != "":
 			_cue(spell.sound)
@@ -1415,6 +1539,7 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 	var who: String = m.name()
 	var text := ""
 	var spell_crit := false
+	var surged := false  # Arcane surge: this spell killed, so the next is free.
 	match spell.target:
 		SpellDef.Target.AHEAD:
 			var monster = _first_monster_ahead()
@@ -1456,18 +1581,23 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 				var crit := CombatRules.roll_crit(stats(m).spell_crit)
 				var dealt := CombatRules.crit_damage(damage, CombatRules.SPELL_CRIT_MULT) if crit else damage
 				var struck: Vector2i = monster.cell
-				monster.take_hit({"hit": true, "damage": dealt, "chance": 100, "crit": crit, "by": m.hero_index, "fire": spell.fire})
+				var blow := {"hit": true, "damage": dealt, "chance": 100, "crit": crit, "by": m.hero_index, "fire": spell.fire}
+				monster.take_hit(blow)
+				dealt = int(blow.damage)  # (Smite and Executioner may have added to it.)
+				if monster.hp <= 0 and perk_value(m, "surge") > 0.0:
+					surged = true
 				if crit:
 					spell_crit = true
 				var caught := 0  # (The splash below is half the plain roll: a crit is for the main target alone.)
 				if spell.splash_radius > 0:
-					caught = _splash(monster, spell.splash_radius, maxi(1, ceili(damage * spell.splash_percent / 100.0)), m.hero_index, spell.fire)
+					var percent: float = minf(100.0, spell.splash_percent + 100.0 * perk_value(m, "splash_more"))  # Wide blast.
+					caught = _splash(monster, spell.splash_radius, maxi(1, ceili(damage * percent / 100.0)), m.hero_index, spell.fire)
 				var opened := 0
 				if spell.breaks_walls:  # The shockwave cracks open any cracked wall beside the target.
 					opened = _break_walls_near(monster.cell, maxi(1, spell.splash_radius))
 				var leaps: Array[Vector2i] = []
 				if spell.chain_targets > 0:
-					leaps = _chain(monster, spell, damage, m.hero_index)
+					leaps = _chain(monster, spell, damage, m.hero_index, int(perk_value(m, "chain_more")))
 					var path: Array[Vector2i] = [struck]
 					path.append_array(leaps)
 					get_tree().call_group("spell_effects", "lightning", player.cell, path)
@@ -1495,17 +1625,25 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 				amount = ceili(amount * (1.0 + perk_value(m, "heal_more")) - 0.001)  # Firm hand: half as much again.
 				var healed := heal(t, amount, "spell")
 				text = "%s casts %s on %s (+%d HP)." % [who, spell.display_name, t.name(), healed]
+				var share := perk_value(m, "heal_share")  # Shared grace: everyone else gets a little of it.
+				if share > 0.0:
+					var others := 0
+					for other in members:
+						if other != t and other.is_alive():
+							others += heal(other, ceili(amount * share - 0.001), "spell")
+					if others > 0:
+						text += " The others feel it too."
 			if spell.duration > 0.0:
-				_add_buff(t, spell)
+				_add_buff(t, spell, perk_value(m, "buff_longer"))
 				text = "%s casts %s on %s." % [who, spell.display_name, t.name()]
 		SpellDef.Target.PARTY:
 			if spell.light_seconds > 0.0:  # Holy Light: a light from the party, and the undead keep back.
-				start_holy_light(spell.light, spell.light_seconds)
+				start_holy_light(spell.light, spell.light_seconds * (1.0 + perk_value(m, "holy_light_longer")))  # Lantern bearer.
 				text = "%s casts %s. The dark draws back." % [who, spell.display_name]
 			else:
 				for other in members:
 					if other.is_alive():
-						_add_buff(other, spell)
+						_add_buff(other, spell, perk_value(m, "buff_longer"))
 				text = "%s casts %s." % [who, spell.display_name]
 	if spell.pocket_seconds > 0.0:  # Bless: a pocket where flames live, if the party stands in (or beside) a curse zone.
 		get_tree().call_group("curse_zones", "open_pocket", player.cell, spell.pocket_seconds)
@@ -1513,9 +1651,13 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 			text += " The air steadies."
 	if spell.purifies_corruption and m.def.magic == ItemDef.Magic.DIVINE:
 		text += _bless_corruption(m)
-	m.mana -= spell.mana_cost
-	_start_cooldown(m)
+	_spend_mana(m, spell)
+	m.free_spell = surged
+	if surged:
+		text += " The next spell comes free."
+	_start_cooldown(m, 1.0 - perk_value(m, "cast_faster"))  # Quick prayer.
 	_start_recast(m, spell)
+	text += _turn_undead(m)
 	if spell.sound != "":
 		_cue(spell.sound)
 	if spell.effect in ["heal", "bless", "shield"]:  # Played over the portraits that got it (party_hud), not out in the dungeon where it looks aimed at the monster.
@@ -1555,7 +1697,7 @@ func _cast_status(m: Member, spell: Resource) -> String:
 		return ""
 	fight.blow()
 	var opener := "%s casts %s. " % [m.name(), spell.display_name]
-	var result: Dictionary = target.try_status(status, spell.status_seconds, m.hero_index)
+	var result: Dictionary = target.try_status(status, spell.status_seconds * (1.0 + perk_value(m, "status_longer")), m.hero_index)  # Long hold.
 	if result.outcome == "resisted":
 		_banter("status_resisted", m, null, {"status": status.id, "monster": target.def.display_name})
 		return opener + status.resist_message.replace("{monster}", monster_name)
@@ -1619,12 +1761,13 @@ func _monster_in_reach(reach: int) -> Node:
 
 
 ## Start a buff, or refresh it if it's already running (buffs don't stack).
-func _add_buff(m: Member, spell: Resource) -> void:
+func _add_buff(m: Member, spell: Resource, longer := 0.0) -> void:  # longer: Long blessing (the caster's perk).
+	var seconds: float = spell.duration * (1.0 + longer)
 	for b in m.buffs:
 		if b.spell == spell:
-			b.left = spell.duration
+			b.left = seconds
 			return
-	m.buffs.append({"spell": spell, "left": spell.duration})
+	m.buffs.append({"spell": spell, "left": seconds})
 
 
 ## Remove and return a key from the first member whose backpack holds one, or null
@@ -2316,8 +2459,25 @@ func tile_is_lit() -> bool:
 
 ## The to-hit penalty for a weapon attack by the party right now, in percentage points: LightConfig.dark_hit_penalty in the dark, else 0. Weapons only
 ## (swings, throws, shots): spells and monsters never call it.
-func dark_penalty() -> int:
+func dark_penalty(m: Member = null) -> int:
+	if m != null and perk_value(m, "dark_ok") > 0.0:  # Shadow: the dark is no trouble to her.
+		return 0
 	return 0 if tile_is_lit() else int(LightConfig.get_config().dark_hit_penalty)
+
+
+## The perk side of one weapon attack (a swing, a throw or a shot), so the three paths share it: the crit chance and
+## multiplier and the to-hit change. Backstab: a sure crit on a monster that has not struck yet. Shadow: +crit in the dark.
+## Brutal: a bigger crit. Dead eye: throws and shots aim better (`ranged`). Every cap still holds.
+func _attack_mods(m: Member, target: Node, weapon: Resource, helpless: bool, ranged: bool) -> Dictionary:
+	var crit := CombatRules.crit_chance(stats(m), weapon, 0, helpless)
+	var cap := CombatRules.HELPLESS_CRIT_CAP if helpless else CombatRules.CRIT_CAP
+	if perk_value(m, "dark_crit") > 0.0 and not tile_is_lit():
+		crit = maxi(crit, mini(crit + int(perk_value(m, "dark_crit")), cap))
+	if perk_value(m, "backstab") > 0.0 and int(target.get("blows_struck")) == 0:
+		crit = 100  # (Only a landed blow can crit: the hit roll is untouched.)
+	var mult := minf(CombatRules.CRIT_MULT + perk_value(m, "crit_mult"), CombatRules.CRIT_MULT_CAP)
+	var hit := stats(m).hit_bonus - dark_penalty(m) + (int(perk_value(m, "ranged_hit")) if ranged else 0)
+	return {"crit": crit, "mult": mult, "hit": hit}
 
 
 ## Take the light as it is now without any news (a new run, a loaded save).
@@ -2632,6 +2792,9 @@ func revive(slot: int, def: Resource) -> Dictionary:
 		_say("The scroll needs the fallen.")
 		return {"used": false, "message": "The scroll needs the fallen."}
 	var divine: bool = m.def.magic == ItemDef.Magic.DIVINE
+	var rites := party_perk_value("revive_full") > 0.0  # Last rites (a perk, while its owner lives): full HP, nobody shaken.
+	if rites:
+		divine = false
 	m.mana = 0.0
 	m.buffs.clear()
 	m.cooldown_left = 0.0
@@ -2639,7 +2802,7 @@ func revive(slot: int, def: Resource) -> Dictionary:
 	m.shaken_left = def.shaken_seconds if divine else 0.0
 	m.food_left = 0.0
 	m.sick_left = 0.0
-	heal(m, stats(m).max_hp if divine else maxi(1, ceili(stats(m).max_hp * def.revive_percent / 100.0)), "revive", true)
+	heal(m, stats(m).max_hp if divine or rites else maxi(1, ceili(stats(m).max_hp * def.revive_percent / 100.0)), "revive", true)
 	_cue("bless")
 	get_tree().call_group("spell_effects", "holy_pulse", 1.6 if divine else 1.0)
 	revived.emit(m.slot, divine)
@@ -2727,12 +2890,12 @@ func _splash(target: Node, radius: int, damage: int, by := -1, fire := false) ->
 
 ## A chain spell's leaps: from the monster last struck to the nearest other living one within chain_range with nothing solid between,
 ## up to chain_targets times, each doing chain_percent of the one before. No second roll. Returns the tiles struck, in order.
-func _chain(first: Node, spell: Resource, damage: int, by: int) -> Array[Vector2i]:
+func _chain(first: Node, spell: Resource, damage: int, by: int, extra := 0) -> Array[Vector2i]:  # extra: Forked (a perk).
 	var cells: Array[Vector2i] = []
 	var done := [first]
 	var from: Vector2i = first.cell
 	var share := float(damage)
-	for i in spell.chain_targets:
+	for i in spell.chain_targets + extra:
 		var next: Node = null
 		var best := INF
 		for other in DungeonMap.occupied.values():
@@ -2918,7 +3081,8 @@ func _melee(m: Member, hand: int) -> void:
 		return
 	var weapon: Resource = equipped_weapon(m) if hand < 0 else _melee_weapon_in(m, hand)
 	var helpless: bool = target.is_helpless()  # Held: it can't dodge or turn (a crit bonus, the Thief's the biggest).
-	var result := CombatRules.resolve_attack(stats(m, hand), target.scaled(), CombatRules.crit_chance(stats(m), weapon, 0, helpless), CombatRules.CRIT_MULT, stats(m).hit_bonus - dark_penalty())  # Dexterity; no light on the tile: -10 to hit.
+	var mods := _attack_mods(m, target, weapon, helpless, false)  # Dexterity, the dark (-10 to hit), perks.
+	var result := CombatRules.resolve_attack(stats(m, hand), target.scaled(), mods.crit, mods.mult, mods.hit)
 	result.fail = not result.hit and CombatRules.roll_fumble()
 	result.by = m.hero_index  # Who struck: GameEvents.monster_killed names the killer.
 	result.blood = weapon.blood if weapon != null else ""  # A blade cuts, a mace crushes, fists draw none (Monster.take_hit, if it bleeds).
@@ -2934,8 +3098,11 @@ func _melee(m: Member, hand: int) -> void:
 	if fire > 0 or oil_fire > 0:
 		result.fire = true  # Fire: a doused monster takes the bonus and burns (Monster.take_hit).
 	var swung_with = _item_hit(m, weapon, hand, target, result)
+	var hp_before: int = target.hp
 	target.take_hit(result)
 	_item_kill(m, swung_with, target)
+	if result.hit and target.hp <= 0:
+		_cleave.call_deferred(m, target, int(result.damage) - hp_before)  # (After the kill's own line.)
 	var recoiled: bool = (fire > 0 or result.get("recoil", false)) and target.hp > 0 and target.def.fears_fire  # (An item behaviour may ask for the flinch too: result.recoil.)
 	if recoiled:
 		target.recoil(player.cell)
@@ -3046,12 +3213,24 @@ func take_hit_from(monster: Node) -> void:
 	var m: Member = _pick_target(targets)
 	# The hero's effective stats, so Shield (and later armour) counts.
 	var result := CombatRules.resolve_attack(monster.scaled(), stats(m), monster.def.crit_chance, CombatRules.MONSTER_CRIT_MULT)
+	var dodged := false
+	if result.hit and perk_value(m, "dodge") > 0.0 and CombatRules.rng().randf() < perk_value(m, "dodge"):
+		result.hit = false  # Nimble: the blow finds nobody there.
+		result.crit = false
+		dodged = true
+	var shielded := 0
 	if result.hit:
 		if result.crit:
 			result.damage = CombatRules.cap_monster_crit(result.damage, m.hp, stats(m).max_hp)
+		var share := perk_value(m, "mana_shield")
+		if share > 0.0 and int(m.mana) > 0:  # Mana shield: part of the blow comes off his mana while he has any.
+			shielded = mini(int(m.mana), int(result.damage * share))
+			if shielded > 0:
+				m.mana -= shielded
+				result.damage -= shielded
 		hurt(m, result.damage, "monster")
 		var bitten_sick := false
-		if m.hp > 0 and monster.def.sick_chance > 0.0 and CombatRules.rng().randf() < monster.def.sick_chance:
+		if m.hp > 0 and monster.def.sick_chance > 0.0 and CombatRules.rng().randf() < monster.def.sick_chance and perk_value(m, "no_sickness") <= 0.0:
 			bitten_sick = true  # (Only a monster that can do it rolls, so the seeded dice of every other fight are untouched.)
 			m.sick_left = monster.def.sick_seconds
 			m.sick_rate = float(monster.def.sick_damage) / monster.def.sick_seconds
@@ -3067,6 +3246,11 @@ func take_hit_from(monster: Node) -> void:
 			_say("The %s hits %s for %d." % [monster.def.display_name, m.name(), result.damage])
 		if bitten_sick:
 			_say("The bite festers: %s feels sick." % m.name())
+		if shielded > 0:
+			_say("%s's mana takes %d of it." % [m.name(), shielded])
+	elif dodged:
+		_cue_from("whiff", side)
+		_say("%s slips the %s's blow." % [m.name(), monster.def.display_name.to_lower()], "miss")
 	else:
 		_cue_from("whiff", side)
 		_say("The %s misses %s." % [monster.def.display_name, m.name()], "miss")
@@ -3103,6 +3287,10 @@ func cue_attack_from(monster: Node) -> void:
 ## point moves 1% of the blows to the other, at most 80 / 20). An untouched party rolls exactly as it always has.
 func _pick_target(targets: Array) -> Member:
 	if targets.size() == 2:
+		for i in 2:  # Draw their eye (a perk): the hero who calls the blows takes most of them; it overrides Charisma.
+			var draw := perk_value(targets[i], "draw_blows")
+			if draw > 0.0 and perk_value(targets[1 - i], "draw_blows") <= 0.0:
+				return targets[i] if CombatRules.rng().randf() < draw else targets[1 - i]
 		var gap: int = stats(targets[1]).charm - stats(targets[0]).charm
 		if gap != 0:
 			var first := clampf(0.5 + 0.01 * gap, 0.2, 0.8)
@@ -3171,13 +3359,20 @@ func grab_party(monster: Node, to_cell: Vector2i) -> bool:
 	if grabbed_left > 0.0 or webbed_left > 0.0 or camping:
 		return false
 	var d: Resource = monster.def
+	var anchor: Member = null  # Stand fast (a perk): while its owner lives the tentacles hold the party but cannot drag it.
+	for m in members:
+		if m.is_alive() and perk_value(m, "no_drag") > 0.0:
+			anchor = m
+	if anchor != null:
+		to_cell = DungeonMap.player_cell
 	var tiles: int = absi(to_cell.x - DungeonMap.player_cell.x) + absi(to_cell.y - DungeonMap.player_cell.y)
 	grabbed_by = monster
 	grabbed_left = float(d.grab_seconds) + tiles * float(d.grab_pull_seconds)  # (The hold starts once the party has been hauled in.)
-	_say("Tentacles seize the party and drag it in.")
+	_say("Tentacles seize the party. %s stands fast." % anchor.name() if anchor != null else "Tentacles seize the party and drag it in.")
 	if d.grab_hold_sound != "":
 		_cue(d.grab_hold_sound)
-	get_tree().call_group("player", "drag_to", to_cell, float(d.grab_pull_seconds))
+	if tiles > 0:
+		get_tree().call_group("player", "drag_to", to_cell, float(d.grab_pull_seconds))
 	get_tree().call_group("grab_overlay", "show_web", grabbed_left)
 	get_tree().call_group("fight_tracker", "blow")
 	if d.grab_damage_max > 0:
