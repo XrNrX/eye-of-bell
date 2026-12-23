@@ -4741,6 +4741,16 @@ func _check_necromancer() -> void:
 	n.cooldown_left = 0.0
 	check("necromancer: too little mana leaves the corpse alone", not party.cast(n.slot, party.ABILITY_HAND, raise) and dungeon.corpses.corpse_at(AHEAD_1) == goblin)
 
+	# A minion in a hero's place (dragged there): when the last one falls, the hero steps back up out of the third row.
+	minion = party.raise_minion(goblin)
+	var moved = party.member(1)
+	party.swap_positions(1, minion.slot)
+	check("minions: one takes a hero's place in the front row", party.member(1) == minion and moved.slot == 4)
+	party.hurt(minion, 9999, "test")
+	await process_frame
+	await process_frame
+	check("minions: ...and when it falls the hero has their place back", party.member(1) == moved and moved.slot == 1 and party.members.map(func(m): return m.slot) == [0, 1, 2, 3])
+
 	# Bone Armour.
 	var plain: int = party.stats(fighter).defence
 	check("necromancer: Bone Armour, 3 mana and the corpse, +3 defence", cast.call(bone, fighter.slot) and n.mana == 27.0 and dungeon.corpses.corpse_at(AHEAD_1) == null and party.stats(fighter).defence == plain + 3)

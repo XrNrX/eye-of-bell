@@ -1395,8 +1395,8 @@ func _sync_monster_level() -> void:
 
 ## Whoever stands in this position: a hero or a minion, or null.
 func member(slot: int) -> Member:
-	if minions.is_empty():
-		return members[slot] if slot >= 0 and slot < members.size() else null
+	if minions.is_empty() and slot >= 0 and slot < members.size() and members[slot].slot == slot:
+		return members[slot]  # (Not while ranks are closing: the last minion gone, a hero may still stand in the third row.)
 	for m in bodies():
 		if m.slot == slot:
 			return m

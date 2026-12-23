@@ -199,6 +199,38 @@ again only against a Fighter still holding a floor 1 sword at level 20 (with the
 Without the shot growth above, a bow would do the same 3-9 at level 20 as at level 1. **The Thief's thrown and shot weapons have
 that problem today**: not part of this plan, but worth a balance step of its own.
 
+**Measured in C.11** (23 Dec 2026, `tools/playtest/bench.gd`: 3000 blows each in the real game, points spent as above). The table
+holds, to within a few percent: Fighter 66 / 1.6, 120 / 6.9, 460 / 12.5; Barbarian 61 / 2.1 (raging 3.2), 104 / 6.9 (10.4), 355 / 12.4
+(19.0); Thief's dagger 2.2, 3.0, 16.6 and bow 3.5, 4.5, 5.4; Ranger's bow 3.4, 6.0, 12.4. The Bard with the floor's bow does 2.7, 3.3, 4.5.
+
+*A raised Horned Knight with Dear departed* against a guard, beside a Fighter with long sword, shield and leather:
+
+| Level | Knight: effective HP / damage a second | Fighter |
+|---|---|---|
+| 3 | 64 / 2.1 | 93 / 5.7 |
+| 5 | 80 / 2.3 | 120 / 7.4 |
+| 9 | 91 / 2.9 | 173 / 12.9 |
+| 17 | 128 / 3.8 | 368 / 12.9 |
+
+Not a second Fighter: two thirds of his toughness early, a third of his damage, for 90 seconds. Good posture adds a quarter to the
+damage. **Tier 2 minions keep their time.** A skeleton guard hits harder (3.0 at level 5) and is a little softer.
+
+*Floor 1, start to stairs*, 20 runs a party by the code player (`tools/playtest/play_floor_1.gd`; it knows the map and never retreats,
+so compare the rows, not a row with a person). One of the 140 runs got stuck before the stairs and could not be repeated:
+
+| Party (the rest ready-made) | Fighting | Waiting to heal | Lowest HP | Heroes lost in 20 runs |
+|---|---|---|---|---|
+| Ready-made four | 147 s | 38 s | 60% | 1 |
+| Barbarian | 136 s | 18 s | 60% | 0 |
+| Ranger | 126 s | 3 s | 64% | 0 |
+| Bard | 141 s | 14 s | 62% | 1 |
+| Necromancer | 147 s | 8 s | 59% | 0 |
+| Barbarian, Ranger, Necromancer | 129 s | 3 s | 64% | 0 |
+| Barbarian, Bard, Necromancer | 153 s | 12 s | 60% | 0 |
+
+Share of the party's damage: Fighter 41%, Barbarian 42%, Mage 28%, Necromancer 19% and his minions 4%, Thief 21%, Ranger 35%, Bard 14%.
+The Ranger is the strongest of the four on floor 1, and the Bard hits least, as meant. The Troll costs more HP than the Warden.
+
 - **Healer.** The Cleric heals most and fastest and has Bless, Holy Light and Turn Undead. The Druid heals more for each mana but
   slowly, and can be a tank or a scout. The Paladin heals least but is a second front-liner with an aura.
 - **Bard.** Little damage; makes the other three better. Mana returns at 1 every 6 s and a song drains 1 every 3 s, so level 1's 10
