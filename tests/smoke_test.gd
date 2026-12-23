@@ -3875,8 +3875,10 @@ func _check_perk_ladder() -> void:
 	await process_frame
 	check("perk ladder: the sheet shows the newest perk and how many more (%s)" % inv.sheet.perk_label.text, inv.sheet.perk_label.text == "Perks: Executioner +4"
 			and inv.sheet.perk_label.tooltip_text.split("\n").size() == 5)
-	check("perk ladder: the details list all five by name, what each does in the tooltip", inv.details.perks_label.text.split("\n").size() == 5
-			and "Cleave: " in inv.details.perks_label.tooltip_text)
+	var perk_rows: Array = inv.details.perks_list.get_children()
+	check("perk ladder: the details list all five with their icons, what each does in its tooltip", perk_rows.size() == 5
+			and perk_rows.all(func(r): return r.get_child(0).texture != null) and perk_rows.any(func(r): return r.tooltip_text.begins_with("Cleave: "))
+			and not inv.details.perks_label.visible)
 	inv.hide_screen()
 	for m in party.members:
 		m.perk_choices.clear()

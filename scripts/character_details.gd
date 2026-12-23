@@ -20,7 +20,8 @@ var party: Node
 var rows := {}  # key -> {"row": HBoxContainer, "value": Label}
 var condition_label: Label
 var perks_title: Label
-var perks_label: Label  # Each unlocked perk's name and line (7i.4), or "None yet" until level 3.
+var perks_label: Label  # "None yet" until the first perk (level 3).
+var perks_list: VBoxContainer  # A row a perk: its PixelLab icon and name, what it does in the row's tooltip.
 
 
 func _ready() -> void:
@@ -52,6 +53,10 @@ func _ready() -> void:
 	perks_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	perks_label.custom_minimum_size.x = WIDTH - 16.0
 	col.add_child(perks_label)
+	perks_list = VBoxContainer.new()
+	perks_list.add_theme_constant_override("separation", 2)
+	perks_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(perks_list)
 
 
 func _label(text: String, colour: Color) -> Label:
@@ -123,12 +128,27 @@ func refresh(a_party: Node, slot: int) -> void:
 	condition_label.add_theme_color_override("font_color", TEXT if lines[0] == "Well" else WORSE)
 
 	var perks: Array = party.perks_of(m) if party.has_method("perks_of") else []
-	var perk_lines := []  # Names only, one a line (five at level 17); what each does is in the tooltip.
-	var perk_tips := []
-	for perk in perks:
-		perk_lines.append(perk.display_name)
-		perk_tips.append("%s: %s" % [perk.display_name, perk.text])
-	perks_label.text = "\n".join(perk_lines) if not perk_lines.is_empty() else "None yet"
-	perks_label.tooltip_text = "\n".join(perk_tips)
-	perks_label.mouse_filter = Control.MOUSE_FILTER_STOP if not perk_tips.is_empty() else Control.MOUSE_FILTER_IGNORE
-	perks_label.add_theme_color_override("font_color", TITLE if not perk_lines.is_empty() else MUTED)
+	perks_label.text = "None yet"
+	perks_label.visible = perks.is_empty()
+	perks_label.add_theme_color_override("font_color", MUTED)
+	for c in perks_list.get_children():
+		perks_list.remove_child(c)
+		c.queue_free()
+	for perk in perks:  # Five at most (level 17): icon and name, the rule in the tooltip.
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		row.mouse_filter = Control.MOUSE_FILTER_STOP
+		row.tooltip_text = "%s: %s" % [perk.display_name, perk.text]
+		var icon := TextureRect.new()
+		icon.texture = perk.icon
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE  # The 32 px art in a 16-unit box: 1:1 at 1280x720.
+		icon.stretch_mode = TextureRect.STRETCH_SCALE
+		icon.custom_minimum_size = Vector2(16, 16)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(icon)
+		var name_label := _label(perk.display_name, TITLE)
+		name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		name_label.custom_minimum_size.x = WIDTH - 36.0
+		row.add_child(name_label)
+		perks_list.add_child(row)
