@@ -40,6 +40,10 @@ const Rewind := preload("res://scripts/debug/rewind.gd")  # PROTOTYPE: hold Back
 var rewind: Node
 ## Polymorph All (data/debug/polymorph_all.tres): every monster in sight turns into a chicken for a while. A test room spell only:
 ## added to the spellbook while the room's tools live, as Rewind is, and the book given back as it was when they go.
+## A stand-in class ability (C.2): the Fighter can hobble the monster in front while the room's tools live.
+const TEST_ABILITY := "res://data/debug/test_ability.tres"
+const TEST_ABILITY_CLASS := "res://data/party/fighter.tres"
+var _class_abilities: Array[Resource] = []
 const POLYMORPH_SPELL := "res://data/debug/polymorph_all.tres"
 const SPELLBOOK := "res://data/items/spellbook.tres"
 var _book_spells: Array[Resource] = []
@@ -96,12 +100,18 @@ func _ready() -> void:
 	var with_polymorph: Array[Resource] = book.spells.duplicate()
 	with_polymorph.append(load(POLYMORPH_SPELL))
 	book.spells = with_polymorph  # (Every spellbook is this one resource.)
+	var able: Resource = load(TEST_ABILITY_CLASS)
+	_class_abilities = able.abilities
+	var with_test: Array[Resource] = able.abilities.duplicate()
+	with_test.append(load(TEST_ABILITY))
+	able.abilities = with_test  # (Every Fighter is this one resource.)
 	_stock_backpacks.call_deferred()  # (Deferred: the party gives out its starting kit in its own _ready.)
 	_say("Test room. H shows the debug keys.")
 
 
 func _exit_tree() -> void:
 	if _book_changed:
+		load(TEST_ABILITY_CLASS).abilities = _class_abilities
 		load(SPELLBOOK).spells = _book_spells  # Polymorph All (and Rewind) leave the book with the room.
 
 

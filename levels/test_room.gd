@@ -465,6 +465,7 @@ const STATIONS := [
 	{"name": "Monster pacing", "cell": Vector2i(10, 31), "facing": 3},
 	{"name": "Floor drains", "cell": Vector2i(6, 14), "facing": 3},
 	{"name": "Held monster", "cell": Vector2i(28, 36), "facing": 2},
+	{"name": "Abilities", "cell": Vector2i(28, 36), "facing": 2},  # The held monsters' room: click the round mark by the Fighter's name for the test ability.
 	{"name": "Slime swarm", "cell": Vector2i(34, 41), "facing": 1},
 	{"name": "Light and dark", "cell": Vector2i(12, 33), "facing": 2},
 	{"name": "Sealed pen", "cell": Vector2i(28, 26), "facing": 3},

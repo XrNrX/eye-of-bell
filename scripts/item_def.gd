@@ -239,3 +239,12 @@ func can_throw() -> bool:
 
 static func allowed_in_armour(item_type: Type) -> bool:
 	return item_type == Type.ARMOUR
+
+
+## What kind of thing using it on yourself is, for a hero who refuses some (CharacterDef.refuses): "potion", "scroll" or "".
+func use_kind() -> String:
+	if type != Type.CONSUMABLE or is_food():
+		return ""
+	if heal_amount > 0 or mana_amount > 0:
+		return "potion"
+	return "scroll" if spell_damage_max > 0 or scroll_spell != null or revive_percent > 0 else ""

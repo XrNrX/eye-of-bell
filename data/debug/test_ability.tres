@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spell_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/statuses/slowed.tres" id="2_slowed"]
+
+[resource]
+script = ExtResource("1_def")
+display_name = "Test Hobble"
+sound = "trap_snap"
+mana_cost = 0
+reach = 1
+applies_status = ExtResource("2_slowed")
+status_seconds = 8.0
+recast_seconds = 2.0
+uses_per_rest = 3

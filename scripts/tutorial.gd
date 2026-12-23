@@ -43,6 +43,7 @@ const TIPS := {
 	"inventory": ["PACKS AND STATS", "Click a portrait, or press I, to open a hero's pack.\nPress C for their character sheet."],
 	"enemy": ["A MONSTER!", "Left-click a hero's weapon (the box beside their portrait) to attack.\nThe top two heroes fight up close. The two behind throw, shoot or cast.\nEach must recover before striking again."],
 	"spells": ["MAGIC", "Click the spellbook in {name}'s hand, then pick a spell. It strikes whatever is ahead. Spells use mana (the lower bar)."],
+	"ability": ["WHAT {name} CAN DO", "Click the round mark beside {name}'s name for the things only they can do."],
 	"hurt": ["{target} IS HURT", "Click the holy symbol in {name}'s hand, choose Heal, then click {target}'s portrait."],
 	"potion": ["{target} IS HURT", "Press the number key of a quick slot holding food or a potion, or Shift+right-click one in the pack to use it."],
 	"dead": ["{target} HAS FALLEN", "A Scroll of Resurrection brings them back. Pick one up and click their portrait with it."],
@@ -193,6 +194,10 @@ func due() -> Dictionary:
 			for h in m.hands.size():
 				if m.is_alive() and m.hands[h] != null and m.hands[h].def.resource_path.ends_with("spellbook.tres"):
 					return {"id": "spells", "names": {"name": m.name()}, "outline": _hand(m, h)}
+	if met_enemy and not enemy and not seen("ability"):
+		for m in party.members:
+			if m.is_alive() and not m.def.abilities.is_empty() and _panel(m.slot).has("ability_button"):
+				return {"id": "ability", "names": {"name": m.name()}, "outline": [_panel(m.slot).ability_button.get_global_rect()]}
 	if holding:
 		picked_up = true
 		if cursor.held.def.type != ItemDef.Type.KEY and not seen("holding"):

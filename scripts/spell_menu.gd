@@ -29,7 +29,7 @@ var rows := []  # [{button, spell, icon, name, cost}]
 var mana_label: Label
 
 
-func setup(a_party: Node, a_caster: int, spells: Array) -> void:
+func setup(a_party: Node, a_caster: int, spells: Array, heading := "SPELLS") -> void:
 	party = a_party
 	caster = a_caster
 	var box := StyleBoxTexture.new()
@@ -51,7 +51,7 @@ func setup(a_party: Node, a_caster: int, spells: Array) -> void:
 	var head := HBoxContainer.new()
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(head)
-	head.add_child(_label("SPELLS", HEADING, true))
+	head.add_child(_label(heading, HEADING, true))
 	mana_label = _label("", COST, false)
 	mana_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	head.add_child(mana_label)
@@ -133,11 +133,16 @@ func _process(_delta: float) -> void:
 func refresh() -> void:
 	var m = party.member(caster)
 	if m != null:
-		mana_label.text = "MANA %d" % floori(m.mana)
+		mana_label.text = "MANA %d" % floori(m.mana) if party.stats(m).max_mana > 0 else ""
 	for r in rows:
 		var wait: float = party.spell_wait_left(caster, r.spell)  # SpellDef.recast_seconds: the cost shows the seconds left instead.
-		var ok: bool = party.can_afford(caster, r.spell) and wait <= 0.0
+		var uses: int = party.uses_left(m, r.spell)  # SpellDef.uses_per_rest: -1 when it is not counted.
+		var ok: bool = party.can_afford(caster, r.spell) and wait <= 0.0 and uses != 0
 		r.cost.text = "%dS" % ceili(wait) if wait > 0.0 else str(party.spell_cost(m, r.spell))  # (Thrift, Arcane surge.)
+		if uses >= 0 and wait <= 0.0:
+			r.cost.text = "REST" if uses == 0 else "x%d" % uses
+		elif r.spell.mana_cost == 0 and wait <= 0.0:
+			r.cost.text = ""
 		r.button.disabled = not ok
 		r.name.add_theme_color_override("font_color", TEXT if ok else TEXT_OFF)
 		r.cost.add_theme_color_override("font_color", COST if ok else TEXT_OFF)

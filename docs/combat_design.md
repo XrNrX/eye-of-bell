@@ -46,7 +46,7 @@ Shared (`data/monster_ai.tres`): `max_flankers` 1, `step_seconds` 0.3 (the step 
 | `stops_moving` | no steps; the move clock pauses | yes |
 | `stops_attacking` | no blows or wind-up; the attack clock pauses, a swing in progress is cancelled and starts again from the top when it is free | yes |
 | `freezes_animation` | the sprite holds the frame it was showing | yes |
-| `move_time_scale`, `attack_time_scale` | slower moves or attacks (2.0 = half speed): for "slowed" later | 1.0 |
+| `move_time_scale`, `attack_time_scale` | slower moves or attacks (2.0 = half speed): `slowed` | 1.0 |
 | `damage_per_second` | HP lost per second in whole points, the source hero named as the killer: for "poisoned" later | 0 |
 | `helpless` | heroes' blows get their `CharacterDef.helpless_crit` | yes |
 | `tint`, `icon` | a faint colour on the sprite; an icon beside the health bar (and the bar stays up while it lasts) | pale blue; a padlock |
@@ -76,6 +76,20 @@ A monster that dies while held is not "released" (no signal, no shatter). Status
 - **Banter** (`data/banter.json`): `monster_held` (the Mage, the first time only: "It worked! It actually... ahem. As expected."), `hit_held` (the Thief stabbing a held monster: "Hold still. Good lad."), `status_resisted` and `monster_released`.
 - Every status source puts a status on through `Monster.try_status(status, seconds, source)`, which reads the tier table: the spell now, a bear trap or anything else later.
 - **Test room:** the "Held monster" station (a skeleton, a skeleton guard and a slime); 9 holds the monster in front without a roll or mana, 0 frees every held monster.
+
+**Slowed** (`data/statuses/slowed.tres`, C.2): steps and blows at half speed. Tier row 100 / 100 / 60 / 30%, tiers 3 and 4 for half the time. Nothing in the game uses it yet: the Spellsword's frost and the Ranger's Hamstring will.
+
+## Class abilities (C.2)
+
+- A class's own abilities are `SpellDef` files listed on it (`CharacterDef.abilities`), cast from the round mark beside the hero's name, which takes the place of the little scroll there (the name still opens the sheet). They need nothing in a hand. The Cleric and Mage keep the holy symbol and the spellbook.
+- They follow the spell rules: mana, the hero's one action wait, the recast wait, tiers and resists, nothing spent when it cannot take effect.
+- **Uses per rest** (`SpellDef.uses_per_rest`): that many times between camps, shown as "x3" in the list, then "REST". Saved. Making camp gives them back.
+- **Refusals:** a class may refuse to use potions or scrolls on themselves (`CharacterDef.refuses`: the Barbarian both; food is fine, and someone else can still heal them), or never hold a weapon (`no_weapons`) or wear armour or a shield (`no_armour`): the Monk, who may hold a torch.
+- **Dodge** (`CharacterDef.dodge`, the Monk's 0.15): a blow that would have landed misses that often. Nimble adds to it.
+
+### The flinch rule
+
+When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does to one that fears fire: it loses the blow it was winding up, its next comes later, and it gives a tile if it can. Tiers 1 and 2 only; tiers 3 and 4, bosses and wall monsters stand their ground. No perk uses it yet.
 
 ## Mana
 

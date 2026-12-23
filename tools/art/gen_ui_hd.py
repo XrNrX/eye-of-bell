@@ -132,6 +132,11 @@ def slot(size, kind, seed):
     return img
 
 
+def ability():
+    """The round mark beside a hero's name that opens their class abilities: a 32x32 PixelLab piece, shown at 16 units."""
+    return PAL.snap(Image.open(PIECES / "ability.png").convert("RGBA"))
+
+
 def build():
     os.environ["ART_OVERWRITE_IMPORTED"] = "1"
     written = []
@@ -142,6 +147,7 @@ def build():
     written.append(save_png(slot(80, "iron", 1), "ui/handslot.png"))
     written.append(save_png(slot(72, "iron", 2), "ui/quickslot.png"))
     written.append(save_png(slot(72, "stone", 3), "ui/quickslot_empty.png"))
+    written.append(save_png(ability(), "ui/ability.png"))
     return written
 
 

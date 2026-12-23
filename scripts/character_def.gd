@@ -26,6 +26,14 @@ extends Resource
 ## The class's perks (PerkDef, data/perks/), each unlocked at its own level (roadmap 7i.4; Party.perk_value reads them).
 @export var perks: Array[Resource] = []
 
+## What the class can do by itself (SpellDef files): the round button beside the hero's name lists them (Party.ABILITY_HAND).
+@export var abilities: Array[Resource] = []
+## Kinds of item this hero will not use on themselves (ItemDef.use_kind): "potion", "scroll". The Barbarian.
+@export var refuses := PackedStringArray()
+@export var no_weapons := false  # The Monk: no weapon ever goes in a hand (a torch may)...
+@export var no_armour := false   # ...nor armour or a shield on them.
+@export var dodge := 0.0         # Chance (0 to 1) that a monster's landed blow finds nobody there. The dodge perks add to it.
+
 @export_group("Levelling")
 ## What a level gives (Levelling.gains), as HeroStats field -> amount: at every level, and on top at levels 2, 6, 10... and 4, 8, 12...
 @export var gains_each := {}

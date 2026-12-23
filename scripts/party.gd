@@ -89,6 +89,7 @@ var god_mode := false  # Debug (the test room's G key): monsters' blows land on 
 ## Backpack size and hand-slot count, shared by every member (see inventory_screen.gd).
 const BACKPACK_SIZE := 12
 const HAND_SLOTS := 2
+const ABILITY_HAND := -1  # The "hand" a class ability is cast from (cast, spells_in, cast_refusal): CharacterDef.abilities, no item needed.
 ## The classes of a save made before there was a choice, by hero_index.
 const READY_MADE := ["fighter", "cleric", "thief", "mage"]
 
@@ -356,6 +357,8 @@ func _on_camp_perks() -> void:  # The once-between-camps perks come back.
 	for m in members:
 		DungeonMap.flags.erase("perk.unbroken.%d" % m.hero_index)
 		DungeonMap.flags.erase("perk.miracle.%d" % m.hero_index)
+		for spell in m.def.abilities:
+			DungeonMap.flags.erase(_uses_flag(m, spell))
 
 
 ## Give a living hero up to `amount` HP, never above their maximum. `source` says what did it ("food", "potion",
@@ -1459,6 +1462,8 @@ func cast_refusal(slot: int, hand: int) -> String:
 		return ""
 	if m.shaken_left > 0.0 and m.def.magic == ItemDef.Magic.DIVINE:
 		return "%s is too shaken to pray." % m.name()
+	if hand == ABILITY_HAND:
+		return ""
 	var stack = m.hands[hand]
 	if stack == null or stack.def.type != ItemDef.Type.FOCUS:
 		if m.def.magic == ItemDef.Magic.DIVINE:
@@ -1469,11 +1474,23 @@ func cast_refusal(slot: int, hand: int) -> String:
 	return ""
 
 
-## The spells the FOCUS in this hand offers this hero (empty if they can't use it).
+## The spells the FOCUS in this hand offers this hero (empty if they can't use it), or with ABILITY_HAND what their class can do.
 func spells_in(slot: int, hand: int) -> Array:
 	if cast_refusal(slot, hand) != "":
 		return []
+	if hand == ABILITY_HAND:
+		return member(slot).def.abilities if member(slot) != null else []
 	return member(slot).hands[hand].def.spells
+
+
+## How often this hero may still use an ability before the next camp (SpellDef.uses_per_rest); -1 when it is not counted.
+func uses_left(m: Member, spell: Resource) -> int:
+	return maxi(0, spell.uses_per_rest - int(DungeonMap.flag(_uses_flag(m, spell), 0))) if spell.uses_per_rest > 0 else -1
+
+
+## The run flag (saved) that counts them. Cleared at a camp (_on_camp_perks).
+func _uses_flag(m: Member, spell: Resource) -> String:
+	return "ability.%s.%d" % [spell.resource_path.get_file().get_basename(), m.hero_index]
 
 
 ## False while this hero must wait before casting this spell again (SpellDef.recast_seconds).
@@ -1489,6 +1506,8 @@ func spell_wait_left(slot: int, spell: Resource) -> float:
 
 
 func _start_recast(m: Member, spell: Resource) -> void:
+	if spell.uses_per_rest > 0:
+		DungeonMap.set_flag(_uses_flag(m, spell), int(DungeonMap.flag(_uses_flag(m, spell), 0)) + 1)
 	if spell.recast_seconds > 0.0:
 		m.spell_wait[spell] = spell.recast_seconds * (1.0 - perk_value(m, "recast_faster"))  # Quick study.
 
@@ -1548,6 +1567,9 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 		return false
 	if not spell_ready(slot, spell):
 		_say("%s is not ready yet." % spell.display_name)
+		return false
+	if uses_left(m, spell) == 0:
+		_say("%s must wait for a rest." % spell.display_name)
 		return false
 	if not can_afford(slot, spell):
 		_say("Not enough mana.")
@@ -1702,7 +1724,7 @@ func cast(slot: int, hand: int, spell: Resource, target_slot := -1) -> bool:
 		buff_cast.emit(slots, spell.effect)
 	elif spell.target != SpellDef.Target.AHEAD:
 		_fx(spell.effect)
-	var focus = m.hands[hand]
+	var focus = m.hands[hand] if hand != ABILITY_HAND else null
 	if spell.light_seconds > 0.0:
 		get_tree().call_group("spell_effects", "holy_pulse")  # STAND-IN look: the holy pulse, until Holy Light has its own PixelLab effect.
 	if focus != null and focus.def.magic == ItemDef.Magic.DIVINE and spell.effect in ["heal", "bless"]:
@@ -2034,7 +2056,16 @@ func hand_refusal(stack: RefCounted) -> String:
 func can_equip(m: Member, def: Resource) -> bool:
 	if def.type == ItemDef.Type.FOCUS and def.magic != m.def.magic:
 		return false
+	if m.def.no_weapons and def.type == ItemDef.Type.WEAPON:
+		return false
+	if m.def.no_armour and def.type in [ItemDef.Type.ARMOUR, ItemDef.Type.SHIELD]:
+		return false
 	return not (m.class_id() in def.cant_use)
+
+
+## The line when a hero will not use such a thing on themselves (CharacterDef.refuses).
+func refusal_text(m: Member, def: Resource) -> String:
+	return "%s won't %s the %s." % [m.name(), "drink" if def.use_kind() == "potion" else "read", def.display_name.to_lower()]
 
 
 ## Why this hero can't hold or wear it (class rules only, dead or alive), or "".
@@ -2310,6 +2341,9 @@ func use_quick(slot: int, index: int) -> Dictionary:
 	if stack.def.is_light() or not quick_accepts(stack):  # A light, or what a light swapped out of the hand: swap back.
 		return {"used": _swap_with_hand(m, index), "message": "", "close": false}
 	if stack.def.can_throw():
+		if not can_equip(m, stack.def):  # (The Monk throws no daggers.)
+			_say(class_refusal(m, stack.def))
+			return nothing
 		if m.cooldown_left > 0.0:
 			return nothing
 		return {"used": _do_throw(m, {"where": "quick", "index": index}), "message": "", "close": false}
@@ -2317,6 +2351,9 @@ func use_quick(slot: int, index: int) -> Dictionary:
 		if m.cooldown_left > 0.0:
 			return nothing
 		return {"used": _set_trap(m, {"where": "quick", "index": index}), "message": "", "close": false}
+	if stack.def.use_kind() in m.def.refuses:
+		_say(refusal_text(m, stack.def))
+		return nothing
 	if stack.def.revive_percent > 0:  # Pick who to raise: the HUD enters target mode and calls revive_from_quick.
 		if fallen().is_empty():
 			_say("The scroll needs the fallen.")
@@ -2600,6 +2637,8 @@ func use_item(slot: int, def: Resource) -> Dictionary:
 				else "Click a fallen hero's portrait with it."}
 	if not m.is_alive():
 		return {"used": false, "message": "%s is dead." % m.name(), "close": false}
+	if def.use_kind() in m.def.refuses:
+		return {"used": false, "message": refusal_text(m, def), "close": false}
 	if def.is_oil:
 		return _oil_weapon(m)
 	if def.is_food():
@@ -3245,8 +3284,9 @@ func take_hit_from(monster: Node) -> void:
 	# The hero's effective stats, so Shield (and later armour) counts.
 	var result := CombatRules.resolve_attack(monster.scaled(), stats(m), monster.def.crit_chance, CombatRules.MONSTER_CRIT_MULT)
 	var dodged := false
-	if result.hit and perk_value(m, "dodge") > 0.0 and CombatRules.rng().randf() < perk_value(m, "dodge"):
-		result.hit = false  # Nimble: the blow finds nobody there.
+	var dodge: float = m.def.dodge + perk_value(m, "dodge")
+	if result.hit and dodge > 0.0 and CombatRules.rng().randf() < dodge:
+		result.hit = false  # A light-footed class, or Nimble: the blow finds nobody there.
 		result.crit = false
 		dodged = true
 	var shielded := 0

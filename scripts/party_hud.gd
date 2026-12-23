@@ -31,6 +31,7 @@ const HAND_SIZE := Vector2(36, 36)
 const NAME_HOVER := Color(0.961, 0.812, 0.502)    # Palette torch_300: the name brightens to this on hover.
 const NAME_NORMAL := Color(0.92, 0.89, 0.82)
 const HOVER_BRIGHT := Color(1.22, 1.2, 1.15)      # Portraits, hands and quick slots brighten a little on hover.
+const ABILITY_ICON := "res://art/ui/ability.png"
 const SCROLL_ICON := preload("res://art/ui/name_scroll.png")
 const HAND_FRAME := preload("res://art/ui/handslot.png")
 const HINT_UP := Color(0.525, 0.651, 0.447)     # Palette slime_300: better (the palette has no pure green; the arrow and number say it too).
@@ -172,6 +173,10 @@ func _process(_delta: float) -> void:
 			sweep.visible = m.is_alive() and m.cooldown_left > 0.0
 			sweep.value = (m.cooldown_left / total) * 100.0
 		p.mana_bar.value = m.mana
+		p.ability_button.visible = not m.def.abilities.is_empty()  # It takes the scroll's place (the name opens the sheet too).
+		p.scroll_button.visible = not p.ability_button.visible
+		p.ability_button.disabled = cooling_down(m)
+		p.ability_button.modulate = HAND_COOLING if p.ability_button.disabled else HAND_READY
 		p.level_mark.visible = party.level_up_ready(m)
 		p.points_mark.visible = m.points > 0
 		_update_equip_hint(m, p, cursor)
@@ -189,7 +194,10 @@ func _process(_delta: float) -> void:
 			_end_revive()
 	# Close the pop-up / target mode if the caster died or the item left their hand.
 	for state in [menu_owner, pending]:
-		if not state.is_empty() and party.action_for(state.caster, state.hand) != party.Act.SPELLS:
+		if state.is_empty():
+			continue
+		var can: bool = party.member(state.caster).is_alive() if state.hand == party.ABILITY_HAND else party.action_for(state.caster, state.hand) == party.Act.SPELLS
+		if not can:
 			cancel_casting()
 
 
@@ -493,10 +501,27 @@ func _on_hand(slot: int, hand: int) -> void:
 	_open_menu(slot, hand)
 
 
+func cooling_down(m) -> bool:
+	return m.cooldown_left > 0.0 or not m.is_alive()
+
+
+## The round button beside a hero's name: what their class can do (CharacterDef.abilities), in the spell list's frame. Again closes it.
+func _on_abilities(slot: int) -> void:
+	var was_open: bool = menu != null and menu_owner.caster == slot and menu_owner.hand == party.ABILITY_HAND
+	cancel_casting()
+	if was_open or cooling_down(party.member(slot)):
+		return
+	var why: String = party.cast_refusal(slot, party.ABILITY_HAND)
+	if why != "":
+		get_tree().call_group("hud", "show_message", why)
+		return
+	_open_menu(slot, party.ABILITY_HAND)
+
+
 ## `spells` overrides the hero's spell list (for tests).
 func _open_menu(slot: int, hand: int, spells: Array = []) -> void:
 	menu = SpellMenu.new()
-	menu.setup(party, slot, spells if not spells.is_empty() else party.spells_in(slot, hand))
+	menu.setup(party, slot, spells if not spells.is_empty() else party.spells_in(slot, hand), "SPELLS" if hand != party.ABILITY_HAND else "ABILITIES")
 	menu.chosen.connect(_on_spell_chosen)
 	# Preferred: beside the caster's panel, on the view's side of it (so it never covers a panel), level with the panel's top.
 	# The popup layer keeps it on screen and clear of the minimap, trying below and to the left of the map if that spot is covered.
@@ -1324,6 +1349,23 @@ func _make_panel(m) -> Dictionary:
 			get_tree().call_group("inventory", "show_screen", pos, true))
 	_make_hoverable(scroll_button, scroll_button)
 	name_row.add_child(scroll_button)
+	var ability_button := TextureButton.new()  # The same size and place as the scroll; the art is 32 px, 1:1 at 1280x720.
+	ability_button.custom_minimum_size = Vector2(16, 10)
+	var ability_icon := TextureRect.new()  # Overhangs its 10 unit row, as the scroll's art does.
+	ability_icon.texture = load(ABILITY_ICON)
+	ability_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ability_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ability_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ability_icon.position = Vector2(0, -3)
+	ability_icon.size = Vector2(16, 16)
+	ability_button.add_child(ability_icon)
+	ability_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	ability_button.focus_mode = Control.FOCUS_NONE
+	ability_button.tooltip_text = "Abilities"
+	ability_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ability_button.pressed.connect(_on_abilities.bind(pos))
+	_make_hoverable(ability_button, ability_icon)
+	name_row.add_child(ability_button)
 	outer.add_child(name_row)
 	outer.add_child(body)
 	name_labels.append(name_label)
@@ -1360,7 +1402,7 @@ func _make_panel(m) -> Dictionary:
 		hands_row.add_child(hand)
 		hands.append(hand)
 
-	return {"root": root, "box": box, "name_label": name_label, "portrait": portrait, "buff_ring": buff_ring, "ring_style": ring, "shaken": shaken, "food_mark": food_mark, "hands": hands,
+	return {"root": root, "box": box, "name_label": name_label, "scroll_button": scroll_button, "ability_button": ability_button, "portrait": portrait, "buff_ring": buff_ring, "ring_style": ring, "shaken": shaken, "food_mark": food_mark, "hands": hands,
 		"equip_hint": equip_hint, "level_mark": level_mark, "points_mark": points_mark, "hp_bar": hp_bar, "mana_bar": mana_bar, "quick": quick_slots}
 
 

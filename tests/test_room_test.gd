@@ -1066,6 +1066,7 @@ func _check_pacing(tools: Node, press: Callable, player: Node) -> void:
 	check("9 holds the monster in front", target.has_status("held"))
 	press.call(KEY_0)
 	check("0 frees every held monster", not target.has_status("held"))
+	await _check_abilities(target)
 	for n in get_nodes_in_group("monsters"):
 		n.free()
 	# The item table: right-click the pile in front for the loot pop-up.
@@ -1614,3 +1615,61 @@ func _check_fake_level_up(tools: Node, press: Callable) -> void:
 	check("fake level-up: every class went through the one template (%s)" % ", ".join(seen), seen.size() == 4 and not screen.visible)
 	check("fake level-up: nobody really levelled", party.members.map(func(m): return m.level) == levels and party.members.map(func(m): return m.base.max_hp) == hp)
 
+
+## Class abilities (C.2) with the stand-in the room gives the Fighter: the round mark beside the name, the list, a cast with nothing
+## in hand, the uses per rest, the recast wait, the slowed status and the flinch.
+func _check_abilities(target: Node) -> void:
+	var party: Node = get_first_node_in_group("party")
+	var hud: Node = root.find_child("PartyHud", true, false)
+	var f = party.members.filter(func(m): return m.class_id() == "fighter")[0]
+	var other = party.members.filter(func(m): return m.class_id() == "cleric")[0]
+	var spell: Resource = load("res://data/debug/test_ability.tres")
+	f.cooldown_left = 0.0
+	target.max_hp_override = 500
+	target.hp = 500
+	target.attack_cooldown = 50.0
+	await process_frame
+	await process_frame
+	var button: Control = hud.panels[f.slot].ability_button
+	check("abilities: the mark shows for the Fighter, in the scroll's place", button.is_visible_in_tree() and not hud.panels[f.slot].scroll_button.visible)
+	check("abilities: a hero without any keeps the scroll", not hud.panels[other.slot].ability_button.visible and hud.panels[other.slot].scroll_button.visible)
+	check("abilities: the panel is no taller", hud.panels[f.slot].root.size == hud.panels[other.slot].root.size and hud.panels[f.slot].portrait.global_position.y == hud.panels[other.slot].portrait.global_position.y)
+	var click := func(at: Vector2):
+		for down in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = down
+			e.position = at
+			e.global_position = at
+			root.push_input(e, true)
+	click.call(button.get_global_rect().get_center())
+	await process_frame
+	await process_frame
+	check("abilities: a click opens the list", hud.menu != null and hud.menu_owner.hand == party.ABILITY_HAND)
+	if hud.menu == null:
+		return
+	check("abilities: it lists the class's own, with the uses left", hud.menu.rows.size() == 1 and hud.menu.rows[0].cost.text == "x3" and hud.menu.get_global_rect().encloses(hud.menu.rows[0].cost.get_global_rect()))
+	click.call(hud.menu.rows[0].button.get_global_rect().get_center())
+	await process_frame
+	check("abilities: choosing it casts it with nothing in hand", target.has_status("slowed") and f.cooldown_left > 0.0 and hud.menu == null)
+	check("abilities: slowed takes steps and blows at half speed", target._status_scale("move_time_scale") == 2.0 and target._status_scale("attack_time_scale") == 2.0)
+	check("abilities: one use is spent, and it waits to recharge", party.uses_left(f, spell) == 2 and party.spell_wait_left(f.slot, spell) > 0.0)
+	for i in 2:
+		f.cooldown_left = 0.0
+		f.spell_wait.clear()
+		party.cast(f.slot, party.ABILITY_HAND, spell)
+	f.cooldown_left = 0.0
+	f.spell_wait.clear()
+	check("abilities: a fourth is refused until a rest", party.uses_left(f, spell) == 0 and not party.cast(f.slot, party.ABILITY_HAND, spell) and f.cooldown_left == 0.0)
+	party._on_camp_perks()
+	check("abilities: a camp brings them back", party.uses_left(f, spell) == 3)
+	check("abilities: another hero cannot cast it", not party.cast(other.slot, party.ABILITY_HAND, spell))
+	target.remove_status("slowed", false)
+	# The flinch rule: any tier 1 or 2 monster, never a tougher one or a boss.
+	var was: Resource = target.def
+	target._swinging = true
+	target.attack_cooldown = 0.1
+	check("flinch: a skeleton loses its swing, though it does not fear fire", not was.fears_fire and not target.recoil(target.cell) and target.flinch(target.cell) and not target._swinging and target.attack_cooldown > 0.5)
+	target.def = load("res://data/monsters/troll.tres")
+	check("flinch: a troll stands its ground", not target.flinch(target.cell))
+	target.def = was

@@ -831,7 +831,21 @@ func _bleed(kind: String, big: bool) -> void:
 ## lost, its next blow comes LightConfig.recoil_delay later, and it backs off one tile, straight away from `from_cell`, if that tile
 ## is free and it can move. Returns whether it stepped back.
 func recoil(from_cell: Vector2i) -> bool:
-	if dying or not def.fears_fire:
+	return _back_off(from_cell) if def.fears_fire else false
+
+
+## A perk makes it flinch (docs/combat_design.md "The flinch rule"): what a torch does to a monster that fears fire, for any monster of
+## tier 1 or 2. Tougher ones, bosses and wall monsters stand their ground. Returns whether it flinched.
+func flinch(from_cell: Vector2i) -> bool:
+	if dying or def.tier > 2 or def.boss or def.wall_monster:
+		return false
+	_back_off(from_cell)
+	return true
+
+
+## It loses the blow it was winding up and gives ground if it can. Returns whether it stepped back.
+func _back_off(from_cell: Vector2i) -> bool:
+	if dying:
 		return false
 	var c: Resource = LightConfig.get_config()
 	_swinging = false

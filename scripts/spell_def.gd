@@ -34,3 +34,13 @@ enum Target { AHEAD, HERO, PARTY }  # First monster ahead / one hero you pick / 
 @export var applies_status: Resource  # AHEAD: a StatusDef put on the target for status_seconds (Hold Monster), rolled against
 @export var status_seconds := 0.0     # the tier table (data/tiers.tres) for the monster's tier. No damage unless damage_max is set.
 @export var status_radius := 0  # Above 0: the status goes on EVERY monster the party can see within this many tiles (Polymorph All), not one ahead.
+
+@export_group("Class abilities")
+## An ability is a spell listed on the class (CharacterDef.abilities) instead of on a FOCUS item. See docs/design/new_classes_plan.md.
+@export var uses_per_rest := 0   # Above 0: this many times between camps, whatever its mana (Party.uses_left).
+# Not read by anything yet: each is built with its class.
+@export var song := ""           # The Bard's (C.8): a song that plays until it is stopped or the mana runs out: "marching", "supper", "patience".
+@export var shape := ""          # The Druid's (C.14): the shape it changes the caster into: "bear", "wolf".
+@export var enchantment := ""    # The Spellsword's (C.13): what it puts on the weapon in hand: "fire", "frost", "shock".
+@export var uses_corpse := false # The Necromancer's (C.10): needs a corpse on the tile in front, and uses it up...
+@export var raises_dead := false # ...to raise it as a minion.

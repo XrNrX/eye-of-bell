@@ -194,7 +194,7 @@ Work down this list. It comes from Fable's expansion design (docs/design/expansi
 11. ~~Foundations Step 11~~ (done), then Phase 7g (Legendaries; 7g.1 is done)
 12. A balance pass and the next demo: the whole floor three times (rushing, thorough, careless with light)
 13. ~~Phase 8b (Party screen)~~ (done)
-14. Phase C (New classes): C.0 and C.1 are done, C.2 next
+14. Phase C (New classes): C.0 to C.2 are done, C.3 next
 
 Any time: 7b.8 (Dead weight), the webbed camp check (in Leftovers), 7f.3 to 7f.5 (more banter), VFX.10 and VFX.11, E.6 (Editor: curse zones, puzzles and ambushes, once 7e and 7d exist), E.7 (donjon import), Phase 7m (Rewind). Later: Phase 9.
 
@@ -1758,7 +1758,7 @@ Resting, levelling, curse zones, oil, the grab and the party screen are built, s
 
 - [x] C.0 Class plan refresh: numbers and perk ladders
 - [x] C.1 Roles and the class picker
-- [ ] C.2 Class abilities and the ability button
+- [x] C.2 Class abilities and the ability button
 - [ ] C.3 Banter groundwork and the new voices
 - [ ] C.4 Corpses
 - [ ] C.5 Minions and the third row

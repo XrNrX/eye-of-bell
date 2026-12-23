@@ -456,3 +456,6 @@ Art for a planned slimy level, not in the game yet. Every kept piece was made wi
 
 ## New class portraits (C.1, 23 Dec 2026, 0 generations)
 - Placeholder: the eight new classes borrow the older classes' second and third portraits (`data/party/<class>.tres`): Barbarian and Monk the Fighter's, Druid and Paladin the Cleric's, Ranger and Bard the Thief's, Necromancer and Spellsword the Mage's. To be replaced in C.6.
+
+## The ability mark (C.2, 23 Dec 2026, 1 generation)
+- `tools/art/pieces/ui_hd/ability.png` (32x32): `create_image_pixflux`, seed 11, a round iron medallion with a gold star; snapped to the palette by `gen_ui_hd.ability()` into `art/ui/ability.png`, shown at 16 units beside a hero's name.

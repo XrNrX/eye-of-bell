@@ -35,6 +35,7 @@ crit_base = 4
 finesse_crit = 0
 helpless_crit = 10
 spell_crit = 0
+refuses = PackedStringArray("potion", "scroll")
 gains_each = {"max_hp": 7}
 gains_second = {"attack": 1}
 gains_fourth = {"defence": 1}

@@ -47,6 +47,7 @@ func _init() -> void:
 	for four in NEW:
 		await _check_party(four)
 	await _check_older_save()
+	_check_rules()
 	print("\n%d failed" % fails)
 	for path in [Settings.path, SaveGame.path]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
@@ -184,6 +185,27 @@ func _check_party(four: Array) -> void:
 
 
 ## A save with no classes is the ready-made four, even over another party; one with a class nobody knows is refused.
+## The Barbarian's refusals and the Monk's bare hands, called with a party that has them in positions 0 (rules, not looks).
+func _check_rules() -> void:
+	var party := get_first_node_in_group("party")
+	var m = party.members[0]
+	var was: Resource = m.def
+	m.def = load("res://data/party/barbarian.tres")
+	m.hp = 5
+	for file in ["healing_potion", "scroll_holy_light"]:
+		var r: Dictionary = party.use_item(0, load("res://data/items/%s.tres" % file))
+		check("the Barbarian refuses the %s: %s" % [file, r.message], not r.used and "won't" in r.message and r.message.length() <= 55 and m.hp == 5)
+	check("but eats", party.use_item(0, load("res://data/items/stale_bread.tres")).used)
+	m.def = load("res://data/party/monk.tres")
+	var blocked := ["long_sword", "dagger", "bow", "slingshot", "darts", "leather_armour", "threadbare_robes", "shield"]
+	check("the Monk takes no weapon, armour or shield", blocked.all(func(f): return not party.can_equip(m, load("res://data/items/%s.tres" % f))))
+	check("but holds a torch", party.can_equip(m, load("res://data/items/torch.tres")))
+	check("the Monk dodges 15%, nobody else by class", ClassList.find("monk").dodge == 0.15 and READY_MADE.all(func(id): return ClassList.find(id).dodge == 0.0))
+	m.def = was
+	m.food_left = 0.0
+	m.hp = party.stats(m).max_hp
+
+
 func _check_older_save() -> void:
 	var party := get_first_node_in_group("party")
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(party.save_state()))
