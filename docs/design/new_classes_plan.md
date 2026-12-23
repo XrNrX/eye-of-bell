@@ -1,7 +1,8 @@
 # Eight new classes: the plan
 
 Revised 18 Nov 2026 to fit `docs/design/expansion_design.md` (first written 15 Nov). A design document only: no code
-has been written for any of it.
+has been written for any of it. **Brought up to date 23 Dec 2026 (step C.0)** with 20 levels, ability points and the perk ladder:
+section 3 is new, and sections 1, 4 and 5 are corrected where the game has moved on.
 
 **The rule: four roles, three classes each.** The party is always four heroes, one per role. A slot's role never
 changes; the class inside it can. Every party therefore has a healer to be smug, a front-liner to be hit, a sneak to be
@@ -21,7 +22,7 @@ New Game is still one click: the ready-made four are already chosen.
 
 1. Decisions
 2. Roles in the data and on the party screen
-3. Stats: the 8b formulas, level 1, levels and perks
+3. Stats: level 1, scores, gains, the perk ladders, items, what is not built
 4. The classes: abilities, numbers and how each meets the existing systems
 5. Things that would be unfair, and what this plan does about them
 6. Banter
@@ -60,11 +61,12 @@ Eleven questions, all answered.
 
 - **"Epic" and "career pivot" are banned or modern words** in `docs/tone.md` (section 3, rule 4). The Bard writes a
   *ballad*, and the Spellsword calls it *a change of calling*.
-- **There are no goblins.** "This is Gerald. Gerald was a goblin." becomes "This is {minion}. {minion} was a {was}.",
-  where `{was}` is whatever the corpse was ("a skeleton guard").
+- **Minions are named by what they were.** "This is Gerald. Gerald was a goblin." becomes "This is {minion}. {minion} was a {was}.",
+  where `{was}` is whatever the corpse was ("skeleton guard", and since December "goblin" too).
 - **The Paladin is never the Cleric's straight man**, because they share the healer role (decision 7).
 - **Fear and stagger do not exist and are not planned.** The Barbarian's rage resists the grab instead, as the brief
   suggests, and the Paladin's aura is +1 defence.
+- **The Paladin's Smite is called Judgement** (23 Dec): Smite is now a Cleric perk.
 
 ---
 
@@ -82,7 +84,7 @@ Eleven questions, all answered.
 - **The role decides the starting kit's shared part.** The healer slot always starts with the lit torch and two
   candles, whoever the healer is, because the light economy (expansion design section 2) assumes the party has them.
   The class adds its own gear.
-- **The tests keep the ready-made four**, so the 192 smoke checks still mean what they meant. A new
+- **The tests keep the ready-made four**, so the smoke checks still mean what they meant. A new
   `tests/classes_test.gd` builds parties with each new class.
 
 **On the party screen (8b.2's screen, with a class choice per slot)**
@@ -101,83 +103,264 @@ The addendum to the 8b page of `expansion_design.md` says the same, shorter.
 
 ## 3. Stats
 
-### The 8b formulas, per class
-
-The formula table in expansion design 8b stands. Each class says which score feeds it:
-
-| Class | Key score (needs 9+) | Attack from | Mana from | Special |
-|---|---|---|---|---|
-| Fighter | Strength | Strength | - | |
-| Barbarian | Strength | Strength | - | HP takes 3 x the Constitution modifier, not 2 |
-| Monk | Dexterity | Dexterity | - | Defence takes up to +2 from Dexterity, not +1 |
-| Cleric | Wisdom | Strength | 2 x Wisdom | |
-| Druid | Wisdom | Strength | 2 x Wisdom | |
-| Paladin | Strength | Strength | 1 x Wisdom | |
-| Thief | Dexterity | Dexterity | - | |
-| Ranger | Dexterity | Dexterity | - | |
-| Bard | Charisma | Dexterity | 2 x Charisma | |
-| Mage | Intelligence | Strength | 2 x Intelligence | |
-| Necromancer | Intelligence | Strength | 2 x Intelligence | |
-| Spellsword | Intelligence | Strength | 1 x Intelligence | |
-
-**Charisma's job (monsters hit the lowest)** now does useful work: the Bard's key score makes monsters pass him by,
-and a Barbarian who rolled low Charisma draws the blows, which is what a tank wants. Each ready-made hero's scores give
-modifiers of 0 where they count, so an untouched hero plays as the table below says.
+*Redone 23 Dec 2026 (step C.0). The first version used the 8b modifier table, 5 levels and one or two perks a class. The game now
+has 20 levels, 5 ability points a level, rolled scores and a perk ladder; the rules are `docs/combat_design.md` "Levelling",
+"Ability scores and points", "The perk ladder" and "The party screen". Nothing here is built.*
 
 ### Level 1
 
-Today's four from expansion design section 2, then the new eight. Seconds per action is 2.0 - 0.15 x speed (at least
-0.8): speed 2 is 1.70, 3 is 1.55, 4 is 1.40.
+The existing four as they are in the game, then the new eight. Seconds per action is 2.0 - 0.15 x speed (at least 0.8). Crit is the
+class's base plus (Dexterity - 10), as now.
 
-| Role | Class (hero) | HP | Atk | Def | Speed | Bare hands | Mana | Crit base | Helpless crit | Starts with |
+| Role | Class (hero) | HP | Atk | Def | Speed | Bare hands | Mana | Crit | Held crit | Starts with |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Front | Fighter (Brannoc) | 30 | 4 | 4 | 3 | 2-8 | 0 | 4 | 10 | nothing |
-| Front | **Barbarian (Hrolf)** | 36 | 4 | 2 | 3 | 2-8 | 0 | 5 | 10 | nothing |
-| Front | **Monk (Tam)** | 24 | 4 | 5 | 4 | 3-8 | 0 | 8 | 15 | nothing (and never anything) |
-| Healer | Cleric (Brother Felix) | 24 | 3 | 3 | 2 | 2-6 | 10 | 3 | 8 | holy symbol, torch, 2 candles |
-| Healer | **Druid (Morwen)** | 22 | 2 | 2 | 2 | 1-6 | 10 | 3 | 8 | torch, 2 candles |
-| Healer | **Paladin (Ser Aldric)** | 28 | 4 | 4 | 2 | 2-8 | 6 | 5 | 10 | torch, 2 candles |
-| Sneak | Thief (Wren) | 18 | 3 | 2 | 4 | 1-6 | 0 | 8 | 25 | 6 darts, dagger |
-| Sneak | **Ranger (Marra)** | 20 | 3 | 2 | 3 | 1-6 | 0 | 8 | 15 | bow, 12 arrows, dagger |
-| Sneak | **Bard (Odo)** | 18 | 2 | 2 | 3 | 1-4 | 10 | 3 | 8 | dagger |
-| Caster | Mage (Fennick) | 14 | 1 | 1 | 2 | 1-4 | 12 | 1 | 8 | spellbook |
-| Caster | **Necromancer (Aubrey)** | 16 | 1 | 1 | 2 | 1-4 | 12 | 1 | 8 | dagger |
-| Caster | **Spellsword (Corwin)** | 22 | 3 | 3 | 3 | 2-6 | 6 | 5 | 10 | dagger |
+| Front | Fighter (Brannoc) | 30 | 4 | 4 | 3 | 1-6 | - | 5% | 10 | shield |
+| Front | **Barbarian (Hrolf)** | 40 | 4 | 2 | 3 | 2-7 | - | 5% | 10 | nothing |
+| Front | **Monk (Tam)** | 24 | 4 | 5 | 4 | 2-7 | - | 10% | 15 | nothing (and never anything) |
+| Healer | Cleric (Brother Felix) | 24 | 3 | 3 | 2 | 2-6 | 10 | 3% | 8 | holy symbol, torch, 2 candles |
+| Healer | **Druid (Morwen)** | 22 | 2 | 2 | 2 | 1-6 | 10 | 3% | 8 | torch, 2 candles |
+| Healer | **Paladin (Ser Aldric)** | 28 | 4 | 4 | 2 | 1-6 | 6 | 4% | 10 | torch, 2 candles |
+| Sneak | Thief (Wren) | 18 | 3 | 2 | 4 | 1-6 | - | 14% | 25 | 6 darts, dagger, empty quiver |
+| Sneak | **Ranger (Marra)** | 20 | 3 | 2 | 3 | 1-6 | - | 11% | 15 | bow, quiver with 12 arrows, dagger |
+| Sneak | **Bard (Odo)** | 18 | 2 | 2 | 3 | 1-4 | 10 | 4% | 8 | dagger |
+| Caster | Mage (Fennick) | 14 | 1 | 1 | 2 | 1-4 | 12 | 3% | 8 | spellbook, dagger |
+| Caster | **Necromancer (Aubrey)** | 16 | 1 | 1 | 2 | 1-4 | 12 | 3% | 8 | dagger |
+| Caster | **Spellsword (Corwin)** | 22 | 3 | 3 | 3 | 2-6 | 6 | 5% | 10 | dagger |
 
-Nobody new starts with a weapon that lies on floor 1 (the war hammer, the mace, the swords), so no class takes a find
-away from the floor. The Ranger's bow is the exception: it is his whole point, and the floor's bow becomes a spare.
+Changed from the first version: the Barbarian has 40 HP, not 36, because the Fighter now starts with a shield; bare hands are lower
+all round to match the Fighter's 1-6; the Ranger's arrows come in a quiver (it did not exist).
 
-**Is each role fair to itself?** Against a skeleton (attack 3), a hero's hit chance taken is 60 + 5 x (3 - defence):
+Nobody new starts with a weapon that lies on floor 1 (the war hammer, the mace, the swords), so no class takes a find away from the
+floor. The Ranger's bow is the exception: it is the whole point of the class, and the floor's bow becomes a spare.
 
-- **Front.** Effective HP (HP divided by the chance to be hit): Fighter 30 / 55% = 55; Barbarian 36 / 65% = 55; Monk
-  24 / (50% x 85% after dodging) = 56. Even. The Fighter is best with gear (a long sword and leather armour take him to
-  67), the Barbarian best in a burst (rage) but cannot drink potions, the Monk best with nothing and can never improve
-  by finding things. Their damage at level 1 is close: about 2.3, 2.3 and 2.8 a second bare-handed, with the Fighter
-  ahead once he holds a long sword (3.2).
-- **Healer.** The Cleric heals most and fastest (Heal, 4-10 for 4 mana) and has Bless. The Druid heals more per mana
-  but slowly, and can become a tank or a scout. The Paladin heals least (Lay on Hands, once a rest) but is a second
-  front-liner and gives the whole party +1 defence, which takes about a tenth off every blow it receives.
-- **Sneak.** The Thief crits and sets traps. The Ranger shoots best and warns of what is ahead. The Bard does little
-  damage but makes the other three better.
-- **Caster.** The Mage has the big spells (Fireball, Hold Monster). The Necromancer turns corpses into bodies and
-  armour. The Spellsword is half a fighter and half a caster.
+### Ability scores
 
-### Levels and perks (7i style)
+The ready-made scores. A rolled or spent point counts from these, by the same steps as today. The **first key score** must be 9 or
+more when rolling. An odd score gets a remark when a point goes into it.
 
-The existing four are in expansion design section 2. The new eight, in the same shape:
+| Class | Str | Dex | Con | Int | Wis | Cha | Key scores | Odd scores |
+|---|---|---|---|---|---|---|---|---|
+| Barbarian | 15 | 11 | 16 | 7 | 8 | 9 | Strength, Constitution | Intelligence, Wisdom |
+| Monk | 12 | 15 | 12 | 9 | 13 | 7 | Dexterity, Strength | Intelligence, Wisdom |
+| Druid | 11 | 11 | 12 | 10 | 15 | 9 | Wisdom, Strength | Intelligence |
+| Paladin | 14 | 9 | 13 | 8 | 11 | 13 | Strength, Wisdom | Intelligence |
+| Ranger | 11 | 16 | 12 | 9 | 11 | 8 | Dexterity, Constitution | Intelligence, Wisdom |
+| Bard | 9 | 13 | 10 | 12 | 8 | 16 | Charisma, Dexterity | Intelligence, Wisdom |
+| Necromancer | 8 | 11 | 10 | 16 | 11 | 11 | Intelligence, Constitution | Strength |
+| Spellsword | 12 | 12 | 11 | 14 | 8 | 10 | Intelligence, Strength | Wisdom |
 
-| | Each level | Level 2 | Level 3 (perk) | Level 4 | Level 5 (perk, floor 2) |
+**What a score does** is the built table for everybody, with these readings:
+
+- **Strength** works on a Monk's fists and a Druid's paws as on any melee blow. Not on bows.
+- **Intelligence** (Necromancer, Spellsword; +1 mana, +1 mana, +1 spell damage): the spell damage goes on Life Drain, and on each
+  enchanted blow and Magic Missile. A Barbarian, Monk or Ranger gets nothing from it.
+- **Wisdom** (Druid, Paladin; +1 mana, +1 mana, +1 healing): the healing goes on the Poultice and Lay on Hands.
+- **Charisma** is different for the **Bard only**: +1 mana, +1 mana, songs 5% stronger, in turn (at most 13 steps: 65%). For the Bard
+  it no longer moves blows to somebody else. `Levelling.score_gains` needs a third kind of magic beside arcane and divine.
+
+### Level gains (1 to 20)
+
+"Every level" applies at each one. The level 2 extras come again at 6, 10, 14, 18, the level 4 extras at 8, 12, 16, 20, as now.
+
+| Class | Every level | Level 2 (6, 10...) | Level 4 (8, 12...) | Grows by itself |
+|---|---|---|---|---|
+| Barbarian | +7 HP | +1 attack | +1 defence | the rage bar fills by share of HP, so it keeps pace |
+| Monk | +5 HP | +1 attack | +1 defence | fists: +1 top every 2nd level, +1 bottom every 4th (3-9 at level 5, 7-17 at 20) |
+| Druid | +4 HP, +2 mana | - | +1 defence | bear and wolf: +1 attack at 2, 6...; +1 damage and the defence above at 4, 8... |
+| Paladin | +5 HP, +1 mana | +1 attack | +1 defence | Lay on Hands: +2 HP a level |
+| Ranger | +4 HP | +1 attack | +1 attack | shots: +1 damage every 2nd level |
+| Bard | +4 HP, +2 mana | +1 attack | +1 defence | songs last longer as mana grows |
+| Necromancer | +3 HP, +3 mana | - | +1 defence | minions are raised from monsters that match the party's level |
+| Spellsword | +5 HP, +1 mana | +1 attack | +1 defence | enchanted blows grow with Intelligence |
+
+The gains table is keyed by class id today (`Levelling.GAINS`, `KEY_SCORES`, `ODD_SCORES`). C.1 moves all three onto
+`CharacterDef`, so a new class is one data file.
+
+### Is each role fair to itself?
+
+Worked out against monsters at the party's level. Effective HP is HP divided by the chance to be hit. Level 5 has 20 points in
+Strength; level 20 has 40 in Strength and 40 in Constitution. The Fighter and Barbarian have a long sword and leather armour, the
+Fighter a shield; at level 1 nobody has found anything.
+
+| Front line | Level 1, skeleton | Level 5, guard | Level 20, guard |
+|---|---|---|---|
+| Fighter: effective HP / damage a second | 67 / 1.7 | 120 / 7.0 | 460 / 12.6 |
+| Barbarian (raging) | 62 / 2.1 (3.2) | 105 / 7.0 (10.4) | 355 / 12.6 (18.9) |
+| Monk | 56 / 2.5 | 90 / 7.3 | 408 / 17.6 |
+
+The Fighter is the wall. The Barbarian hits hardest in bursts and cannot drink. The Monk starts ahead, is level by 5, and pulls ahead
+again only against a Fighter still holding a floor 1 sword at level 20 (with the Azure Brand the Fighter does about 18).
+
+| Sneak, damage a second at a skeleton | Level 1 | Level 5 | Level 20 |
+|---|---|---|---|
+| Thief, dagger / bow | 2.3 / 3.4 | 3.0 / 4.5 | 16.6 / 5.5 |
+| Ranger, bow | 3.4 | 5.9 | 12.9 |
+
+Without the shot growth above, a bow would do the same 3-9 at level 20 as at level 1. **The Thief's thrown and shot weapons have
+that problem today**: not part of this plan, but worth a balance step of its own.
+
+- **Healer.** The Cleric heals most and fastest and has Bless, Holy Light and Turn Undead. The Druid heals more for each mana but
+  slowly, and can be a tank or a scout. The Paladin heals least but is a second front-liner with an aura.
+- **Bard.** Little damage; makes the other three better. Mana returns at 1 every 6 s and a song drains 1 every 3 s, so level 1's 10
+  mana plays for a minute. The first plan's Encore (half the drain) would have equalled the return: a song that never ends, from
+  level 3. It is a quarter now: about 3 minutes at level 3.
+- **Caster.** The Mage has the big spells. The Necromancer turns corpses into bodies and armour. The Spellsword is half a fighter.
+
+### The perk ladders (agreed 23 Dec 2026)
+
+One perk at level 3, a pick of two at 5, 9, 13 and 17: 9 a class, 72 in all, as the built four have. The rule is the text shown in the
+game (54 characters or fewer); the line is what the hero says on learning it (40 or fewer). "Built" means an effect key the game
+already reads.
+
+**The flinch rule** (Open hand, Roar, Sour note): the monster loses the blow it is winding up and steps back if it can, which is what a
+torch does to a slime today (`Monster.recoil`). Tiers 1 and 2 only: a troll, a mini-boss or a boss never flinches.
+
+**Barbarian (Hrolf)**
+
+| Level | Perk | Rule | Line | How | From |
 |---|---|---|---|---|---|
-| Barbarian | +7 HP | +1 attack | **Blood up:** every fight starts with half a rage bar | +1 defence | Unstoppable: rage lasts twice as long |
-| Monk | +4 HP, fists +1 (top of the range) | +1 defence | **Still water:** dodges 25% of blows, not 15% | +1 defence, fists +1 (bottom) | Open hand: a counter knocks the monster back a tile |
-| Druid | +4 HP, +2 mana | - | **Deep roots:** a poultice heals 18 over 12 s, not 12 | +1 defence | Old growth: a shape lasts twice as long |
-| Paladin | +6 HP, +1 mana | +1 attack | **Steadfast:** Lay on Hands twice a rest | +1 defence | Beacon: the aura is +2 defence |
-| Ranger | +4 HP | +1 attack | **Keen nose:** tracking reaches 3 tiles, and the tiles to each side | +1 attack | Volley: every third arrow costs nothing |
-| Bard | +4 HP, +2 mana | +1 attack | **Encore:** songs drain half as fast | +1 defence | Crescendo: songs work a quarter better |
-| Necromancer | +3 HP, +3 mana | - | **Dear departed:** a minion rises with all of the monster's HP, not half | +1 defence | A third minion |
-| Spellsword | +5 HP, +1 mana | +1 attack | **Spellstrike:** learns Magic Missile | +1 defence | Twin edge: two enchantments at once |
+| 3 | Blood up | Every fight starts with half a rage bar. | "Already angry. Saves time." | `rage_start` 0.5 on `fight_started` | plan |
+| 5 | Unstoppable | Rage lasts half as long again. | "I stop when it stops." | `rage_longer` 0.5 | plan (was twice as long) |
+| 5 | Wide swing | Raging blows do half to a monster beside the target. | "They stood too close. Both of them." | `rage_splash` 0.5, on Cleave's neighbour search | new |
+| 9 | Thick hide | Every blow taken does 15% less. | "It hit me. I noticed. Barely." | `blow_soak` 0.15 in `take_hit_from` | new |
+| 9 | Red feast | Each kill heals a twentieth of full HP. | "Killing is good for me. I checked." | `kill_heal` 0.05 on the killer | new |
+| 13 | Bad temper | Rage fills half as fast again. | "Everything is annoying now." | `rage_fill` 0.5 | new |
+| 13 | Roar | When rage ignites, monsters beside the party flinch. | "I shouted. They heard." | `rage_flinch` 1, the flinch rule below | new |
+| 17 | Too angry to die | While raging, no blow takes the last hit point. | "Dying can wait. I am busy." | `rage_undying` 1 in `Party.hurt` | new |
+| 17 | Berserk | Raging blows do double, not half as much again. | "I hit it. Then I hit it properly." | `rage_damage` 0.5 added to the 1.5 | new |
 
-The Monk's fists by level: 3-8, 3-9, 3-10, 4-11, 4-12. His defence: 5, 6, 6, 7, 7.
+**Monk (Tam)**
+
+| Level | Perk | Rule | Line | How | From |
+|---|---|---|---|---|---|
+| 3 | Still water | Dodges one blow in four, not one in seven. | "The blow passes. I remain." | `dodge` 0.10 (built, for Nimble) on the class's 0.15 | plan |
+| 5 | Open hand | A counter makes the monster flinch. | "I only showed it the way out." | `counter_flinch` 1, the flinch rule below | plan (was a knock-back) |
+| 5 | Quiet breath | Out of a fight, heals 2% of full HP every 5 s. | "The body mends. I let it." | `calm_heal` 0.02 in `Party._process` | new |
+| 9 | Iron fist | Fists ignore 3 points of a monster's defence. | "Armour is only a worry you wear." | `ignore_defence` 3 in `_attack_mods` | new |
+| 9 | Two hands | One landed blow in five strikes twice. | "One hand. Then the other. Simple." | `double_strike` 0.2 in `_melee` | new |
+| 13 | Reed | Blows that land do a fifth less. | "The reed bends. So do I." | `blow_soak` 0.2 | new |
+| 13 | Echo | Counters do half as much damage again. | "It struck itself. I helped." | `counter_more` 0.5 | new |
+| 17 | Pressure point | A critical hit holds the monster for 2 s. | "There. Now it can rest." | `crit_holds` 2, through `try_status` | new |
+| 17 | No mind | Dodges one more blow in ten. | "I was not there. I rarely am." | `dodge` 0.10 | new |
+
+**Druid (Morwen)**
+
+| Level | Perk | Rule | Line | How | From |
+|---|---|---|---|---|---|
+| 3 | Deep roots | Poultices heal half as much again. | "Older root. Fouler taste. Works." | `heal_more` 0.5 (built, for Firm hand) | plan |
+| 5 | Old growth | A shape lasts twice as long. | "The fur can stay. I like the fur." | `shape_longer` 1.0 | plan |
+| 5 | Bitter root | A poultice heals 4 at once, and no sickness for 60 s. | "If it burns, it's working. Hush." | `poultice_cure` 60, `poultice_now` 4 | new |
+| 9 | Thick fur | As a bear, blows do a fifth less. | "Hit the bear. See what it does." | `bear_soak` 0.2 | new |
+| 9 | Long teeth | As a wolf, +15 crit. | "Teeth first. Questions never." | `wolf_crit` 15 | new |
+| 13 | Thornskin | A blow on a hero wearing a poultice hurts the striker. | "Even the medicine bites back." | `thorns` 4 (+1 every fourth level) | new |
+| 13 | Second skin | Changing shape costs no mana and no wait. | "Two legs. Four legs. Keep up." | `free_shape` 1 | new |
+| 17 | Overgrowth | A poultice also goes on the most hurt other hero. | "It spreads. Good things do." | `poultice_second` 1 | new |
+| 17 | Wild heart | In a shape, a quarter of the damage dealt heals. | "I ate what the curse left." | `shape_drain` 0.25 | new |
+
+**Paladin (Ser Aldric)**
+
+| Level | Perk | Rule | Line | How | From |
+|---|---|---|---|---|---|
+| 3 | Steadfast | Lay on Hands can be used twice between rests. | "I have a little more to give." | `lay_more` 1 | plan |
+| 5 | Beacon | The aura gives +2 defence, not +1. | "Stand by me. All of you." | `aura_more` 1 | plan |
+| 5 | Zeal | Judgement lasts for two landed blows. | "Once was not enough. Forgive me." | `judgement_blows` 1 | new |
+| 9 | Stand between | Takes half of any blow on a hero under a quarter HP. | "Hit me instead. I insist." | `guard_weak` 0.5 in `take_hit_from` | new |
+| 9 | Open hands | Lay on Hands heals half as much again. | "Take it. Please. It's yours." | `heal_more` 0.5 (built) | new |
+| 13 | Clear conscience | While the Vow holds, +10% to hit. | "I slept well. It helps the aim." | `vow_hit` 10 in `_attack_mods` | new |
+| 13 | Make amends | A broken Vow mends itself after 60 s. | "I was wrong. I can do better." | `vow_mends` 60 | new |
+| 17 | In your place | Once between camps, takes a killing blow for another. | "Let it be me. I mean that." | `take_death` 1, a run flag as Miracle's | new |
+| 17 | Dawn | Judgement also burns the cursed and undead within 2. | "There. Light enough for everyone." | `judgement_burst` 1: its bonus, on each undead or cursed | new |
+
+**Ranger (Marra)**
+
+| Level | Perk | Rule | Line | How | From |
+|---|---|---|---|---|---|
+| 3 | Keen nose | Tracking reaches 3 tiles, and to each side. | "Wet stone. Old blood. Lunch." | `track_more` 1 | plan |
+| 5 | Volley | Every third shot costs nothing. | "Found one in my boot." | `free_shot` 3 in `_fire` | plan |
+| 5 | Long eye | Shots fly 6 tiles, not 4. | "It thinks it's far away." | `shot_range` 2 in `_fire` | new |
+| 9 | Hamstring | A critical shot slows the monster for 4 s. | "Slow meat is easy meat." | `crit_slows` 4, through `try_status` | new |
+| 9 | First arrow | A shot at an unhurt monster does half as much again. | "The first one's free. For me." | `opening_shot` 0.5 in `perk_damage` | new |
+| 13 | Camp cook | Food heals the whole party half as much again. | "Don't ask. Chew. Swallow." | `food_more` 0.5, a `party_perk_value` | new |
+| 13 | Waste nothing | Every arrow and stone can be picked up again. | "That arrow's had six lives. Seven." | `ammo_back` 1 | new |
+| 17 | Bodkin | Shots ignore 4 points of a monster's defence. | "There's always a gap. Wait for it." | `ignore_defence_shot` 4 | new |
+| 17 | Two strings | One shot in four sends a second after it. | "Two's company. Mostly for them." | `double_shot` 0.25 | new |
+
+**Bard (Odo)**
+
+| Level | Perk | Rule | Line | How | From |
+|---|---|---|---|---|---|
+| 3 | Encore | Songs drain mana a quarter slower. | "They wanted more. I heard them." | `song_cheaper` 0.25 (1 mana every 4 s) | plan (was half as fast) |
+| 5 | Crescendo | Songs work a quarter better. | "Louder. It hides the wrong notes." | `song_power` 0.25 | plan |
+| 5 | Rousing chorus | While a song plays, the party has +5% to hit. | "All together now. On the beat." | `song_hit` 5, a `party_perk_value` | new |
+| 9 | Sour note | Once a fight, starting a song makes monsters flinch. | "That one was for them." | `song_flinch` 1, beside the party | new |
+| 9 | Hearty supper | The supper song also heals 1% of full HP every 5 s. | "A song you can almost chew." | `song_heal` 0.01 | new |
+| 13 | Understudy | A quarter of the blows meant for the Bard miss. | "My part tonight is the curtain." | `dodge` 0.25 (built) | new |
+| 13 | Deep lungs | Mana returns a quarter faster. | "I can hold this note for days." | `mana_faster` 0.25 (built) | new |
+| 17 | Medley | Two songs can play at once, each draining mana. | "Two tunes. One genius." | `songs` 1 | new |
+| 17 | Finale | Ending a song of 20 s or more: party +10 crit, 8 s. | "And they all died. Curtain." | `finale` 10 | new |
+
+**Necromancer (Aubrey)**
+
+| Level | Perk | Rule | Line | How | From |
+|---|---|---|---|---|---|
+| 3 | Dear departed | A minion rises with full HP, not half. | "You look so much better, dear." | `minion_hp` 0.5 | plan |
+| 5 | Long goodbye | Minions last twice as long. | "Stay a little. It's early." | `minion_longer` 1.0 | new |
+| 5 | Second helping | Life Drain heals for all it takes, not half. | "Would you mind if I had more?" | `drain_more` 0.5 | new |
+| 9 | Good posture | Minions do a quarter more damage. | "Shoulders back. There. Lovely." | `minion_damage` 0.25 | new |
+| 9 | Keepsakes | Corpses last twice as long. Raising costs 2 less. | "I never could throw one out." | `corpse_longer` 1.0, `cheap_raise` 2 | new |
+| 13 | Marrow | Bone Armour lasts twice as long. | "It's only bone. You have some too." | `bone_longer` 1.0 | new |
+| 13 | Parting gift | A minion that falls hurts every monster beside it. | "They do so hate to leave quietly." | `minion_burst` 10 (+1 a level above 13) | new |
+| 17 | One of the family | A minion that falls gets up once, at half HP. | "Up again? Oh, well done, you." | `minion_again` 0.5 | new |
+| 17 | Shared cup | Life Drain also takes half from a second monster. | "One each. It's only polite." | `drain_second` 0.5, on `Party._chain` | new |
+
+**Spellsword (Corwin)**
+
+| Level | Perk | Rule | Line | How | From |
+|---|---|---|---|---|---|
+| 3 | Spellstrike | Learns Magic Missile. | "I did pass one exam." | `learns` (a spell file) on the ability list | plan |
+| 5 | Long edge | Enchantments last twice as long. | "It hasn't gone out. I checked twice." | `enchant_longer` 1.0 (8 blows or 40 s) | new |
+| 5 | Crib notes | Enchanting takes no time and costs 1 less mana. | "I wrote it on the hilt." | `free_enchant` 1 (no action wait), `cheap_enchant` 1 | new |
+| 9 | Live wire | Shock also strikes a monster beside the target. | "It jumped. I meant it to jump." | `shock_jump` 0.5 of the blow | new |
+| 9 | Black ice | +15 crit against a slowed monster. | "Cold makes them brittle. Page nine." | `slowed_crit` 15 in `_attack_mods` | new |
+| 13 | Wildfire | Fire leaves the monster burning for 4 s. | "The guard hated this one." | `fire_burns` 4 s: the built `burning` status | new |
+| 13 | Old drill | +2 defence while the blade is enchanted. | "They drilled us in the rain. Useful." | `enchant_defence` 2 in `Party.stats` | new |
+| 17 | Twin edge | Two enchantments at once. | "Two failures. One good sword." | `enchants` 1 | plan |
+| 17 | Full marks | A landed enchanted blow gives back 1 mana. | "Finally. Somebody tell my tutor." | `mana_on_hit` 1 | new |
+
+**What became of the first plan's 16 perks:** 15 are here, three of them changed (Unstoppable, Open hand, Encore).
+**"A third minion" is dropped**, because the screen has two spare panels.
+
+**Checked for free lunches.** Two Bard perks touch mana; Encore and Deep lungs together still drain a little faster than mana returns,
+so no song is endless until mana is deep. Full marks pays back up to 4 mana for an enchantment that cost 3: at level 17 a Spellsword stops running
+dry, and that is the perk. Too angry to die needs a full bar and lasts 10 s (15 with Unstoppable). Hit stays 10-95%, crit 40% (60 on a
+held monster).
+
+### Who may use what
+
+`ItemDef.cant_use` for the new classes, checked against every file in `data/items`. An item not listed is open to all.
+
+| Item | Refused by today | Add |
+|---|---|---|
+| Spellbook | everyone but the Mage (its magic is arcane) | **necromancer, spellsword**: both are arcane, and would otherwise get all five of the Mage's spells |
+| Holy symbol | everyone but the Cleric (divine) | **druid, paladin**, for the same reason |
+| Shield | cleric, thief, mage | barbarian, monk, druid, ranger, bard, necromancer, spellsword (so: Fighter and Paladin) |
+| Leather armour | mage | monk, necromancer |
+| Wool robes | fighter, thief | barbarian, monk, paladin, ranger, bard, spellsword |
+| Azure Brand | cleric, mage | monk, druid, necromancer |
+
+`Party.can_equip` compares only the kind of magic for a spellbook or symbol before it looks at `cant_use`, so the list is enough. The
+Monk also has the no-weapons and no-armour flags, so a later item cannot slip past the list.
+
+### What leans on something not built yet
+
+| Waiting for | Who | Until then |
+|---|---|---|
+| Ambushes (7d) | Ranger (tracking never sees one), Bard (no song starts in the build-up), the ambush lines | Nothing to do: no ambush exists. The test room's stand-in plays the lines. |
+| The giant hand (7d) | Barbarian, Monk, Druid, Bard, Necromancer | **The tentacled horror's grab is built** and takes its place: see the Barbarian. It is in the test room only. |
+| Rest interruptions (7h.4) | Necromancer (a minion on watch halves them) | Bedroll rests are never broken by a roll, so the watch does nothing. Say so on the ability, or leave it out until 7h.4. |
+| Grudge, Penitent's Mace, the Unquenchable (7g) | Barbarian, Monk, Druid, Paladin | Their lines and rules wait for the items. The Azure Brand exists and follows the table above. |
+| Fallen adventurers (7j) | Ranger, Necromancer ("remains") | Nothing. |
+| The `slowed` status | Ranger (Hamstring), Spellsword (Frost) | The status system supports it; only the file and its tier row are missing. **Move it into C.2**, since the Ranger comes before the Spellsword. |
 
 ---
 
@@ -196,7 +379,8 @@ grab (7d), resting (7h), levelling (7i), the legendaries (7g) and fallen adventu
 ### Barbarian (front line)
 
 **Rage.** A rage bar sits where a caster's mana bar is, in blood red.
-- It fills 5 points for each HP he loses and 10 for each monster he kills (full is 100: about 20 HP of hurt).
+- It fills by the share of his full HP he loses (half his HP fills it: 20 HP at level 1) and 10 for each kill. Full is 100.
+  Counted by share, not by the point, or two blows would fill it at level 20.
 - At full it **ignites for 10 seconds**: his blows do half as much damage again, and **he cannot be grabbed** (below).
   Then the bar is empty.
 - Out of a fight it drains 5 points a second.
@@ -206,8 +390,9 @@ grab (7d), resting (7h), levelling (7i), the legendaries (7g) and fallen adventu
 Food, heals from the healer, and a Scroll of Resurrection read over his corpse by someone else all work.
 
 **How he meets the systems**
-- **The grab.** While raging, the giant hand cannot take him; it takes another front-row hero, or nobody if he stands
-  alone. If the hand already holds someone, his first raging blow on it makes it let go.
+- **The grab.** While he rages, no tentacle can drag the party (the Fighter's Stand fast does the same), and rage igniting
+  while the party is held breaks the grip at once (`Party.release_grab("broken")`). When the giant hand comes (7d), it cannot
+  take him either.
 - **Tentacles and lock-ins** still hold the party in place, raging or not (see section 5, item 3).
 - **Light.** He fights the dark like anyone: -10 to hit with no light on his tile.
 - **Resting** empties the bar. **Levelling:** Blood up at 3.
@@ -218,7 +403,7 @@ Food, heals from the healer, and a Scroll of Resurrection read over his corpse b
 **No weapons, no armour.** Two new class flags, checked wherever the Fighter's are. He may carry a torch or candle:
 a light is not a weapon, and a Monk who cannot hold a light leaves the party in the dark.
 
-**Fists and defence rise with level** (section 3's table).
+**Fists rise with level** (section 3).
 
 **Dodge and counter.** 15% of blows that would have landed on him miss instead ("{name} sways aside."). If the
 attacker is in front of the party and he is in the front row, he strikes back at once for his fists' damage, a
@@ -232,7 +417,7 @@ him ("LIGHT PACK"), and a single item can still go to him; the banter carries th
 - **Hold Monster:** his counter on a held monster gets his helpless crit (15).
 - **Resting** changes nothing for him. **Levelling** is where all his power comes from.
 - **Grudge** he refuses: a line from each of them.
-- **Leather armour** cannot go on him (refused at the slot, as `cant_use` refuses it for the Mage today).
+- **Armour and shields** cannot go on him (refused at the slot, as `cant_use` refuses leather for the Mage today).
 
 ### Druid (healer)
 
@@ -252,6 +437,8 @@ different portrait, her own HP carried over, hands become paws: **no casting, no
 | Bear | 4 | 6 | 3-9 | 2 | The tank |
 | Wolf | 4 | 3 | 2-6 | 5 (1.25 s) | Smells monsters as the Ranger tracks them; no -10 in the dark |
 
+These are level 1 numbers; they grow with her (section 3), and Strength points work on paws.
+
 **How she meets the systems**
 - **Light.** **Changing stows any light she holds** (it stops burning, keeping its time; section 5, item 6). The wolf
   ignores the dark's -10; the bear does not.
@@ -264,18 +451,20 @@ different portrait, her own HP carried over, hands become paws: **no casting, no
 
 A fighter who heals a bit. No Heal, no Bless, no holy symbol.
 
-**Lay on Hands** (no mana, a hero): heals 12 HP. Once per rest (7h); twice at level 3. Refused on the Necromancer.
+**Lay on Hands** (no mana, a hero): heals 12 HP, +2 for each level above 1, plus his Wisdom. Once per rest (7h); twice with
+Steadfast. Refused on the Necromancer.
 
 **Aura.** While he lives and his Vow holds, every hero has +1 defence. It adds to Shield.
 
-**Smite** (2 mana): his next landed melee blow within 10 seconds does +4 to 8 against an undead or cursed monster,
-+1 to 2 against anything else.
-- Two new `MonsterDef` flags: `undead` (skeleton, skeleton guard, the Warden) and `cursed` (slime, acid slime, the
-  Warden, tentacles, the giant hand). The plague rat is neither.
+**Judgement** (2 mana): his next landed melee blow within 10 seconds does +4 to 8 against an undead or cursed monster,
++1 to 2 against anything else. The bonus grows by 1 every second level.
+- `MonsterDef.undead` is built (skeleton, skeleton guard, zombie; never a boss). A new flag `cursed`: every slime, the giant slug,
+  the tentacled horror, the Warden, and the giant hand when it comes. Rats, goblins, the shaman, the knight, the spider and the
+  troll are neither.
 - **The holy flash also burns every minion in the party for 3**, wherever it stands (the brief's "including the
   Necromancer's minions"; minions are allies, so this is the only way he hits them).
-- Cast with a corrupted wall in front, Smite purifies it as a Bless would; cast with nothing in front, it makes the
-  curse-zone pocket (section 5, item 1).
+- Cast with a corrupted wall in front, Judgement purifies it as a Bless would; cast with nothing in front, it makes the
+  curse-zone pocket (section 5, item 1). Either costs 5 mana, Bless's price, not 2.
 
 **The Vow.** When a fight ends (`GameEvents.fight_ended`) while a monster **that struck or was struck in it** is still
 alive, the Vow is broken: no aura until he next wins a fight (one that ends with every such monster dead). The log
@@ -293,9 +482,9 @@ small paw mark shows at the top of the 3D view, and the log says "{name} smells 
 It works in the dark.
 
 **Launchers.** With a bow or slingshot: +2 attack, and half his missed arrows or stones land on the floor to be picked
-up again (today every shot is lost, hit or miss).
+up again (today every shot is lost, hit or miss). His shots also grow with level (section 3).
 
-**Eats anything.** Raw rat meat and mouldy bread never make him sick (7h's raw meat, today's mouldy bread).
+**Eats anything.** Raw rat meat and mouldy bread never make him sick. (A rat's or a spider's bite still can.)
 
 **How he meets the systems**
 - **Ambushes:** tracking cannot see an ambush, because its monsters do not exist until it springs. The scare is safe.
@@ -307,8 +496,7 @@ up again (today every shot is lost, hit or miss).
 ### Bard (sneak)
 
 **Songs.** Three, one at a time, chosen from his list; choosing the one that is playing stops it. Starting a song
-costs 1 mana, and it drains 1 more every 3 seconds while it plays. From full mana that is about a minute, longer
-between fights as mana returns.
+costs 1 mana, and it drains 1 more every 3 seconds while it plays. From level 1's 10 mana that is about a minute.
 
 | Song | Effect on the party (not on the Bard himself) |
 |---|---|
@@ -329,15 +517,16 @@ when any song stops, and nothing looping: four sounds, listed in `docs/asset_log
 
 ### Necromancer (caster)
 
-**Corpses** (groundwork, not a stand-in). A slain skeleton, skeleton guard or plague rat leaves a corpse on its tile
+**Corpses** (groundwork, not a stand-in). A slain skeleton, skeleton guard, zombie, goblin, halberdier, red shaman, horned knight,
+bone spider or plague rat leaves a corpse on its tile
 for 45 seconds: a small heap on the floor, with a placeholder picture until PixelLab art. Corpses do not block, sit
-beside floor items and never appear on the map. Slimes, tentacles, the giant hand and minions leave none. **The
-Warden's corpse crumbles at once** (section 5, item 9). They are called *corpses*, not remains, so they are never
+beside floor items and never appear on the map. Slimes, the slug, tentacles, the giant hand and minions leave none. **Tier 3
+and above crumbles at once**: the Warden, the troll, the horror (section 5, item 9). They are called *corpses*, not remains, so they are never
 confused with 7j's fallen adventurers.
 
 **Raise Dead** (6 mana, the corpse in front). It becomes a minion in a spare panel (positions 4 and 5, the bottom
 pair of the six-hero screen). At most two.
-- Half the dead monster's HP (skeleton 6, guard 10, rat 3), and its attack, defence, damage and blow timing.
+- Half the HP it had at the party's level (at level 1: skeleton 6, guard 14, knight 16, rat 3), and its attack, defence, damage and blow timing.
 - **It strikes by itself, but only from the front row.** Drag it there like any hero; the hero it swaps with goes to
   the spare panel.
 - It carries nothing and is never healed: the Cleric, the Paladin, potions and food do nothing for it.
@@ -352,8 +541,8 @@ pair of the six-hero screen). At most two.
 **Bone Armour** (3 mana, the corpse in front, a hero): uses the corpse up; that hero has +3 defence for 40 seconds.
 It does not add to Shield: the larger of the two counts.
 
-**Refused healing.** The Cleric's Heal and Bless and the Paladin's Lay on Hands are refused on him, cost nothing, and
-fire a banter event. The Druid's poultice, potions and food work.
+**Refused healing.** The Cleric's Heal and the Paladin's Lay on Hands are refused on him, cost nothing, and
+fire a banter event. Bless and Shared grace pass him by; Miracle and the Scroll of Resurrection still raise him. The Druid's poultice, potions and food work.
 
 **A fallen hero** (decision 10): he offers to raise them, every time, and is refused. Raise Dead never targets a hero.
 
@@ -364,7 +553,7 @@ fire a banter event. The Druid's poultice, potions and food work.
 - **The grab:** the giant hand can take a minion in the front row, which is a fine use for one.
 - **Light:** minions need none and take no -10 in the dark.
 - **Traps:** minions step over the party's traps, as the party does.
-- **Resting:** a minion keeps watch. A rest with a minion standing is interrupted half as often, and the minion falls
+- **Resting:** a minion keeps watch. A rest with a minion standing is interrupted half as often (once 7h.4 is built), and the minion falls
   apart when the party wakes. Corpses are gone by morning.
 - **Saving:** minions are saved (kind, name, HP, time left); corpses are not. A loaded game has no corpses.
 - **Levelling:** Dear departed at 3.
@@ -376,11 +565,12 @@ whichever comes first.
 
 | | Each landed hit | Fits these rules |
 |---|---|---|
-| Fire | +2 to 4 fire | Counts as a torch's fire: a monster that fears fire recoils; a doused monster takes +6 and burns (7l.5). Puts the blade's glow on his tile: a small light (0.6, 3 tiles), so no -10 in the dark for him. |
+| Fire | +2 to 4 fire, and his Intelligence | Counts as a torch's fire: a monster that fears fire recoils; a doused monster takes +6 and burns (7l.5). Puts the blade's glow on his tile: a small light (0.6, 3 tiles), so no -10 in the dark for him. |
 | Frost | The monster is slowed for 4 seconds: it steps and strikes 50% slower | A new status file, `slowed` (the status system already has `move_time_scale` and `attack_time_scale`), with its own row in the tier table: 100 / 100 / 60 / 30%, tiers 3-4 half the time. |
 | Shock | A 25% chance the monster loses its next blow (10% at tier 3 or 4) | Its attack timer starts again. Does nothing to a held monster, which is not swinging anyway. |
 
-He knows nothing else until level 3 brings Magic Missile.
+He knows nothing else until level 3 brings Magic Missile. The extra spell damage from Intelligence is added to every enchanted blow,
+whichever the enchantment.
 
 **How he meets the systems**
 - **Oil:** an oiled weapon (next 3 hits +2 fire) and a fire enchantment do not add up; the larger counts.
@@ -394,7 +584,7 @@ He knows nothing else until level 3 brings Magic Missile.
 
 1. **Only Bless purifies corruption and makes the curse-zone pocket.** A party without the Cleric could never open
    floor 1's corrupted walls (one of them is the puzzle that opens `gate_n`). Fixed: the Druid's Reclaim and the
-   Paladin's Smite do both.
+   Paladin's Judgement do both.
 2. **Only the Cleric starts with the torch.** Fixed: the light belongs to the healer slot.
 3. **The brief says rage stops him being "held fast" by tentacles.** But "held fast" is the ambush lock-in on the whole
    party: a raging Barbarian would walk the party out of a sealed ambush and skip it. This plan makes rage stop the
@@ -407,11 +597,11 @@ He knows nothing else until level 3 brings Magic Missile.
 6. **A Druid carrying the party's torch goes into bear form.** The torch is stowed and the corridor goes dark. Fair,
    and visible, but the log must say it ("{name}'s torch goes out as fur comes in.").
 7. **A Monk who cannot hold a light** would leave a Monk-heavy party unlit. A light is not a weapon, so he can.
-8. **Life Drain on floor 1** heals nothing from the undead, who are most of the floor. Balanced by Raise Dead and
-   Bone Armour, which only the undead (and rats) feed.
-9. **Raising the Warden** would give the party an 80 HP boss as a pet right before the stairs, and he carries the
-   Unquenchable. His corpse crumbles.
-10. **Smite and minions.** 3 damage a Smite kills a skeleton minion (6 HP) in two. That is the joke, and the
+8. **Life Drain on floor 1** heals nothing from the undead. Easier than when this was written: goblins, the shaman, the knight,
+   the spider and the troll all have blood in them now.
+9. **Raising the Warden or the troll** would give the party a boss as a pet right before the stairs. Tier 3 and above
+   crumbles, which needs no special case.
+10. **Judgement and minions.** 3 damage each time kills a skeleton minion (6 HP) in two. That is the joke, and the
     Necromancer will mention it.
 11. **No Hold Monster without the Mage.** The Warden's fight is harder for a Necromancer or Spellsword party. Traps
     still work on him once a fight, and frost slows him. Acceptable.
@@ -437,7 +627,7 @@ in `docs/tone.md` section 6 when it is built (prompt C.3).
   Pair lines use it; the old lines that name a job get it.
 - **New placeholders:** `{minion}` (the minion's name) and `{was}` (what it was, lower case: "skeleton guard").
 - **New events:** `rage_full`, `item_refused`, `dodge`, `loot_refused`, `shapeshift` (context `form`), `change_back`,
-  `poultice`, `lay_on_hands`, `smite`, `minion_smitten`, `vow_broken`, `vow_restored`, `tracking`, `song_started`
+  `poultice`, `lay_on_hands`, `judgement`, `minion_smitten`, `vow_broken`, `vow_restored`, `tracking`, `song_started`
   (context `song`), `song_stopped`, `minion_raised`, `minion_fell`, `life_drain`, `bone_armour`, `heal_refused`,
   `enchant` (context `kind`), `scroll_read`. Several are `GameEvents` signals, so other systems can hear them too.
 - **The banter test** checks every new line against the tone guide, as it does now, and also that every class has a
@@ -523,7 +713,7 @@ The only hero who means every word. He apologises, which the Cleric never does.
 | `lay_on_hands` | Be well, {target}. I mean it. |
 | `vow_broken` | We left one alive. I'll carry that. |
 | `vow_restored` | There. That's put right. |
-| `smite` | In the Light's name. |
+| `judgement` | In the Light's name. |
 | `hero_died` | {target} fell bravely. I'll say so. |
 | `hero_revived` (himself) | Thank you. Truly. I owe you. |
 | `item_picked_up` | We should ask whose that was. |
@@ -703,14 +893,15 @@ Plain, so they suit any class in the role.
 
 ## 7. Groundwork and build order
 
-**Every C step comes after the expansion's build order is done through step 12 (8b).** In particular: Foundations
-steps 7 (saves that grow), 8 (hero stats) and 11 (item hooks); 7l.3 curse zones and 7l.5 oil (fire and the pocket);
-7d (the grab, lock-ins, tentacles); 7j (so "corpses" and "remains" never collide); 7h resting; 7i levelling; 7g
-legendaries; and 8b's party screen, names, portraits and scores.
+**What had to come first is built** (23 Dec 2026): saves that grow, hero stats and item hooks; curse zones and oil; the grab (the
+tentacled horror's); camps; levelling and perks; the party screen, names, portraits and scores. Ambushes (7d), rest interruptions
+(7h.4), fallen adventurers (7j) and most legendaries (7g) are not, and nothing here waits for them: see "What leans on something not
+built yet" in section 3.
 
 | Step | What | After |
 |---|---|---|
-| C.1 | Roles and the class picker | 8b.5 |
+| C.0 | This plan brought up to date, the perk ladders agreed (done) | 8b.5 |
+| C.1 | Roles and the class picker | C.0 |
 | C.2 | Class abilities and the ability button | C.1 |
 | C.3 | Banter groundwork and the new voices | C.1 |
 | C.4 | Corpses | C.2 |
@@ -725,18 +916,22 @@ banter, and the docs (CLAUDE.md, the game overview's "Systems built", the combat
 **C.1 prompt (Roles and the class picker)**
 
 ```
-Read docs/design/new_classes_plan.md sections 1-3 and the 8b page of
-docs/design/expansion_design.md with its addendum. Add CharacterDef.role
-(front, healer, sneak, caster), set it on the four existing classes, and
-add data/classes.tres listing every class file. Give the party screen's
-four slots a class choice: arrows step through the classes of that
-slot's role only; changing class resets the slot's name, portrait and
-scores to the class defaults; Play stays lit with the ready-made four.
-Fill Party.hero_defs from the screen. Save each slot's class_id; an
-older save loads as the ready-made four. The healer slot always starts
-with the lit torch and two candles. Keep the smoke test on the
-ready-made four and add tests/classes_test.gd. Show me the screen
-before going further.
+Read docs/design/new_classes_plan.md sections 1-3 and CLAUDE.md "The
+party screen". Move what is keyed by class id in scripts/levelling.gd
+(GAINS, KEY_SCORES, ODD_SCORES) onto CharacterDef, and give score_gains
+a third kind of magic (song: the Bard's Charisma) so a new class is one
+data file. Add CharacterDef.role (front, healer, sneak, caster), set it
+on the four existing classes, and add data/classes.tres listing every
+class file. Give the party screen's four cards a class choice: arrows
+step through the classes of that role only; changing class resets the
+name, portrait and scores to the class's own; Play stays lit with the
+ready-made four. PartySetup carries the class of each hero and
+Party.hero_defs is filled from it. Save each hero's class_id (and
+PartySetup.take reads it, so Restart keeps it); an older save loads as
+the ready-made four. The healer always starts with the lit torch and
+two candles. Set cant_use on the items as the plan's table says. Keep
+the smoke test on the ready-made four and add tests/classes_test.gd.
+Show me the screen before going further.
 ```
 
 **C.2 prompt (Class abilities and the ability button)**
@@ -749,8 +944,11 @@ spell rules that exist: mana, the action wait, recast waits, sounds.
 Add the SpellDef fields the classes need (toggled song, shape, weapon
 enchantment, raise, corpse cost, no-mana once per rest) without using
 them yet. The Cleric and Mage keep their holy symbol and spellbook as
-they are. Add CharacterDef.refuses (item kinds) and the no-weapons /
-no-armour flags. Test with a dummy ability in the test room.
+they are. Add CharacterDef.refuses (item kinds), the no-weapons /
+no-armour flags and a class dodge chance. Add the slowed status and its
+tier row (100 / 100 / 60 / 30%, tiers 3 and 4 half the time) and the
+plan's flinch rule (Monster.recoil for any tier 1 or 2 monster when a
+perk asks). Test with a dummy ability in the test room.
 ```
 
 **C.3 prompt (Banter groundwork and the new voices)**
@@ -770,13 +968,15 @@ new class to docs/tone.md section 6, from the plan. No class lines yet.
 **C.4 prompt (Corpses)**
 
 ```
-Read the plan's Necromancer section. A slain skeleton, skeleton guard
-or plague rat leaves a corpse on its tile for 45 s: a placeholder heap
+Read the plan's Necromancer section. A slain skeleton, skeleton guard,
+zombie, goblin, halberdier, red shaman, horned knight, bone spider or
+plague rat leaves a corpse on its tile for 45 s: a placeholder heap
 sprite, tinted by sprite_lighting, never blocking, never on the map,
-never saved. Slimes, tentacles, the giant hand and minions leave none;
-the Warden's crumbles at once. Call them corpses, never remains (7j).
-GameEvents.corpse_left / corpse_gone. Add MonsterDef.undead and
-.cursed and set them as the plan says. Smoke checks.
+never saved. Make it a MonsterDef flag (leaves_corpse). Slimes, the
+slug, tentacles, the giant hand and minions leave none; tier 3 and
+above crumbles at once. Call them corpses, never remains (7j).
+GameEvents.corpse_left / corpse_gone. MonsterDef.undead is built; add
+.cursed and set it as the plan's Paladin section says. Smoke checks.
 ```
 
 **C.5 prompt (Minions and the third row)**
@@ -799,55 +999,64 @@ Make placeholder portraits for the plan's section 8 list by script from
 the existing portraits (recoloured, with the class's initial), at the
 real portrait size, with hurt and dead versions derived as usual. List
 every one in the placeholder list of docs/asset_log.md. Do not spend
-PixelLab generations.
+PixelLab generations unless I say so: ask me first whether to go
+straight to real ones, made as 8b.4's were (create_image_pro_from_style
+with the built portraits as the style images, 10 generations each).
+Draft each class's random names (8 each, 14 letters at most,
+docs/tone.md) and show me the lists.
 ```
 
 **C.7 prompt (Barbarian)**
 
 ```
-Read the plan's Barbarian section, his row in section 3 and his
-banter. Build him: data file, rage bar in the mana row (5 per HP lost,
-10 per kill, ignites at 100 for 10 s: damage x1.5 and no grab; drains 5
-a second out of a fight; empties at camp), refuses potions and scrolls,
-the grab rule, level gains and Blood up. Add his banter and the
-Barbarian scroll pairs. Smoke and class-test checks, a test-room key,
-docs and the blueprint. Run all tests and the game.
+Read the plan's Barbarian section, his row in section 3, his perk
+ladder and his banter. Build him: data file, rage bar in the mana row
+(filled by the share of full HP lost, half his HP fills it, and 10 a
+kill; ignites at 100 for 10 s: damage x1.5, no tentacle drags the party
+and igniting breaks a grip; drains 5 a second out of a fight; empties
+at camp), refuses potions and scrolls, level gains and all nine perks
+(data/perks, icons as the built ones). Add his banter and the Barbarian
+scroll pairs. Smoke and class-test checks, a test-room key, docs and
+the blueprint. Run all tests and the game.
 ```
 
 **C.8 prompt (Bard)**
 
 ```
-Read the plan's Bard section and his banter. Build him: data file, the
-three songs as toggled abilities (1 mana to start, 1 every 3 s; one at
-a time; never on himself; stop on no mana, death, camp or grab), the
-note on his panel, four short lute sounds (log them in
-docs/asset_log.md), level gains and Encore. Add his 25 lines and the
-Bard pairs with the Cleric and the Paladin. Checks, a test-room key,
-docs and the blueprint. Run all tests and the game.
+Read the plan's Bard section, his perk ladder and his banter. Build
+him: data file, the three songs as toggled abilities (1 mana to start,
+1 every 3 s; one at a time; never on himself; stop on no mana, death,
+camp or grab), Charisma as his mana and song strength, the note on his
+panel, four short lute sounds (log them in docs/asset_log.md), level
+gains and all nine perks. Check that no song outlasts his mana for ever
+with Encore and Deep lungs. Add his 25 lines and the Bard pairs with
+the Cleric and the Paladin. Checks, a test-room key, docs and the
+blueprint. Run all tests and the game.
 ```
 
 **C.9 prompt (Ranger)**
 
 ```
-Read the plan's Ranger section and his banter. Build him: data file,
-tracking (2 tiles ahead along open tiles, a paw mark at the top of the
-view and one log line per monster, works in the dark, never sees an
-ambush or an unsearched body), +2 attack and half of misses recoverable
-with a launcher, no sickness from raw or mouldy food, level gains and
-Keen nose. His banter. Checks, a test-room key, docs and the blueprint.
-Run all tests and the game.
+Read the plan's Ranger section, his perk ladder and his banter. Build
+him: data file (a bow, a quiver holding 12 arrows, a dagger), tracking
+(2 tiles ahead along open tiles, a paw mark at the top of the view and
+one log line per monster, works in the dark, never sees an ambush or an
+unsearched body), with a launcher +2 attack, shot damage growing by
+level and half of misses recoverable, no sickness from raw or mouldy
+food, level gains and all nine perks. His banter. Checks, a test-room
+key, docs and the blueprint. Run all tests and the game.
 ```
 
 **C.10 prompt (Necromancer)**
 
 ```
-Read the plan's Necromancer section and his banter. Build him on C.4
-and C.5: Raise Dead, Life Drain (nothing back from the undead), Bone
-Armour (does not add to Shield), refused healing from the Cleric and
-the Paladin, the minion's watch at camp, level gains and Dear departed.
-His banter (including the offer over a fallen hero) and nothing for the
-Paladin pairs yet. Checks, a test-room key, docs and the blueprint. Run
-all tests and the game.
+Read the plan's Necromancer section, his perk ladder and his banter.
+Build him on C.4 and C.5: Raise Dead, Life Drain (nothing back from the
+undead), Bone Armour (does not add to Shield), refused healing from the
+Cleric and the Paladin, level gains and all nine perks. The minion's
+watch at camp only if 7h.4 is built. His banter (including the offer
+over a fallen hero) and nothing for the Paladin pairs yet. Checks, a
+test-room key, docs and the blueprint. Run all tests and the game.
 ```
 
 **C.11 prompt (Batch 1 check)**
@@ -856,16 +1065,19 @@ all tests and the game.
 Play floor 1 start to stairs with each batch 1 class in its slot (four
 runs, the rest ready-made), then once with all four. Fix what breaks,
 note what feels off, measure the new front and sneak numbers against
-the plan's section 3, and report. Build a demo only if I ask.
+the plan's section 3, and report. Look hardest at a raised Horned
+Knight with Dear departed: if it is a second Fighter, shorten the time
+of tier 2 minions. Build a demo only if I ask.
 ```
 
 **C.12 prompt (Monk)**
 
 ```
-Read the plan's Monk section and his banter. Build him: data file, no
-weapons or armour (a light is allowed), fists and defence by level,
-dodge 15% and the counter, a 4-slot backpack that Take all skips,
-"LIGHT PACK" in the loot pop-up, Still water, Grudge's refusal. His
+Read the plan's Monk section, his perk ladder and his banter. Build
+him: data file, no weapons, armour or shield (a light is allowed),
+fists by level (section 3), dodge 15% and the counter, a 4-slot
+backpack that Take all skips, "LIGHT PACK" in the loot pop-up, level
+gains and all nine perks, Grudge's refusal once Grudge exists. His
 banter and the Monk and Thief pairs. Checks, a test-room key, docs and
 the blueprint. Run all tests and the game.
 ```
@@ -873,36 +1085,39 @@ the blueprint. Run all tests and the game.
 **C.13 prompt (Spellsword)**
 
 ```
-Read the plan's Spellsword section and his banter. Build him: data
-file, Enchant (fire, frost, shock; 4 hits or 20 s; one at a time), the
-slowed status with its tier row, fire counting as a torch's fire with
-oil, the blade's light, fire going out in a curse zone, level gains and
-Spellstrike (Magic Missile). His banter. Checks, a test-room key, docs
-and the blueprint. Run all tests and the game.
+Read the plan's Spellsword section, his perk ladder and his banter.
+Build him: data file, Enchant (fire, frost, shock; 4 hits or 20 s; one
+at a time; his Intelligence on every enchanted blow), frost through the
+slowed status, fire counting as a torch's fire with oil, the blade's
+light, fire going out in a curse zone, level gains and all nine perks.
+His banter. Checks, a test-room key, docs and the blueprint. Run all
+tests and the game.
 ```
 
 **C.14 prompt (Druid)**
 
 ```
-Read the plan's Druid section and her banter. Build her: data file,
-Poultice on its own track, Reclaim (purifies corruption and makes the
-curse-zone pocket as Bless does), bear and wolf (a stat and portrait
-swap; no casting, items or quick slots; a held light is stowed; the
-wolf tracks and ignores the dark), Change back, level gains and Deep
-roots. Her banter and the Ranger and Druid pair. Checks, a test-room
-key, docs and the blueprint. Run all tests and the game.
+Read the plan's Druid section, her perk ladder and her banter. Build
+her: data file, Poultice on its own track, Reclaim (purifies corruption
+and makes the curse-zone pocket as Bless does), bear and wolf (a stat
+and portrait swap that grows with her level; no casting, items or quick
+slots; a held light is stowed; the wolf tracks and ignores the dark),
+Change back, level gains and all nine perks. Her banter and the Ranger
+and Druid pair. Checks, a test-room key, docs and the blueprint. Run
+all tests and the game.
 ```
 
 **C.15 prompt (Paladin)**
 
 ```
-Read the plan's Paladin section and his banter. Build him: data file,
-Lay on Hands once per rest (refused on the Necromancer), the +1 defence
-aura, Smite (undead and cursed, the flash on minions, purifying and the
-pocket with no monster in front), the Vow (only monsters that struck or
-were struck count), level gains and Steadfast. His banter and the
-Paladin pairs with the Necromancer and the Bard. Checks, a test-room
-key, docs and the blueprint. Run all tests and the game.
+Read the plan's Paladin section, his perk ladder and his banter. Build
+him: data file, Lay on Hands once per rest (growing with level, refused
+on the Necromancer), the +1 defence aura, Judgement (undead and cursed,
++1 every second level, the flash on minions; purifying and the pocket
+cost 5 mana), the Vow (only monsters that struck or were struck count),
+level gains and all nine perks. His banter and the Paladin pairs with
+the Necromancer and the Bard. Checks, a test-room key, docs and the
+blueprint. Run all tests and the game.
 ```
 
 **C.16 prompt (Batch 2 check)**
