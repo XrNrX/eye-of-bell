@@ -182,6 +182,27 @@ When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does
 
 - The minion perks work while he lives; a minion already standing stays if he dies.
 
+## The Monk (C.12)
+
+- **Bare hands only** (`no_weapons`, `no_armour`): no weapon, shield, armour or robes. He may hold a torch or candle. His fists rise with his level: 2-7 at level 1, 3-9 at 5, 7-17 at 20. Fists draw no blood.
+- **Dodge:** 15% of the blows that would have landed on him miss ("Tam sways aside."). **Never while tentacles hold the party.**
+- **Counter** (`CharacterDef.counters`): from the front row, when the monster whose blow he dodged stands on the tile in front, he strikes back at once: his fists' damage, a normal hit roll, crits as usual. It costs none of his wait and is never fumbled. Not from the middle row, not at a caster or a halberdier two tiles off, not at what is behind or beside him.
+- **A light pack** (`CharacterDef.pack_size` 4): four backpack slots, not twelve. Take all passes him by, and keys and stowed things go to him only when nobody else has room. The loot pop-up lists him as "LIGHT PACK": one thing can still be sent to him.
+
+| Level | Perk | Rule |
+|---|---|---|
+| 3 | Still water | Dodges one blow in four (25%). |
+| 5 | Open hand | A counter that lands makes the monster flinch (tiers 1 and 2). |
+| 5 | Quiet breath | Out of a fight he heals 2% of full HP every 5 s. |
+| 9 | Iron fist | Fists ignore 3 points of a monster's defence, never more than it has. |
+| 9 | Two hands | One landed blow in five is followed by another, with its own hit roll. |
+| 13 | Reed | Blows that land do a fifth less. |
+| 13 | Echo | Counters do half as much damage again. |
+| 17 | Pressure point | A critical hit with a bare hand may hold the monster for 2 s: Hold Monster's odds by tier, half the time at tiers 3 and 4. |
+| 17 | No mind | Dodges one more blow in ten (35%). |
+
+- Grudge will refuse him, and he it, once Grudge exists (7g.2).
+
 ## Corpses (C.4)
 
 - A slain skeleton, skeleton guard, zombie, goblin, halberdier, red shaman, horned knight, bone spider or plague rat leaves a corpse on its tile (`MonsterDef.leaves_corpse`) for **45 seconds**. Slimes, the slug, the horror and minions leave none. **Tier 3 and above crumble at once.**

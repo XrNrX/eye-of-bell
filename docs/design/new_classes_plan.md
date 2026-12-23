@@ -231,6 +231,10 @@ so compare the rows, not a row with a person). One of the 140 runs got stuck bef
 Share of the party's damage: Fighter 41%, Barbarian 42%, Mage 28%, Necromancer 19% and his minions 4%, Thief 21%, Ranger 35%, Bard 14%.
 The Ranger is the strongest of the four on floor 1, and the Bard hits least, as meant. The Troll costs more HP than the Warden.
 
+**The Monk, measured in C.12:** 56 / 2.4, 79 / 7.1 (90 with Still water), 311 / 17.4 (353 with Still water, 407 with No mind too, which is
+the plan's 408). His counters come on top. On floor 1, 20 runs with him in the Fighter's place: 145 s fighting, 25 s waiting, lowest HP 57%,
+nobody lost, 42% of the party's damage.
+
 - **Healer.** The Cleric heals most and fastest and has Bless, Holy Light and Turn Undead. The Druid heals more for each mana but
   slowly, and can be a tank or a scout. The Paladin heals least but is a second front-liner with an aura.
 - **Bard.** Little damage; makes the other three better. Mana returns at 1 every 6 s and a song drains 1 every 3 s, so level 1's 10

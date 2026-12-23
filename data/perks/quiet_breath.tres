@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/quiet_breath.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "quiet_breath"
+display_name = "Quiet breath"
+level = 5
+text = "Out of a fight, heals 2% of full HP every 5 seconds."
+placeholder = false
+quote = "The body mends. I let it."
+effects = {"calm_heal": 0.02}
+icon = ExtResource("2_icon")

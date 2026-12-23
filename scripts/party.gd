@@ -45,6 +45,7 @@ const TURN_STATUS := "res://data/statuses/held.tres"  # Turn Undead (a perk): wh
 const TURN_SECONDS := 3.0                              # ...and for how long (the tier table scales it).
 const MIRACLE_SECONDS := 3.0  # Miracle (a perk): how long a fallen hero lies before rising.
 const SLOWED := preload("res://data/statuses/slowed.tres")
+const HELD := preload("res://data/statuses/held.tres")
 const SECOND_SHOT_AFTER := 0.18  # Two strings: seconds between the two arrows.
 const MISSILE_RANGE := 4  # How many tiles down the corridor ahead a scroll's missile reaches.
 const QUICK_SLOTS := 2        # Quick slots per member (see use_quick), shown under their portrait.
@@ -83,6 +84,7 @@ var grabbed_left := 0.0  # Seconds the party is held by a monster's tentacles (g
 var grabbed_by: Node     # The monster holding it (its `gripping` is cleared when it lets go).
 var webbed_left := 0.0  # Seconds the party is stuck in a spider's web (web_party): they can turn, fight and cast but not step (Player._try_move). Not saved.
 var camping := false   # The party is resting at a camp (camp.gd): burn timers, meals and slow mana regeneration wait.
+var sure_dodge := false  # Debug (the test room's Page Down key): whoever can dodge always does.
 var god_mode := false  # Debug (the test room's G key): monsters' blows land on nobody.
 
 ## The ready-made four (CharacterDef .tres), in slot order. In a run: the class each hero has (PartySetup, or a loaded save).
@@ -146,6 +148,7 @@ class Member:
 	var rage := 0.0         # CharacterDef.rages: the rage bar, 0 to RAGE_FULL (Party "Rage"). Saved.
 	var raging_left := 0.0  # ...and the seconds the rage has left once it has caught (0: not raging). Saved.
 	var songs: Array = []   # A Bard: the songs playing, oldest first, each {"spell": SpellDef, "played": seconds} (Party "Songs"). Saved.
+	var calm_heal := 0.0    # Quiet breath (a perk): HP owed, given in whole points.
 	var song_heal := 0.0    # Hearty supper (a perk): HP owed to this hero by somebody's song, given in whole points.
 	var sour_used := false  # Sour note (a perk): once a fight. Not saved.
 	var shots := 0          # Shots fired this run (Volley counts them). Not saved.
@@ -237,7 +240,7 @@ func _ready() -> void:
 		m.slot = i
 		m.hp = stats(m).max_hp
 		m.mana = stats(m).max_mana
-		m.backpack.resize(BACKPACK_SIZE)
+		m.backpack.resize(m.def.pack_size)
 		# Starting kit: what each hero holds when a run begins.
 		for h in mini(HAND_SLOTS, m.def.start_hands.size()):
 			var item: Resource = m.def.start_hands[h]
@@ -249,7 +252,7 @@ func _ready() -> void:
 			if item != null:
 				var n: int = m.def.start_quick_counts[q] if q < m.def.start_quick_counts.size() else 1
 				m.quick[q] = ItemStack.of(item, maxi(1, n))
-		for b in mini(BACKPACK_SIZE, m.def.start_backpack.size()):
+		for b in mini(m.backpack.size(), m.def.start_backpack.size()):
 			if m.def.start_backpack[b] != null:
 				m.backpack[b] = ItemStack.of(m.def.start_backpack[b], 1)
 		members.append(m)
@@ -303,6 +306,7 @@ func _process(delta: float) -> void:
 	if not camping:
 		_tick_rage(delta)
 		_tick_songs(delta)
+		_tick_calm(delta)
 	_tick_tracking()
 	_tick_minions(delta)
 	if at_campfire():
@@ -487,6 +491,7 @@ func _wide_swing(m: Member, struck: Node, damage: int) -> void:
 # --------------------------------------------------------------------------
 
 const SONG_DRAIN := 1.0 / 3.0     # Mana a second for each song that plays: 1 every 3 s.
+const CALM_SECONDS := 5.0         # Quiet breath (a perk) heals its share this often.
 const SONG_HEAL_SECONDS := 5.0    # Hearty supper heals its share this often.
 const FINALE_MIN_SECONDS := 20.0  # A song must have played this long for the Finale...
 const FINALE_SECONDS := 8.0       # ...which lasts this long.
@@ -591,6 +596,20 @@ func _tick_songs(delta: float) -> void:
 			if m.mana <= 0.0:
 				stop_songs(m)
 				break
+
+
+## Quiet breath (a perk): out of a fight the hero mends by themselves, a share of full HP every CALM_SECONDS.
+func _tick_calm(delta: float) -> void:
+	for m in members:
+		var share := perk_value(m, "calm_heal")
+		if share <= 0.0 or fight.in_fight or not m.is_alive() or m.hp >= stats(m).max_hp:
+			m.calm_heal = 0.0
+			continue
+		m.calm_heal += stats(m).max_hp * share * delta / CALM_SECONDS
+		var whole := int(m.calm_heal)
+		m.calm_heal -= whole
+		if whole > 0 and heal(m, whole, "calm") > 0:
+			food_tick.emit(m.slot, whole)
 
 
 func _on_camp_perks() -> void:  # The once-between-camps perks come back.
@@ -1101,6 +1120,7 @@ func load_state(d: Dictionary) -> void:
 		for i in m.hands.size():
 			m.hands[i] = SaveData.data_to_stack(h.hands[i]) if i < h.hands.size() else null
 		m.armour = SaveData.data_to_stack(h.armour)
+		m.backpack.resize(BACKPACK_SIZE)  # (Cut down to the class's own below, once every hero has theirs.)
 		for i in m.backpack.size():
 			m.backpack[i] = SaveData.data_to_stack(h.backpack[i]) if i < h.backpack.size() else null
 		for i in m.quick.size():
@@ -1117,6 +1137,9 @@ func load_state(d: Dictionary) -> void:
 				m.songs.append({"spell": load(s.spell), "played": float(s.played)})
 	if refunded:  # Said after the load's own messages.
 		_say.call_deferred("The rules for ability points have changed. Spend them again at a camp.")
+	for m in members:
+		fit_pack(m)
+		m.calm_heal = 0.0
 	minions.clear()
 	for e in d.get("minions", []):
 		var slot := int(e.slot)
@@ -2493,6 +2516,28 @@ func add_to_backpack(slot: int, stack: RefCounted) -> bool:
 	return true
 
 
+## A light pack (CharacterDef.pack_size, the Monk): Take all passes them by.
+func light_pack(m: Member) -> bool:
+	return m.def.pack_size < BACKPACK_SIZE
+
+
+## Make the backpack the size the class carries. What no longer fits goes to the others' packs, then onto the floor.
+func fit_pack(m: Member) -> void:
+	if m.backpack.size() == m.def.pack_size:
+		return
+	var held := m.backpack.filter(func(s): return s != null)
+	if held.size() <= m.def.pack_size:
+		if m.backpack.size() > m.def.pack_size and m.backpack.slice(m.def.pack_size).any(func(s): return s != null):
+			m.backpack = held  # (Something sat past the new end: close up.)
+		m.backpack.resize(m.def.pack_size)
+		return
+	m.backpack = held.slice(0, m.def.pack_size)
+	for stack in held.slice(m.def.pack_size):
+		stow_in_backpack(stack)
+		if stack.count > 0:
+			get_tree().call_group("dungeon", "place_item", player.cell, stack)
+
+
 ## Who carries loot, in the order the loot pop-up lists them (loot_menu.gd): the living in party order, then the dead (their
 ## bodies are being dragged anyway, so their packs still take things).
 func carry_order() -> Array:
@@ -2531,10 +2576,13 @@ func pack_into(m: Member, stack: RefCounted) -> int:
 
 
 ## Share a pile out among the backpacks (loot pop-up "Take all"): each stack in turn tops up matching stacks first, across the
-## heroes in carry_order, then takes free slots in that order. The stacks' counts drop by what was taken. Returns a report:
+## heroes in carry_order (a light pack is passed by), then takes free slots in that order. The stacks' counts drop by what was taken. Returns a report:
 ## "Wren takes the dagger and 2 stale bread. Brannoc takes the bow. The war hammer won't fit."
 func share_out(stacks: Array) -> String:
-	var order := carry_order()
+	var order := carry_order().filter(func(m): return not light_pack(m))
+	for m in members:
+		if light_pack(m) and m.is_alive():
+			_banter.call_deferred("loot_refused", m)  # (After the report of who took what.)
 	var taken := {}  # Member -> [labels]
 	var left_over := []
 	for stack in stacks:
@@ -2931,7 +2979,7 @@ func stow(stack: RefCounted) -> String:
 func stow_in_backpack(stack: RefCounted) -> String:
 	var message := ""
 	var item_name: String = stack.def.display_name.to_lower()
-	for m in members:
+	for m in members.filter(func(o): return not light_pack(o)) + members.filter(light_pack):  # A light pack last.
 		if not m.is_alive() or stack.count <= 0:
 			continue
 		var before: int = stack.count
@@ -3795,7 +3843,8 @@ func _melee(m: Member, hand: int) -> void:
 	var weapon: Resource = equipped_weapon(m) if hand < 0 else _melee_weapon_in(m, hand)
 	var helpless: bool = target.is_helpless()  # Held: it can't dodge or turn (a crit bonus, the Thief's the biggest).
 	var mods := _attack_mods(m, target, weapon, helpless, false)  # Dexterity, the dark (-10 to hit), perks.
-	var result := CombatRules.resolve_attack(stats(m, hand), target.scaled(), mods.crit, mods.mult, mods.hit)
+	var foe: Object = target.scaled()
+	var result := CombatRules.resolve_attack(_striker(m, hand, weapon, foe), foe, mods.crit, mods.mult, mods.hit)
 	result.fail = not result.hit and CombatRules.roll_fumble()
 	result.by = m.hero_index  # Who struck: GameEvents.monster_killed names the killer.
 	var raging := m.raging_left > 0.0
@@ -3843,6 +3892,67 @@ func _melee(m: Member, hand: int) -> void:
 		_say("The oil on the %s burns." % weapon.display_name.to_lower() if m.oiled_hits > 0 else "The last of the oil on the %s burns." % weapon.display_name.to_lower())
 	if followed:
 		_say("%s follows through." % m.name())
+	if weapon == null and result.hit:
+		_press_point(m, target, result.crit)
+	var twice := perk_value(m, "double_strike")  # Two hands: rolled only for a hero who has it.
+	if twice > 0.0 and result.hit and target.hp > 0 and CombatRules.rng().randf() < twice:
+		_bare_blow(m, target, false)
+
+
+## This hero's numbers for one blow at this monster. Iron fist: a fist ignores some of its defence (a point of attack undoes one).
+func _striker(m: Member, hand: int, weapon: Resource, foe: Object) -> HeroStats:
+	var s := stats(m, hand)
+	if weapon == null:
+		s.attack += mini(int(perk_value(m, "ignore_defence")), maxi(0, foe.defence))
+	return s
+
+
+## A blow with a bare hand that costs no wait and is never fumbled: a counter, or the second of two (Two hands). Its own hit roll.
+func _bare_blow(m: Member, target, counter: bool) -> void:
+	if not is_instance_valid(target) or target.dying or not m.is_alive() or target.cell != player.cell + player.DIRS[player.facing]:
+		return
+	var mods := _attack_mods(m, target, null, target.is_helpless(), false)
+	var foe: Object = target.scaled()
+	var result := CombatRules.resolve_attack(_striker(m, -1, null, foe), foe, mods.crit, mods.mult, mods.hit)
+	result.by = m.hero_index
+	if counter and result.hit:
+		result.damage = ceili(result.damage * (1.0 + perk_value(m, "counter_more")) - 0.001)  # Echo.
+	target.take_hit(result)
+	var name_of: String = target.def.display_name
+	if not result.hit:
+		_say("%s strikes %s and misses." % [m.name(), "back" if counter else "again"], "miss")
+		return
+	if not result.crit:
+		_cue("hit")
+	if target.hp <= 0:
+		_say_hit("%s strikes %s and kills the %s!" % [m.name(), "back" if counter else "again", name_of], m, null, result.crit)
+		return
+	_say_hit("%s strikes %s for %d." % [m.name(), "back" if counter else "again", result.damage], m, null, result.crit)
+	if counter and perk_value(m, "counter_flinch") > 0.0 and target.flinch(player.cell):  # Open hand.
+		_say("The %s flinches." % name_of.to_lower())
+	_press_point(m, target, result.crit)
+
+
+## Pressure point (a perk): a critical blow with a bare hand may hold the monster, by its tier, as the Hold Monster spell does.
+func _press_point(m: Member, target: Node, crit: bool) -> void:
+	var seconds := perk_value(m, "crit_holds")
+	if crit and seconds > 0.0 and target.hp > 0 and not target.is_helpless() and target.try_status(HELD, seconds, m.hero_index).outcome == "landed":
+		_say("The %s cannot move." % target.def.display_name.to_lower())
+
+
+## The chance that a monster's landed blow finds nobody there: the class's and the perks'. A Monk held by tentacles has nowhere to go.
+func dodge_chance(m: Member) -> float:
+	if m.def.dodge > 0.0 and is_grabbed():
+		return 0.0
+	var chance: float = m.def.dodge + perk_value(m, "dodge")
+	return 1.0 if sure_dodge and chance > 0.0 else chance
+
+
+## He dodged it: a class that counters strikes back at once, from the front row at the monster in front, whatever his wait.
+func _counter(m: Member, monster) -> void:
+	if m.def.counters and m.slot < 2 and not is_grabbed():
+		_bare_blow(m, monster, true)
+	_banter("dodge", m)
 
 
 ## Follow-through (a perk): with its chance, a landed blow halves the wait before this hero's next action. Rolled only for a
@@ -3932,7 +4042,7 @@ func take_hit_from(monster: Node) -> void:
 	# The hero's effective stats, so Shield (and later armour) counts.
 	var result := CombatRules.resolve_attack(monster.scaled(), stats(m), monster.def.crit_chance, CombatRules.MONSTER_CRIT_MULT)
 	var dodged := false
-	var dodge: float = m.def.dodge + perk_value(m, "dodge")
+	var dodge := dodge_chance(m)
 	if result.hit and dodge > 0.0 and CombatRules.rng().randf() < dodge:
 		result.hit = false  # A light-footed class, or Nimble: the blow finds nobody there.
 		result.crit = false
@@ -3972,7 +4082,8 @@ func take_hit_from(monster: Node) -> void:
 			_say("%s's mana takes %d of it." % [m.name(), shielded])
 	elif dodged:
 		_cue_from("whiff", side)
-		_say("%s slips the %s's blow." % [m.name(), monster.def.display_name.to_lower()], "miss")
+		_say("%s sways aside." % m.name() if m.def.dodge > 0.0 else "%s slips the %s's blow." % [m.name(), monster.def.display_name.to_lower()], "miss")
+		_counter.call_deferred(m, monster)  # (Once the monster's own blow is over.)
 	else:
 		_cue_from("whiff", side)
 		_say("The %s misses %s." % [monster.def.display_name, m.name()], "miss")

@@ -1454,6 +1454,15 @@ func _check_game() -> void:
 		heard.append("" if singer.songs.is_empty() else singer.songs[0].spell.song)
 	check("Home goes through a Bard's songs to silence", heard == ["marching", "supper", "patience", ""])
 	party.load_state(stood)
+	tools.change_class(load("res://data/party/monk.tres"))
+	var tam = party.members.filter(func(m): return m.class_id() == "monk")[0]
+	check("F3 to a Monk leaves him 4 things to carry", tam.backpack.size() == 4)
+	press.call(KEY_PAGEDOWN)
+	check("Page Down: every dodge is sure, and there is something to dodge", party.sure_dodge and party.dodge_chance(tam) == 1.0 and DungeonMap.occupied.get(player.cell + player.DIRS[player.facing]) != null)
+	press.call(KEY_PAGEDOWN)
+	check("...and again: by chance", not party.sure_dodge and is_equal_approx(party.dodge_chance(tam), 0.15))
+	get_first_node_in_group("dungeon").clear_monsters()
+	party.load_state(stood)
 	tools.change_class(load("res://data/party/necromancer.tres"))
 	var raiser = party.members.filter(func(m): return m.class_id() == "necromancer")[0]
 	raiser.mana = 0.0

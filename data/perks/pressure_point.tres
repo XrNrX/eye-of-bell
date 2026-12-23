@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/pressure_point.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "pressure_point"
+display_name = "Pressure point"
+level = 17
+text = "A critical hit can hold the monster for 2 seconds."
+placeholder = false
+quote = "There. Now it can rest."
+effects = {"crit_holds": 2.0}
+icon = ExtResource("2_icon")

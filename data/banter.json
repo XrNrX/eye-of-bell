@@ -1,5 +1,7 @@
 {
 	"odd_score": {"chance": 1.0, "cooldown": 0, "lines": [
+			{"speaker": "monk", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "More to know. Less to say."},
+			{"speaker": "monk", "about": "self", "urgent": true, "if": {"score": "wisdom"}, "text": "I am wiser. I was quite wise."},
 			{"speaker": "necromancer", "about": "self", "urgent": true, "if": {"score": "strength"}, "text": "I shan't lift. I have people for that."},
 			{"speaker": "necromancer", "about": "self", "urgent": true, "if": {"score": "strength"}, "text": "Muscle. It does come off so easily."},
 			{"speaker": "ranger", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "Read a book once. Dry. Needed salt."},
@@ -12,6 +14,7 @@
 		"chance": 0.15,
 		"cooldown": 20,
 		"lines": [
+			{"speaker": "monk", "about": "self", "text": "Ah. There it is."},
 			{"speaker": "ranger", "about": "self", "text": "Clean."},
 			{"speaker": "bard", "text": "Mark that. That's going in."},
 			{"speaker": "barbarian", "about": "self", "text": "Again."},
@@ -91,6 +94,7 @@
 		"chance": 0.5,
 		"cooldown": 30,
 		"lines": [
+			{"speaker": "monk", "about": "self", "if": {"item": "Stale Bread"}, "text": "Bread. Enough."},
 			{"speaker": "ranger", "about": "self", "if": {"item": "Mouldy Bread"}, "text": "Mould's just bread trying harder."},
 			{"speaker": "bard", "about": "self", "text": "Stale bread. I'll write feast."},
 			{"speaker": "barbarian", "about": "self", "text": "Food is food."},
@@ -101,6 +105,7 @@
 		"chance": 1.0,
 		"cooldown": 6,
 		"lines": [
+			{"speaker": "monk", "about": "other", "text": "{target} has gone ahead of us."},
 			{"speaker": "necromancer", "about": "other", "text": "I could help {target}. No? Fine."},
 			{"speaker": "ranger", "about": "other", "text": "Cover {target}. Rats come quick."},
 			{"speaker": "bard", "about": "other", "text": "{target} dies nobly. Revised."},
@@ -125,6 +130,7 @@
 		"chance": 1.0,
 		"cooldown": 4,
 		"lines": [
+			{"speaker": "monk", "about": "self", "text": "I was nearly at peace. Thank you."},
 			{"speaker": "necromancer", "about": "self", "text": "Was I gone? How rude of me."},
 			{"speaker": "ranger", "about": "self", "text": "Lost a day. Who ate my boots?"},
 			{"speaker": "bard", "about": "other", "text": "A return. The crowd weeps."},
@@ -155,6 +161,7 @@
 		"chance": 1.0,
 		"cooldown": 15,
 		"lines": [
+			{"speaker": "monk", "about": "other", "text": "Then rest. The well refills."},
 			{"speaker": "necromancer", "about": "self", "text": "Forgive me. I'm quite used up."},
 			{"speaker": "bard", "about": "self", "text": "Not now. I'm mid-chorus."},
 			{"speaker": "barbarian", "about": "other", "actor": "mage", "text": "Hit it with the book, then."},
@@ -172,6 +179,8 @@
 		"chance": 0.2,
 		"cooldown": 40,
 		"lines": [
+			{"speaker": "monk", "text": "Each thing you carry carries you."},
+			{"speaker": "monk", "with": ["thief"], "in_fight": false, "text": "Possessions own you.", "reply": [{"speaker": "thief", "text": "Good. Let them."}]},
 			{"speaker": "necromancer", "if": {"food": true}, "text": "Is that a finger? May I keep it?"},
 			{"speaker": "ranger", "if": {"food": true}, "text": "Smell it first. Then eat it anyway."},
 			{"speaker": "bard", "text": "A gleaming prize, I'll call it."},
@@ -217,6 +226,7 @@
 		"chance": 0.5,
 		"cooldown": 30,
 		"lines": [
+			{"speaker": "monk", "text": "Breathe. It will pass."},
 			{"speaker": "necromancer", "text": "Try not to break them. I need them."},
 			{"speaker": "ranger", "text": "Keep low. Let me work."},
 			{"speaker": "bard", "text": "Verse four. The heroes, unafraid."},
@@ -233,6 +243,8 @@
 		"chance": 0.5,
 		"cooldown": 45,
 		"lines": [
+			{"speaker": "monk", "if": {"fallen": false}, "text": "Still here. All of us. Good."},
+			{"speaker": "thief", "with": ["monk"], "in_fight": false, "text": "Your pack's empty. It hurts me.", "reply": [{"speaker": "monk", "text": "That is your burden, not mine."}]},
 			{"speaker": "bard", "text": "Close. I'll write it closer."},
 			{"speaker": "cleric", "with": ["bard"], "in_fight": false, "text": "I shall pray for you all.", "reply": [{"speaker": "bard", "text": "Can I quote that? Out of context?"}]},
 			{"speaker": "bard", "with": ["paladin"], "in_fight": false, "text": "Our paladin, wreathed in glory.", "reply": [{"speaker": "paladin", "text": "I fell over."}, {"speaker": "bard", "text": "Wreathed."}]},
@@ -276,6 +288,7 @@
 		"chance": 1.0,
 		"cooldown": 0,
 		"lines": [
+			{"speaker": "monk", "urgent": true, "text": "Well. That happened. Breathe."},
 			{"speaker": "ranger", "urgent": true, "text": "Should have smelt that. Didn't."},
 			{"speaker": "bard", "urgent": true, "text": "Ambushed by twelve. It was three."},
 			{"speaker": "bard", "with": ["paladin"], "in_fight": false, "urgent": true, "text": "Twelve of them, single-handed.", "reply": [{"speaker": "paladin", "text": "There were three. We all helped."}]},
@@ -365,6 +378,7 @@
 		"chance": 0.8,
 		"cooldown": 20,
 		"lines": [
+			{"speaker": "monk", "text": "The dark was here first. Be polite."},
 			{"speaker": "necromancer", "text": "The dark. How restful."},
 			{"speaker": "ranger", "text": "Eyes adjust. Mostly."},
 			{"speaker": "bard", "text": "And darkness fell. Good line."},
@@ -377,6 +391,7 @@
 		"chance": 1.0,
 		"cooldown": 0,
 		"lines": [
+			{"speaker": "monk", "text": "He is only a storm. Storms pass."},
 			{"speaker": "necromancer", "text": "What a frame. I'd love to keep him."},
 			{"speaker": "ranger", "text": "Big. Slow. Aim for the joints."},
 			{"speaker": "bard", "text": "At last, a villain I can rhyme."},
@@ -529,6 +544,7 @@
 		"chance": 0.15,
 		"cooldown": 60,
 		"lines": [
+			{"speaker": "monk", "about": "self", "text": "Being eaten is also a way to travel."},
 			{"speaker": "bard", "about": "self", "text": "Ow. I'll write that I laughed."}
 		]
 	},
@@ -572,7 +588,25 @@
 			{"speaker": "barbarian", "about": "other", "actor": "spellsword", "text": "Half a wizard. Still reading.", "reply": [{"speaker": "spellsword", "text": "A quarter, really."}]}
 		]
 	},
+	"dodge": {
+		"chance": 0.4,
+		"cooldown": 40,
+		"lines": [
+			{"speaker": "monk", "about": "self", "text": "Not today."},
+			{"speaker": "monk", "about": "self", "text": "It missed. It was meant to."}
+		]
+	},
+	"loot_refused": {
+		"chance": 0.5,
+		"cooldown": 90,
+		"lines": [
+			{"speaker": "monk", "about": "self", "text": "I carry nothing. It is lighter."},
+			{"speaker": "thief", "with": ["monk"], "in_fight": false, "text": "Carry this. Just this once.", "reply": [{"speaker": "monk", "text": "I carry nothing."}, {"speaker": "thief", "text": "Then carry nothing, in a bag."}]}
+		]
+	},
 	"hero_levelled": {"chance": 1.0, "cooldown": 4, "lines": [
+			{"speaker": "monk", "about": "self", "text": "Lighter. Somehow there is more of me."},
+			{"speaker": "monk", "about": "self", "text": "A little further. No hurry."},
 			{"speaker": "necromancer", "about": "self", "text": "How kind. I feel almost warm."},
 			{"speaker": "necromancer", "about": "self", "text": "Better. Do forgive the smell."},
 			{"speaker": "ranger", "about": "self", "text": "Sharper. Still hungry."},

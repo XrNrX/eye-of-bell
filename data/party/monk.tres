@@ -1,17 +1,25 @@
-[gd_resource type="Resource" load_steps=6 format=3]
+[gd_resource type="Resource" load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/character_def.gd" id="def"]
-[ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="hand"]
+[ext_resource type="Texture2D" path="res://art/ui/hand_fist.png" id="hand"]
 [ext_resource type="Texture2D" path="res://art/portraits/monk/portrait.png" id="face"]
 [ext_resource type="Texture2D" path="res://art/portraits/monk/portrait_hurt.png" id="face_hurt"]
 [ext_resource type="Texture2D" path="res://art/portraits/monk/portrait_dead.png" id="face_dead"]
+[ext_resource type="Resource" path="res://data/perks/still_water.tres" id="still_water"]
+[ext_resource type="Resource" path="res://data/perks/open_hand.tres" id="open_hand"]
+[ext_resource type="Resource" path="res://data/perks/quiet_breath.tres" id="quiet_breath"]
+[ext_resource type="Resource" path="res://data/perks/iron_fist.tres" id="iron_fist"]
+[ext_resource type="Resource" path="res://data/perks/two_hands.tres" id="two_hands"]
+[ext_resource type="Resource" path="res://data/perks/reed.tres" id="reed"]
+[ext_resource type="Resource" path="res://data/perks/echo.tres" id="echo"]
+[ext_resource type="Resource" path="res://data/perks/pressure_point.tres" id="pressure_point"]
+[ext_resource type="Resource" path="res://data/perks/no_mind.tres" id="no_mind"]
 
 [resource]
 script = ExtResource("def")
 display_name = "Monk"
 class_id = "monk"
 role = "front"
-unfinished = true
 hero_name = "Tam"
 random_names = PackedStringArray("Ren", "Lark", "Bede", "Ash", "Senna", "Wick", "Ebb", "Col")
 summary = "Bare fists, light feet. Carries very little."
@@ -37,9 +45,12 @@ helpless_crit = 15
 spell_crit = 0
 no_weapons = true
 no_armour = true
+counters = true
+pack_size = 4
 dodge = 0.15
 gains_each = {"max_hp": 5}
 gains_second = {"attack": 1, "damage_max": 1}
 gains_fourth = {"defence": 1, "damage_max": 1, "damage_min": 1}
 key_scores = PackedStringArray("dexterity", "strength")
 odd_scores = PackedStringArray("intelligence", "wisdom")
+perks = Array[Resource]([ExtResource("still_water"), ExtResource("open_hand"), ExtResource("quiet_breath"), ExtResource("iron_fist"), ExtResource("two_hands"), ExtResource("reed"), ExtResource("echo"), ExtResource("pressure_point"), ExtResource("no_mind")])

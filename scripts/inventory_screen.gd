@@ -242,6 +242,9 @@ func refresh() -> void:
 	for i in backpack_slots.size():
 		backpack_slots[i].setup(self, focused_slot, InventorySlotScript.Kind.BACKPACK, i)
 		backpack_slots[i].refresh()
+		var there: bool = i < m.backpack.size()  # A light pack (the Monk's 4): the rest of the grid is blank, so the window keeps its size.
+		backpack_slots[i].modulate.a = 1.0 if there else 0.0
+		backpack_slots[i].mouse_filter = Control.MOUSE_FILTER_STOP if there else Control.MOUSE_FILTER_IGNORE
 	for i in strip_slots.size():
 		strip_slots[i].member_slot = party.members[i].slot
 		strip_slots[i].refresh()

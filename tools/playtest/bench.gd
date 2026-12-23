@@ -2,7 +2,7 @@ extends SceneTree
 ## THE BENCH, for balance checks (roadmap C.11, C.16): each class swings or shoots thousands of times at a monster of the party's level that
 ## stands still, through Party.act, and the damage a second is compared with docs/design/new_classes_plan.md section 3. Then what a raised
 ## minion is worth beside the Fighter. Prints Markdown tables. tools/ is never shipped.
-##   "$G" --headless --path . -s tools/playtest/bench.gd
+##   "$G" --headless --path . -s tools/playtest/bench.gd            (-- front: only the front line's table)
 ## Points: level 5 has 20 in the first key score; level 20 has 40 in each of two (Strength or Dexterity, then Constitution or Strength).
 
 const CombatRules := preload("res://scripts/combat_rules.gd")
@@ -41,16 +41,21 @@ func _init() -> void:
 	var levels := [[1, "skeleton"], [5, "skeleton_guard"], [20, "skeleton_guard"]]
 	print("\n| Front line | Level 1, skeleton | Level 5, guard | Level 20, guard |\n|---|---|---|---|")
 	var swords := ["", "long_sword", "long_sword"]
-	for row in [["fighter", false], ["barbarian", false], ["barbarian", true]]:
+	for row in [["fighter", false], ["barbarian", false], ["barbarian", true], ["monk", false]]:
 		var text := "| %s%s |" % [row[0], " raging" if row[1] else ""]
 		for i in 3:
 			for with_perks in [false, true]:
 				var gear := {"hands": [swords[i], "shield" if row[0] == "fighter" else ""], "armour": "" if i == 0 else "leather_armour"}
+				if row[0] == "monk":
+					gear = {"hands": ["", ""], "armour": ""}  # (His counters come on top: they are not measured here.)
 				var m = _dress(0, row[0], levels[i][0], gear, ["strength", "constitution"], with_perks)
 				var r: float = await _hammer(m, 0, levels[i][1], row[1])
 				text += (" %d / %.1f" % [_toughness(m, levels[i][1]), r]) if not with_perks else (" (perks %d / %.1f) |" % [_toughness(m, levels[i][1]), r])
 		print(text)
 
+	if "front" in OS.get_cmdline_user_args():  # Only the first table.
+		quit()
+		return
 	print("\n| Sneak at a skeleton | Level 1 | Level 5 | Level 20 |\n|---|---|---|---|")
 	for row in [["thief", "dagger", 0], ["thief", "bow", 2], ["ranger", "bow", 2], ["bard", "dagger", 0], ["bard", "bow", 2]]:
 		var text := "| %s, %s |" % [row[0], row[1]]
@@ -147,7 +152,7 @@ func _hammer(m, hand: int, kind: String, raging: bool) -> float:
 	return dealt / maxf(0.01, seconds)
 
 
-## HP divided by the chance to be hit.
+## HP divided by the chance to be hit (a class that dodges is hit less).
 func _toughness(m, kind: String) -> int:
 	var foe := Levelling.monster_stats(load("res://data/monsters/%s.tres" % kind))
-	return int(party.stats(m).max_hp * 100.0 / CombatRules.hit_chance(foe.attack, party.stats(m).defence))
+	return int(party.stats(m).max_hp * 100.0 / CombatRules.hit_chance(foe.attack, party.stats(m).defence) / (1.0 - party.dodge_chance(m)))

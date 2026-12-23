@@ -192,6 +192,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_ranger_target()
 		KEY_PAGEUP:
 			_lay_corpse()
+		KEY_PAGEDOWN:
+			_sure_dodge()
 		KEY_HOME:
 			_next_song()
 		KEY_V:
@@ -371,6 +373,7 @@ func change_class(def: Resource) -> void:
 			continue
 		var level: int = m.level
 		m.def = def
+		party.fit_pack(m)  # (A Monk hands most of it to the others.)
 		m.own_name = ""
 		m.look = 0
 		m.start = Levelling.class_scores(def)
@@ -387,6 +390,20 @@ func change_class(def: Resource) -> void:
 		party.hp_changed.emit(m.slot)
 		_say("%s the %s steps in." % [m.name(), def.display_name])
 		return
+
+
+## Page Down: whoever can dodge always does (the Monk, or a hero with Nimble), and a goblin in front to dodge.
+func _sure_dodge() -> void:
+	var party := _party()
+	party.sure_dodge = not party.sure_dodge
+	if not party.sure_dodge:
+		_say("Dodging by chance again.")
+		return
+	var player := get_tree().get_first_node_in_group("player")
+	var cell: Vector2i = player.cell + player.DIRS[player.facing]
+	if not DungeonMap.is_blocked(cell) and not DungeonMap.is_occupied(cell):
+		get_tree().get_first_node_in_group("dungeon").spawn_monster(load("res://data/monsters/goblin.tres"), cell)
+	_say("Every blow that can be dodged is.")
 
 
 func _fill_rage() -> void:
@@ -838,6 +855,7 @@ func _refresh_help() -> void:
 		"F4  FILL THE RAGE BAR (A BARBARIAN'S)",
 		"INS QUIVER FULL, SKELETON 2 AHEAD",
 		"PGUP CORPSE IN FRONT, FULL MANA",
+		"PGDN SURE DODGE   %s" % _on(_party().sure_dodge),
 		"HOME NEXT SONG, FULL MANA (A BARD'S)",
 		"V   SPAWN MONSTER AHEAD",
 		"T   TELEPORT TO STATION",

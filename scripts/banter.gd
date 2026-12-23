@@ -504,4 +504,5 @@ func _on_fight_started() -> void:
 
 
 func _on_fight_ended() -> void:
-	event("fight_ended")
+	var party := get_tree().get_first_node_in_group("party")
+	event("fight_ended", {"fallen": party != null and party.members.any(func(m): return not m.is_alive())})  # (So nobody says "all of us" over a body.)

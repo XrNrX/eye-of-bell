@@ -54,6 +54,11 @@ extends Resource
 ##   corpse_longer   share added to how long corpses lie                  cheap_raise    mana off Raise Dead
 ##   drain_more      share of Life Drain's damage healed on top           drain_second   monsters it takes half as much from as well
 ##   bone_longer     share added to Bone Armour's time
+##   (the Monk's, C.12; docs/combat_design.md "The Monk")
+##   counter_flinch  a landed counter makes the monster flinch           counter_more   damage share added to his counters
+##   calm_heal       share of full HP healed every 5 s out of a fight     ignore_defence  defence a bare fist ignores (Party._striker)
+##   double_strike   chance that a landed melee blow is followed by a     crit_holds     seconds a critical blow with a bare hand holds the monster
+##                   second, bare-handed, with its own hit roll                          (by its tier, as Hold Monster)
 
 @export var id := ""
 @export var display_name := ""

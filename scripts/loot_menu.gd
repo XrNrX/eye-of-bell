@@ -5,6 +5,7 @@ extends PanelContainer
 ## - The top of the pile's name and icon at the top, then one row per hero (Party.carry_order: the living in party order, the dead
 ##   last: their bodies are being dragged anyway): hotkey, portrait, name, "can't use" (greyed, ItemDef.cant_use) and the room in
 ##   their backpack ("3 FREE", "STACKS" if only a matching stack has room, "FULL", which disables the row).
+##   A light pack (the Monk) says "LIGHT PACK": one item can still be sent to him, but TAKE ALL passes him by.
 ## - Clicking a row (or its key, 1-4) sends the item straight into that hero's backpack, matching stacks first
 ##   (Party.pack_into): "Wren stows the dagger."
 ## - With several items on the tile a "Take all" row shares the whole pile out (Party.share_out) and reports where it went.
@@ -100,7 +101,7 @@ func setup(a_party: Node, a_dungeon: Node, a_player: Node, a_cell: Vector2i) -> 
 		line.add_child(_icon(m.portrait(), m.is_alive()))
 		var name_label := _label(m.short_name(), TEXT if usable else TEXT_OFF, true)
 		line.add_child(name_label)
-		line.add_child(_label("" if usable else "CAN'T USE", TEXT_OFF, false))
+		line.add_child(_label("LIGHT PACK" if party.light_pack(m) else "" if usable else "CAN'T USE", TEXT_OFF, false))
 		var room_label := _label(room, TEXT if room != "FULL" else TEXT_OFF, false)
 		room_label.custom_minimum_size.x = 56
 		room_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

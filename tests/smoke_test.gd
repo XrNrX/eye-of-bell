@@ -132,6 +132,7 @@ func _init() -> void:
 	await _check_bard()
 	await _check_ranger()
 	await _check_necromancer()
+	await _check_monk()
 	_check_quiver()
 	_check_shield()
 	await _check_holy_light()
@@ -4688,11 +4689,189 @@ func _check_ranger() -> void:
 	CombatRules.rng().state = dice_state
 
 
+## The Monk (C.12): he stands in for the Fighter, and the party is put back as it was at the end.
+func _check_monk() -> void:
+	var dice_state: int = CombatRules.rng().state
+	_rest_everyone()
+	dungeon.clear_monsters()
+	dungeon.oil.load_state({"slicks": [], "burning": []})  # (An earlier check's fire may still burn on this tile.)
+	player.restore(SPOT, EAST)
+	party.fight._end()
+	var before: Dictionary = party.save_state()
+	var LevellingScript: GDScript = load("res://scripts/levelling.gd")
+	var monster_level: int = LevellingScript.monster_level
+	var m = party.members.filter(func(o): return o.class_id() == "fighter")[0]
+	if m.slot != 0:
+		party.swap_positions(m.slot, 0)  # (Whatever order earlier checks left, he is in front.)
+	var others: Array = party.members.filter(func(o): return o != m)
+	m.def = load("res://data/party/monk.tres")
+	m.start = LevellingScript.class_scores(m.def)
+	m.hands = [null, null]
+	m.armour = null
+	m.backpack = []
+	m.backpack.resize(12)
+	for i in 6:
+		m.backpack[i * 2] = ItemStack.of(load("res://data/items/%s.tres" % ["long_sword", "mace", "dagger", "war_hammer", "bow", "shield"][i]), 1)
+	for o in others:
+		o.backpack.fill(null)
+	party._set_level(m, 1)
+	m.hp = party.stats(m).max_hp
+	_check_ladder_shape(m)
+	party.set_process(false)  # (The clock is moved by hand.)
+	var log_line := func() -> String: return get_first_node_in_group("hud").last_message
+	var lines: Array = get_first_node_in_group("hud").lines
+
+	# The light pack.
+	party.fit_pack(m)
+	var passed_on: int = others.reduce(func(sum, o): return sum + o.backpack.filter(func(s): return s != null).size(), 0)
+	check("monk: carries 4 things, the rest goes to the others", m.backpack.size() == 4 and not m.backpack.has(null) and passed_on == 2)
+	m.backpack.fill(null)
+	var key := ItemStack.of(load("res://data/items/key.tres"), 1)
+	party.stow_in_backpack(key)
+	check("monk: a key goes to somebody else: %s" % log_line.call(), m.backpack.count(null) == 4 and others.any(func(o): return o.backpack.any(func(s): return s != null and s.def.type == ItemDef.Type.KEY)))
+	var pile := [ItemStack.of(load("res://data/items/mace.tres"), 1), ItemStack.of(load("res://data/items/stale_bread.tres"), 2)]
+	var report: String = party.share_out(pile)
+	check("monk: Take all passes him by: %s" % report, m.backpack.count(null) == 4 and not "Tam" in report and pile.all(func(s): return s.count == 0))
+	check("monk: ...but one thing can be sent to him", party.pack_room_text(m, ItemStack.of(load("res://data/items/key.tres"), 1)) == "4 FREE" and party.pack_into(m, ItemStack.of(load("res://data/items/stale_bread.tres"), 1)) == 1)
+	var stored: Dictionary = party.save_state()
+	party.load_state(JSON.parse_string(JSON.stringify(stored)))
+	check("monk: saved and loaded with his 4 slots, the others with 12", m.backpack.size() == 4 and m.backpack.count(null) == 3 and others.all(func(o): return o.backpack.size() == 12))
+	m.backpack.fill(null)
+	var screen: Node = get_first_node_in_group("inventory")
+	screen.show_screen(m.slot, true)
+	check("monk: the inventory shows 4 pack slots and a fist in his hands", screen.backpack_slots.filter(func(s): return s.modulate.a > 0.0).size() == 4 and screen.hand_slots[0].icon.texture.resource_path.ends_with("slot_fist.png") and screen.armour_slot.icon.texture == null)
+	screen.show_screen(others[0].slot, true)
+	check("monk: ...and 12 for the next hero", screen.backpack_slots.filter(func(s): return s.modulate.a > 0.0).size() == 12)
+	screen.hide_screen()
+
+	# Dodge and counter. (The blow is taken straight from the monster; his answer comes at the end of the frame.)
+	var foe: Node = _monster("troll", AHEAD_1)
+	foe.set_process(false)
+	foe.max_hp_override = 1000000
+	foe.hp = 1000000
+	var struck := func(times: int) -> Dictionary:  # {landed, dodged, counters, damage}
+		var out := {"landed": 0, "dodged": 0, "counters": 0, "most": 0, "waited": false}
+		for i in times:
+			m.hp = party.stats(m).max_hp
+			for o in others:
+				o.hp = 0
+			m.cooldown_left = 5.0
+			foe.hp = 1000000
+			var seen: int = lines.size()
+			var said_before := str(lines[-1]) if seen > 0 else ""
+			party.take_hit_from(foe)
+			var hurt: bool = m.hp < party.stats(m).max_hp
+			var swayed: bool = "sways aside" in log_line.call()
+			await process_frame
+			var dealt: int = 1000000 - foe.hp
+			out.landed += int(hurt)
+			out.dodged += int(swayed)
+			out.counters += int(dealt > 0)
+			if dealt > 0 and get_first_node_in_group("hud").last_tone != "crit":
+				out.most = maxi(out.most, dealt)
+			out.waited = out.waited or m.cooldown_left != 5.0 or (dealt > 0 and not swayed)
+		return out
+	var plain: Dictionary = await struck.call(600)
+	var share: float = float(plain.dodged) / (plain.dodged + plain.landed)
+	check("monk: about 15%% of the blows that would land miss (%.2f)" % share, share > 0.10 and share < 0.20)
+	check("monk: he strikes back, only after a dodge and at no cost of his own wait %s" % [plain], plain.counters > 0 and plain.counters <= plain.dodged and not plain.waited)
+	check("monk: ...for his fists' damage (at most %d)" % plain.most, plain.most > 0 and plain.most <= party.stats(m).damage_max)
+	party.sure_dodge = true
+	var hud_lines := func(times: int) -> Dictionary: return await struck.call(times)
+	party.grabbed_left = 5.0
+	var held: Dictionary = await hud_lines.call(60)
+	check("monk: held by tentacles he dodges nothing", held.dodged == 0 and held.landed > 0 and party.dodge_chance(m) == 0.0)
+	party.grabbed_left = 0.0
+	player.restore(SPOT, (EAST + 2) % 4)  # The troll is behind now.
+	var behind: Dictionary = await hud_lines.call(30)
+	check("monk: from behind he dodges but cannot strike back", behind.dodged > 0 and behind.counters == 0)
+	player.restore(SPOT, EAST)
+	var place: int = m.slot
+	party.swap_positions(place, 2)
+	var back: Dictionary = await hud_lines.call(30)
+	check("monk: nor from the middle row", back.counters == 0)
+	party.swap_positions(2, place)
+	party.sure_dodge = false
+
+	# The nine perks.
+	_only_perks(m, [])
+	check("monk perks: Still water, one in four", is_equal_approx(party.dodge_chance(m), 0.25))
+	_only_perks(m, ["no_mind", "echo", "two_hands"])
+	check("monk perks: No mind, 35%", is_equal_approx(party.dodge_chance(m), 0.35))
+	party.sure_dodge = true
+	var echoed: Dictionary = await hud_lines.call(400)
+	check("monk perks: Echo, counters half as hard again (%d)" % echoed.most, echoed.most == ceili(party.stats(m).damage_max * 1.5))
+	party.sure_dodge = false
+	var twice := 0
+	var landed := 0
+	for i in 600:
+		foe.hp = 1000000
+		m.cooldown_left = 0.0
+		party._melee(m, 0)
+		landed += int(foe.hp < 1000000)
+		twice += int("strikes again" in log_line.call())
+	check("monk perks: Two hands, one landed blow in five is followed by another (%d of %d)" % [twice, landed], twice > landed * 0.13 and twice < landed * 0.27)
+	_only_perks(m, ["open_hand", "iron_fist", "reed", "pressure_point"])
+	var scaled: Object = foe.scaled()
+	check("monk perks: Iron fist, 3 points of defence, never below none", party._striker(m, 0, null, scaled).attack == party.stats(m, 0).attack + mini(3, scaled.defence) and party._striker(m, 0, load("res://data/items/torch.tres"), scaled).attack == party.stats(m, 0).attack)
+	check("monk perks: Reed, a fifth less", is_equal_approx(party.perk_value(m, "blow_soak"), 0.2))
+	dungeon.clear_monsters()
+	var guard: Node = _monster("skeleton_guard", AHEAD_1)
+	guard.set_process(false)
+	guard.max_hp_override = 1000000
+	var flinched := false
+	for i in 60:
+		guard.hp = 1000000
+		guard.attack_cooldown = 0.0
+		party._bare_blow(m, guard, true)
+		if guard.hp < 1000000:
+			flinched = guard.attack_cooldown > 0.0
+			break
+	check("monk perks: Open hand, a counter makes a guard flinch: %s" % [str(lines[-1])], flinched)
+	dungeon.clear_monsters()
+	guard = _monster("skeleton_guard", AHEAD_1)
+	guard.set_process(false)
+	guard.max_hp_override = 1000000
+	var tries := 0
+	while tries < 100 and not guard.has_status("held"):
+		guard.hp = 1000000
+		party._press_point(m, guard, false)  # Not a critical hit: never.
+		if guard.has_status("held"):
+			tries = 1000
+		party._press_point(m, guard, true)
+		tries += 1
+	check("monk perks: Pressure point, a critical hit holds it 2 s: %s" % log_line.call(), tries < 100 and is_equal_approx(guard.status_left("held"), 2.0))
+	dungeon.clear_monsters()
+	_only_perks(m, ["quiet_breath"])
+	m.hp = 1
+	party.fight._end()
+	for i in 100:
+		party._tick_calm(0.1)
+	var mended: int = m.hp - 1
+	check("monk perks: Quiet breath, 2%% of full HP every 5 s (%d in 10 s of %d)" % [mended, party.stats(m).max_hp], absf(mended - party.stats(m).max_hp * 0.04) <= 1.0 and mended > 0)
+	party.fight.blow()
+	m.hp = 1
+	party._tick_calm(60.0)
+	check("monk perks: ...not in a fight", m.hp == 1)
+
+	dungeon.clear_monsters()
+	party.set_process(true)
+	party.load_state(before)
+	LevellingScript.monster_level = monster_level
+	for o in party.members:
+		party.hp_changed.emit(o.slot)
+	party.fight._end()
+	_rest_everyone()
+	check("monk: (the Fighter is back)", m.class_id() == "fighter" and m.level == 1 and m.backpack.size() == 12)
+	CombatRules.rng().state = dice_state
+
+
 ## The Necromancer (C.10): he stands in for the Mage, and the party is put back as it was at the end.
 func _check_necromancer() -> void:
 	var dice_state: int = CombatRules.rng().state
 	_rest_everyone()
 	dungeon.clear_monsters()
+	dungeon.oil.load_state({"slicks": [], "burning": []})  # (An earlier check's fire may still burn on this tile.)
 	dungeon.corpses.clear()
 	player.restore(SPOT, EAST)
 	party.fight._end()

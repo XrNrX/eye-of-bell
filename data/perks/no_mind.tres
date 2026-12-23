@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/no_mind.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "no_mind"
+display_name = "No mind"
+level = 17
+text = "Dodges one more blow in ten."
+placeholder = false
+quote = "I was not there. I rarely am."
+effects = {"dodge": 0.1}
+icon = ExtResource("2_icon")

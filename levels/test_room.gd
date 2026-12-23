@@ -470,6 +470,7 @@ const STATIONS := [
 	{"name": "Tracking", "cell": Vector2i(12, 33), "facing": 2},  # The light room, in the dark: F3 makes the Thief a Ranger, Insert fills the quiver and puts a skeleton two tiles ahead.
 	{"name": "Songs", "cell": Vector2i(8, 41), "facing": 2},  # The same pen: F3 makes the Thief a Bard, Home plays his next song. The horror's grab stops it.
 	{"name": "Rage", "cell": Vector2i(8, 41), "facing": 2},  # The horror's pen: F3 makes the Fighter a Barbarian, F4 fills his rage bar: no tentacle drags the party while it burns, and it breaks a grip.
+	{"name": "Dodge", "cell": Vector2i(28, 36), "facing": 2},  # The same room: F3 makes the Fighter a Monk, Page Down puts a goblin in front and makes every dodge sure.
 	{"name": "Raise the dead", "cell": Vector2i(28, 36), "facing": 2},  # The same room: F3 makes the Mage a Necromancer, Page Up lays a corpse in front and fills his mana.
 	{"name": "Minions", "cell": Vector2i(28, 36), "facing": 2},  # The same room: F2 raises the corpse in front (or a skeleton) as a minion.
 	{"name": "Slime swarm", "cell": Vector2i(34, 41), "facing": 1},

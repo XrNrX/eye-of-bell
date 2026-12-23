@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/reed.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "reed"
+display_name = "Reed"
+level = 13
+text = "Blows that land do a fifth less."
+placeholder = false
+quote = "The reed bends. So do I."
+effects = {"blow_soak": 0.2}
+icon = ExtResource("2_icon")

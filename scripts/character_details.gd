@@ -42,6 +42,7 @@ func _ready() -> void:
 	_row(col, "heal", "Heal", "Hit points added to healing spells (Wisdom)")
 	_row(col, "songs", "Songs", "How much stronger this hero's songs are (Charisma, Crescendo)")
 	_row(col, "charm", "Charm", "Charisma spent: a monster that could hit two heroes picks the other one more often")
+	_row(col, "dodge", "Dodge", "Chance that a blow that would have landed finds nobody there")
 	_row(col, "helpless", "Vs held", "Extra crit chance against a held or helpless monster")
 	_row(col, "trap", "Set trap", "How long a bear trap takes this hero to set, against the usual time")
 	_row(col, "regen", "Mana back", "Mana regained over time")
@@ -122,6 +123,7 @@ func refresh(a_party: Node, slot: int) -> void:
 	_set_row("heal", _signed(s.heal_bonus), caster and (s.heal_bonus != 0 or m.def.magic == 2), BETTER if s.heal_bonus > 0 else (WORSE if s.heal_bonus < 0 else TEXT))
 	_set_row("songs", "%+d%%" % roundi((party.song_power(m) - 1.0) * 100.0), m.def.magic == 3, BETTER if party.song_power(m) > 1.0 else TEXT)
 	_set_row("charm", "%d%%" % s.charm, s.charm != 0)
+	_set_row("dodge", "%d%%" % roundi(party.dodge_chance(m) * 100.0), party.dodge_chance(m) > 0.0)
 	_set_row("helpless", "%d%%" % s.helpless_crit)
 	_set_row("trap", "x%.1f" % s.trap_set_time, true, BETTER if s.trap_set_time < 1.0 else TEXT)
 	var regen_scale: float = 1.0 + (party.perk_value(m, "mana_faster") if party.has_method("perk_value") else 0.0)  # Deep breath

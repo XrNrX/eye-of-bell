@@ -229,6 +229,22 @@ def hand_empty():
     return out
 
 
+def fist(size, zoom, colour):
+    """A bare fist for a class that takes no weapons (the Monk): the Iron fist perk's PixelLab icon as a flat silhouette with its dark
+    creases left open, so it reads as a hand. 40 px for the party panel's hand button, 48 px for the inventory's empty hand."""
+    src = Image.open(ART_DIR.parent / "tools" / "art" / "pieces" / "perks" / "iron_fist.png").convert("RGBA")
+    src = src.crop(src.getbbox())
+    src = src.crop((0, 0, src.width, min(src.height, size // zoom))).resize((src.width * zoom, min(src.height, size // zoom) * zoom), Image.NEAREST)
+    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    sp, op = src.load(), out.load()
+    ox, oy = (size - src.width) // 2, (size - src.height) // 2
+    for y in range(src.height):
+        for x in range(src.width):
+            if sp[x, y][3] and sum(sp[x, y][:3]) > 200:
+                op[x + ox, y + oy] = (*PAL[colour], 255)
+    return out
+
+
 def digit_sheet_native():
     """The stack-count digits at 1:1: Press Start 2P's own 8x8 digits with a 1 px ink outline, in 10x14 cells (the same 100x14
     sheet as before, so scripts/stack_count.gd is unchanged), light stone on ink so they read over any icon."""
@@ -298,6 +314,8 @@ def build(scale=2):
         save_png(hand_sword(), "ui/hand_sword.png", scale=scale),
         # The party panel's art is drawn at 1:1, the portraits' own pixel density (see docs/art_style.md); the rest is still 2x.
         save_png(hand_empty(), "ui/hand_sword_small.png", scale=1),
+        save_png(fist(40, 1, "stone_700"), "ui/hand_fist.png", scale=1),
+        save_png(fist(48, 2, "stone_300"), "ui/slot_fist.png", scale=1),
         save_png(bevel_frame(36, True), "ui/quickslot.png", scale=1),
         save_png(bevel_frame(36, False), "ui/quickslot_empty.png", scale=1),
         save_png(bevel_frame(40, True), "ui/handslot.png", scale=1),

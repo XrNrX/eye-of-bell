@@ -39,6 +39,7 @@ const EDGE := Color(0.486, 0.267, 0.149)            # Palette rust_500: the same
 ## gen_ui.slot_placeholder), so it is clear what goes where.
 const HAND_PLACEHOLDER := preload("res://art/ui/slot_hand.png")
 const ARMOUR_PLACEHOLDER := preload("res://art/ui/slot_armour.png")
+const FIST_PLACEHOLDER := preload("res://art/ui/slot_fist.png")  # A class that takes no weapons (the Monk).
 const PLACEHOLDER_TINT := Color(1, 1, 1, 0.3)
 
 var screen: Node    # InventoryScreen: party/cursor access, refresh() and say().
@@ -88,7 +89,7 @@ func get_item() -> RefCounted:
 	match kind:
 		Kind.HAND: return m.hands[index]
 		Kind.ARMOUR: return m.armour
-		Kind.BACKPACK: return m.backpack[index]
+		Kind.BACKPACK: return m.backpack[index] if index < m.backpack.size() else null  # (A light pack is shorter.)
 		Kind.QUICK: return m.quick[index]
 	return null
 
@@ -146,15 +147,20 @@ func refresh() -> void:
 		icon.flip_h = false
 		if stack == null and (kind == Kind.HAND or kind == Kind.ARMOUR):
 			icon.texture = HAND_PLACEHOLDER if kind == Kind.HAND else ARMOUR_PLACEHOLDER
+			var who = screen.party.member(member_slot)
+			if kind == Kind.HAND and who.def.no_weapons:
+				icon.texture = FIST_PLACEHOLDER
+			elif kind == Kind.ARMOUR and who.def.no_armour:
+				icon.texture = null
 			icon.modulate = PLACEHOLDER_TINT
 			icon.flip_h = kind == Kind.HAND and index == 1  # The two hands face each other.
 		count_label.set_count(stack.shown_count() if stack else 0)
 		filled = stack != null
 		tooltip_text = ""
 		if stack == null and kind == Kind.HAND:
-			tooltip_text = "%s hand: a weapon or a spell focus" % ("Left" if index == 0 else "Right")
+			tooltip_text = "%s hand: %s" % ["Left" if index == 0 else "Right", "a bare fist, or a light" if screen.party.member(member_slot).def.no_weapons else "a weapon or a spell focus"]
 		elif stack == null and kind == Kind.ARMOUR:
-			tooltip_text = "Armour"
+			tooltip_text = "Wears no armour" if screen.party.member(member_slot).def.no_armour else "Armour"
 		elif stack == null and kind == Kind.QUICK:
 			tooltip_text = "Quick slot (key %d): a potion, food, a scroll, a trap, a light or something to throw" % (member_slot * 2 + index + 1)
 		if stack:

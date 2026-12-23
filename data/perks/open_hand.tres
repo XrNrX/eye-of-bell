@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/open_hand.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "open_hand"
+display_name = "Open hand"
+level = 5
+text = "A counter that lands makes the monster flinch."
+placeholder = false
+quote = "I only showed it the way out."
+effects = {"counter_flinch": 1}
+icon = ExtResource("2_icon")

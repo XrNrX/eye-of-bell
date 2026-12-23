@@ -235,6 +235,18 @@ func _check_rules() -> void:
 				for line in banter.event("song_started", {"actor": "bard", "song": "marching"}):
 					heard[with_bard][line] = true
 		check("%s and Bard: %s" % [foil, heard[true].keys()], heard[false].is_empty() and heard[true].size() == 2)
+	# The Monk and the Thief: the takings, and neither half without the other.
+	for front in ["fighter", "monk"]:
+		m.def = ClassList.find(front)
+		others.bard.def = ClassList.find("thief")
+		var heard := {}
+		for i in 200:
+			for e in ["loot_refused", "item_picked_up", "fight_ended"]:
+				banter.reset_timers()
+				for line in banter.event(e, {"actor": "monk", "fallen": false} if e != "item_picked_up" else {"item": "Key", "food": false}):
+					heard[line] = true
+		var pair := heard.keys().filter(func(l): return "Carry this." in l or "Possessions own" in l or "pack's empty" in l)
+		check("Monk and Thief with a %s: %s" % [front, pair], pair.size() == (3 if front == "monk" else 0))
 	others.cleric.def = were[0]
 	others.bard.def = were[1]
 	banter.reset_timers()
