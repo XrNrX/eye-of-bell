@@ -15,6 +15,8 @@ const MUTED := Color(0.482, 0.478, 0.533)  # Palette stone_300.
 const TITLE := Color(1, 0.85, 0.3)
 const BETTER := Color(0.525, 0.651, 0.447)  # Palette slime_300.
 const WORSE := Color(0.659, 0.404, 0.227)   # Palette rust_300.
+const CHIP_FILL := Color("9c9278")  # Palette bone_500: the light backing behind a perk icon.
+const CHIP_EDGE := Color("7c4426")  # Palette rust_500.
 
 var party: Node
 var rows := {}  # key -> {"row": HBoxContainer, "value": Label}
@@ -57,6 +59,17 @@ func _ready() -> void:
 	perks_list.add_theme_constant_override("separation", 2)
 	perks_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(perks_list)
+
+
+## The perk icon's chip: the level-up page's parchment (bone_500) with a 1-unit rust edge, square corners.
+func _chip_style() -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = CHIP_FILL
+	box.border_color = CHIP_EDGE
+	box.set_border_width_all(1)
+	box.set_content_margin_all(1)
+	box.anti_aliasing = false
+	return box
 
 
 func _label(text: String, colour: Color) -> Label:
@@ -136,7 +149,7 @@ func refresh(a_party: Node, slot: int) -> void:
 		c.queue_free()
 	for perk in perks:  # Five at most (level 17): icon and name, the rule in the tooltip.
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 4)
+		row.add_theme_constant_override("separation", 2)
 		row.mouse_filter = Control.MOUSE_FILTER_STOP
 		row.tooltip_text = "%s: %s" % [perk.display_name, perk.text]
 		var icon := TextureRect.new()
@@ -145,10 +158,15 @@ func refresh(a_party: Node, slot: int) -> void:
 		icon.stretch_mode = TextureRect.STRETCH_SCALE
 		icon.custom_minimum_size = Vector2(16, 16)
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(icon)
+		var chip := PanelContainer.new()  # A small parchment chip behind the icon, so the dark ones read on the stone.
+		chip.add_theme_stylebox_override("panel", _chip_style())
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		chip.add_child(icon)
+		row.add_child(chip)
 		var name_label := _label(perk.display_name, TITLE)
 		name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name_label.custom_minimum_size.x = WIDTH - 36.0
+		name_label.custom_minimum_size.x = WIDTH - 36.0  # Room for "Follow-through" on one line beside the 18-unit chip.
 		row.add_child(name_label)
 		perks_list.add_child(row)

@@ -3877,7 +3877,7 @@ func _check_perk_ladder() -> void:
 			and inv.sheet.perk_label.tooltip_text.split("\n").size() == 5)
 	var perk_rows: Array = inv.details.perks_list.get_children()
 	check("perk ladder: the details list all five with their icons, what each does in its tooltip", perk_rows.size() == 5
-			and perk_rows.all(func(r): return r.get_child(0).texture != null) and perk_rows.any(func(r): return r.tooltip_text.begins_with("Cleave: "))
+			and perk_rows.all(func(r): return r.get_child(0).get_child(0).texture != null) and perk_rows.any(func(r): return r.tooltip_text.begins_with("Cleave: "))
 			and not inv.details.perks_label.visible)
 	inv.hide_screen()
 	for m in party.members:
