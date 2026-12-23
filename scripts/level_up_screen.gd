@@ -28,7 +28,8 @@ const EMBERS := "res://art/ui/level_up/embers_sheet"
 const WARM_POOL := "res://art/ui/level_up/warm_sheet"
 const FRAME := "res://art/ui/map_frame.png"  # The map's rusted iron frame, a nine-patch (4 px border).
 const FRAME_BORDER := 4
-const PAGE_SIZE := Vector2(360, 216)
+const PERK_GAP := 12.0  # Between the two perks of a pick.
+const PAGE_SIZE := Vector2(520, 300)  # Floats over the whole 640x360 screen (it was 360x216 inside the 3D view).
 
 const ROW_SECONDS := 0.45   # Each changed number counts up over this long...
 const ROW_GAP := 0.15       # ...then a beat before the next.
@@ -47,6 +48,8 @@ const BLOOD_500 := Color("7a2224")
 ## the hero's line and the hint in dark wood brown.
 const PAPER_RED := Color("4a1418")    # Palette blood_700
 const PAPER_BROWN := Color("33261c")  # Palette wood_700
+const PAPER_CLEAN := Color("c9c0a4")   # Palette bone_300: clean paper behind a perk and the hero's line.
+const PAPER_PICKED := Color("f5cf80")  # Palette torch_300: the picked perk.
 const TORCH_300 := Color("f5cf80")
 const DIM := Color(0.043, 0.039, 0.063, 0.72)  # ink over the camp view
 const WARM := [Color(1.0, 1.0, 1.0), Color(1.15, 1.05, 0.88), Color(1.3, 1.13, 0.82), Color(1.15, 1.05, 0.88)]  # Stepped, never smooth.
@@ -71,6 +74,10 @@ var level_label: Label
 var stats_box: Control
 var perk_box: HBoxContainer
 var line_label: Label
+var line_strip: Panel      # The strip the hero's line sits on, under the perks.
+var perk_head: Label       # "CHOOSE ONE PERK" over a pick of two.
+var perk_rule: ColorRect   # The rule between the numbers and the perks.
+var points_cards := []     # Clean paper behind the points page's parts.
 var next_button: Button
 var skip_button: Button
 
@@ -189,11 +196,16 @@ func _set_mode(which: String) -> void:
 	points.visible = on
 	points.derived_box.visible = on
 	points.hint_label.visible = on
+	for c in points_cards:
+		c.visible = on
 	for n in [stats_box, gains_head, next_button, skip_button]:
 		n.visible = not on
 	if on:
 		perk_box.visible = false
 		line_label.visible = false
+		line_strip.visible = false
+		perk_head.visible = false
+		perk_rule.visible = false
 
 
 func _on_points_closed(confirmed: bool) -> void:
@@ -289,13 +301,16 @@ func _refresh() -> void:
 	var perk_at := end_of_rows + PERK_DELAY
 	var was_done := done
 	perk_box.visible = not perk_boxes.is_empty() and t >= perk_at
+	perk_head.visible = perk_box.visible and perk_boxes.size() > 1
+	perk_rule.visible = not perk_boxes.is_empty()
 	line_label.visible = line_label.text != "" and t >= perk_at + (LINE_DELAY if not perk_boxes.is_empty() else 0.0)
+	line_strip.visible = line_label.visible
 	done = t >= perk_at + LINE_DELAY
 	if done and not was_done:
 		get_tree().call_group("audio", "play", "level_chime")
 	for b in perk_boxes:
 		var picked: bool = perk_boxes.size() > 1 and chosen == b.id
-		b.root.add_theme_stylebox_override("panel", _box(Color(RUST_700, 0.25) if picked else Color(0, 0, 0, 0), TORCH_700 if picked else (RUST_500 if perk_boxes.size() > 1 else Color(0, 0, 0, 0)), 1))
+		b.root.add_theme_stylebox_override("panel", _perk_style(picked, perk_boxes.size() > 1, b.root.get_global_rect().has_point(b.root.get_global_mouse_position())))
 	next_button.text = ("NEXT" if more else "DONE") if not needs_choice() or not done else "PICK A PERK"
 	next_button.disabled = done and needs_choice()
 
@@ -337,10 +352,11 @@ func _fill_perks(list: Array) -> void:
 	for c in perk_box.get_children():
 		c.queue_free()
 	perk_boxes.clear()
-	var width := 324.0 if list.size() <= 1 else 158.0
+	var width := 488.0 if list.size() <= 1 else (488.0 - PERK_GAP) / 2.0
+	perk_head.text = "CHOOSE ONE PERK" if list.size() > 1 else ""
 	for p in list:
 		var box := PanelContainer.new()
-		box.custom_minimum_size = Vector2(width, 40)
+		box.custom_minimum_size = Vector2(width, 72)
 		box.mouse_filter = Control.MOUSE_FILTER_STOP if list.size() > 1 else Control.MOUSE_FILTER_IGNORE
 		if list.size() > 1:
 			box.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: choose(p.id))
@@ -351,6 +367,7 @@ func _fill_perks(list: Array) -> void:
 		box.add_child(row)
 		var icon := TextureRect.new()
 		icon.texture = p.get("icon")
+		icon.visible = icon.texture != null  # Most perks have no icon yet: the words take the room.
 		icon.custom_minimum_size = Vector2(32, 32)
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -360,10 +377,11 @@ func _fill_perks(list: Array) -> void:
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(col)
 		var head := _label(("NEW PERK: " if list.size() == 1 else "") + str(p.name).to_upper(), PAPER_RED)
+		head.add_theme_constant_override("outline_size", 0)
 		col.add_child(head)
 		var text := _label(str(p.text), INK)
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		text.custom_minimum_size.x = width - 48.0
+		text.custom_minimum_size.x = width - (56.0 if p.get("icon") != null else 18.0)
 		col.add_child(text)
 		perk_box.add_child(box)
 		perk_boxes.append({"root": box, "id": str(p.id)})
@@ -407,12 +425,12 @@ func _build() -> void:
 	# Left: the hero.
 	var well := ColorRect.new()  # A dark well behind the portrait, so the fire's warmth reads on the paper.
 	well.color = STONE_900
-	well.position = Vector2(46, 18)
+	well.position = Vector2(66, 20)
 	well.size = Vector2(68, 68)
 	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(well)
 	portrait = TextureRect.new()
-	portrait.position = Vector2(48, 20)
+	portrait.position = Vector2(68, 22)
 	portrait.size = Vector2(64, 64)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_SCALE
@@ -426,49 +444,75 @@ func _build() -> void:
 	page.add_child(lit)
 	_add_fx(WARM_POOL, Vector2(32, 79), 1.6, true, lit)
 	fx[-1].rect.modulate = Color(0.6, 0.5, 0.35)  # Softer, and toward torch gold: added straight it reads pink.
-	_add_fx(EMBERS, Vector2(80, 84), 1.0, false)  # Rising from the portrait's foot.
-	name_label = _centred(INK, 92)
-	class_label = _centred(PAPER_BROWN, 104)
-	level_label = _centred(PAPER_RED, 118)
+	_add_fx(EMBERS, Vector2(100, 86), 1.0, false)  # Rising from the portrait's foot.
+	name_label = _centred(INK, 96)
+	class_label = _centred(PAPER_BROWN, 108)
+	level_label = _centred(PAPER_RED, 124)
 
 	# Right: the numbers.
 	stats_box = Control.new()
-	stats_box.position = Vector2(176, 34)
-	stats_box.size = Vector2(172, 96)
+	stats_box.position = Vector2(266, 38)
+	stats_box.size = Vector2(230, 96)
 	stats_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(stats_box)
 	gains_head = _label("GAINS", INK)
-	gains_head.position = Vector2(176, 18)
+	gains_head.position = Vector2(266, 22)
 	page.add_child(gains_head)
 
 	# Foot: the perk, the line, the buttons.
+	perk_rule = ColorRect.new()  # A rule across the page between the numbers and the perks.
+	perk_rule.color = RUST_500
+	perk_rule.position = Vector2(16, 142)
+	perk_rule.size = Vector2(488, 1)
+	perk_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.add_child(perk_rule)
+	perk_head = _label("", PAPER_RED)
+	perk_head.position = Vector2(16, 148)
+	perk_head.size = Vector2(488, 10)
+	perk_head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	page.add_child(perk_head)
 	perk_box = HBoxContainer.new()
-	perk_box.position = Vector2(18, 136)
-	perk_box.add_theme_constant_override("separation", 8)
+	perk_box.position = Vector2(16, 162)
+	perk_box.add_theme_constant_override("separation", PERK_GAP)
 	perk_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(perk_box)
+	line_strip = Panel.new()  # The hero's line on a strip of its own, under the perks: never over them.
+	line_strip.add_theme_stylebox_override("panel", _box(PAPER_CLEAN, RUST_500, 1))
+	line_strip.position = Vector2(16, 244)
+	line_strip.size = Vector2(488, 18)
+	line_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.add_child(line_strip)
 	line_label = _label("", PAPER_BROWN)
-	line_label.position = Vector2(12, 180)
-	line_label.size = Vector2(336, 10)
+	line_label.position = Vector2(20, 248)
+	line_label.size = Vector2(480, 10)
 	line_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line_label.clip_text = true
 	page.add_child(line_label)
-	skip_button = _button("SKIP ALL", Vector2(170, 194), Vector2(80, 16))
+	skip_button = _button("SKIP ALL", Vector2(300, 272), Vector2(92, 18))
 	skip_button.pressed.connect(press_skip)
-	next_button = _button("NEXT", Vector2(256, 194), Vector2(92, 16))
+	next_button = _button("NEXT", Vector2(398, 272), Vector2(106, 18))
 	next_button.pressed.connect(press_next)
 
 	# The points page: the panel on the right, its numbers in the left column under the hero.
+	for r in [Rect2(238, 10, 268, 196), Rect2(56, 140, 156, 52), Rect2(16, 268, 488, 18)]:  # Clean paper under the scores, numbers, hint.
+		var card := Panel.new()
+		card.add_theme_stylebox_override("panel", _box(PAPER_CLEAN, RUST_500, 2 if r.size.y > 20 else 1))
+		card.position = r.position
+		card.size = r.size
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		page.add_child(card)
+		points_cards.append(card)
 	points = PointsPanel.new()
 	points.paper = true
-	points.position = Vector2(170, 12)
-	points.custom_minimum_size = Vector2(180, 0)
+	points.position = Vector2(248, 16)
+	points.custom_minimum_size = Vector2(240, 0)
 	page.add_child(points)
 	points.closed.connect(_on_points_closed)
 	page.add_child(points.derived_box)
-	points.derived_box.position = Vector2(46, 136)
+	points.derived_box.position = Vector2(64, 146)
 	page.add_child(points.hint_label)  # The hovered score's hint, across the foot of the page.
-	points.hint_label.position = Vector2(12, 196)
-	points.hint_label.size = Vector2(336, 10)
+	points.hint_label.position = Vector2(16, 272)
+	points.hint_label.size = Vector2(488, 10)
 	points.hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	points.hint_label.add_theme_color_override("font_color", PAPER_BROWN)
 	for b in points.find_children("*", "Button", true, false):
@@ -510,7 +554,7 @@ func _place_page() -> void:
 func _centred(colour: Color, y: float) -> Label:
 	var l := _label("", colour)
 	l.position = Vector2(10, y)
-	l.size = Vector2(152, 10)
+	l.size = Vector2(196, 10)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	page.add_child(l)
 	return l
@@ -548,6 +592,18 @@ func _style(b: Button) -> void:
 	b.add_theme_stylebox_override("disabled", _box(STONE_700, STONE_700, 1))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.clip_text = true
+
+
+## A perk's panel: a 2 px rusted edge and a faint wash; the picked one torch gold with a deeper wash; the hovered one a step brighter.
+func _perk_style(picked: bool, pick_of_two: bool, hovered: bool) -> StyleBoxFlat:
+	var edge := TORCH_700 if picked or (hovered and pick_of_two) else RUST_500
+	var fill := PAPER_PICKED if picked else PAPER_CLEAN  # Solid: no stain under the words. Hover shows in the edge.
+	var s := _box(fill, edge, 2)
+	s.content_margin_left = 8
+	s.content_margin_right = 8
+	s.content_margin_top = 6
+	s.content_margin_bottom = 6
+	return s
 
 
 func _box(fill: Color, edge: Color, width := 1) -> StyleBoxFlat:

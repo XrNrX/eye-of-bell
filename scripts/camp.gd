@@ -48,6 +48,7 @@ const GLOW_RADII := [150.0, 112.0, 76.0, 44.0]
 
 const LEVEL_SCREEN := preload("res://scenes/level_up_screen.tscn")  # One template for every hero (scripts/level_up_screen.gd).
 const LevelUpScreen := preload("res://scripts/level_up_screen.gd")
+const SCREEN_LAYER := 13  # Over the party panels (6) and the inventory (11), under the held item (15) and pop-ups (16).
 
 var level_queue := []   # Members with a level still to take in this rest, in party order.
 var level_member = null  # The hero the level-up screen is showing (their perk choice lands on them).
@@ -310,8 +311,11 @@ func _build_screen() -> void:
 	spend_button.pressed.connect(func(): points_offered.clear(); _offer_points())
 	root.add_child(spend_button)
 	screen = LEVEL_SCREEN.instantiate()
-	root.add_child(screen)  # Last: over the beds, the fire and every button.
-	screen.size = root.size
+	var float_layer := CanvasLayer.new()  # The level-up window floats over the whole screen, party panels and all, as the map does.
+	float_layer.layer = SCREEN_LAYER
+	add_child(float_layer)
+	float_layer.add_child(screen)
+	screen.size = Vector2(640, 360)
 	screen.next_pressed.connect(_on_level_next)
 	screen.skip_all_pressed.connect(skip_levels)
 	screen.points_closed.connect(_on_points_closed)

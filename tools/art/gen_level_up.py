@@ -23,7 +23,10 @@ from palette import PAL
 
 ART = Path(__file__).parent.parent.parent / "art"
 PIECES = Path(__file__).parent / "pieces" / "perks"
-PAGE_W, PAGE_H = 360, 216
+CUT_W, CUT_H = 360, 216  # The page cut out of the map's sheet...
+PAGE_W, PAGE_H = 520, 300  # ...then widened and deepened to this (the level-up window floats over the whole screen, 23 Dec 2026).
+WIDEN = [(130, 80), (250, 80)]  # (x, columns): bands of paper repeated, the seams dithered.
+DEEPEN = [(120, 84)]           # (y, rows)
 CUT_LEFT = (70, 4)     # (x, width): a few columns out of the left paper.
 CUT_RIGHT = (236, 110)  # ...and a band out of the right paper (after the first cut), clear of its printed lines.
 CUT_Y = (156, 82)      # The rows go from below the rule line across the papers.
@@ -58,11 +61,35 @@ def _join(src, size_out, cut, gap, horizontal):
     return out
 
 
+def _grow(src, at, add, horizontal):
+    """Insert `add` columns (horizontal) or rows at `at`, repeating the band before it; the one seam is dithered."""
+    w, h = src.size
+    out = Image.new("RGBA", (w + add, h) if horizontal else (w, h + add))
+    sp, op = src.load(), out.load()
+    ow, oh = out.size
+    for y in range(oh):
+        for x in range(ow):
+            i = x if horizontal else y
+            near = i - at
+            pick = 0.0 if near < -SEAM else 1.0 if near >= SEAM else (near + SEAM + 0.5) / (2 * SEAM)
+            shifted = BAYER[y % 4][x % 4] / 16.0 < pick
+            j = i - add if shifted else i
+            limit = w if horizontal else h
+            j = max(0, min(j, limit - 1))
+            op[x, y] = sp[j, y] if horizontal else sp[x, j]
+    return out
+
+
 def page():
     sheet = Image.open(ART / "ui" / "map_sheet.png").convert("RGBA")
     img = _join(sheet, None, CUT_LEFT[0], CUT_LEFT[1], True)
     img = _join(img, None, CUT_RIGHT[0], CUT_RIGHT[1], True)
     img = _join(img, None, CUT_Y[0], CUT_Y[1], False)
+    assert img.size == (CUT_W, CUT_H), img.size
+    for at, add in WIDEN:
+        img = _grow(img, at, add, True)
+    for at, add in DEEPEN:
+        img = _grow(img, at, add, False)
     assert img.size == (PAGE_W, PAGE_H), img.size
     img = PAL.snap(img)
     px = img.load()
