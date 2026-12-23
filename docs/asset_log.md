@@ -461,6 +461,10 @@ Art for a planned slimy level, not in the game yet. Every kept piece was made wi
 - `tools/art/pieces/corpses/bones.png` (seed 31) and `body.png` (seed 41), 128x64, `create_image_pixflux`: a bone pile with a skull for the skeletons, a shapeless carcass in dried blood for the rest. `gen_corpses.py` puts them on grey, bone and blood ramps with an ink edge -> `art/monsters/corpses/`. Three tries were rejected (two at 64x32, one that looked like a person).
 - Placeholder: the zombie, goblin, halberdier, shaman, knight, spider and rat all share the one `body` heap; the plan wants one per monster.
 
+## The Barbarian's perk icons (C.7, 23 Dec 2026, 12 generations)
+- `tools/art/pieces/perks/{blood_up,unstoppable,wide_swing,thick_hide,red_feast,bad_temper,roar,too_angry_to_die,berserk}.png` (32x32): `create_image_pixflux`, 1 generation each, made as the perk-ladder icons were (palette swatch forced, black outline, medium shading). Seeds 101 (a bloody fist), 102 (a ram's head), 103 (a scythe), 114 (a stitched hide), 105 (raw meat), 106 (a boiling cauldron), 127 (a roaring head), 108 (a pierced heart), 109 (crossed axes). The palette snap's curse greens were turned to bone. Three tries were redone (a bear rug, a hooded mouth, a horn that came out as a ring: `pieces/perks_rejected/roar_1.png`).
+- Sound `rage`: synthesised by `tools/audio/gen_sounds.py` (placeholder, never auditioned).
+
 ## The new classes' portraits (C.6, 23 Dec 2026, 110 generations)
 Eleven `create_image_pro_from_style` calls (128x128, transparent, 10 generations and 4 candidates each), style images the portraits `fighter`, `cleric_2`, `thief` and `mage_3`. Pieces in `tools/art/pieces/portraits_hd/`, built by `gen_portraits_hd.py` into `art/portraits/<class>/portrait.png` with `_hurt` and `_dead` derived; the Druid's shapes are `art/portraits/druid/bear.png` and `wolf.png`. The minion's green spark is redrawn by the script. These replace the borrowed portraits of C.1 and C.5's scripted skull.
 - `barbarian.png`: candidate 2 of 4, seed 8601, job 34cbda74-1b7a-46f0-ac06-0d7b0b11c04e

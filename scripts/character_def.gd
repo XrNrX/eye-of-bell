@@ -30,6 +30,7 @@ extends Resource
 @export var abilities: Array[Resource] = []
 ## Kinds of item this hero will not use on themselves (ItemDef.use_kind): "potion", "scroll". The Barbarian.
 @export var refuses := PackedStringArray()
+@export var rages := false       # The Barbarian: a rage bar where a caster's mana is (Party "Rage").
 @export var no_weapons := false  # The Monk: no weapon ever goes in a hand (a torch may)...
 @export var no_armour := false   # ...nor armour or a shield on them.
 @export var dodge := 0.0         # Chance (0 to 1) that a monster's landed blow finds nobody there. The dodge perks add to it.

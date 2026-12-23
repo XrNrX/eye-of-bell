@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/thick_hide.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "thick_hide"
+display_name = "Thick hide"
+level = 9
+text = "Every blow taken does 15% less."
+placeholder = false
+quote = "It hit me. I noticed. Barely."
+effects = {"blow_soak": 0.15}
+icon = ExtResource("2_icon")

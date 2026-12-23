@@ -60,6 +60,9 @@ const HAND_SWEEP := preload("res://art/ui/handslot_sweep.png")
 const SWEEP_TINT := Color(1, 1, 1, 0.65)
 const HIT_COLOUR := Color(0.659, 0.404, 0.227)          # Palette rust_300.
 const MISS_COLOUR := Color(0.667, 0.663, 0.706)         # Palette stone_100.
+const RAGE_FILL := Color("7a2224")                     # Palette blood_500: the Barbarian's bar as it fills...
+const RAGE_LIT := Color("d99a36")                      # ...torch_500 while it burns down, stepping with...
+const RAGE_LIT_DIM := Color("9a5f1c")                  # ...torch_700 (steady with Reduce flashing).
 const MANA_FILL := Color("3d74d6")                     # Mana is blue: the one blue in the game, the user's choice (the art palette has none).
 const BUFF_EDGE := Color(0.961, 0.812, 0.502)        # Palette torch_300: the outline on a buffed hero's portrait, 3 px, ...
 const BUFF_EDGE_DIM := Color(0.851, 0.604, 0.212)     # ...stepping to torch_500 and back twice a second (steady torch_300 with Reduce flashing).
@@ -176,7 +179,12 @@ func _process(_delta: float) -> void:
 			var sweep: TextureProgressBar = hand.get_meta("sweep")
 			sweep.visible = m.is_alive() and m.cooldown_left > 0.0
 			sweep.value = (m.cooldown_left / total) * 100.0
-		p.mana_bar.value = m.mana
+		if m.def.rages:  # The rage bar: how full, or how much of the rage is left.
+			var raging: bool = m.raging_left > 0.0
+			p.mana_bar.value = 100.0 * m.raging_left / party.rage_seconds(m) if raging else m.rage
+			p.mana_fill.bg_color = (RAGE_LIT if _pulse_bright() else RAGE_LIT_DIM) if raging else RAGE_FILL
+		else:
+			p.mana_bar.value = m.mana
 		p.ability_button.visible = not m.def.abilities.is_empty()  # It takes the scroll's place (the name opens the sheet too).
 		p.scroll_button.visible = not p.ability_button.visible
 		p.ability_button.disabled = cooling_down(m)
@@ -184,10 +192,12 @@ func _process(_delta: float) -> void:
 		p.level_mark.visible = party.level_up_ready(m)
 		p.points_mark.visible = m.points > 0
 		_update_equip_hint(m, p, cursor)
-		p.buff_ring.visible = not m.buffs.is_empty()
+		p.buff_ring.visible = not m.buffs.is_empty() or m.raging_left > 0.0
 		if p.buff_ring.visible:
-			var bright: bool = Settings.reduce_flashing or int(Time.get_ticks_msec() / (BUFF_PULSE * 1000.0)) % 2 == 0
-			p.ring_style.border_color = BUFF_EDGE if bright else BUFF_EDGE_DIM
+			if m.raging_left > 0.0:
+				p.ring_style.border_color = HP_FILL if _pulse_bright() else RAGE_FILL
+			else:
+				p.ring_style.border_color = BUFF_EDGE if _pulse_bright() else BUFF_EDGE_DIM
 		p.shaken.visible = m.shaken_left > 0.0 and m.is_alive()  # A dimmed holy symbol: too shaken to pray.
 		p.food_mark.visible = m.is_alive() and (m.food_left > 0.0 or m.sick_left > 0.0)
 		p.food_mark.color = SICK_TICK if m.sick_left > 0.0 else FOOD_TICK
@@ -203,6 +213,11 @@ func _process(_delta: float) -> void:
 		var can: bool = party.member(state.caster).is_alive() if state.hand == party.ABILITY_HAND else party.action_for(state.caster, state.hand) == party.Act.SPELLS
 		if not can:
 			cancel_casting()
+
+
+## The two-step beat of an outline: bright or dim, always bright with Reduce flashing.
+func _pulse_bright() -> bool:
+	return Settings.reduce_flashing or int(Time.get_ticks_msec() / (BUFF_PULSE * 1000.0)) % 2 == 0
 
 
 # --------------------------------------------------------------------------
@@ -986,8 +1001,9 @@ func _update_hp(slot: int) -> void:
 	var p: Dictionary = panels[slot]
 	_dress_panel(p, m)
 	p.name_label.text = m.short_name()  # (Changes when the formation does.)
-	p.mana_bar.max_value = maxi(1, party.stats(m).max_mana)
-	p.mana_bar.modulate.a = 1.0 if party.stats(m).max_mana > 0 else 0.0
+	p.mana_bar.max_value = 100 if m.def.rages else maxi(1, party.stats(m).max_mana)
+	p.mana_bar.modulate.a = 1.0 if party.stats(m).max_mana > 0 or m.def.rages else 0.0
+	p.mana_fill.bg_color = RAGE_FILL if m.def.rages else MANA_FILL
 	p.hp_bar.max_value = party.stats(m).max_hp
 	p.hp_bar.value = m.hp
 	p.portrait.texture_normal = m.portrait()
@@ -1421,7 +1437,7 @@ func _make_panel(m) -> Dictionary:
 	body.add_child(time_label)
 
 	return {"hands_row": hands_row, "quick_row": quick_row, "time_label": time_label, "root": root, "box": box, "name_label": name_label, "scroll_button": scroll_button, "ability_button": ability_button, "portrait": portrait, "buff_ring": buff_ring, "ring_style": ring, "shaken": shaken, "food_mark": food_mark, "hands": hands,
-		"equip_hint": equip_hint, "level_mark": level_mark, "points_mark": points_mark, "hp_bar": hp_bar, "mana_bar": mana_bar, "quick": quick_slots}
+		"equip_hint": equip_hint, "level_mark": level_mark, "points_mark": points_mark, "hp_bar": hp_bar, "mana_bar": mana_bar, "mana_fill": mana_bar.get_theme_stylebox("fill"), "quick": quick_slots}
 
 
 ## A minion carries nothing: its panel has no hands, quick slots or buttons, only its picture, its HP and the time it has left.

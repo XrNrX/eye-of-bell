@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/unstoppable.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "unstoppable"
+display_name = "Unstoppable"
+level = 5
+text = "Rage lasts half as long again."
+placeholder = false
+quote = "I stop when it stops."
+effects = {"rage_longer": 0.5}
+icon = ExtResource("2_icon")

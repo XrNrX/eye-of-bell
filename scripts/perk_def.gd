@@ -30,6 +30,12 @@ extends Resource
 ##   status_longer   share added to Hold Monster's time                   chain_more     extra Chain Lightning leaps
 ##   mana_shield     share of a monster's blow taken from mana            spell_crit     crit added to the hero's spells
 ##   surge           a spell kill makes the next spell free                recast_faster  share off a spell's recast wait
+##   (the Barbarian's, C.7; docs/combat_design.md "The Barbarian")
+##   rage_start      share of the rage bar he has when a fight starts     rage_longer    share added to a rage's time
+##   rage_fill       share added to everything that fills the bar         rage_damage    damage share added to a raging blow
+##   rage_splash     share of a raging blow a monster beside takes too    rage_flinch    igniting makes monsters beside the party flinch
+##   rage_undying    raging, nothing takes the last hit point             blow_soak      share off every monster's blow (take_hit_from)
+##   kill_heal       share of full HP healed by each of the hero's kills
 
 @export var id := ""
 @export var display_name := ""

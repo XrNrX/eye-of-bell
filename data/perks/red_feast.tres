@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/red_feast.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "red_feast"
+display_name = "Red feast"
+level = 9
+text = "Each kill heals a twentieth of full HP."
+placeholder = false
+quote = "Killing is good for me. I checked."
+effects = {"kill_heal": 0.05}
+icon = ExtResource("2_icon")

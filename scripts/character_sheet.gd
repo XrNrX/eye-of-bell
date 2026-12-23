@@ -202,8 +202,13 @@ func refresh(a_party: Node, slot: int) -> void:
 	perk_label.text = ("Perk: " + perks[-1].display_name) if perks.size() == 1 else ("Perks: %s +%d" % [perks[-1].display_name, perks.size() - 1]) if not perks.is_empty() else ""
 	perk_label.tooltip_text = "\n".join(perks.map(func(p): return "%s: %s" % [p.display_name, p.text]))
 	_show(rows.hp, "%d/%d" % [m.hp, party.stats(m).max_hp], "", TEXT, "")
-	mana_row.visible = party.stats(m).max_mana > 0
-	_show(rows.mana, "%d/%d" % [int(m.mana), party.stats(m).max_mana], "", TEXT, "")
+	mana_row.visible = party.stats(m).max_mana > 0 or m.def.rages
+	rows.mana.name.text = "Rage" if m.def.rages else "Mana"
+	if m.def.rages:
+		_show(rows.mana, "%ds left" % ceili(m.raging_left) if m.raging_left > 0.0 else "%d/100" % int(m.rage), "", TEXT,
+				"Wounds and kills fill it. Full: %d s of half as much damage again" % int(party.rage_seconds(m)))
+	else:
+		_show(rows.mana, "%d/%d" % [int(m.mana), party.stats(m).max_mana], "", TEXT, "")
 
 	_numeric("attack", gear.attack, base.attack)
 	_numeric("defence", gear.defence, base.defence)

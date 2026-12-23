@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/too_angry_to_die.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "too_angry_to_die"
+display_name = "Too angry to die"
+level = 17
+text = "While raging, no blow takes the last hit point."
+placeholder = false
+quote = "Dying can wait. I am busy."
+effects = {"rage_undying": 1}
+icon = ExtResource("2_icon")

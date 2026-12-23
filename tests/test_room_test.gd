@@ -1419,6 +1419,18 @@ func _check_game() -> void:
 	press.call(KEY_F2)
 	check("...two at the most", party.minions.size() == 2)
 	party.dismiss_minions(true)
+	press.call(KEY_F4)
+	check("F4 with no Barbarian says so", "F3" in str(get_first_node_in_group("hud").last_message))
+	press.call(KEY_F3)
+	check("F3 lists the twelve classes", is_instance_valid(tools.menu))
+	var stood: Dictionary = party.save_state()
+	tools.change_class(load("res://data/party/barbarian.tres"))
+	var angry = party.members.filter(func(m): return m.class_id() == "barbarian")[0]
+	check("...and a Barbarian takes the Fighter's place", party.members.size() == 4 and angry.hp == party.stats(angry).max_hp and angry.name() == "Hrolf")
+	press.call(KEY_F4)
+	await create_timer(0.2).timeout
+	check("F4 fills his rage bar, and it catches", angry.raging_left > 9.0)
+	party.load_state(stood)
 	tools._spawn("res://data/monsters/slime.tres")
 	check("V spawns a monster in front", get_nodes_in_group("monsters").size() == 1)
 	tools._open_spawn_list()

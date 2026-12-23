@@ -89,7 +89,28 @@ A monster that dies while held is not "released" (no signal, no shatter). Status
 
 ### The flinch rule
 
-When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does to one that fears fire: it loses the blow it was winding up, its next comes later, and it gives a tile if it can. Tiers 1 and 2 only; tiers 3 and 4, bosses and wall monsters stand their ground. No perk uses it yet.
+When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does to one that fears fire: it loses the blow it was winding up, its next comes later, and it gives a tile if it can. Tiers 1 and 2 only; tiers 3 and 4, bosses and wall monsters stand their ground. The Barbarian's Roar uses it.
+
+## The Barbarian (C.7)
+
+- **Rage** (`CharacterDef.rages`; `Party` "Rage"): a bar from 0 to 100 where a caster's mana bar is, dark blood red. **HP lost fills it by share**: half his full HP fills it, whatever took the HP. **Each kill of his adds 10.** Out of a fight it drains 5 a second.
+- **At 100 it catches and burns for 10 seconds**: his melee blows do half as much damage again (worked out after a crit, before fire; not throws or shots), nothing more goes into the bar, and the bar turns gold and shows the time left, with a red ring round his portrait. Then it is empty.
+- **The grab:** while he rages no tentacle drags the party (it is still held), and the rage catching breaks a grip at once.
+- **Making camp empties it; so does his death.** The bar and a burning rage are saved.
+- **He uses no potions or scrolls** on himself. Food, the healer's spells and a Scroll of Resurrection read over him all work.
+- Bare hands 2-7; he starts with nothing and may hold any weapon, but no shield and no robes.
+
+| Level | Perk | Rule |
+|---|---|---|
+| 3 | Blood up | Every fight starts with half a rage bar. |
+| 5 | Unstoppable | Rage lasts 15 s. |
+| 5 | Wide swing | A raging blow also does half to one monster beside the target. |
+| 9 | Thick hide | Every monster's blow does 15% less (rounded, at least 1). |
+| 9 | Red feast | Each kill heals a twentieth of full HP. |
+| 13 | Bad temper | Everything that fills the bar fills it half as much again. |
+| 13 | Roar | When rage catches, monsters on the four tiles beside the party flinch (tiers 1 and 2). |
+| 17 | Too angry to die | While raging, nothing takes the last hit point. |
+| 17 | Berserk | Raging blows do double. |
 
 ## Corpses (C.4)
 

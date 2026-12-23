@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/wide_swing.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "wide_swing"
+display_name = "Wide swing"
+level = 5
+text = "Raging blows do half to a monster beside the target."
+placeholder = false
+quote = "They stood too close. Both of them."
+effects = {"rage_splash": 0.5}
+icon = ExtResource("2_icon")

@@ -19,6 +19,7 @@ extends CanvasLayer
 ## The ambush corridor is a stand-in: stepping on a trigger tile in DungeonMap.AMBUSHES spawns its monsters.
 
 const SlimeSwarm := preload("res://scripts/slime_swarm.gd")
+const ClassList := preload("res://scripts/class_list.gd")
 const Puzzles := preload("res://scripts/puzzles.gd")
 const ItemDef := preload("res://scripts/item_def.gd")
 const UiLayout := preload("res://scripts/ui_layout.gd")
@@ -183,6 +184,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_kill_all()
 		KEY_F2:
 			_raise_minion()
+		KEY_F3:
+			_open_class_list()
+		KEY_F4:
+			_fill_rage()
 		KEY_V:
 			_open_spawn_list()
 		KEY_T:
@@ -341,6 +346,45 @@ func _raise_minion() -> void:
 		return
 	var was: Resource = dungeon.corpses.take(player.cell + player.DIRS[player.facing])
 	_party().raise_minion(was if was != null else load(PACK_MONSTER))
+
+
+## Any class, in the slot of its role, at the level the hero had (their gear stays).
+func _open_class_list() -> void:
+	var rows := []
+	for role in ClassList.ROLES:
+		for def in ClassList.offered(role, true):
+			rows.append(["%s (%s)" % [def.display_name.to_upper(), role.to_upper()], change_class.bind(def)])
+	_open_menu("CHANGE CLASS", rows)
+
+
+func change_class(def: Resource) -> void:
+	_close_menu()
+	var party := _party()
+	for m in party.members:
+		if m.def.role != def.role or m.def == def:
+			continue
+		var level: int = m.level
+		m.def = def
+		m.own_name = ""
+		m.look = 0
+		m.start = Levelling.class_scores(def)
+		m.perk_choices.clear()
+		m.rage = 0.0
+		m.raging_left = 0.0
+		party._set_level(m, level)
+		m.hp = party.stats(m).max_hp
+		m.mana = party.stats(m).max_mana
+		party.hp_changed.emit(m.slot)
+		_say("%s the %s steps in." % [m.name(), def.display_name])
+		return
+
+
+func _fill_rage() -> void:
+	for m in _party().members:
+		if m.def.rages and m.is_alive():
+			m.rage = _party().RAGE_FULL
+			return
+	_say("No Barbarian here. F3 changes a class.")
 
 
 func _kill_all() -> void:
@@ -729,6 +773,8 @@ func _refresh_help() -> void:
 		"K   HERO TO NEXT PERK LEVEL (CAMP . TO TAKE IT)",
 		"Z   KILL ALL MONSTERS",
 		"F2  RAISE A MINION",
+		"F3  CHANGE A HERO'S CLASS",
+		"F4  FILL THE RAGE BAR (A BARBARIAN'S)",
 		"V   SPAWN MONSTER AHEAD",
 		"T   TELEPORT TO STATION",
 		"B   BANTER        %s" % _banter_status(),

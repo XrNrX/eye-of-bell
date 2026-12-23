@@ -196,6 +196,20 @@ func _check_rules() -> void:
 	for file in ["healing_potion", "scroll_holy_light"]:
 		var r: Dictionary = party.use_item(0, load("res://data/items/%s.tres" % file))
 		check("the Barbarian refuses the %s: %s" % [file, r.message], not r.used and "won't" in r.message and r.message.length() <= 55 and m.hp == 5)
+	m.hp = 5
+	var banter := get_first_node_in_group("banter")
+	var caster = party.members[3]
+	var caster_was: Resource = caster.def
+	for reader in ["mage", "bard", "spellsword"]:
+		caster.def = ClassList.find(reader)
+		banter.reset_timers()
+		var said := {}
+		for i in 40:
+			banter.reset_timers()
+			for line in banter.event("scroll_read", {"actor": reader}):
+				said[line] = true
+		check("he has two things to say to a %s with a scroll %s" % [reader, said.keys()], said.size() == 2 and said.keys().all(func(l): return l.begins_with("Hrolf: ")))
+	caster.def = caster_was
 	check("but eats", party.use_item(0, load("res://data/items/stale_bread.tres")).used)
 	m.def = load("res://data/party/monk.tres")
 	var blocked := ["long_sword", "dagger", "bow", "slingshot", "darts", "leather_armour", "threadbare_robes", "shield"]

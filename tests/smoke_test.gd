@@ -128,6 +128,7 @@ func _init() -> void:
 	await _check_points()
 	_check_perks()
 	await _check_perk_ladder()
+	await _check_barbarian()
 	_check_quiver()
 	_check_shield()
 	await _check_holy_light()
@@ -4105,6 +4106,189 @@ func _check_perk_ladder() -> void:
 	dungeon.clear_monsters()
 	_rest_everyone()
 	CombatRules.rng().state = dice_state
+
+
+## The Barbarian (C.7): he stands in for the Fighter, and the party is put back as it was at the end.
+func _check_barbarian() -> void:
+	var dice_state: int = CombatRules.rng().state
+	_rest_everyone()
+	dungeon.clear_monsters()
+	player.restore(SPOT, EAST)
+	party.fight._end()
+	var before: Dictionary = party.save_state()
+	var LevellingScript: GDScript = load("res://scripts/levelling.gd")
+	var hud: Node = get_first_node_in_group("party_hud")
+	var b = party.members.filter(func(m): return m.class_id() == "fighter")[0]
+	b.def = load("res://data/party/barbarian.tres")
+	b.start = LevellingScript.class_scores(b.def)
+	b.hands = [null, null]
+	party._set_level(b, 1)
+	b.hp = party.stats(b).max_hp
+	party.hp_changed.emit(b.slot)
+	_check_ladder_shape(b)
+	var full := []
+	var on_full := func(hero): full.append(hero)
+	root.get_node("GameEvents").rage_full.connect(on_full)
+	party.set_process(false)  # (The clock is moved by hand.)
+
+	check("barbarian: 40 HP, an empty bar", b.hp == 40 and b.rage == 0.0)
+	party.fight.in_fight = true
+	party.hurt(b, 10, "test")
+	check("barbarian: a quarter of his HP fills half the bar (%.1f)" % b.rage, is_equal_approx(b.rage, 50.0))
+	party._on_kill_perks(null, SPOT, b.hero_index)
+	check("barbarian: a kill adds ten", is_equal_approx(b.rage, 60.0))
+	party._on_kill_perks(null, SPOT, (b.hero_index + 1) % 4)
+	check("barbarian: somebody else's adds none, and nobody else has a bar", is_equal_approx(b.rage, 60.0) and party.members.all(func(m): return m == b or m.rage == 0.0))
+	party._tick_rage(2.0)
+	check("barbarian: it holds during a fight", is_equal_approx(b.rage, 60.0))
+	party.fight.in_fight = false
+	party._tick_rage(2.0)
+	check("barbarian: it drains 5 a second out of one", is_equal_approx(b.rage, 50.0))
+	await process_frame
+	await process_frame
+	var p: Dictionary = hud.panels[b.slot]
+	check("barbarian: the bar sits in the mana row, in blood red", p.mana_bar.modulate.a == 1.0 and is_equal_approx(p.mana_bar.value, 50.0) and p.mana_fill.bg_color == hud.RAGE_FILL)
+	var inv: Node = get_first_node_in_group("inventory")
+	inv.show_screen(b.slot, true)
+	await process_frame
+	check("barbarian: the sheet shows it", inv.sheet.rows.mana.name.text == "Rage" and inv.sheet.rows.mana.value.text == "50/100")
+	inv.hide_screen()
+
+	var horror: Node = _monster("horror", Vector2i(9, 13))
+	party.grab_party(horror, player.cell)
+	check("barbarian: (the party is held)", party.is_grabbed())
+	b.rage = 100.0
+	party._tick_rage(0.0)
+	check("barbarian: a full bar ignites for 10 s and breaks the grip", b.raging_left == 10.0 and b.rage == 0.0 and not party.is_grabbed() and full == [b.hero_index])
+	var cell_before: Vector2i = player.cell
+	party.grab_party(horror, AHEAD_1)
+	check("barbarian: raging, no tentacle drags the party", party.is_grabbed() and player.cell == cell_before and DungeonMap.player_cell == cell_before)
+	party.release_grab("time")
+	dungeon.clear_monsters()
+	party.hurt(b, 5, "test")
+	check("barbarian: nothing fills it while it burns", b.rage == 0.0)
+	await process_frame
+	await process_frame
+	check("barbarian: the bar shows the time left, and the portrait is ringed", is_equal_approx(p.mana_bar.value, 100.0) and p.buff_ring.visible)
+
+	var plain := _barbarian_blow(b, 0.0, "")
+	check("barbarian: a raging blow does half as much again (%d, %d)" % [plain, _barbarian_blow(b, 10.0, "")], _barbarian_blow(b, 10.0, "") == ceili(plain * 1.5))
+	b.raging_left = 10.0
+	b.rage = 0.0
+	var saved: Dictionary = party.save_state()
+	b.raging_left = 0.0
+	b.rage = 30.0
+	var saved_part: Dictionary = party.save_state()
+	party.load_state(saved)
+	check("barbarian: a rage is saved", b.raging_left == 10.0 and party.validate_state(saved) == "")
+	party.load_state(saved_part)
+	check("barbarian: so is a part-full bar", b.rage == 30.0 and b.raging_left == 0.0)
+	party._on_camp_perks()
+	check("barbarian: a camp empties it", b.rage == 0.0)
+	b.raging_left = 0.5
+	party._tick_rage(1.0)
+	check("barbarian: it burns out", b.raging_left == 0.0 and "rage burns out" in str(get_first_node_in_group("hud").last_message))
+
+	# The nine perks.
+	_only_perks(b, ["unstoppable", "thick_hide", "bad_temper", "too_angry_to_die"])
+	b.rage = 0.0
+	party._on_fight_started_perks()
+	check("barbarian perks: Blood up, a fight starts with half a bar", b.rage == 50.0)
+	check("barbarian perks: Unstoppable, 15 s", party.rage_seconds(b) == 15.0)
+	b.rage = 0.0
+	party._on_kill_perks(null, SPOT, b.hero_index)
+	check("barbarian perks: Bad temper, a kill gives 15", is_equal_approx(b.rage, 15.0))
+	b.raging_left = 5.0
+	party.hurt(b, 9999, "test")
+	check("barbarian perks: Too angry to die, 1 HP left while raging", b.hp == 1)
+	b.raging_left = 0.0
+	b.hp = party.stats(b).max_hp
+	var knight: Node = _monster("knight", AHEAD_1)
+	var hide := _blows_taken(b, knight)
+	_only_perks(b, ["red_feast", "wide_swing", "roar", "berserk"])
+	var bare := _blows_taken(b, knight)
+	check("barbarian perks: Thick hide, about 15%% off every blow (%d against %d)" % [hide, bare], hide < bare * 0.92 and hide > bare * 0.78)
+	b.hp = 10
+	party._on_kill_perks(null, SPOT, b.hero_index)
+	check("barbarian perks: Red feast, a kill heals a twentieth", b.hp == 10 + roundi(party.stats(b).max_hp * 0.05))
+	b.hp = party.stats(b).max_hp
+	dungeon.clear_monsters()
+
+	var target: Node = _monster("troll", AHEAD_1)
+	var beside: Node = _monster("troll", AHEAD_2)
+	var t0: int = target.hp
+	var b0: int = beside.hp
+	b.raging_left = 10.0
+	for i in 40:
+		b.cooldown_left = 0.0
+		party._melee(b, 0)
+		if target.hp < t0:
+			break
+	await process_frame
+	check("barbarian perks: Wide swing, half to the one beside (%d, %d)" % [t0 - target.hp, b0 - beside.hp], t0 > target.hp and b0 - beside.hp == ceili((t0 - target.hp) * 0.5))
+	dungeon.clear_monsters()
+	plain = _barbarian_blow(b, 0.0, "berserk")
+	check("barbarian perks: Berserk, double (%d)" % plain, _barbarian_blow(b, 10.0, "berserk") == plain * 2)
+	var small: Node = _monster("skeleton", AHEAD_1)
+	small.attack_cooldown = 0.0
+	b.raging_left = 0.0
+	b.rage = 100.0
+	party._tick_rage(0.0)
+	check("barbarian perks: Roar, the monster beside the party flinches", small.attack_cooldown > 0.5)
+	dungeon.clear_monsters()
+
+	party.hurt(b, 9999, "test")
+	check("barbarian: death ends the rage", b.hp == 0 and b.raging_left == 0.0 and b.rage == 0.0)
+	party.set_process(true)
+	root.get_node("GameEvents").rage_full.disconnect(on_full)
+	party.load_state(before)
+	for m in party.members:
+		party.hp_changed.emit(m.slot)
+	party.fight._end()
+	_rest_everyone()
+	check("barbarian: (the Fighter is back)", b.class_id() == "fighter" and b.level == 1)
+	CombatRules.rng().state = dice_state
+
+
+## One landed, plain blow of his on a troll, always the same dice: the damage. (His perks but the one named are left out.)
+func _barbarian_blow(b, raging: float, perk: String) -> int:
+	var kept: Dictionary = b.perk_choices.duplicate()
+	b.perk_choices[5] = "unstoppable"
+	if perk != "":
+		b.perk_choices[17] = perk
+	var out := 0
+	for dice in range(1, 60):
+		var troll: Node = _monster("troll", AHEAD_1, 500)
+		var hp: int = troll.hp
+		b.raging_left = raging
+		b.cooldown_left = 0.0
+		CombatRules.seed_rng(dice)
+		party._melee(b, 0)
+		out = hp - troll.hp
+		dungeon.clear_monsters()
+		if out > 0:
+			break
+	b.perk_choices = kept
+	b.raging_left = 0.0
+	return out
+
+
+## The damage of 300 of this monster's blows on him with the same dice, his HP put back each time (the others lie down meanwhile).
+func _blows_taken(b, monster: Node) -> int:
+	var total := 0
+	var others: Array = party.members.filter(func(m): return m != b)
+	for m in others:
+		m.hp = 0
+	CombatRules.seed_rng(5)
+	for i in 300:
+		b.hp = 1000
+		party.take_hit_from(monster)
+		total += 1000 - b.hp
+	for m in others:
+		m.hp = party.stats(m).max_hp
+	b.hp = party.stats(b).max_hp
+	b.rage = 0.0
+	return total
 
 
 ## A class's ladder: one perk at 3, a pick of two at 5, 9, 13 and 17, all built, each with a short rule and a short line.

@@ -467,6 +467,7 @@ const STATIONS := [
 	{"name": "Held monster", "cell": Vector2i(28, 36), "facing": 2},
 	{"name": "Abilities", "cell": Vector2i(28, 36), "facing": 2},  # The held monsters' room: click the round mark by the Fighter's name for the test ability.
 	{"name": "Corpses", "cell": Vector2i(28, 36), "facing": 2},  # The same room: Z kills everything, and the skeletons leave corpses.
+	{"name": "Rage", "cell": Vector2i(8, 41), "facing": 2},  # The horror's pen: F3 makes the Fighter a Barbarian, F4 fills his rage bar: no tentacle drags the party while it burns, and it breaks a grip.
 	{"name": "Minions", "cell": Vector2i(28, 36), "facing": 2},  # The same room: F2 raises the corpse in front (or a skeleton) as a minion.
 	{"name": "Slime swarm", "cell": Vector2i(34, 41), "facing": 1},
 	{"name": "Light and dark", "cell": Vector2i(12, 33), "facing": 2},

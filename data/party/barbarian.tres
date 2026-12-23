@@ -1,17 +1,25 @@
-[gd_resource type="Resource" load_steps=6 format=3]
+[gd_resource type="Resource" load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/character_def.gd" id="def"]
 [ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="hand"]
 [ext_resource type="Texture2D" path="res://art/portraits/barbarian/portrait.png" id="face"]
 [ext_resource type="Texture2D" path="res://art/portraits/barbarian/portrait_hurt.png" id="face_hurt"]
 [ext_resource type="Texture2D" path="res://art/portraits/barbarian/portrait_dead.png" id="face_dead"]
+[ext_resource type="Resource" path="res://data/perks/blood_up.tres" id="perk0"]
+[ext_resource type="Resource" path="res://data/perks/unstoppable.tres" id="perk1"]
+[ext_resource type="Resource" path="res://data/perks/wide_swing.tres" id="perk2"]
+[ext_resource type="Resource" path="res://data/perks/thick_hide.tres" id="perk3"]
+[ext_resource type="Resource" path="res://data/perks/red_feast.tres" id="perk4"]
+[ext_resource type="Resource" path="res://data/perks/bad_temper.tres" id="perk5"]
+[ext_resource type="Resource" path="res://data/perks/roar.tres" id="perk6"]
+[ext_resource type="Resource" path="res://data/perks/too_angry_to_die.tres" id="perk7"]
+[ext_resource type="Resource" path="res://data/perks/berserk.tres" id="perk8"]
 
 [resource]
 script = ExtResource("def")
 display_name = "Barbarian"
 class_id = "barbarian"
 role = "front"
-unfinished = true
 hero_name = "Hrolf"
 random_names = PackedStringArray("Gunnar", "Sigrun", "Bjarte", "Ragna", "Ulf", "Torvald", "Astrid", "Yrsa")
 summary = "Gets angrier with every blow. No potions."
@@ -35,6 +43,8 @@ crit_base = 4
 finesse_crit = 0
 helpless_crit = 10
 spell_crit = 0
+rages = true
+perks = Array[Resource]([ExtResource("perk0"), ExtResource("perk1"), ExtResource("perk2"), ExtResource("perk3"), ExtResource("perk4"), ExtResource("perk5"), ExtResource("perk6"), ExtResource("perk7"), ExtResource("perk8")])
 refuses = PackedStringArray("potion", "scroll")
 gains_each = {"max_hp": 7}
 gains_second = {"attack": 1}

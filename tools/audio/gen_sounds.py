@@ -198,6 +198,14 @@ def troll_roar():
     return finish(mix(gain(breath, 0.35), (body, 0.35)), 0.9)
 
 
+def rage():
+    """A Barbarian's rage catching (a placeholder): two heavy heartbeats, then a short rising growl."""
+    beat = decay(osc(glide(82, 44, 0.16), 0.22), 0.1)
+    growl = tremolo(lowpass(osc(glide(88, 150, 0.7, 1.2), 0.7, "saw", vibrato=0.05, vib_rate=24), 1000), 26, 0.45)
+    rasp = tremolo(bandpass(noise(0.7, 711), 300, 1900), 26, 0.5)
+    return finish(mix(beat, (beat, 0.2), (swell(mix(gain(growl, 0.9), gain(rasp, 0.4)), 0.1, 0.3), 0.38)), 0.85)
+
+
 def thunder():
     """A placeholder for the intro's storm: a sharp crack, then a long low roll that dies away."""
     crack = decay(bandpass(noise(0.25, 301), 900, 5000), 0.06)
@@ -469,7 +477,7 @@ SOUNDS = {
     "turn": (turn, None), "bump": (bump, None),
     "door_open": (door_open, None), "door_close": (door_close, None), "door_locked": (door_locked, None),
     "unlock": (unlock, None), "lever": (lever, None), "plate": (plate, None),
-    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "troll_roar": (troll_roar, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
+    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "troll_roar": (troll_roar, None), "rage": (rage, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
     "pickup": (pickup, None), "drop": (drop, None),
     "swing": (swing, None), "whiff": (whiff, None), "hit": (hit, None), "throw": (throw, None),
     "crit_hit": (crit_hit, None), "crit_hurt": (crit_hurt, None), "fumble": (fumble, None),
