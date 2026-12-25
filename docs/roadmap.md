@@ -2354,6 +2354,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Every ability point does something: a small step on every point in a repeating cycle (Strength +1 max damage, +1 min damage, +1% to hit; Dexterity +1% hit, +1% crit; Constitution +1 HP; Intelligence / Wisdom +1, +1 mana, +1 spell damage / healing; Charisma 1% of blows), a score at most its starting value + 40, "Next: ..." under each score on the points page, older saves' points handed back (the commit "Ability points: every point does something ...")
 - [x] The perk ladder: a perk at levels 3, 5, 9, 13 and 17 for every class, a pick of two from level 5 (32 new perks, each with its hero's line on the level-up screen), hooked into combat, spells, traps, loot and food; the test room's K key takes a hero to their next perk level (one commit per class, "Perk ladder: the Fighter's perks ..." to "... the Mage's perks ...")
 - [x] The Gauntlet: a debug-only playtest level of six zones with a camp after each, its own HP, damage and XP per zone, a save at every camp, starts at any camp and a report at the end; a code player for it, and the unfinished classes greyed on the party screen (the commit titled `The Gauntlet`)
+- [x] Demo v0.39: a Windows build of everything up to C.13, on GitHub and the website, with the demo README brought up to date (built from `426250e`)
 
 ## Ideas inbox
 

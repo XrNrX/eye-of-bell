@@ -6,6 +6,25 @@ Starts in borderless fullscreen; Alt+Enter switches to a window.
 Goal: find your way through the dungeon to the stairs down (one of the keys opens the locked
 door in front of them). Levers, a pressure plate and a cracked wall (War Hammer or Fireball) help.
 
+NEW IN v0.39
+  Choose your party. New Game and Demo Level open a party screen: pick each hero's class with the
+  arrows, drag heroes to change who stands where, or click one to change the name and portrait
+  and roll new ability scores. PLAY starts with the usual four.
+  Six new classes, each with its own banter:
+    Barbarian     wounds and kills fill his rage; at full he hits half as hard again. No potions.
+    Monk          bare fists, dodges blows and strikes back. Carries only four things.
+    Ranger        smells monsters round the next corner, and is deadly with a bow.
+    Bard          three songs that help everyone but him.
+    Necromancer   raises slain monsters to fight for you, and drains life.
+    Spellsword    puts fire, frost or shock on the blade in his hand.
+  A round mark beside a hero's name opens their songs, enchantments and other abilities.
+  Perks: every class gains one at levels 3, 5, 9, 13 and 17, with a choice of two from level 5.
+  Level-ups at a campfire have a new screen, and every ability point now does something. A score
+  can rise 40 above where it started. Older saves get their spent points back to spend again.
+  A troll has moved into the first floor. He shouts first. Cuts now leave blood on the stone, and
+  there are drains in the floor. Try not to look in them.
+  Quick buttons beside the log: save, load, and use a Hearth Coal.
+
 NEW IN v0.38
   Click to use things. The tips now teach it: face a door, a lever or a locked door and left-click it
   (F still works). A click pulls a lever even when a wall torch hangs on the same wall.
@@ -265,7 +284,7 @@ THE PLAGUE RAT
   Three nest in the cave. Weak (5 health), but quick, and a landed bite has a one in five chance
   of leaving the hero sick: a few points of health lost over six seconds, never enough to kill.
   They back away from a torch. Raw rat meat heals a little over a few seconds and may make the
-  eater sick too; there is no way to cook it yet.
+  eater sick too, unless you cook it at a campfire first.
 
 LOOT
   Right-click an item on the floor in front: a list of the heroes opens, with how much room each
@@ -326,7 +345,7 @@ THE MAP
   squares against the wall: gold burning, grey unlit, dark an empty bracket.
   M              full-screen map of the whole level, with a legend (M or Esc closes it)
   Tab            show / hide the small map        Shift+Tab   show / hide coordinates (debug)
-  This demo has no fog of war yet, so the map shows the whole level around you.
+  Both maps show only what the party has seen.
 
 ENEMY HEALTH BARS
   A small bar hangs over a monster once you hurt it, and over the one right in front of you;
