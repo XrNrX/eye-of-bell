@@ -158,7 +158,7 @@ None of these were made with the VFX suite, so they should be replaced.
 
 **Fire, glows, auras, curse**
 - Wall torch flame: `art/sprites/torch_sheet.png`, 4 frames drawn by `tools/art/gen_sprites.py`, plus the flickering torch lights in `dungeon_builder.gd` and `main.tscn`.
-- Alcove candle flicker (`wall_decor.gd`): a light that flutters in code.
+- Skull arch candle flicker (`skull_arch.gd`): a light that flutters in code.
 - Curse veins on walls: a pulsing emissive decal (`wall_decor.gd`, `start_pulse`).
 - The cracked wall's green crack glow and its dimming (`Dungeon.dim_curse`).
 - Volumetric fog and bloom (`SpellEffectsConfig.apply_environment`): an engine effect, not art.
@@ -560,8 +560,12 @@ Eleven `create_image_pro_from_style` calls (128x128, transparent, 10 generations
   - the glow in the mortar is `art/seal/mortar_sheet.png`, the scrape the build-up's placeholder `ambush_scrape`; nothing new.
 - The double tap (7d.5b, 26 Dec 2026, 3 generations; `tools/art/gen_fake_outs.py` from `tools/art/pieces/fake_outs/`):
   - `art/sprites/bat_sheet.png` (8 frames of 128, a wingbeat): `create_image_pixflux`, seed 7552, job 774ed15a-faaa-427e-964c-fb5d3c5c3033, 1 generation, animated by `animate_image_pixminimax`, 8 frames, seed 7553, job 189b3ebc-c0b6-4d92-a9e5-599b2be890d0, 1 generation; recoloured by brightness onto the wood ramp. Not used: seed 7551, job fb568830-5fc1-4ac6-acb8-fee0209cd4ba, 1 generation (`bat_rejected.png`)
-  - `art/sprites/niche_skull.png`, `art/decals/niche_bare.png` and `niche_bare_out.png`: cut out of the existing niche picture, 0 generations
+  - (Its skull is the skull arch's, below.)
   - **PLACEHOLDER sounds** (`tools/audio/gen_sounds.py`): skull_drop, bat_shriek. Synthesised, never auditioned.
+- The skull arch and secret door (26 Dec 2026, 2 generations; `tools/art/gen_skull_arch.py` from `tools/art/pieces/skull_arch/`):
+  - `art/sprites/arch_skull.png`: `create_image_pixflux` 64x64, seed 7562, job b2c5ee8a-210d-4938-953f-ac82cfcfc451, 1 generation. Not used: seed 7561, job 3bb94e75-14fa-4ab0-be3d-4a803f2b0383, 1 generation (`skull_rejected.png`)
+  - `art/decals/arch_grit.png`: drawn by script. The arch itself is the wall's own stone; `art/decals/niche.png` and `niche_out.png` are no longer used.
+  - Its sounds are borrowed: `rumble` and `ambush_scrape`.
 
 ## The skull slug (26 Dec 2026, 78 generations)
 

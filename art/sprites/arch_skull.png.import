@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ds1nrhl5cmb0h"
-path="res://.godot/imported/niche_bare_out.png-ca3c8f1d2fdaf31a3bfed9411c4a7496.ctex"
+uid="uid://clptplcu3fjll"
+path="res://.godot/imported/arch_skull.png-a2e5a39a78add93bd95870c4d99a3316.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/decals/niche_bare_out.png"
-dest_files=["res://.godot/imported/niche_bare_out.png-ca3c8f1d2fdaf31a3bfed9411c4a7496.ctex"]
+source_file="res://art/sprites/arch_skull.png"
+dest_files=["res://.godot/imported/arch_skull.png-a2e5a39a78add93bd95870c4d99a3316.ctex"]
 
 [params]
 

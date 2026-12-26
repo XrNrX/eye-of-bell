@@ -6,7 +6,7 @@ extends Node
 ##     get_tree().call_group("banter", "set_quiet", "ambush", true)     # no banter until set_quiet("ambush", false)
 ##
 ## It also listens to GameEvents (monster_killed, monster_held, monster_released, trap_triggered, hero_died, hero_revived, item_picked_up, door_unlocked, lever_pulled, wall_broken,
-## wall_purified, puzzle_solved, level_completed, fight_started, fight_ended, hero_hurt, mana_low, entered_curse_zone, left_curse_zone, hero_levelled): each becomes an event of the same
+## wall_purified, secret_door_opened, puzzle_solved, level_completed, fight_started, fight_ended, hero_hurt, mana_low, entered_curse_zone, left_curse_zone, hero_levelled): each becomes an event of the same
 ## name, with a context made from the signal's arguments (see CONTEXTS below), so a line for "hero_died" in the JSON just works.
 ##
 ## THE DATA (data/banter.json), one entry per event:
@@ -394,6 +394,7 @@ func _listen() -> void:
 	bus.lever_pulled.connect(_on_lever_pulled)
 	bus.wall_broken.connect(_on_wall_broken)
 	bus.wall_purified.connect(_on_wall_purified)
+	bus.secret_door_opened.connect(func(wall: Vector2i): event("secret_door_opened", {"cell": wall}))
 	bus.puzzle_solved.connect(_on_puzzle_solved)
 	bus.level_completed.connect(_on_level_completed)
 	bus.fight_started.connect(_on_fight_started)

@@ -60,6 +60,8 @@ signal pile_changed(cell: Vector2i)
 signal plate_changed(cell: Vector2i, held: bool)
 ## The party touched darkness runes and their wall began to open (Dungeon.read_runes; DungeonMap.RUNES id).
 signal runes_read(id: String)
+## The party touched the skull of a secret door and its slab began to sink (Dungeon.touch_skull).
+signal secret_door_opened(wall: Vector2i)
 ## The party took the stairs.
 signal level_completed
 ## The party stepped into a curse zone (DungeonMap.CURSE_ZONES id) / out of it. Not sent while a save loads.

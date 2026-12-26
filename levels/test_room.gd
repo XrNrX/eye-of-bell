@@ -192,7 +192,7 @@ const ALTARS := [
 ]
 
 ## Both walls at the wall types station count as hiding a room, to try the XP.
-const SECRETS := [Vector2i(16, 1), Vector2i(18, 1)]
+const SECRETS := [Vector2i(16, 1), Vector2i(18, 1), Vector2i(20, 1)]
 const PUZZLES := [
 	{"id": "bone_altar", "when": [{"kind": "item_on_altar", "cell": Vector2i(9, 27), "tag": "bone"}], "then": [
 		{"kind": "raise_reliquary", "cell": Vector2i(8, 27), "items": [{"def": "res://data/items/healing_potion.tres"}]},
@@ -247,6 +247,8 @@ const LEVERS := [
 ]
 
 const STRUCTURES := [
+	{"cell": Vector2i(14, 2), "kind": "alcove", "side": 0},      # An honest skull arch, to compare with...
+	{"cell": Vector2i(20, 2), "kind": "skull_door", "side": 0},  # ...the secret door (T: Secret door): a closet behind it.
 	{"cell": Vector2i(3, 21), "kind": "arch", "axis": "z"},  # In the ambush corridor: cast a spell past it and press P to compare shadows.
 	{"cell": Vector2i(21, 21), "kind": "campfire"},  # The campfire station: fire, spit and four bedrolls (scripts/camp_site.gd).
 	{"cell": Vector2i(10, 14), "kind": "tentacle_drain", "tentacle": true},  # Floor drains (scripts/drain_site.gd): this one has a tentacle that pokes up when the party is 2 to 4 tiles away and facing it...
@@ -256,6 +258,7 @@ const STRUCTURES := [
 
 # The item table: one of every item in data/items, in rows (the third row, y 8, takes what did not fit in two). (Add new items here when they exist.)
 const ITEMS := [
+	{"cell": Vector2i(20, 1), "def": "res://data/items/healing_potion.tres", "count": 2},  # Behind the secret door.
 	{"cell": Vector2i(24, 8), "def": "res://data/items/threadbare_robes.tres"},
 	{"cell": Vector2i(24, 4), "def": "res://data/items/dagger.tres"},
 	{"cell": Vector2i(25, 4), "def": "res://data/items/darts.tres"},
@@ -460,8 +463,8 @@ NOTHING HAPPENS"},
 HAMMER OR FIRE"},
 	{"cell": Vector2i(19, 2), "side": 0, "text": "< CORRUPTED
 ONLY A BLESS"},
-	{"cell": Vector2i(21, 2), "side": 0, "text": "< SECRET
-!NOT BUILT YET"},
+	{"cell": Vector2i(21, 2), "side": 0, "text": "< SECRET DOOR
+TOUCH THE SKULL"},
 	{"cell": Vector2i(28, 2), "side": 0, "text": "ITEM TABLE
 ONE OF EACH
 RIGHT-CLICK: WHO TAKES IT"},
@@ -581,6 +584,7 @@ const STATIONS := [
 	{"name": "Skull slug", "cell": Vector2i(11, 51), "facing": 2},  # In its den, facing the hole four tiles away: two steps forward and it bursts out. A mace or the war hammer cracks its skull; blades lose 2.
 	{"name": "Blood", "cell": Vector2i(4, 10), "facing": 0},  # Facing a goblin that holds its ground: hit it with a sword (blood on the floor and wall) or the mace (red over the view); the packs hold both.
 	{"name": "Wall types", "cell": Vector2i(17, 10), "facing": 0},
+	{"name": "Secret door", "cell": Vector2i(20, 3), "facing": 0},  # One step on, click the skull. The arch at (14,2) is an honest one.
 	{"name": "Item table", "cell": Vector2i(28, 10), "facing": 0},
 	{"name": "Class items", "cell": Vector2i(31, 4), "facing": 0},  # The item table's far end: the lutes, the sceptre, the bearskin and the hand wraps. F3 gives a class its own, V puts a target in front.
 	{"name": "Shared weapons", "cell": Vector2i(27, 8), "facing": 0},  # A row from the spear to the quarterstaff; the crossbow's bolts lie to the right.

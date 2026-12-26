@@ -36,7 +36,7 @@ func _check_data() -> void:
 		var c: Vector2i = todo.pop_back()
 		for d in DIRS:
 			var n: Vector2i = c + d
-			if not seen.has(n) and (not DungeonMap.is_wall(n) or DungeonMap.is_rune_wall(n)):  # (A rune wall opens.)
+			if not seen.has(n) and (not DungeonMap.is_wall(n) or DungeonMap.is_rune_wall(n) or DungeonMap.STRUCTURES.any(func(s): return s.kind == "skull_door" and s.cell + DIRS[s.side] == n)):  # (A rune wall opens, and a secret door.)
 				seen[n] = true
 				todo.append(n)
 	var stations_ok := DungeonMap.STATIONS.size() >= 9
@@ -541,6 +541,49 @@ func _check_braziers(tools: Node, player: Node) -> void:
 		party.members[i].hands = keep[i]
 	get_first_node_in_group("fight_tracker").in_fight = false
 	get_first_node_in_group("banter").reset_timers()
+
+
+## The skull arches: an honest one answers and stays; the secret door's sinks into the floor, once, is solid until it is down, and is saved.
+func _check_skull_arch(player: Node) -> void:
+	var dungeon: Node = get_first_node_in_group("dungeon")
+	var party: Node = get_first_node_in_group("party")
+	var hud: Node = get_first_node_in_group("hud")
+	var cursor: Node = get_first_node_in_group("cursor")
+	if cursor.is_holding():
+		cursor.release()
+	var honest: Dictionary = dungeon.skull_arch_at(Vector2i(14, 2), 0)
+	var secret: Dictionary = dungeon.skull_arch_at(Vector2i(20, 2), 0)
+	var wall := Vector2i(20, 1)
+	check("both skull arches stand in the wall, skull and candle in each", not honest.is_empty() and not secret.is_empty() and [honest, secret].all(func(a): return a.node.skull.visible and a.node.flame.visible and a.light.visible))
+	check("only the secret one's skull looks aside", not honest.node.secret and secret.node.secret and absf(secret.node.skull.rotation.y) > absf(honest.node.skull.rotation.y) + 0.3)
+	check("the face behind an arch is gone (its picture has the hole in it)", not dungeon._decor._faces.has(Vector3i(14, 1, 2)) and not dungeon._decor._faces.has(Vector3i(20, 1, 2)))
+	player.restore(Vector2i(14, 2), 0)
+	player.world_click()
+	check("an honest skull does not move", hud.last_message == "An old skull. It does not move." and DungeonMap.is_wall(Vector2i(14, 1)) and DungeonMap.skull_doors.is_empty())
+	player.restore(Vector2i(20, 2), 1)
+	player._interact()
+	check("facing another wall, F touches nothing", DungeonMap.skull_doors.is_empty())
+	player.restore(Vector2i(20, 2), 0)
+	var xp: int = party.xp
+	var opened := []
+	var hear := func(w): opened.append(w)
+	root.get_node("GameEvents").secret_door_opened.connect(hear)
+	player._interact()
+	check("F on the secret's skull opens it (%s)" % hud.last_message, opened == [wall] and hud.lines.any(func(l): return str(l).contains("The skull turns. The wall sinks.")))
+	check("the way is shut until the slab is down, and it is touched only once", DungeonMap.is_wall(wall) and dungeon.touch_skull(Vector2i(20, 2), 0) == "")
+	await create_timer(0.2).timeout
+	check("it counts as a secret found", party.xp == xp + 40)
+	await create_timer(3.4).timeout
+	check("then it is floor, with what it hid, and marked on the map", not DungeonMap.is_wall(wall) and dungeon.item_at(wall) != null and load("res://scripts/map_symbols.gd").icon_for(wall) == "secret")
+	check("the arch is gone, the honest one is not", dungeon.alcoves.has(honest) and not dungeon.alcoves.any(func(a): return a.wall == wall))
+	root.get_node("GameEvents").secret_door_opened.disconnect(hear)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(dungeon.save_state()))
+	check("the open door is in the save, and a damaged list is refused", saved.skull_doors.size() == 1 and int(saved.skull_doors[0][0]) == 20 and int(saved.skull_doors[0][1]) == 1 and dungeon.validate_state(saved) == "" and dungeon.validate_state(saved.merged({"skull_doors": ["x"]}, true)) != "")
+	DungeonMap.skull_doors.clear()
+	dungeon.load_state(saved)
+	check("a load opens it with no show", not DungeonMap.is_wall(wall) and opened.size() == 1)
+	saved.erase("skull_doors")
+	check("an older save has none, and is fine", dungeon.validate_state(saved) == "")
 
 
 ## The rune room: the runes show only in the dark (braziers snuffed, no flame in a hand), come in by steps, go when light returns, and
@@ -1685,6 +1728,7 @@ func _check_game() -> void:
 	await _check_blood(player)
 	await _check_braziers(tools, player)
 	await _check_runes(tools, player)
+	await _check_skull_arch(player)
 	await _check_altars(tools, player)
 	await _check_plate(player)
 	await _check_polymorph(player)

@@ -1314,7 +1314,7 @@ func _check_curse_zones() -> void:
 	var niche = dungeon.alcoves.filter(func(a): return a.cell == Vector2i(8, 13))
 	var far_niches: Array = dungeon.alcoves.filter(func(a): return DungeonMap.curse_zone_near(a.cell, 2) == "")
 	check("zones: the candle in a wall niche in the zone is out (its flame picture and light gone), the niches far away still burn",
-			niche.size() == 1 and not niche[0].lit and not niche[0].light.visible and niche[0].node.mesh == niche[0].out_mesh and niche[0].out_mesh != null
+			niche.size() == 1 and not niche[0].lit and not niche[0].light.visible and not niche[0].node.flame.visible
 			and far_niches.all(func(a): return a.lit and a.light.visible))
 	var near_torch: RefCounted = ItemStack.of(torch, 1)
 	dungeon.place_item(Vector2i(6, 13), near_torch)
@@ -2776,8 +2776,8 @@ func _check_double_tap() -> void:
 	check("double tap: a level says so if the data is wrong", Clues.problem(fake.merged({"monsters": [{}]}, true)).contains("with monsters") and Clues.problem(fake.merged({"fake": "cat"}, true)) != ""
 			and Clues.problem(fake.merged({"at": {"cell": Vector2i(9, 13), "side": 3}}, true)).contains("no wall") and Clues.problem(second.merged({"after": "nobody"}, true)).contains("not there"))
 	var skull: Node3D = fakes.skulls.tap_fake
-	var alcove: Dictionary = fakes.niches.tap_fake.alcove
-	check("double tap: a skull sits in its niche", not skull.visible and alcove.lit_mesh == fakes.niches.tap_fake.lit)
+	var alcove: Dictionary = fakes.niches.tap_fake
+	check("double tap: a skull sits in its niche", not skull.visible and alcove.node.skull.visible and dungeon.skull_arch_at(Vector2i(9, 13), 0) == alcove)
 
 	player.restore(Vector2i(11, 13), EAST)
 	await create_timer(0.1).timeout
@@ -2799,7 +2799,7 @@ func _check_double_tap() -> void:
 	await create_timer(2.2).timeout
 	check("double tap: ...the same sting and turn, and nobody there", audio.played.has("ambush_sting") and player.facing == 0 and get_nodes_in_group("monsters").is_empty() and not party.fight.in_fight)
 	check("double tap: ...it is over at once, and the controls are back", DungeonMap.ambush_state(fake) == "done" and not field.pending() and not player.held)
-	check("double tap: the skull is out of its niche", skull.visible and alcove.lit_mesh == fakes.niches.tap_fake.bare_lit)
+	check("double tap: the skull is out of its niche", skull.visible and not alcove.node.skull.visible and dungeon.touch_skull(Vector2i(9, 13), 0) == "empty")
 	check("double tap: the real one is awake", DungeonMap.ambush_state(second) == "armed")
 	await create_timer(1.6).timeout
 	var hud: Node = get_first_node_in_group("hud")
@@ -2816,7 +2816,7 @@ func _check_double_tap() -> void:
 	DungeonMap.flags.erase("ambush.tap_real")
 	check("double tap: a save between the two loads", SaveGame.apply(self, data) == "")
 	await create_timer(0.4).timeout
-	check("double tap: ...the skull on the floor, the real one still waiting", skull.visible and alcove.lit_mesh == fakes.niches.tap_fake.bare_lit and DungeonMap.ambush_state(second) == "armed")
+	check("double tap: ...the skull on the floor, the real one still waiting", skull.visible and not alcove.node.skull.visible and DungeonMap.ambush_state(second) == "armed")
 
 	player.restore(Vector2i(11, 13), EAST)
 	await create_timer(0.1).timeout
@@ -2851,7 +2851,7 @@ func _check_double_tap() -> void:
 		l.free()
 	field._release()
 	await create_timer(1.2).timeout
-	check("double tap: ...and the bat is gone", fakes.bat == null and fakes.sprites.size() == 1)
+	check("double tap: ...and the bat is gone", fakes.bat == null and fakes.sprites.is_empty())
 	fake.fake = "wall"
 	field.rearm("tap_fake")
 	field.spring("tap_fake")
@@ -2866,8 +2866,8 @@ func _check_double_tap() -> void:
 	field._ending = false
 	field.look()
 	dungeon.alcoves.erase(alcove)
-	alcove.node.queue_free()
-	alcove.light.queue_free()
+	alcove.node.free()
+	dungeon._decor.add_face(dungeon, Vector2i(9, 12), 2)  # The plain wall again.
 	fakes.free()
 	field.clues.free()
 	field.clues = old_clues

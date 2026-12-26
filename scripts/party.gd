@@ -246,6 +246,7 @@ func _ready() -> void:
 		bus.puzzle_solved.connect(_on_puzzle_xp, CONNECT_DEFERRED)
 		bus.wall_broken.connect(_on_wall_opened_xp, CONNECT_DEFERRED)
 		bus.wall_purified.connect(_on_wall_opened_xp, CONNECT_DEFERRED)
+		bus.secret_door_opened.connect(_on_wall_opened_xp, CONNECT_DEFERRED)
 		bus.legendary_found.connect(_on_legendary_xp, CONNECT_DEFERRED)
 		bus.remains_searched.connect(_on_remains_xp, CONNECT_DEFERRED)
 		bus.ambush_survived.connect(_on_ambush_xp, CONNECT_DEFERRED)
@@ -1839,7 +1840,7 @@ func _on_puzzle_xp(_id: String) -> void:
 	add_xp(Levelling.PUZZLE_XP, "puzzle")
 
 
-## A wall broken or purified is worth XP only if it hid a room (the level's SECRETS).
+## A wall broken or purified, or a secret door opened, is worth XP only if it hid a room (the level's SECRETS).
 func _on_wall_opened_xp(cell: Vector2i) -> void:
 	if DungeonMap.SECRETS.has(cell):
 		add_xp(Levelling.SECRET_XP, "secret")

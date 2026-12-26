@@ -79,6 +79,8 @@ func world_click(shift := false) -> void:
 		return
 	if _click_sconce():
 		return
+	if _touch_skull():
+		return
 	# A click on a closed door opens (or unlocks) it, as F does.
 	if DungeonMap.is_door(front) and not DungeonMap.open_doors.has(front) and not DungeonMap.is_portcullis(front) and not DungeonMap.is_sealed(front):
 		_interact()
@@ -214,6 +216,22 @@ func _touch_runes() -> bool:
 	if dungeon == null or not dungeon.read_runes(cell, facing):
 		return false
 	_say("The stone gives way.")
+	return true
+
+
+## The skull in the arch in front, touched (F, or a click with nothing on the cursor). Returns whether there was one.
+func _touch_skull() -> bool:
+	if dungeon == null or (cursor != null and cursor.is_holding()):
+		return false
+	match dungeon.touch_skull(cell, facing):
+		"open":
+			_say("The skull turns. The wall sinks.")
+		"old":
+			_say("An old skull. It does not move.")
+		"empty":
+			_say("The niche is empty.")
+		_:
+			return false
 	return true
 
 
@@ -584,7 +602,7 @@ func _interact() -> void:
 		get_tree().call_group("dungeon", "pull_lever", cell, facing)
 		_say("You pull the lever.")
 		return
-	if _touch_runes():
+	if _touch_runes() or _touch_skull():
 		return
 
 	var front := cell + DIRS[facing]

@@ -218,6 +218,7 @@ static var sealed_doors := {}    # The doors those seals hold shut (cell -> true
 static var reliquaries := {}     # Reliquaries a puzzle has raised (cell -> true); saved.
 static var brazier_lit := {}     # BRAZIERS: cell -> is it burning? Changed by Dungeon.set_brazier; saved.
 static var runes_read := {}      # RUNES the party has read (id -> true); saved. Changed by Dungeon.read_runes.
+static var skull_doors := {}     # Secret doors behind a skull arch: the wall cell -> false while the slab sinks, then true; saved.
 static var runes_open := {}      # Their walls, once the show of opening is over (cell -> true).
 ## Floor 1 in voxels (the VOX PROTO look prototype).
 static func use_vox_proto() -> void:
@@ -392,6 +393,7 @@ static func reset_run() -> void:
 	reliquaries.clear()
 	runes_read.clear()
 	runes_open.clear()
+	skull_doors.clear()
 	brazier_lit.clear()
 	for brazier in BRAZIERS:
 		brazier_lit[brazier.cell] = bool(brazier.get("lit", false))
@@ -574,7 +576,7 @@ static func is_wall(cell: Vector2i) -> bool:
 		return true
 	if cell.x < 0 or cell.x >= MAP[cell.y].size():
 		return true
-	if runes_open.has(cell):  # A rune wall that has opened is floor.
+	if runes_open.has(cell) or skull_doors.get(cell, false):  # A rune wall or secret door that has opened is floor.
 		return false
 	var tile: int = MAP[cell.y][cell.x]
 	return (tile == 1 and not broken_walls.has(cell)) or (tile == 6 and not broken_walls.has(cell)) or (tile == 7 and (not purified.has(cell) or purify_pending.has(cell)))

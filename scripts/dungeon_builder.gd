@@ -105,7 +105,7 @@ var _curse_material: StandardMaterial3D  # The cracked wall's: its green crack g
 var _curse_tween: Tween
 var door_want := {}   # Vector2i cell -> true if the door is currently told to be open
 var door_tweens := {} # Vector2i cell -> the Tween moving it
-var alcoves := []         # The wall niches with a candle ({cell, node, lit_mesh, out_mesh, light, lit}): wall_decor.add_alcove fills it; a curse zone can put them out.
+var alcoves := []         # The wall niches with a candle ({cell, side, wall, node (skull_arch.gd), light, lit}): wall_decor.add_alcove fills it; a curse zone can put them out.
 var sconces := {}       # Vector3i(x, z, side) -> {"sprite": Node3D, "light": OmniLight3D or null}: what hangs in each wall sconce now.
 var corpses: Node3D    # What slain monsters leave (corpse_field.gd, group "corpses").
 var gas: Node3D        # Toxic gas clouds (gas_field.gd, group "gas").
@@ -407,6 +407,51 @@ func _open_runes(id: String, show: bool) -> void:
 			finish.call()
 
 
+## The skull arch the party faces from this tile, if any (an entry of `alcoves`), else {}.
+func skull_arch_at(cell: Vector2i, side: int) -> Dictionary:
+	for a in alcoves:
+		if a.cell == cell and a.side == side and not DungeonMap.skull_doors.has(a.wall):
+			return a
+	return {}
+
+
+## The party touches the skull in the arch it faces. Returns "" (there is none), "empty" (a fake-out had it), "old" (only a skull) or
+## "open": it was a secret door, which sinks into the floor. The wall stays solid until the slab is down.
+func touch_skull(cell: Vector2i, side: int) -> String:
+	var arch := skull_arch_at(cell, side)
+	if arch.is_empty():
+		return ""
+	if arch.node.secret:
+		_open_skull_door(arch.wall, true)
+		return "open"
+	return "old" if arch.node.skull.visible else "empty"
+
+
+func _open_skull_door(wall: Vector2i, show: bool) -> void:
+	if DungeonMap.skull_doors.has(wall):
+		return
+	DungeonMap.skull_doors[wall] = false  # Opening.
+	var found := alcoves.filter(func(a): return a.wall == wall)
+	alcoves = alcoves.filter(func(a): return a.wall != wall)
+	for side in 4:  # Its other faces: nobody can see them go, the slab is in the way.
+		if _decor != null and not found.any(func(a): return a.side == (side + 2) % 4):
+			_decor.remove_face(wall, side)
+	_open_cell(wall)
+	var finish := func():
+		for a in found:
+			a.node.queue_free()
+		DungeonMap.skull_doors[wall] = true
+		if show and seal_show != null:
+			seal_show._dust(wall)  # Where the slab went down.
+		refresh()
+	if show and not found.is_empty():
+		found[0].node.open(finish)
+		if settled:
+			Events.send(get_tree(), "secret_door_opened", [wall])
+	else:
+		finish.call()
+
+
 ## Fire that a brazier will take touches the one on this tile: a Fireball, or a torch from a wall sconce held to it (nothing else:
 ## not the party's own torches or candles, not a thrown torch, not burning oil). It catches unless there is none, it burns already,
 ## or a curse zone's air will not have it. Returns whether it caught.
@@ -583,12 +628,10 @@ func light_blocked(cell: Vector2i) -> bool:
 	return sconce_blocked(cell)
 
 
-## Light or put out the candle in a wall niche (its picture swaps to the one without a flame, its light is hidden).
+## Light or put out the candle in a wall niche (its flame and its light go together).
 func set_alcove_lit(alcove: Dictionary, lit: bool) -> void:
 	alcove.lit = lit
-	if alcove.out_mesh != null:
-		alcove.node.mesh = alcove.lit_mesh if lit else alcove.out_mesh
-	alcove.light.visible = lit
+	alcove.node.set_lit(lit)
 
 
 ## Light an unlit sconce (a flame touched it): it burns for good and loses nothing. Returns whether it caught (not near a curse zone).
@@ -707,6 +750,7 @@ func save_state() -> Dictionary:
 			"seals": _saved_seals(),
 			"reliquaries": DungeonMap.reliquaries.keys().map(SaveData.cell_to_data),
 			"runes_read": DungeonMap.runes_read.keys(),
+			"skull_doors": DungeonMap.skull_doors.keys().map(SaveData.cell_to_data),
 			"braziers": DungeonMap.brazier_lit.keys().map(func(c): return {"cell": SaveData.cell_to_data(c), "lit": DungeonMap.brazier_lit[c]}),
 			"oil": oil.save_state() if oil != null else {"slicks": [], "burning": []}}
 
@@ -733,12 +777,12 @@ static func validate_state(d) -> String:
 		var oil_problem: String = OilField.validate_state(d.oil)
 		if oil_problem != "":
 			return oil_problem
-	for key in ["broken_walls", "purified_walls", "corruption", "puzzles_done", "puzzle_doors", "armed_traps", "sconces", "seals", "reliquaries", "braziers", "runes_read", "explored"]:
+	for key in ["broken_walls", "purified_walls", "corruption", "puzzles_done", "puzzle_doors", "armed_traps", "sconces", "seals", "reliquaries", "braziers", "runes_read", "skull_doors", "explored"]:
 		var problem: String = SaveData.maybe(d, key, "array", "saved dungeon")
 		if problem != "":
 			return problem
 	var bad_cell := func(c): return "" if SaveData.is_cell(c) else "The saved doors or walls are damaged."
-	for key in ["open_doors", "unlocked_doors", "broken_walls", "purified_walls", "explored"]:
+	for key in ["open_doors", "unlocked_doors", "broken_walls", "purified_walls", "skull_doors", "explored"]:
 		var problem: String = SaveData.each(d.get(key, []), bad_cell)
 		if problem != "":
 			return problem
@@ -806,6 +850,8 @@ func load_state(d: Dictionary) -> void:
 
 	for id in d.get("runes_read", []):  # (An older save has read none.)
 		_open_runes(str(id), false)
+	for c in d.get("skull_doors", []):  # (Nor any secret doors.)
+		_open_skull_door(SaveData.data_to_cell(c), false)
 	DungeonMap.reliquaries.clear()  # (An older save has no seals, reliquaries or braziers.)
 	for c in d.get("reliquaries", []):
 		DungeonMap.reliquaries[SaveData.data_to_cell(c)] = true

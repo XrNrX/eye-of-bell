@@ -27,7 +27,7 @@ static func icon_for(c: Vector2i) -> String:
 		return "door_open" if DungeonMap.open_doors.has(c) else "door_closed"
 	if DungeonMap.is_stairs(c):
 		return "stairs"
-	if (DungeonMap.broken_walls.has(c) and (not DungeonMap.voxel_look or DungeonMap.SECRETS.has(c))) or DungeonMap.purified.has(c):
+	if (DungeonMap.broken_walls.has(c) and (not DungeonMap.voxel_look or DungeonMap.SECRETS.has(c))) or DungeonMap.purified.has(c) or DungeonMap.skull_doors.get(c, false):
 		return "secret"  # (In VOX PROTO any wall breaks: only a real hidden room is marked.)
 	return ""
 

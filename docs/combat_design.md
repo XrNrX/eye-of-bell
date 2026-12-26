@@ -531,6 +531,13 @@ dungeon). Every number is on the item ("Trap" group) and the tier table's `trap`
 - **Where:** floor 1 has two lying about: beside the long corridor near the start, whose skeleton chases you (7,11), and in the east corridor above the skeleton guard (18,14). The test room has one on the item table and the Traps station (one armed, one to pick up, and a skeleton to lure onto it).
 - **Not built:** traps that catch the party (hidden traps, detecting, disarming); monsters do not avoid armed traps.
 
+## Secret doors
+
+Some skull arches are doors. Touch the skull (F, or a click with an empty hand): it turns, and the whole slab grinds down into the floor in about three seconds. It stays solid until it is down, never closes again, and is worth 40 XP as a secret found. It costs nothing and nothing can go wrong, so touching skulls is always worth it.
+
+- **It is fair.** An honest skull looks at you; a secret one looks aside. Its candle flame leans in a draught, and there is grit and scratches on the floor below. An honest skull says "An old skull. It does not move."
+- A skull that has already leapt out at the party (the double tap) leaves an empty niche.
+
 ## Weapon quality
 
 Called quality because monsters already have tiers. It belongs to the one item, not to a file (`scripts/quality.gd`), and it moves **damage only**: never attack speed, to hit, or who can use the thing. Old saves load as Plain.

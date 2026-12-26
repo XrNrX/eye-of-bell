@@ -14,8 +14,10 @@ const CampSite := preload("res://scripts/camp_site.gd")
 const DrainSite := preload("res://scripts/drain_site.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const Config := preload("res://scripts/wall_decor_config.gd")
-const TorchLight := preload("res://scripts/torch.gd")
 const NormalMaps := preload("res://scripts/normal_maps.gd")
+const SkullArch := preload("res://scripts/skull_arch.gd")
+
+const GRIT := "res://art/decals/arch_grit.png"
 
 const PIXEL := 2.0 / 256.0  # World units per wall-texture pixel (a 256 px face is one tile, 2 units, wide; on main it was 128).
 const ESTATE_STONES := ["res://art/tiles/estate_wall_1.png", "res://art/tiles/estate_wall_2.png", "res://art/tiles/estate_wall_3.png", "res://art/tiles/estate_wall_4.png"]  # DungeonMap.theme "estate".
@@ -27,6 +29,7 @@ var cfg: Resource = Config.get_config()
 var _materials := {}   # texture path -> StandardMaterial3D
 var _quads := {}       # key -> QuadMesh
 var _vein_materials: Array = []
+var _faces := {}       # Vector3i(wall x, wall y, side) -> the nodes that draw that face
 
 
 ## Swap the pictures on the wall faces already built (the material of each stone picture, whichever theme it was built under) to the theme's
@@ -38,6 +41,7 @@ func set_theme_textures(theme: String) -> void:
 		var keys := [classic]
 		for stones in THEME_STONES.values():
 			keys.append(stones[i % stones.size()])
+		keys.append_array(keys.map(func(k): return k + "|block"))  # The skull arches' stones.
 		var wanted: String = THEME_STONES[theme][i % THEME_STONES[theme].size()] if themed else classic
 		for key in keys:
 			if not _materials.has(key):
@@ -75,6 +79,15 @@ func add_faces(builder: Node3D, cell: Vector2i) -> void:
 ## One face of a wall cell (side 0 north, 1 west, 2 south, 3 east), whether or not it is seen right now: the builder calls this
 ## for the walls beside a cell that has just opened (a broken or purified wall), whose faces were never built.
 func add_face(builder: Node3D, cell: Vector2i, side: int) -> void:
+	var before := builder.get_child_count()
+	var alcove := _draw_face(builder, cell, side)
+	_faces[Vector3i(cell.x, cell.y, side)] = builder.get_children().slice(before)
+	if alcove:
+		add_alcove(builder, cell + _dir(side), (side + 2) % 4)  # From the open tile's side: the wall faces back at it.
+
+
+## Draws the face and says whether it is to be a skull arch instead.
+func _draw_face(builder: Node3D, cell: Vector2i, side: int) -> bool:
 	var s := DungeonMap.TILE_SIZE
 	var h := DungeonMap.WALL_HEIGHT
 	var centre := DungeonMap.cell_to_world(cell) + Vector3(0, h / 2.0, 0)
@@ -90,10 +103,9 @@ func add_face(builder: Node3D, cell: Vector2i, side: int) -> void:
 	if cfg.grime_enabled:
 		_overlay(builder, _quad(Vector2(s, h), cfg.grime_texture, true), base + out * cfg.grime_offset, rot)
 	if DungeonMap.is_rune_wall(cell):
-		return  # Bare stone: the runes are its only mark, and a niche's candle would hide them for ever.
-	if cfg.alcove_texture != "" and rng.randf() < cfg.alcove_chance:
-		add_alcove(builder, cell + dir, (side + 2) % 4)  # From the open tile's side: the wall faces back at it.
-		return  # The niche is the feature of this face.
+		return false  # Bare stone: the runes are its only mark, and a niche's candle would hide them for ever.
+	if rng.randf() < cfg.alcove_chance and not _face_taken(cell + dir, (side + 2) % 4):
+		return true  # The arch is the feature of this face.
 	for decal in decals_for(rng):
 		var tex: Texture2D = load(decal)
 		var size := Vector2(tex.get_width(), tex.get_height()) * PIXEL
@@ -107,6 +119,7 @@ func add_face(builder: Node3D, cell: Vector2i, side: int) -> void:
 		var vat := _spot("vein", vsize, rng, s, h)
 		var vpos: Vector3 = base + out * (cfg.decal_offset + 0.004) + _along(rot) * vat.x + Vector3(0, vat.y, 0)
 		_overlay(builder, _quad(vsize, vein, true, true), vpos, rot)
+	return false
 
 
 ## A picture laid just over a wall face (grime, decal, vein, niche). It casts no shadow: only the wall itself does.
@@ -151,27 +164,58 @@ func _spot(path: String, size: Vector2, rng: RandomNumberGenerator, s: float, h:
 	return Vector2(x, rng.randf_range(-0.5, 0.5) * room_y)
 
 
-## A niche in the wall on `side` of this open tile, with a skull and a candle stub, and a dim flickering candle light in front.
-func add_alcove(builder: Node3D, cell: Vector2i, side: int) -> void:
-	var s := DungeonMap.TILE_SIZE
+## A skull arch (skull_arch.gd) in the wall on `side` of this open tile, in place of the face that was there: a hollow with a skull and a lit
+## candle. `secret` makes it a door (Dungeon.touch_skull). Returns its entry in builder.alcoves; one that is there already is only returned.
+func add_alcove(builder: Node3D, cell: Vector2i, side: int, secret := false) -> Dictionary:
+	for a in builder.alcoves:
+		if a.cell == cell and a.side == side:
+			return a
 	var dir := _dir(side)
-	var out := -Vector3(dir.x, 0, dir.y)  # From the wall back towards the tile.
-	var rot := Vector3(0, atan2(-dir.x, -dir.y), 0)
-	var tex: Texture2D = load(cfg.alcove_texture)
-	var size := Vector2(tex.get_width(), tex.get_height()) * PIXEL * 1.5
-	var wall_point := DungeonMap.cell_to_world(cell) + Vector3(dir.x, 0, dir.y) * (s / 2.0) + Vector3(0, 0.95, 0)
-	var picture := _overlay(builder, _quad(size, cfg.alcove_texture, true), wall_point + out * (cfg.decal_offset + 0.008), rot)
-	var light := OmniLight3D.new()
-	light.set_script(TorchLight)
-	light.base_energy = cfg.alcove_light_energy
-	light.light_color = Color(1.0, 0.72, 0.42)
-	light.omni_range = cfg.alcove_light_range
-	light.position = wall_point + out * 0.25 + Vector3(0, -0.1, 0)
-	builder.add_child(light)
-	# Kept so a curse zone nearby can put the candle out (builder.set_alcove_lit): the picture swaps to the one without a flame.
-	if builder.get("alcoves") != null:
-		var out_mesh: Mesh = _quad(size, cfg.alcove_texture_out, true) if ResourceLoader.exists(cfg.alcove_texture_out) else null
-		builder.alcoves.append({"cell": cell, "node": picture, "lit_mesh": picture.mesh, "out_mesh": out_mesh, "light": light, "lit": true})
+	var wall := cell + dir
+	remove_face(wall, (side + 2) % 4)
+	var stones := _stones()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = face_seed(wall, (side + 2) % 4)
+	var texture: String = stones[rng.randi() % stones.size()]  # The same picture the plain face would have had.
+	var arch := SkullArch.new()
+	arch.position = DungeonMap.cell_to_world(cell) + Vector3(dir.x, 0, dir.y) * (DungeonMap.TILE_SIZE / 2.0)
+	arch.rotation.y = atan2(-dir.x, -dir.y)
+	arch.setup(_material(texture, false), _material(cfg.grime_texture, true) if cfg.grime_enabled else null, _block_material(texture), secret, int(rng.seed))
+	arch.light.base_energy = cfg.alcove_light_energy
+	arch.light.omni_range = cfg.alcove_light_range
+	builder.add_child(arch)
+	if secret and ResourceLoader.exists(GRIT):  # Grit where the slab has moved before: flat on the floor, along the wall.
+		var tex: Texture2D = load(GRIT)
+		var size := Vector2(tex.get_width(), tex.get_height()) * PIXEL
+		var grit := _overlay(builder, _quad(size, GRIT, true), arch.position - Vector3(dir.x, 0, dir.y) * size.y / 2.0 + Vector3(0, 0.01, 0), Vector3.ZERO)
+		grit.basis = Basis(Vector3.UP, arch.rotation.y) * Basis(Vector3.RIGHT, -PI / 2.0)
+	var entry := {"cell": cell, "side": side, "wall": wall, "node": arch, "light": arch.light, "lit": true}
+	builder.alcoves.append(entry)  # A curse zone nearby can put its candle out (builder.set_alcove_lit).
+	return entry
+
+
+## Take away everything drawn on one face of a wall (side as add_face).
+func remove_face(wall: Vector2i, side: int) -> void:
+	for node in _faces.get(Vector3i(wall.x, wall.y, side), []):
+		if is_instance_valid(node):
+			node.free()
+	_faces.erase(Vector3i(wall.x, wall.y, side))
+
+
+## The ring's and the hollow's stone: the wall's picture, tinted by each block's own colour.
+func _block_material(texture: String) -> StandardMaterial3D:
+	var key := texture + "|block"
+	if not _materials.has(key):
+		var m: StandardMaterial3D = _material(texture, false).duplicate()
+		m.vertex_color_use_as_albedo = true
+		_materials[key] = m
+	return _materials[key]
+
+
+## Does something hang on this wall face already (a sconce, a lever or a sign)? A skull arch would swallow it.
+func _face_taken(cell: Vector2i, side: int) -> bool:
+	return DungeonMap.TORCHES.any(func(t): return t.x == cell.x and t.y == cell.y and t.z == side) \
+			or DungeonMap.LEVERS.any(func(l): return l.cell == cell and l.side == side) or DungeonMap.SIGNS.any(func(s): return s.cell == cell and int(s.side) == side)
 
 
 ## Pillars, arches and alcoves: those the level lists (DungeonMap.STRUCTURES, hand-placed) and, in long straight
@@ -189,6 +233,8 @@ func add_structures(builder: Node3D) -> void:
 				_pillar(builder, cell, int(entry.get("side", 1)))
 			"alcove":
 				add_alcove(builder, cell, int(entry.get("side", 1)))
+			"skull_door":
+				add_alcove(builder, cell, int(entry.get("side", 1)), true)
 			"campfire":
 				CampSite.build(builder, cell)
 			"tentacle_drain":

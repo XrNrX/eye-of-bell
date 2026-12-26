@@ -240,6 +240,18 @@
 			{"speaker": "mage", "text": "As predicted. Eventually."}
 		]
 	},
+	"secret_door_opened": {
+		"chance": 1.0,
+		"cooldown": 10,
+		"lines": [
+			{"speaker": "thief", "text": "I was just about to do that."},
+			{"speaker": "mage", "text": "A draught. I noticed the draught."},
+			{"speaker": "fighter", "text": "Walls should stay put."},
+			{"speaker": "cleric", "text": "We touched it. Of course we touched it."},
+			{"speaker": "role:front", "text": "Weapons out. Then we look."},
+			{"speaker": "role:sneak", "text": "Somebody didn't want that found."}
+		]
+	},
 	"wall_broken": {
 		"chance": 1.0,
 		"cooldown": 10,

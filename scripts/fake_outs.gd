@@ -10,18 +10,15 @@ extends Node3D
 
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const DIRS := [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]
-const WallDecor := preload("res://scripts/wall_decor.gd")
+const SkullArch := preload("res://scripts/skull_arch.gd")
 const KINDS := ["skull", "bat", "wall"]
 ## Said by the log with the relief, unless the entry has its own "text".
 const TEXTS := {"skull": "A skull has fallen from its niche.", "bat": "A bat. It is gone.", "wall": "The wall gives way. Nothing behind it."}
 
-const SKULL := "res://art/sprites/niche_skull.png"
-const BARE := "res://art/decals/niche_bare.png"
-const BARE_OUT := "res://art/decals/niche_bare_out.png"
-const SKULL_PIXEL := 0.01171875              # The niche's own pixel.
-const SKULL_START := Vector2(0.09, 0.575)    # Where it sits in the niche: along the wall, and above the floor.
 const SKULL_LEAP := Vector2(1.5, 2.6)        # Out of the wall and up, units a second.
 const SKULL_RADIUS := 0.2
+const SKULL_TUMBLE := 9.0                    # Radians a second, head over heels.
+const SKULL_REST := Vector3(-0.35, 0.3, 0.5) # How it comes to lie.
 const GRAVITY := 9.0
 const BOUNCE := 0.35
 const BAT := "res://art/sprites/bat_sheet.png"
@@ -31,8 +28,8 @@ const BAT_PIXEL := 0.0085
 const BAT_HOVER := 0.35                      # Seconds it hangs there shrieking...
 const BAT_SECONDS := 0.95                    # ...and until it is past the party.
 
-var niches := {}     # ambush id -> {"alcove", "lit", "out", "bare_lit", "bare_out"}
-var skulls := {}     # ambush id -> Sprite3D
+var niches := {}     # ambush id -> its entry in Dungeon.alcoves (a skull arch)
+var skulls := {}     # ambush id -> MeshInstance3D
 var flying := {}     # ambush id -> {"at", "out", "speed", "bounces"}: a skull still falling
 var bat: Sprite3D
 var _bat := {}       # {"from", "to", "time"}
@@ -52,17 +49,13 @@ func build() -> void:
 
 func _build_niche(a: Dictionary) -> void:
 	var builder: Node3D = get_parent().get_parent()
-	var decor := WallDecor.new()
-	if decor.active():
-		decor.add_alcove(builder, a.at.cell, a.at.side)
-		var alcove: Dictionary = builder.alcoves.back()
-		var size: Vector2 = alcove.lit_mesh.size
-		niches[a.id] = {"alcove": alcove, "lit": alcove.lit_mesh, "out": alcove.out_mesh,
-				"bare_lit": decor._quad(size, BARE, true), "bare_out": decor._quad(size, BARE_OUT, true)}
-	var skull := _sprite(load(SKULL), SKULL_PIXEL)
+	if builder._decor != null and builder._decor.active():
+		niches[a.id] = builder._decor.add_alcove(builder, a.at.cell, a.at.side)
+	var skull := MeshInstance3D.new()  # The very skull of the arch, let loose.
+	skull.mesh = SkullArch.skull_mesh()
 	skull.visible = false
+	add_child(skull)
 	skulls[a.id] = skull
-	sprites.append({"node": skull, "cell": a.at.cell})
 
 
 func _sprite(texture: Texture2D, pixel: float) -> Sprite3D:
@@ -90,15 +83,12 @@ func sync() -> void:
 		skulls[a.id].visible = fallen
 		if fallen:
 			skulls[a.id].position = DungeonMap.cell_to_world(a.at.cell) + _out(a) * -0.35 + Vector3(0, SKULL_RADIUS, 0)
+			_lie(a.id)
 
 
 func _empty(id: String, bare: bool) -> void:
-	if not niches.has(id):
-		return
-	var n: Dictionary = niches[id]
-	n.alcove.lit_mesh = n.bare_lit if bare else n.lit
-	n.alcove.out_mesh = n.bare_out if bare else n.out
-	get_parent().get_parent().set_alcove_lit(n.alcove, n.alcove.lit)
+	if niches.has(id):
+		niches[id].node.skull.visible = not bare
 
 
 ## Out of the wall, toward the tile.
@@ -119,9 +109,11 @@ func play(a: Dictionary) -> void:
 				return
 			_empty(a.id, true)
 			var out := _out(a)
-			var along := Vector3(out.z, 0, -out.x)
-			var skull: Sprite3D = skulls[a.id]
-			skull.position = _wall_point(a) + out * 0.12 + along * SKULL_START.x + Vector3(0, SKULL_START.y, 0)
+			var skull: Node3D = skulls[a.id]
+			skull.rotation = Vector3(0, atan2(out.x, out.z), 0)
+			skull.position = _wall_point(a) + out * 0.12 + Vector3(0, SkullArch.SILL + SKULL_RADIUS, 0)
+			if niches.has(a.id):
+				skull.global_transform = niches[a.id].node.skull.global_transform
 			skull.visible = true
 			flying[a.id] = {"speed": out * SKULL_LEAP.x + Vector3(0, SKULL_LEAP.y, 0), "bounces": 0}
 		"bat":
@@ -168,9 +160,10 @@ func _process(delta: float) -> void:
 
 func _fall(id: String, delta: float) -> void:
 	var f: Dictionary = flying[id]
-	var skull: Sprite3D = skulls[id]
+	var skull: Node3D = skulls[id]
 	f.speed.y -= GRAVITY * delta
 	skull.position += f.speed * delta
+	skull.rotate_object_local(Vector3.RIGHT, SKULL_TUMBLE * delta * (1.0 - f.bounces * 0.3))
 	if skull.position.y > SKULL_RADIUS or f.speed.y > 0.0:
 		return
 	skull.position.y = SKULL_RADIUS
@@ -180,3 +173,11 @@ func _fall(id: String, delta: float) -> void:
 	f.speed = Vector3(f.speed.x * 0.4, -f.speed.y * BOUNCE, f.speed.z * 0.4)
 	if f.bounces >= 3:
 		flying.erase(id)
+		_lie(id)
+
+
+func _lie(id: String) -> void:
+	for a in DungeonMap.AMBUSHES:
+		if a.id == id:
+			var out := _out(a)
+			skulls[id].rotation = SKULL_REST + Vector3(0, atan2(out.x, out.z), 0)
