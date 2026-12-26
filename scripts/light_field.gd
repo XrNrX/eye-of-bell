@@ -93,11 +93,13 @@ func _process(delta: float) -> void:
 			burning.erase(e)
 			continue
 		e.stack.burn_left = e.stack.seconds_left() - delta
-		if e.stack.burn_left <= 0.0:
+		if e.stack.def.everlasting:
+			e.stack.burn_left = -1.0
+		elif e.stack.burn_left <= 0.0:
 			pile.erase(e.stack)
 			dungeon.set_pile(e.cell, pile)
 			_free(e)
 			burning.erase(e)
 			get_tree().call_group("hud", "show_message", "The %s on the floor gutters out." % e.stack.def.display_name.to_lower())
 			continue
-		e.light.light_energy = e.stack.def.light_energy * cfg.floor_light_scale * PartyLight.flicker_factor(time, e.stack.burn_left, cfg)
+		e.light.light_energy = e.stack.def.light_energy * cfg.floor_light_scale * PartyLight.flicker_factor(time, e.stack.seconds_left(), cfg)

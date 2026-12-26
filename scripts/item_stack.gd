@@ -89,7 +89,7 @@ func can_stack_with(other: RefCounted) -> bool:
 
 ## A light's seconds of burning left (all of them if it is fresh).
 func seconds_left() -> float:
-	return def.burn_seconds if burn_left < 0.0 else burn_left
+	return def.burn_seconds if burn_left < 0.0 or def.everlasting else burn_left
 
 
 func room() -> int:

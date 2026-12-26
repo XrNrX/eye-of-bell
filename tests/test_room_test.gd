@@ -586,6 +586,99 @@ func _check_skull_arch(player: Node) -> void:
 	check("an older save has none, and is fine", dungeon.validate_state(saved) == "")
 
 
+## The skulls that give: a jewel, a lamp that never burns out, and one that blows up and leaves its jewel. And what a jewel does to a weapon.
+func _check_gambling_skulls(player: Node) -> void:
+	const ItemStack := preload("res://scripts/item_stack.gd")
+	var dungeon: Node = get_first_node_in_group("dungeon")
+	var party: Node = get_first_node_in_group("party")
+	var hud: Node = get_first_node_in_group("hud")
+	var said := func(text: String) -> bool: return hud.lines.any(func(l): return str(l).contains(text))
+	var pack_has := func(file: String) -> int:
+		var n := 0
+		for m in party.members:
+			for st in m.backpack:
+				if st != null and st.def.resource_path.ends_with(file):
+					n += st.count
+		return n
+	var kept := []  # The packs are full here: make room, and put it all back after.
+	for m in party.members:
+		kept.append(m.backpack.duplicate())
+		m.backpack.fill(null)
+		party.heal(m, 999, "test", true)
+	var god: bool = party.god_mode
+	party.god_mode = false
+	var jewel: Dictionary = dungeon.skull_arch_at(Vector2i(21, 4), 3)
+	var bomb: Dictionary = dungeon.skull_arch_at(Vector2i(21, 6), 3)
+	var lamp: Dictionary = dungeon.skull_arch_at(Vector2i(21, 8), 3)
+	check("three gambling skulls, each with its tell", jewel.node.eyes.size() == 2 and bomb.node.eyes.size() == 2 and bomb.node.skull.material_override != null and lamp.node.eyes.size() == 2 and not lamp.node.flame.visible and lamp.light.visible)
+
+	player.restore(Vector2i(21, 4), 3)
+	player.world_click()
+	await create_timer(0.1).timeout
+	check("the jewelled skull gives its stone, once", said.call("A stone comes loose from its eye.") and pack_has.call("blood_stone.tres") == 1 and jewel.node.skull.visible and not jewel.node.eyes[0].visible)
+	player.world_click()
+	check("...and after that is an old skull", hud.last_message == "An old skull. It does not move." and pack_has.call("blood_stone.tres") == 1)
+
+	player.restore(Vector2i(21, 8), 3)
+	player._interact()
+	await create_timer(0.1).timeout
+	check("the glowing skull comes away as a lamp, and its niche is dark and empty", pack_has.call("skull_lamp.tres") == 1 and not lamp.node.skull.visible and not lamp.light.visible and dungeon.touch_skull(Vector2i(21, 8), 3) == "empty")
+	var m = party.members[0]
+	var hands: Array = m.hands.duplicate()
+	var light: RefCounted = ItemStack.of(load("res://data/items/skull_lamp.tres"), 1)
+	m.hands = [null, light]
+	party._tick_lights(m, 5000.0)
+	check("the lamp never burns out, and is a candle's light", m.hands[1] == light and light.seconds_left() == light.def.burn_seconds and party.held_lights().has(light) and light.def.light_energy == load("res://data/items/candle.tres").light_energy)
+	party.flames_out = true
+	check("...but cursed air puts it out", party.snuffed(light) and not party.held_lights().has(light))
+	party.flames_out = false
+
+	var sword: RefCounted = ItemStack.of(load("res://data/items/short_sword.tres"), 1)
+	m.hands = [sword, null]
+	var set_it: Dictionary = party.use_item(m.slot, load("res://data/items/blood_stone.tres"))
+	check("a blood stone makes a sword drink (%s)" % set_it.message, set_it.used and sword.def.quality == "enchanted" and sword.def.effect == "thirsty" and sword.def.source_path().ends_with("short_sword.tres"))
+	var again: Dictionary = party.use_item(m.slot, load("res://data/items/ember_stone.tres"))
+	check("an enchanted one takes no second stone, and the stone is kept", not again.used and sword.def.effect == "thirsty")
+	m.hands = [null, null]
+	check("nor do empty hands", not party.use_item(m.slot, load("res://data/items/pale_stone.tres")).used)
+	m.hands = [ItemStack.of(load("res://data/items/azure_brand.tres"), 1), null]
+	check("nor does a legendary", not party.use_item(m.slot, load("res://data/items/pale_stone.tres")).used)
+	m.hands = hands
+
+	# The one that blows: stepping back is enough, staying hurts the front row and never kills.
+	var health := func() -> Array: return party.members.map(func(h): return h.hp)
+	player.restore(Vector2i(21, 6), 3)
+	player.world_click()
+	check("the cracked skull rattles, and nothing has happened yet", hud.last_message == "The skull rattles. Something hisses." and bomb.node.fuse > 0.0 and dungeon.item_at(Vector2i(21, 6)) == null)
+	player.restore(Vector2i(20, 6), 3)
+	var before: Array = health.call()
+	await create_timer(1.7).timeout
+	check("a step back is enough, and its stone lies on the floor", health.call() == before and dungeon.item_at(Vector2i(21, 6)) != null and dungeon.item_at(Vector2i(21, 6)).def.resource_path.ends_with("ember_stone.tres"))
+	check("the skull is gone and its candle out", not bomb.node.skull.visible and not bomb.light.visible and dungeon.touch_skull(Vector2i(21, 6), 3) == "empty")
+	dungeon.take_item(Vector2i(21, 6))
+	DungeonMap.flags.erase(bomb.node.flag)
+	await create_timer(0.1).timeout
+	check("(put back)", bomb.node.skull.visible and bomb.light.visible)
+	party.members[0].hp = 1
+	player.restore(Vector2i(21, 6), 3)
+	before = health.call()
+	player.world_click()
+	await create_timer(1.7).timeout
+	var after: Array = health.call()
+	check("staying costs the front row 2 to 5 each, the back row nothing, and never the last HP (%s -> %s)" % [before, after], after[0] == 1 and before[1] - after[1] >= 1 and before[1] - after[1] <= 5 and after[2] == before[2] and after[3] == before[3])
+	dungeon.take_item(Vector2i(21, 6))
+	DungeonMap.flags.erase(bomb.node.flag)
+	await create_timer(0.1).timeout
+	dungeon.set_alcove_lit(bomb, false)
+	var had: int = pack_has.call("ember_stone.tres")
+	player.world_click()
+	check("with its candle out there is nothing to set it off", bomb.node.fuse < 0.0 and pack_has.call("ember_stone.tres") == had + 1)
+	for i in party.members.size():
+		party.members[i].backpack = kept[i]
+		party.heal(party.members[i], 999, "test")
+	party.god_mode = god
+
+
 ## The rune room: the runes show only in the dark (braziers snuffed, no flame in a hand), come in by steps, go when light returns, and
 ## touching them opens the wall.
 func _check_runes(tools: Node, player: Node) -> void:
@@ -1729,6 +1822,7 @@ func _check_game() -> void:
 	await _check_braziers(tools, player)
 	await _check_runes(tools, player)
 	await _check_skull_arch(player)
+	await _check_gambling_skulls(player)
 	await _check_altars(tools, player)
 	await _check_plate(player)
 	await _check_polymorph(player)

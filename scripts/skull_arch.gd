@@ -3,7 +3,17 @@ extends Node3D
 ## solid and shaded, so torches and the candle throw real shadows into it. wall_decor.add_alcove puts one in place of a wall face; it
 ## stands at the foot of the wall, turned so that +Z is out into the tile, x runs along the wall and y is height above the floor.
 ##
-## With `secret` it is a door (STRUCTURES kind "skull_door"): the skull looks aside, the flame leans in a draught, and there is grit on
+## `kind` is what touching the skull does (Dungeon.touch_skull), each with its own tell:
+##   ""       nothing: it looks at you, its flame is steady
+##   "door"   STRUCTURES "skull_door", see below
+##   "jewel"  "skull_jewel": stones gleam in its eyes, and one comes out (`loot`)
+##   "lamp"   "skull_lamp": no candle, its own eyes glow; the skull comes away as a light that never burns out (`loot`)
+##   "bomb"   "skull_bomb": stones in its eyes too, but the skull is cracked, the stone round it black with soot and its candle hisses and
+##            spits. Touched, it rattles for FUSE seconds and blows up; the stone is left on the floor. With its candle out (a curse zone)
+##            there is nothing to light it.
+## Whether it has given is a run flag, "skull.<x>.<y>.<side>", read every frame, so a save needs nothing more.
+##
+## A "door" ("secret") is a door: the skull looks aside, the flame leans in a draught, and there is grit on
 ## the floor below (wall_decor). Touch the skull (Dungeon.touch_skull) and the whole slab sinks into the floor.
 
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
@@ -11,6 +21,7 @@ const TorchLight := preload("res://scripts/torch.gd")
 const Settings := preload("res://scripts/settings.gd")
 
 const SKULL := "res://art/sprites/arch_skull.png"
+const CRACKED := "res://art/sprites/arch_skull_cracked.png"
 const FLAME := "res://art/spells/light/flame_sheet.png"
 const FLAME_FRAMES := 8
 const FLAME_FPS := 12.0
@@ -30,20 +41,43 @@ const CANDLE_HEIGHT := 0.11
 const SECRET_TURN := 0.55           # Radians a secret's skull looks aside...
 const SECRET_LEAN := 0.38           # ...and its flame leans.
 const TURN_SECONDS := 0.5
+const EYES := [Vector3(-0.074, -0.01, 0.1), Vector3(0.07, -0.01, 0.1)]  # In the skull's own space.
+const EYE_SIZE := 0.026
+const STONES := {"thirsty": Color("7a2224"), "burning": Color("d99a36"), "chilling": Color("aaa9b4")}  # blood_500, torch_500, stone_100
+const LAMP_EYES := Color("f5cf80")  # torch_300
+const SOOT := Color(0.4, 0.38, 0.4)
+const FUSE := 1.3                   # Seconds from the touch to the bang: time for one step back.
+const HISS_EVERY := 5.0
 const SINK_SECONDS := 2.6
 
 static var _skull_mesh: ArrayMesh
 
-var secret := false
+var kind := ""
+var secret: bool:
+	get:
+		return kind == "door"
+var loot := ""                       # Item file.
+var flag := ""
+var eyes: Array[MeshInstance3D] = []
+var fuse := -1.0                     # Seconds left once it is touched, or -1.
+var lit := true
+var _spent := false
+var _hiss := 1.0
+var _blown := Callable()
 var skull: MeshInstance3D
 var flame: Sprite3D
 var light: OmniLight3D
+var cell := Vector2i(-1, -1)         # The open tile in front.
+var _rest := Vector3.ZERO
 var time := randf() * 10.0
 
 
 ## `stone` and `grime` are the wall face's own materials (grime may be null); `block` is the ring's.
-func setup(stone: Material, grime: Material, block: Material, is_secret: bool, seed_value: int) -> void:
-	secret = is_secret
+func setup(stone: Material, grime: Material, block: Material, what: String, seed_value: int) -> void:
+	kind = what
+	if kind == "bomb":
+		block = block.duplicate()
+		block.albedo_color = SOOT
 	_piece(_panel(0.0), stone)
 	if grime != null:
 		_piece(_panel(0.006), grime).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -53,8 +87,48 @@ func setup(stone: Material, grime: Material, block: Material, is_secret: bool, s
 	skull.mesh = skull_mesh()
 	skull.position = SKULL_AT + Vector3(0, SILL + skull_height() / 2.0, 0)
 	skull.rotation.y = SECRET_TURN if secret else -0.12
+	_rest = skull.position
 	add_child(skull)
+	if kind == "bomb":
+		var burnt: StandardMaterial3D = skull.mesh.surface_get_material(0).duplicate()
+		burnt.albedo_texture = load(CRACKED)
+		skull.material_override = burnt
 	_candle()
+	if kind == "lamp":  # No candle: the light is behind its own eyes.
+		for node in _wax:
+			node.visible = false
+		flame.visible = false
+		light.position = skull.position + Vector3(0, 0, 0.3)
+		_eyes(LAMP_EYES, 1.6)
+
+
+## What it gives, and the colour of it in its eyes. Call after setup.
+func give(item: String) -> void:
+	loot = item
+	if kind in ["jewel", "bomb"]:
+		_eyes(STONES.get(load(item).enchants, STONES.chilling), 0.35)
+
+
+func _eyes(colour: Color, glow: float) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = colour
+	m.emission_enabled = true
+	m.emission = colour
+	m.emission_energy_multiplier = glow  # Enough to catch the eye in the dark.
+	m.roughness = 0.2
+	var gem := SphereMesh.new()  # Eight sides: a cut stone.
+	gem.radius = EYE_SIZE
+	gem.height = EYE_SIZE * 2.0
+	gem.radial_segments = 4
+	gem.rings = 1
+	gem.material = m
+	for at in EYES:
+		var eye := MeshInstance3D.new()
+		eye.mesh = gem
+		eye.position = at
+		eye.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		skull.add_child(eye)
+		eyes.append(eye)
 
 
 func _piece(mesh: ArrayMesh, material: Material) -> MeshInstance3D:
@@ -63,6 +137,9 @@ func _piece(mesh: ArrayMesh, material: Material) -> MeshInstance3D:
 	node.mesh = mesh
 	add_child(node)
 	return node
+
+
+var _wax: Array[MeshInstance3D] = []
 
 
 func _candle() -> void:
@@ -80,6 +157,7 @@ func _candle() -> void:
 		node.position = CANDLE_AT + Vector3(0, SILL + part[1] / 2.0, 0)
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # The flame is right above it.
 		add_child(node)
+		_wax.append(node)
 	flame = Sprite3D.new()
 	flame.texture = load(FLAME)
 	flame.hframes = FLAME_FRAMES
@@ -99,12 +177,56 @@ func _candle() -> void:
 	add_child(light)
 
 
-func set_lit(lit: bool) -> void:
-	flame.visible = lit
-	light.visible = lit
+func set_lit(on: bool) -> void:
+	lit = on
+	_look()
+
+
+## Everything that depends on whether it burns and whether it has given.
+func _look() -> void:
+	var burning := lit and not (_spent and kind in ["lamp", "bomb"])
+	flame.visible = burning and kind != "lamp"
+	light.visible = burning
+	if kind in ["lamp", "bomb"]:
+		skull.visible = not _spent
+	for eye in eyes:
+		eye.visible = not _spent and (kind != "lamp" or lit)
+
+
+## Touched: it rattles, and `blown` is called when it goes off.
+func light_fuse(blown: Callable) -> void:
+	fuse = FUSE
+	_blown = blown
+	get_tree().call_group("audio", "play", "sizzle", 2.0, 1.4)
+
+
+func _tick_fuse(delta: float) -> void:
+	var before := int(fuse * 8.0)
+	fuse -= delta
+	skull.position = _rest + Vector3(randf_range(-0.012, 0.012), absf(sin(fuse * 30.0)) * 0.02, 0)
+	skull.rotation.z = randf_range(-0.08, 0.08)
+	if int(fuse * 8.0) != before:
+		get_tree().call_group("audio", "play", "skull_drop", -8.0, 1.6)
+	if fuse <= 0.0:
+		fuse = -1.0
+		skull.position = _rest
+		skull.rotation.z = 0.0
+		_blown.call()
 
 
 func _process(delta: float) -> void:
+	if flag != "" and DungeonMap.has_flag(flag) != _spent:
+		_spent = not _spent
+		_look()
+	if fuse >= 0.0:
+		_tick_fuse(delta)
+	if kind == "bomb" and flame.visible:  # It spits: heard from close by, now and then.
+		_hiss -= delta
+		if _hiss <= 0.0 and DungeonMap.player_cell == cell:
+			_hiss = HISS_EVERY
+			get_tree().call_group("audio", "play", "sizzle", -10.0, 1.5)
+		flame.scale = Vector3.ONE * (1.35 + (0.0 if Settings.reduce_flashing else 0.35 * sin(time * 31.0) * sin(time * 13.0)))
+		time += delta  # Twice as quick.
 	if not flame.visible:
 		return
 	time += delta

@@ -584,3 +584,9 @@ A giant pit slug with a horned dinosaur skull for a head, made on request; in th
   - melt, 40, 6 generations, seed 7641, job bf432859-8c85-4f83-903b-1aba27bf32a9 (part 3, from fall's last frame)
   - takes not used (in the PixelLab gallery only): seed 7621 job 7186ceff-aeea-499e-9a05-3faae1df28bf (3), seed 7623 job 950e5625-b07c-4b66-9b55-40e62fe112c5 (6), seed 7624 job e7c7863c-2f32-4635-b63c-28b700495848 (6), seed 7631 job 9974ddb8-5d2d-4a69-94db-3f551aad0aaf (3), seed 7633 job b3f8146a-39bc-459c-b071-2e89ee4d49a9 (6), seed 7642 job bf5f2d3f-3573-423c-a656-a37ddffabdcd (6)
   - burrow, 16, seed 7618, job 51afb52d-9c18-4f97-b7a9-a6bc0946c6f4 (played backwards it bursts out of the ground)
+
+## Skulls that give (26 Dec 2026, 5 generations)
+
+`create_image_pixflux`, 1 generation each, pieces in `tools/art/pieces/skull_arch/`; `tools/art/gen_skull_gifts.py` puts them on the palette and writes the icon, floor and hand pictures in `art/items/`. The jewels' hand icons are the middle of the big ones.
+- `blood_stone.png` seed 7571, `ember_stone.png` seed 7572, `pale_stone.png` seed 7573, `skull_lamp.png` seed 7574 (48x48), `skull_lamp_32.png` seed 7575 (32x32).
+- `art/sprites/arch_skull_cracked.png` is the arch's skull with cracks drawn on by the same script. The blast is the Fireball's; the rattle, hiss and click are borrowed sounds (`skull_drop`, `sizzle`, `unlock`).

@@ -533,10 +533,26 @@ dungeon). Every number is on the item ("Trap" group) and the tier table's `trap`
 
 ## Secret doors
 
-Some skull arches are doors. Touch the skull (F, or a click with an empty hand): it turns, and the whole slab grinds down into the floor in about three seconds. It stays solid until it is down, never closes again, and is worth 40 XP as a secret found. It costs nothing and nothing can go wrong, so touching skulls is always worth it.
+Some skull arches are doors. Touch the skull (F, or a click with an empty hand): it turns, and the whole slab grinds down into the floor in about three seconds. It stays solid until it is down, never closes again, and is worth 40 XP as a secret found.
 
 - **It is fair.** An honest skull looks at you; a secret one looks aside. Its candle flame leans in a draught, and there is grit and scratches on the floor below. An honest skull says "An old skull. It does not move."
 - A skull that has already leapt out at the party (the double tap) leaves an empty niche.
+
+## Skulls that give, and one that bites
+
+Some skull arches hold something (test room only so far). A level fixes what each one is, never a dice roll, and each can be read before it is touched. F or an empty-handed click, as for a secret door; each gives once.
+
+| Skull | How it looks | Touched |
+|---|---|---|
+| Ordinary | looks at you, steady flame | "An old skull. It does not move." |
+| Jewelled | stones gleam in its eyes | gives a jewel |
+| Lamp | no candle, its own eyes glow | comes away as the Skull Lamp |
+| Exploding | stones in its eyes too, but the skull is cracked, the arch black with soot, and its candle spits and hisses | rattles 1.3 s, then blows up and drops its jewel |
+
+- **The blast** does 2 to 5 fire to each of the front row if the party is still on that tile, and never takes a hero's last HP. A step back is enough. A monster standing there takes double. It breaks a cracked wall beside the tile, and lights sconces, braziers and oil as a Fireball does. With its candle out (cursed air) nothing sets it off, and the jewel comes free.
+- **Jewels** (Blood, Ember and Pale Stone) are used like a potion: the first weapon, book, symbol or charm in that hero's hands becomes an enchanted one, for good. Blood is thirsty, Ember is burning, Pale is chilling; on a book or symbol any stone is thrifty, on a charm keen. A rusted one is cleaned by it. An enchanted, cursed or legendary item takes none, and the stone is kept.
+- **The Skull Lamp** is a candle's light that never burns out. It takes a hand, and cursed air still puts it out until the party leaves.
+- Placing them: at most one lamp a floor, and never an exploding skull without its soot.
 
 ## Weapon quality
 

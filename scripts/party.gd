@@ -2883,6 +2883,31 @@ func _oil_weapon(m: Member) -> Dictionary:
 	return {"used": true, "message": "%s oils the %s. The next %d hits will burn." % [m.name(), weapon.display_name.to_lower(), hits], "close": false}
 
 
+## A jewel set into what this hero holds: the first thing in their hands that has a quality at all becomes an enchanted one (Quality.make)
+## with the jewel's effect, or its own kind's if it is no weapon. Rust comes off with it. Nothing enchanted, cursed or legendary will take one.
+func _set_jewel(m: Member, def: Resource) -> Dictionary:
+	var refusal := "%s holds nothing to set it in." % m.name()
+	for stack in m.held():
+		if stack == null or not (Quality.takes(stack.def) or stack.def.legendary):
+			continue
+		var item_name: String = stack.def.display_name.to_lower()
+		if stack.def.legendary or stack.def.quality == "enchanted" or stack.def.curse != "":
+			refusal = "The %s won't take a stone." % item_name
+			continue
+		var effect: String = def.enchants if stack.def.type == ItemDef.Type.WEAPON else ""
+		stack.def = Quality.make(stack.def, "enchanted", effect)
+		_cue("unlock")
+		return {"used": true, "message": "%s sets the stone in the %s." % [m.name(), item_name], "close": false}
+	return {"used": false, "message": refusal, "close": false}
+
+
+## A skull in a wall blew up beside the party: the living in the front row lose a few HP each, never the last one (source "fire").
+func skull_blast(low: int, high: int) -> void:
+	for m in bodies():
+		if m.is_alive() and m.slot < 2:
+			hurt(m, CombatRules.rng().randi_range(low, high), "fire", false)
+
+
 ## The item a throw would take from: {"where": "hand" or "quick", "index": n}.
 func _source_stack(m: Member, source: Dictionary):
 	return m.hands[source.index] if source.where == "hand" else m.quick[source.index]
@@ -4387,6 +4412,9 @@ func _tick_lights(m: Member, delta: float) -> void:
 		if snuffed(stack):  # Out in a curse zone: no light, no burning, and it still counts as held (no fresh "taken up" remark after).
 			light = stack.def
 			continue
+		if stack.def.everlasting:
+			light = stack.def
+			continue
 		stack.burn_left = stack.seconds_left() - delta
 		if stack.burn_left > 0.0:
 			light = stack.def
@@ -4426,6 +4454,8 @@ func use_item(slot: int, def: Resource) -> Dictionary:
 		return {"used": false, "message": refusal_text(m, def), "close": false}
 	if def.is_oil:
 		return _oil_weapon(m)
+	if def.enchants != "":
+		return _set_jewel(m, def)
 	if def.is_food():
 		return eat(slot, def)
 	if def.heal_amount > 0:

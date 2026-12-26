@@ -252,6 +252,24 @@
 			{"speaker": "role:sneak", "text": "Somebody didn't want that found."}
 		]
 	},
+	"skull_answered": {
+		"chance": 1.0,
+		"cooldown": 10,
+		"lines": [
+			{"speaker": "thief", "if": {"kind": "jewel"}, "text": "He wasn't using it."},
+			{"speaker": "cleric", "if": {"kind": "jewel"}, "text": "We rob the dead now. Lovely."},
+			{"speaker": "bard", "if": {"kind": "jewel"}, "text": "An eye for an eye. Nearly."},
+			{"speaker": "mage", "if": {"kind": "lamp"}, "text": "It isn't burning anything. I checked."},
+			{"speaker": "cleric", "if": {"kind": "lamp"}, "text": "I'm not carrying that."},
+			{"speaker": "necromancer", "if": {"kind": "lamp"}, "text": "He likes the company."},
+			{"speaker": "fighter", "if": {"kind": "bomb"}, "text": "Who touched it?"},
+			{"speaker": "thief", "if": {"kind": "bomb"}, "text": "Still counts as finding it."},
+			{"speaker": "barbarian", "if": {"kind": "bomb"}, "text": "Head fights back. Good head."},
+			{"speaker": "role:caster", "if": {"kind": "lamp"}, "text": "Bright enough to read by."},
+			{"speaker": "role:front", "if": {"kind": "bomb"}, "text": "I saw the soot. I did see the soot."},
+			{"speaker": "role:sneak", "if": {"kind": "jewel"}, "text": "Finders keepers."}
+		]
+	},
 	"wall_broken": {
 		"chance": 1.0,
 		"cooldown": 10,

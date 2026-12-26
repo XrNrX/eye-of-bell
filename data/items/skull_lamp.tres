@@ -1,0 +1,26 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/item_def.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://art/items/skull_lamp.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://art/items/skull_lamp_floor.png" id="3_floor"]
+[ext_resource type="Texture2D" path="res://art/items/skull_lamp_hud.png" id="4_hud"]
+
+[resource]
+script = ExtResource("1_def")
+display_name = "Skull Lamp"
+icon = ExtResource("2_icon")
+floor_icon = ExtResource("3_floor")
+hud_icon = ExtResource("4_hud")
+icon_pixel_size = 0.01
+type = 7
+max_stack = 1
+attack_bonus = -2
+damage_min = 1
+damage_max = 1
+light_energy = 0.8
+light_range = 5.0
+light_attenuation = 1.5
+light_color = Color(0.8, 0.68, 0.5, 1)
+burn_seconds = 600.0
+everlasting = true
+does = "It never burns out."

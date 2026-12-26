@@ -230,9 +230,28 @@ func _touch_skull() -> bool:
 			_say("An old skull. It does not move.")
 		"empty":
 			_say("The niche is empty.")
+		"fuse":
+			_say("The skull rattles. Something hisses.")
+		"jewel", "dud":
+			_take_from_skull("A stone comes loose from its eye.")
+		"lamp":
+			_take_from_skull("The skull comes away, still alight.")
 		_:
 			return false
 	return true
+
+
+## What a skull gives goes into the first pack with room, else on the floor at the party's feet.
+func _take_from_skull(line: String) -> void:
+	var stack: RefCounted = dungeon.take_skull_loot(cell, facing)
+	_say(line)
+	_cue("pickup")
+	Events.send(get_tree(), "item_picked_up", [stack.def, 1])
+	var stowed: String = party.stow_in_backpack(stack) if party != null else ""
+	if stowed != "":
+		_say(stowed)
+	if stack.count > 0:
+		dungeon.place_item(cell, stack)
 
 
 ## A brazier on the tile in front, clicked with an empty hand (and nothing lying there to pick up): a burning one is snuffed; a dark

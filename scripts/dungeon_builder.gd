@@ -75,6 +75,7 @@ const SCONCE_SHEETS := {DungeonMap.SCONCE_UNLIT: "res://art/sprites/sconce_unlit
 const SCONCE_PIXEL_SIZE := 0.015  # World units per art pixel of those two: the same size on the wall as the 16x32 lit torch at 0.03.
 
 # Grid direction (x, z) per wall side; same order as DungeonMap.TORCHES / player.gd.
+const CombatRules := preload("res://scripts/combat_rules.gd")
 const SIDE_DIRS: Array[Vector2i] = [
 	Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0),
 ]
@@ -415,8 +416,9 @@ func skull_arch_at(cell: Vector2i, side: int) -> Dictionary:
 	return {}
 
 
-## The party touches the skull in the arch it faces. Returns "" (there is none), "empty" (a fake-out had it), "old" (only a skull) or
-## "open": it was a secret door, which sinks into the floor. The wall stays solid until the slab is down.
+## The party touches the skull in the arch it faces. Returns "" (there is none), "empty" (its skull is gone), "old" (only a skull, or its
+## stones are taken), "open" (a secret door, which sinks into the floor: solid until it is down), "jewel" or "lamp" (the caller gives the
+## party `arch.node.loot`: take_skull_loot), "fuse" (it is about to blow) or "dud" (its candle is out: as "jewel").
 func touch_skull(cell: Vector2i, side: int) -> String:
 	var arch := skull_arch_at(cell, side)
 	if arch.is_empty():
@@ -424,7 +426,43 @@ func touch_skull(cell: Vector2i, side: int) -> String:
 	if arch.node.secret:
 		_open_skull_door(arch.wall, true)
 		return "open"
+	var node: Node3D = arch.node
+	if node.flag != "" and not DungeonMap.has_flag(node.flag) and node.skull.visible:
+		if node.kind != "bomb":
+			return node.kind
+		if not node.lit:
+			return "dud"
+		if node.fuse < 0.0:
+			node.light_fuse(_skull_blast.bind(arch))
+		return "fuse"
 	return "old" if arch.node.skull.visible else "empty"
+
+
+## The skull in this arch gives what it holds, once: a fresh stack of it.
+func take_skull_loot(cell: Vector2i, side: int) -> RefCounted:
+	var node: Node3D = skull_arch_at(cell, side).node
+	DungeonMap.set_flag(node.flag, true)
+	Events.send(get_tree(), "skull_answered", ["lamp" if node.kind == "lamp" else "jewel", cell])
+	return ItemStack.of(load(node.loot), 1)
+
+
+const SKULL_BLAST := Vector2i(2, 5)  # What it does to each of the front row, and to a monster on the tile.
+
+## The skull blows up: it hurts whoever stands on the tile in front, breaks cracked walls beside that tile, and leaves its stone there.
+func _skull_blast(arch: Dictionary) -> void:
+	var cell: Vector2i = arch.cell
+	var node: Node3D = arch.node
+	DungeonMap.set_flag(node.flag, true)
+	get_tree().call_group("spell_effects", "explosion", cell, node.to_global(node.SKULL_AT + Vector3(0, 0.8, 0.25)))
+	place_item(cell, ItemStack.of(load(node.loot), 1))
+	Events.send(get_tree(), "skull_answered", ["bomb", cell])
+	for side in SIDE_DIRS:
+		break_wall(cell + side)  # (Only a cracked one breaks.)
+	var there = DungeonMap.occupied.get(cell)
+	if there != null and is_instance_valid(there) and there.has_method("take_hit") and not there.dying:
+		there.take_hit({"hit": true, "damage": CombatRules.rng().randi_range(SKULL_BLAST.x, SKULL_BLAST.y) * 2, "chance": 100, "by": -1, "fire": true})
+	if DungeonMap.player_cell == cell:
+		get_tree().call_group("party", "skull_blast", SKULL_BLAST.x, SKULL_BLAST.y)
 
 
 func _open_skull_door(wall: Vector2i, show: bool) -> void:

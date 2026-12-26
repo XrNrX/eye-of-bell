@@ -415,10 +415,10 @@ func _show_light(m, stack, hand: TextureButton) -> void:
 	var fill: ColorRect = bar.get_child(0)
 	fill.size.x = maxf(1.0, round(BURN_BAR.size.x * clampf(left / stack.def.burn_seconds, 0.0, 1.0)))
 	var blink: bool = left < c.gutter_seconds and not Settings.reduce_flashing and int(Time.get_ticks_msec() / 250) % 2 == 0
-	bar.visible = true
+	bar.visible = not stack.def.everlasting  # (Nothing to count down.)
 	fill.visible = not blink  # Near its end the bar blinks.
 	var flame: TextureRect = hand.get_meta("flame")
-	flame.visible = not flame_frames.is_empty()
+	flame.visible = not flame_frames.is_empty() and not stack.def.everlasting  # (The Skull Lamp's light is in its eyes.)
 	if flame.visible:
 		flame.texture = flame_frames[int(Time.get_ticks_msec() / 1000.0 * flame_fps) % flame_frames.size()]
 		var top: Vector2 = _icon_top(stack.def.hud_texture())

@@ -576,7 +576,7 @@ const NO_FLIGHT := Vector2i(-999, -999)
 var _flight_from := NO_FLIGHT  # Where the Fireball now in the air was cast from.
 
 
-func explosion(cell: Vector2i) -> void:
+func explosion(cell: Vector2i, where = null) -> void:  # `where`: the point it goes off at, if not the middle of the tile.
 	var sheet := _sheet("fireball", "impact")
 	if sheet.is_empty():
 		_explosion_basic(cell)
@@ -584,7 +584,7 @@ func explosion(cell: Vector2i) -> void:
 	var c := Config.get_config()
 	_ensure_pixels()
 	live += 1
-	var at := _cell_pos(cell, c.bolt_height)
+	var at: Vector3 = _cell_pos(cell, c.bolt_height) if where == null else where
 	_light_braziers(cell)
 	get_tree().call_group("dungeon", "ignite_near", cell, 1)  # Unlit sconces on the walls beside the blast catch.
 	get_tree().call_group("oil", "ignite_near", cell, 1)      # ...and so does any oil on the floor there.

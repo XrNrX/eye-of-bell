@@ -248,6 +248,9 @@ const LEVERS := [
 
 const STRUCTURES := [
 	{"cell": Vector2i(14, 2), "kind": "alcove", "side": 0},      # An honest skull arch, to compare with...
+	{"cell": Vector2i(21, 4), "kind": "skull_jewel", "side": 3, "loot": "res://data/items/blood_stone.tres"},  # The gambling skulls (T: Skulls), along the east wall.
+	{"cell": Vector2i(21, 6), "kind": "skull_bomb", "side": 3, "loot": "res://data/items/ember_stone.tres"},
+	{"cell": Vector2i(21, 8), "kind": "skull_lamp", "side": 3},
 	{"cell": Vector2i(20, 2), "kind": "skull_door", "side": 0},  # ...the secret door (T: Secret door): a closet behind it.
 	{"cell": Vector2i(3, 21), "kind": "arch", "axis": "z"},  # In the ambush corridor: cast a spell past it and press P to compare shadows.
 	{"cell": Vector2i(21, 21), "kind": "campfire"},  # The campfire station: fire, spit and four bedrolls (scripts/camp_site.gd).
@@ -302,6 +305,10 @@ const ITEMS := [
 	{"cell": Vector2i(10, 26), "def": "res://data/items/bone.tres", "count": 2},   # The altars' offerings, beside them.
 	{"cell": Vector2i(12, 26), "def": "res://data/items/skull.tres"},
 	{"cell": Vector2i(23, 3), "def": "res://data/items/candle.tres"},
+	{"cell": Vector2i(24, 9), "def": "res://data/items/skull_lamp.tres"},
+	{"cell": Vector2i(25, 9), "def": "res://data/items/blood_stone.tres"},
+	{"cell": Vector2i(26, 9), "def": "res://data/items/ember_stone.tres"},
+	{"cell": Vector2i(27, 9), "def": "res://data/items/pale_stone.tres"},
 	{"cell": Vector2i(26, 3), "def": "res://data/items/charm.tres"},
 	# The class items (T: Class items): each works for one class only. F3 puts that class in the party, with its item in the pack.
 	{"cell": Vector2i(29, 3), "def": "res://data/items/lute.tres"},
@@ -465,6 +472,9 @@ HAMMER OR FIRE"},
 ONLY A BLESS"},
 	{"cell": Vector2i(21, 2), "side": 0, "text": "< SECRET DOOR
 TOUCH THE SKULL"},
+	{"cell": Vector2i(21, 9), "side": 3, "text": "SKULLS: JEWEL,
+BANG, LAMP.
+TOUCH THEM"},
 	{"cell": Vector2i(28, 2), "side": 0, "text": "ITEM TABLE
 ONE OF EACH
 RIGHT-CLICK: WHO TAKES IT"},
@@ -585,6 +595,7 @@ const STATIONS := [
 	{"name": "Blood", "cell": Vector2i(4, 10), "facing": 0},  # Facing a goblin that holds its ground: hit it with a sword (blood on the floor and wall) or the mace (red over the view); the packs hold both.
 	{"name": "Wall types", "cell": Vector2i(17, 10), "facing": 0},
 	{"name": "Secret door", "cell": Vector2i(20, 3), "facing": 0},  # One step on, click the skull. The arch at (14,2) is an honest one.
+	{"name": "Skulls", "cell": Vector2i(20, 6), "facing": 3},  # In front: the one that blows. Left of it a jewel, right of it a lamp.
 	{"name": "Item table", "cell": Vector2i(28, 10), "facing": 0},
 	{"name": "Class items", "cell": Vector2i(31, 4), "facing": 0},  # The item table's far end: the lutes, the sceptre, the bearskin and the hand wraps. F3 gives a class its own, V puts a target in front.
 	{"name": "Shared weapons", "cell": Vector2i(27, 8), "facing": 0},  # A row from the spear to the quarterstaff; the crossbow's bolts lie to the right.

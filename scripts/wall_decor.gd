@@ -17,6 +17,8 @@ const Config := preload("res://scripts/wall_decor_config.gd")
 const NormalMaps := preload("res://scripts/normal_maps.gd")
 const SkullArch := preload("res://scripts/skull_arch.gd")
 
+const EMBER_STONE := "res://data/items/ember_stone.tres"
+const SKULL_LAMP := "res://data/items/skull_lamp.tres"
 const GRIT := "res://art/decals/arch_grit.png"
 
 const PIXEL := 2.0 / 256.0  # World units per wall-texture pixel (a 256 px face is one tile, 2 units, wide; on main it was 128).
@@ -165,8 +167,9 @@ func _spot(path: String, size: Vector2, rng: RandomNumberGenerator, s: float, h:
 
 
 ## A skull arch (skull_arch.gd) in the wall on `side` of this open tile, in place of the face that was there: a hollow with a skull and a lit
-## candle. `secret` makes it a door (Dungeon.touch_skull). Returns its entry in builder.alcoves; one that is there already is only returned.
-func add_alcove(builder: Node3D, cell: Vector2i, side: int, secret := false) -> Dictionary:
+## candle. `kind` is what its skull does ("door", "jewel", "lamp", "bomb")
+## and `loot` the item it gives. Returns its entry in builder.alcoves; one that is there already is only returned.
+func add_alcove(builder: Node3D, cell: Vector2i, side: int, kind := "", loot := "") -> Dictionary:
 	for a in builder.alcoves:
 		if a.cell == cell and a.side == side:
 			return a
@@ -180,11 +183,15 @@ func add_alcove(builder: Node3D, cell: Vector2i, side: int, secret := false) -> 
 	var arch := SkullArch.new()
 	arch.position = DungeonMap.cell_to_world(cell) + Vector3(dir.x, 0, dir.y) * (DungeonMap.TILE_SIZE / 2.0)
 	arch.rotation.y = atan2(-dir.x, -dir.y)
-	arch.setup(_material(texture, false), _material(cfg.grime_texture, true) if cfg.grime_enabled else null, _block_material(texture), secret, int(rng.seed))
+	arch.setup(_material(texture, false), _material(cfg.grime_texture, true) if cfg.grime_enabled else null, _block_material(texture), kind, int(rng.seed))
+	arch.cell = cell
+	if kind in ["jewel", "lamp", "bomb"]:
+		arch.flag = "skull.%d.%d.%d" % [cell.x, cell.y, side]
+		arch.give(loot)
 	arch.light.base_energy = cfg.alcove_light_energy
 	arch.light.omni_range = cfg.alcove_light_range
 	builder.add_child(arch)
-	if secret and ResourceLoader.exists(GRIT):  # Grit where the slab has moved before: flat on the floor, along the wall.
+	if kind == "door" and ResourceLoader.exists(GRIT):  # Grit where the slab has moved before: flat on the floor, along the wall.
 		var tex: Texture2D = load(GRIT)
 		var size := Vector2(tex.get_width(), tex.get_height()) * PIXEL
 		var grit := _overlay(builder, _quad(size, GRIT, true), arch.position - Vector3(dir.x, 0, dir.y) * size.y / 2.0 + Vector3(0, 0.01, 0), Vector3.ZERO)
@@ -234,7 +241,11 @@ func add_structures(builder: Node3D) -> void:
 			"alcove":
 				add_alcove(builder, cell, int(entry.get("side", 1)))
 			"skull_door":
-				add_alcove(builder, cell, int(entry.get("side", 1)), true)
+				add_alcove(builder, cell, int(entry.get("side", 1)), "door")
+			"skull_jewel", "skull_bomb":
+				add_alcove(builder, cell, int(entry.get("side", 1)), entry.kind.trim_prefix("skull_"), entry.get("loot", EMBER_STONE))
+			"skull_lamp":
+				add_alcove(builder, cell, int(entry.get("side", 1)), "lamp", entry.get("loot", SKULL_LAMP))
 			"campfire":
 				CampSite.build(builder, cell)
 			"tentacle_drain":

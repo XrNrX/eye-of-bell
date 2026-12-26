@@ -30,6 +30,7 @@ const Quality := preload("res://scripts/quality.gd")
 @export var single_hud_icon: Texture2D
 @export var single_floor_icon: Texture2D
 @export var max_stack := 1          # How many identical items share one backpack or quick slot (1 = never stacks).
+@export var enchants := ""         # A jewel: used by a hero, it enchants what they hold with this effect (Quality.WEAPON_EFFECTS; Party._set_jewel).
 @export var weight := 1             # What one of them weighs on a pressure plate (DungeonMap.PLATES; Dungeon.plate_held).
 @export var tags: PackedStringArray = []  # Words a puzzle can ask for on an altar ("bone", "cursed"): the item_on_altar condition.
 
@@ -170,6 +171,7 @@ var base_def: Resource        # The shared item this is a copy of (null on the s
 @export var burn_seconds := 0.0
 @export var is_oil := false     # A Flask of oil: thrown at the floor (a slick) or at a monster (doused), or used on a weapon (oil_field.gd, docs/combat_design.md "Oil and fire").
 @export var curse_proof := false  # A flame a curse zone cannot put out (the Unquenchable).
+@export var everlasting := false  # It never burns down (the Skull Lamp). A curse zone still puts it out.
 @export var fits_sconce := false  # A torch: it can be hung in an empty wall bracket, where it lights that stretch for good.
 @export var fire_damage_min := 0
 @export var fire_damage_max := 0
