@@ -18,7 +18,10 @@ PIECES = Path(__file__).parent / "pieces"
 LEATHER = [(30, "ink"), (62, "wood_700"), (95, "wood_500"), (140, "leather_400"), (195, "bone_700"), (256, "bone_500")]
 IRON = [(35, "ink"), (70, "stone_700"), (110, "stone_500"), (160, "stone_300"), (256, "stone_100")]
 RAMPS = {"leather_leggings": LEATHER, "leather_boots": LEATHER, "leather_gloves": LEATHER, "travel_cloak": [(35, "ink"), (75, "stone_800"), (105, "stone_700"), (140, "stone_500"), (256, "stone_300")],
-         "tooth_necklace": [(35, "ink"), (62, "wood_700"), (95, "wood_500"), (165, "bone_500"), (256, "bone_300")], "iron_ring": IRON}
+         "tooth_necklace": [(35, "ink"), (62, "wood_700"), (95, "wood_500"), (165, "bone_500"), (256, "bone_300")], "iron_ring": IRON,
+         "chain_leggings": IRON, "iron_gauntlets": IRON, "quartz_pendant": IRON, "moonstone_ring": [(35, "ink"), (90, "stone_500"), (140, "stone_300"), (215, "stone_100"), (256, "bone_300")],
+         "hobnailed_boots": LEATHER[:4] + [(165, "stone_300"), (256, "stone_100")], "rat_fur_cloak": LEATHER,
+         "bone_ring": [(35, "ink"), (85, "bone_700"), (165, "bone_500"), (256, "bone_300")], "copper_ring": [(35, "ink"), (70, "rust_700"), (125, "rust_500"), (256, "rust_300")]}
 PLACES = {"legs": "leather_leggings", "boots": "leather_boots", "gloves": "leather_gloves", "cloak": "travel_cloak", "neck": "tooth_necklace", "ring": "iron_ring",
           "hand": "short_sword", "armour": "leather_armour", "head": "leather_cap"}
 FIGURE = (200, 280)  # The most a figure may be: twice its place in the inventory (inventory_screen.gd).

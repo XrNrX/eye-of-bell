@@ -2076,7 +2076,7 @@ func _check_armour_station() -> void:
 			and row.map(func(s): return s.def.defence_bonus) == [4, 5, 6, 2] and DungeonMap.STATIONS.any(func(s): return s.name == "Armour"))
 	check("armour: a cap, a helm and a hood behind it", [31, 32, 33].all(func(x): return dungeon.item_at(Vector2i(x, 7)) != null and dungeon.item_at(Vector2i(x, 7)).def.type == 14))
 	var pile: Array = dungeon.items[Vector2i(31, 10)].pile
-	check("worn gear: one thing for every other place on the body, in a pile at its station", ["legs", "boots", "gloves", "cloak", "neck", "ring"].all(func(p): return pile.any(func(s): return ItemDef.body_place(s.def.type) == p))
+	check("worn gear: one thing for every other place on the body, in a pile at its station", ["legs", "boots", "gloves", "cloak", "neck", "ring"].all(func(p): return pile.any(func(s): return ItemDef.body_place(s.def.type) == p) and dungeon.items[Vector2i(32, 10)].pile.any(func(s): return ItemDef.body_place(s.def.type) == p))
 			and DungeonMap.STATIONS.any(func(s): return s.name == "Worn gear"))
 
 

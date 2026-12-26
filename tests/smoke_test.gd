@@ -6405,6 +6405,21 @@ func _check_worn() -> void:
 	cursor.release()
 	check("worn: two of the same ring count once (5% dodge)", is_equal_approx(party.perk_value(m, "dodge"), 0.05))
 	check("worn: gloves aim, the necklace feeds", party.perk_value(m, "ranged_hit") == 5.0 and is_equal_approx(party.perk_value(m, "food_faster"), 0.25))
+	# The second of each (gear keys the systems already ask for).
+	var worn_now: Dictionary = m.worn.duplicate()
+	var second := {"legs": "chain_leggings", "boots": "hobnailed_boots", "gloves": "iron_gauntlets", "cloak": "rat_fur_cloak", "neck": "quartz_pendant", "ring_0": "moonstone_ring", "ring_1": "bone_ring"}
+	for place in second:
+		m.worn[place] = item.call(second[place])
+	check("worn: chain leggings +2, and 5% slower", party.stats(m).defence == bare + 2 and is_equal_approx(party.burden(m), 1.05))
+	check("worn: the rest give what they say", party.perk_value(m, "no_drag") > 0.0 and party.perk_value(m, "no_sickness") > 0.0 and is_equal_approx(party.gear_value(m, "follow_through"), 0.1)
+			and is_equal_approx(party.gear_value(m, "spell_more"), 0.1) and is_equal_approx(party.gear_value(m, "mana_faster"), 0.15) and is_equal_approx(party.gear_value(m, "smite"), 0.15))
+	check("worn: a Mage may wear the pendant and rings, not the mail", second.values().all(func(n):
+		var kept: Resource = m.def
+		m.def = load("res://data/party/mage.tres")
+		var may: bool = party.can_equip(m, item.call(n).def)
+		m.def = kept
+		return may == (not n in ["chain_leggings", "iron_gauntlets"])))
+	m.worn = worn_now
 	m.hp = 20
 	check("cloak: fire, acid and gas hurt half as much, a blow does not", party.hurt(m, 6, "fire") == 3 and party.hurt(m, 1, "gas") == 1 and party.hurt(m, 3, "acid") == 2 and party.hurt(m, 4, "monster") == 4)
 	party.webbed_left = 0.0

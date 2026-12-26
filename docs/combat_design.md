@@ -34,16 +34,24 @@ See the "Critical hits and fails" and "Hits from behind and the sides" sections.
 
 - **Shields** are held in a hand: the Buckler +1 (Thief, Ranger, Bard), the Shield +2 (Fighter, Paladin) and the Tower Shield +3 (the same two; everything they do takes 10% longer, on top of any plate).
 - **Where the gear lies** (gear plan step 6). Floor 1 and the Demo Level have the shared arms, armour and helmets lying in the open; Plate Armour and the Great Axe are on the Demo Level only. Some tiles depend on the party (`"suits"` on a level's `ITEMS` entry, `Party.suited_gear`), so nobody finds a big weapon no one can lift. Each level also keeps **one class item for each of the four heroes**: on floor 1 behind the cracked wall (front), the thick corrupted wall (healer), the locked closet (sneak) and the back of the cave (caster); on the Demo Level in the four locked vault rooms.
-- **Worn gear.** Besides armour and head a hero has legs, feet, gloves, cloak, neck and two rings. **Only leggings are armour** (a point of defence is 5% off every monster's hit chance); the rest give one small thing each. A ring goes on the first bare finger, else in the first ring's place; two of the same ring count once. The classes that refuse armour (Monk, Mage, Necromancer) may wear all but the leggings; a Druid's shape puts nothing on. The first six, in the test room only:
+- **Worn gear.** Besides armour and head a hero has legs, feet, gloves, cloak, neck and two rings. **Only leggings are armour** (a point of defence is 5% off every monster's hit chance); the rest give one small thing each, taken from the perks' own effects. A ring goes on the first bare finger, else in the first ring's place; two of the same ring count once. The classes that refuse armour (Monk, Mage, Necromancer) may wear all but the leggings; a Druid's shape puts nothing on. Two for each place, in the test room only:
 
   | Item | Place | Gives |
   |---|---|---|
   | Leather Leggings | legs | +1 defence (not Monk, Mage, Necromancer) |
+  | Chain Leggings | legs | +2 defence, its wearer 5% slower (Fighter, Barbarian, Paladin, Cleric) |
   | Leather Boots | feet | a web holds the party half as long (best of the living, never added up) |
+  | Hobnailed Boots | feet | no tentacle drags the party while their wearer lives |
   | Leather Gloves | hands | +5% to hit with throws and shots |
+  | Iron Gauntlets | hands | a landed blow has a 10% chance to halve the next wait (as Chain Leggings) |
   | Travel Cloak | back | fire, acid and gas hurt half as much, at least 1 (never more than 75% off) |
+  | Rat Fur Cloak | back | no sickness from food or bites |
   | Tooth Necklace | neck | food works a quarter faster |
+  | Quartz Pendant | neck | spells hurt a tenth more |
   | Iron Ring | ring | one blow in twenty misses |
+  | Moonstone Ring | ring | mana back 15% faster |
+  | Bone Ring | ring | +15% damage to the undead |
+  | Copper Ring | ring | the wearer's healing 15% stronger |
 
 - **The backpack** holds 24 things; the Monk's 8.
 - **The head** (its own slot): Leather Cap +1 (whoever may wear leather), Iron Helm +2 (Fighter, Barbarian, Paladin) and the Hood, +0, for anyone, the Monk too: fighting in the dark costs its wearer 5 points of aim, not 10 (`dark_aim`).

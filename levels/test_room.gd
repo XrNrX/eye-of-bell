@@ -346,6 +346,14 @@ const ITEMS := [
 	{"cell": Vector2i(32, 7), "def": "res://data/items/iron_helm.tres"},
 	{"cell": Vector2i(33, 7), "def": "res://data/items/hood.tres"},
 	# The rest of the body, in one pile (T: Worn gear. I: the inventory shows it as the floor in front).
+	{"cell": Vector2i(32, 10), "def": "res://data/items/chain_leggings.tres"},
+	{"cell": Vector2i(32, 10), "def": "res://data/items/hobnailed_boots.tres"},
+	{"cell": Vector2i(32, 10), "def": "res://data/items/iron_gauntlets.tres"},
+	{"cell": Vector2i(32, 10), "def": "res://data/items/rat_fur_cloak.tres"},
+	{"cell": Vector2i(32, 10), "def": "res://data/items/quartz_pendant.tres"},
+	{"cell": Vector2i(32, 10), "def": "res://data/items/moonstone_ring.tres"},
+	{"cell": Vector2i(32, 10), "def": "res://data/items/bone_ring.tres"},
+	{"cell": Vector2i(32, 10), "def": "res://data/items/copper_ring.tres"},
 	{"cell": Vector2i(31, 10), "def": "res://data/items/leather_leggings.tres"},
 	{"cell": Vector2i(31, 10), "def": "res://data/items/leather_boots.tres"},
 	{"cell": Vector2i(31, 10), "def": "res://data/items/leather_gloves.tres"},
@@ -607,7 +615,7 @@ const STATIONS := [
 	{"name": "Item table", "cell": Vector2i(28, 10), "facing": 0},
 	{"name": "Class items", "cell": Vector2i(31, 4), "facing": 0},  # The item table's far end: the lutes, the sceptre, the bearskin and the hand wraps. F3 gives a class its own, V puts a target in front.
 	{"name": "Shared weapons", "cell": Vector2i(27, 8), "facing": 0},  # A row from the spear to the quarterstaff; the crossbow's bolts lie to the right.
-	{"name": "Worn gear", "cell": Vector2i(31, 9), "facing": 2},  # The rest of the body in one pile: leggings, boots, gloves, a cloak, a necklace, two rings.
+	{"name": "Worn gear", "cell": Vector2i(31, 9), "facing": 2},  # The rest of the body in one pile: leggings, boots, gloves, a cloak, a necklace, two rings. The second of each in the pile to its left.
 	{"name": "Armour", "cell": Vector2i(31, 9), "facing": 0},  # Studded leather, chainmail, plate and warded robes in a row. (The class items are further on.)
 	{"name": "Weapon quality", "cell": Vector2i(36, 7), "facing": 0},  # The same room, past the legendaries: one of each quality, enchantment and curse. Pick one up and hover to read it, V for a target.
 	{"name": "Legendary items", "cell": Vector2i(36, 10), "facing": 0},
