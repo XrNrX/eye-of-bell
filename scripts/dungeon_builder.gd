@@ -1423,6 +1423,12 @@ func _add_door(mesh: Mesh, cell: Vector2i, pos: Vector3) -> void:
 ## reaches them). Throws away what was there, so it is also how a change of state shows.
 func _build_sconce(key: Vector3i) -> void:
 	var old: Dictionary = sconces.get(key, {})
+	var hollow: bool = old.has("node") or (old.is_empty() and _decor != null and not DungeonMap.voxel_look and _decor.can_hollow(Vector2i(key.x, key.y), key.z))
+	if hollow:  # A solid torch in a niche. (The flat picture below is for walls that can't be cut: the voxel look, a cracked wall, the old bricks.)
+		var niche: Node3D = old.node if old.has("node") else _decor.add_torch_niche(self, Vector2i(key.x, key.y), key.z)
+		niche.show_state(DungeonMap.sconce_state.get(key, DungeonMap.SCONCE_LIT), _sconce_light)
+		sconces[key] = {"node": niche, "light": niche.light}
+		return
 	if old.has("sprite"):
 		old.sprite.queue_free()
 		if old.light != null:
@@ -1457,16 +1463,21 @@ func _build_sconce(key: Vector3i) -> void:
 	if sprite is AnimatedSprite3D:
 		sprite.play("default")
 	if state == DungeonMap.SCONCE_LIT:
-		light = OmniLight3D.new()
-		light.set_script(TorchLight)
-		light.shadow_kind = "torches"
-		light.base_energy = TORCH_ENERGY
-		light.light_color = Color(1.0, 0.77, 0.56)
-		light.omni_range = 5.0
-		light.omni_attenuation = 1.5
+		light = _sconce_light()
 		light.position = wall_pos - dir * 0.4 + Vector3(0, 0.3, 0)
 		add_child(light)
 	sconces[key] = {"sprite": sprite, "light": light}
+
+
+func _sconce_light() -> OmniLight3D:
+	var light := OmniLight3D.new()
+	light.set_script(TorchLight)
+	light.shadow_kind = "torches"
+	light.base_energy = TORCH_ENERGY
+	light.light_color = Color(1.0, 0.77, 0.56)
+	light.omni_range = 5.0
+	light.omni_attenuation = 1.5
+	return light
 
 
 ## Cut the torch sprite sheet (one row of frames, each half as wide as it is tall) into an

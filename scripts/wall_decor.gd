@@ -15,6 +15,7 @@ const DrainSite := preload("res://scripts/drain_site.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const Config := preload("res://scripts/wall_decor_config.gd")
 const NormalMaps := preload("res://scripts/normal_maps.gd")
+const TorchNiche := preload("res://scripts/torch_niche.gd")
 const SkullArch := preload("res://scripts/skull_arch.gd")
 
 const EMBER_STONE := "res://data/items/ember_stone.tres"
@@ -175,15 +176,9 @@ func add_alcove(builder: Node3D, cell: Vector2i, side: int, kind := "", loot := 
 			return a
 	var dir := _dir(side)
 	var wall := cell + dir
-	remove_face(wall, (side + 2) % 4)
-	var stones := _stones()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = face_seed(wall, (side + 2) % 4)
-	var texture: String = stones[rng.randi() % stones.size()]  # The same picture the plain face would have had.
 	var arch := SkullArch.new()
-	arch.position = DungeonMap.cell_to_world(cell) + Vector3(dir.x, 0, dir.y) * (DungeonMap.TILE_SIZE / 2.0)
-	arch.rotation.y = atan2(-dir.x, -dir.y)
-	arch.setup(_material(texture, false), _material(cfg.grime_texture, true) if cfg.grime_enabled else null, _block_material(texture), kind, int(rng.seed))
+	var s := _hollow_out(arch, wall, side)
+	arch.setup(s.stone, s.grime, s.block, kind, s.seed)
 	arch.cell = cell
 	if kind in ["jewel", "lamp", "bomb"]:
 		arch.flag = "skull.%d.%d.%d" % [cell.x, cell.y, side]
@@ -199,6 +194,34 @@ func add_alcove(builder: Node3D, cell: Vector2i, side: int, kind := "", loot := 
 	var entry := {"cell": cell, "side": side, "wall": wall, "node": arch, "light": arch.light, "lit": true}
 	builder.alcoves.append(entry)  # A curse zone nearby can put its candle out (builder.set_alcove_lit).
 	return entry
+
+
+## Can this face of a wall be hollowed out: is it plain stone this script drew? (Not a cracked, corrupted or rune wall, nor a door.)
+func can_hollow(cell: Vector2i, side: int) -> bool:
+	var wall := cell + _dir(side)
+	return active() and _faces.has(Vector3i(wall.x, wall.y, (side + 2) % 4)) and not DungeonMap.is_rune_wall(wall)
+
+
+## A wall torch's niche in place of the face (dungeon_builder._build_sconce sets its state).
+func add_torch_niche(builder: Node3D, cell: Vector2i, side: int) -> Node3D:
+	var niche := TorchNiche.new()
+	var s := _hollow_out(niche, cell + _dir(side), side)
+	niche.setup(s.stone, s.grime, s.block, s.seed)
+	builder.add_child(niche)
+	return niche
+
+
+## Takes the plain face away and stands `node` where it was, looking into the room. Returns the stone to build it of.
+func _hollow_out(node: Node3D, wall: Vector2i, side: int) -> Dictionary:
+	var dir := _dir(side)
+	remove_face(wall, (side + 2) % 4)
+	var stones := _stones()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = face_seed(wall, (side + 2) % 4)
+	var texture: String = stones[rng.randi() % stones.size()]  # The same picture the plain face would have had.
+	node.position = DungeonMap.cell_to_world(wall - dir) + Vector3(dir.x, 0, dir.y) * (DungeonMap.TILE_SIZE / 2.0)
+	node.rotation.y = atan2(-dir.x, -dir.y)
+	return {"stone": _material(texture, false), "grime": _material(cfg.grime_texture, true) if cfg.grime_enabled else null, "block": _block_material(texture), "seed": int(rng.seed)}
 
 
 ## Take away everything drawn on one face of a wall (side as add_face).

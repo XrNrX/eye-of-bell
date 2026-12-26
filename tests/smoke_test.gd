@@ -4003,9 +4003,9 @@ func _check_sconces() -> void:
 	check("sconces: a torch the level starts in a sconce has 120 s on it, a bare bracket none", is_equal_approx(dungeon.sconce_time(unlit), 120.0)
 			and is_equal_approx(dungeon.sconce_time(lit), 120.0) and dungeon.sconce_time(empty) == 0.0)
 	check("sconces: a lit one has a light and the animated flame, an unlit one and an empty one have a still picture and no light",
-			dungeon.sconces[lit].light != null and dungeon.sconces[lit].sprite is AnimatedSprite3D
-			and dungeon.sconces[unlit].light == null and dungeon.sconces[unlit].sprite is Sprite3D
-			and dungeon.sconces[empty].light == null and dungeon.sconces[empty].sprite is Sprite3D)
+			dungeon.sconces[lit].light != null and dungeon.sconces[lit].node.flame.visible and dungeon.sconces[lit].node.torch.visible
+			and dungeon.sconces[unlit].light == null and not dungeon.sconces[unlit].node.flame.visible and dungeon.sconces[unlit].node.torch.visible
+			and dungeon.sconces[empty].light == null and not dungeon.sconces[empty].node.flame.visible and not dungeon.sconces[empty].node.torch.visible)
 
 	# No hero holds anything for now. (Put back at the end.)
 	var held_before := []

@@ -17,6 +17,7 @@ extends Node3D
 ## the floor below (wall_decor). Touch the skull (Dungeon.touch_skull) and the whole slab sinks into the floor.
 
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
+const Hollow := preload("res://scripts/wall_hollow.gd")
 const TorchLight := preload("res://scripts/torch.gd")
 const Settings := preload("res://scripts/settings.gd")
 
@@ -31,10 +32,6 @@ const HALF := 0.36                  # Half the opening's width: also the arch's 
 const SILL := 0.55                  # The ledge's height.
 const SPRING := 1.05                # Where the arch begins to curve.
 const DEPTH := 0.46
-const RING := 0.16                  # Width of the ring of stones...
-const PROUD := 0.05                 # ...and how far they stand off the wall.
-const STEPS := 8                    # Facets of the curve.
-const BACK_SHADE := 0.45            # The hollow's stone darkens towards the back.
 const SKULL_AT := Vector3(0.07, 0.0, -0.2)
 const CANDLE_AT := Vector3(-0.23, 0.0, 0.04)   # At the lip, so it lights the skull's face and throws its shadow on the back.
 const CANDLE_HEIGHT := 0.11
@@ -78,11 +75,7 @@ func setup(stone: Material, grime: Material, block: Material, what: String, seed
 	if kind == "bomb":
 		block = block.duplicate()
 		block.albedo_color = SOOT
-	_piece(_panel(0.0), stone)
-	if grime != null:
-		_piece(_panel(0.006), grime).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_piece(_hollow(), block)
-	_piece(_ring(seed_value), block)
+	Hollow.build(self, Hollow.Shape.new(HALF, SILL, SPRING, DEPTH), stone, grime, block, seed_value)
 	skull = MeshInstance3D.new()
 	skull.mesh = skull_mesh()
 	skull.position = SKULL_AT + Vector3(0, SILL + skull_height() / 2.0, 0)
@@ -129,14 +122,6 @@ func _eyes(colour: Color, glow: float) -> void:
 		eye.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		skull.add_child(eye)
 		eyes.append(eye)
-
-
-func _piece(mesh: ArrayMesh, material: Material) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	mesh.surface_set_material(0, material)
-	node.mesh = mesh
-	add_child(node)
-	return node
 
 
 var _wax: Array[MeshInstance3D] = []
@@ -253,138 +238,6 @@ func open(finish: Callable) -> void:
 	tween.tween_callback(finish)
 
 
-# --- The stone ---------------------------------------------------------------
-
-## The opening's outline from the foot of the left side, over the arch, to the foot of the right.
-static func _outline(half: float) -> Array:
-	var points := [Vector2(-half, SILL)]
-	for i in STEPS + 1:
-		var a := PI - PI * i / STEPS
-		points.append(Vector2(cos(a) * half, SPRING + sin(a) * half))
-	points.append(Vector2(half, SILL))
-	return points
-
-
-## The wall face with the opening cut out of it: the face's own picture, placed as on a whole one.
-static func _panel(z: float) -> ArrayMesh:
-	var st := _begin()
-	var s := DungeonMap.TILE_SIZE / 2.0
-	var h := DungeonMap.WALL_HEIGHT
-	var quads := [[Vector2(-s, 0), Vector2(-HALF, 0), Vector2(-HALF, h), Vector2(-s, h)], [Vector2(HALF, 0), Vector2(s, 0), Vector2(s, h), Vector2(HALF, h)],
-			[Vector2(-HALF, 0), Vector2(HALF, 0), Vector2(HALF, SILL), Vector2(-HALF, SILL)]]
-	var curve := _outline(HALF)
-	for i in range(1, STEPS + 1):
-		quads.append([curve[i], curve[i + 1], Vector2(curve[i + 1].x, h), Vector2(curve[i].x, h)])
-	for q in quads:
-		var p := []
-		var uv := []
-		for v in q:
-			p.append(Vector3(v.x, v.y, z))
-			uv.append(Vector2((v.x + s) / (2.0 * s), 1.0 - v.y / h))
-		_quad(st, p, uv, Vector3(0, 0, 1))
-	return _finish(st)
-
-
-## The hollow behind it: sides, vault, ledge and back, and a top for the slab, seen as a secret door sinks.
-static func _hollow() -> ArrayMesh:
-	var st := _begin()
-	var front := Color.WHITE
-	var back := Color(BACK_SHADE, BACK_SHADE, BACK_SHADE)
-	var line := _outline(HALF)
-	var run := 0.0
-	for i in line.size() - 1:
-		var a: Vector2 = line[i]
-		var b: Vector2 = line[i + 1]
-		var next := run + a.distance_to(b)
-		var inward := Vector2(0, (SILL + SPRING) / 2.0) - (a + b) / 2.0 if absf(a.x - b.x) < 0.001 else Vector2(0, SPRING) - (a + b) / 2.0
-		inward = Vector2(signf(inward.x), 0) if absf(a.x - b.x) < 0.001 else inward.normalized()
-		_quad(st, [Vector3(a.x, a.y, 0), Vector3(a.x, a.y, -DEPTH), Vector3(b.x, b.y, -DEPTH), Vector3(b.x, b.y, 0)],
-				[Vector2(0, run / 2.0), Vector2(DEPTH / 2.0, run / 2.0), Vector2(DEPTH / 2.0, next / 2.0), Vector2(0, next / 2.0)],
-				Vector3(inward.x, inward.y, 0), [front, back, back, front])
-		run = next
-	_quad(st, [Vector3(-HALF, SILL, 0), Vector3(HALF, SILL, 0), Vector3(HALF, SILL, -DEPTH), Vector3(-HALF, SILL, -DEPTH)],
-			[Vector2(0, 0.5), Vector2(HALF, 0.5), Vector2(HALF, 0.5 - DEPTH / 2.0), Vector2(0, 0.5 - DEPTH / 2.0)], Vector3.UP, [front, front, back, back])
-	for i in range(0, line.size() - 1):  # The back, in strips down to the ledge.
-		var a: Vector2 = line[i]
-		var b: Vector2 = line[i + 1]
-		if absf(a.x - b.x) < 0.001:
-			continue
-		var p := [Vector3(a.x, SILL, -DEPTH), Vector3(b.x, SILL, -DEPTH), Vector3(b.x, b.y, -DEPTH), Vector3(a.x, a.y, -DEPTH)]
-		_quad(st, p, p.map(func(v): return Vector2(v.x / 2.0 + 0.25, 1.0 - v.y / 2.0)), Vector3(0, 0, 1), [back, back, back, back])
-	var s := DungeonMap.TILE_SIZE / 2.0
-	var h := DungeonMap.WALL_HEIGHT
-	_quad(st, [Vector3(-s, h, 0), Vector3(s, h, 0), Vector3(s, h, -DEPTH - 0.04), Vector3(-s, h, -DEPTH - 0.04)],
-			[Vector2(0, 0.25), Vector2(1, 0.25), Vector2(1, 0), Vector2(0, 0)], Vector3.UP)
-	return _finish(st)
-
-
-## The dressed stones round the opening, each its own block, a little uneven, and the slab under them.
-static func _ring(seed_value: int) -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var st := _begin()
-	var inner := HALF - 0.012
-	var outer := HALF + RING
-	var gap := 0.006
-	var mid := (SILL + SPRING) / 2.0
-	for side in [-1.0, 1.0]:
-		for span in [[SILL, mid], [mid, SPRING]]:
-			var x0 := minf(side * inner, side * outer)
-			var x1 := maxf(side * inner, side * outer)
-			_block(st, [Vector2(x0, span[0] + gap), Vector2(x1, span[0] + gap), Vector2(x1, span[1] - gap), Vector2(x0, span[1] - gap)], PROUD, rng)
-	var stones := 7
-	for i in stones:
-		var a := PI * i / stones + gap / HALF
-		var b := PI * (i + 1) / stones - gap / HALF
-		var key := i == stones / 2  # The keystone stands proud and tall.
-		var r := outer + (0.05 if key else rng.randf_range(-0.012, 0.012))
-		var at := Vector2(0, SPRING)
-		var m := (a + b) / 2.0  # Two facets a stone, so the inside of the ring follows the curve.
-		_block(st, [at + Vector2.from_angle(a) * inner, at + Vector2.from_angle(a) * r, at + Vector2.from_angle(m) * r * 1.01, at + Vector2.from_angle(b) * r,
-				at + Vector2.from_angle(b) * inner, at + Vector2.from_angle(m) * inner], PROUD + (0.03 if key else 0.0), rng)
-	_block(st, [Vector2(-outer - 0.03, SILL - 0.1), Vector2(outer + 0.03, SILL - 0.1), Vector2(outer + 0.03, SILL), Vector2(-outer - 0.03, SILL)], PROUD + 0.025, rng)
-	return _finish(st)
-
-
-## A block standing off the wall: `points` is its face, counter-clockwise seen from the tile (convex, or an arch stone's six corners).
-static func _block(st: SurfaceTool, points: Array, proud: float, rng: RandomNumberGenerator) -> void:
-	var z := proud + rng.randf_range(-0.008, 0.012)
-	var shade := rng.randf_range(0.8, 1.0)
-	var tint := Color(shade, shade, shade)
-	var shift := Vector2(rng.randf(), rng.randf())  # Each is cut from its own bit of stone.
-	var uv := func(v: Vector2) -> Vector2: return shift + Vector2(v.x, -v.y) / 2.0
-	var faces := [points] if points.size() == 4 else [[points[0], points[1], points[2], points[5]], [points[5], points[2], points[3], points[4]]]
-	for f in faces:
-		_quad(st, f.map(func(v): return Vector3(v.x, v.y, z)), f.map(uv), Vector3(0, 0, 1), [tint, tint, tint, tint])
-	for i in points.size():
-		var a: Vector2 = points[i]
-		var b: Vector2 = points[(i + 1) % points.size()]
-		var n := Vector3(b.y - a.y, a.x - b.x, 0).normalized()
-		_quad(st, [Vector3(a.x, a.y, z), Vector3(a.x, a.y, 0), Vector3(b.x, b.y, 0), Vector3(b.x, b.y, z)],
-				[uv.call(a), uv.call(a) + Vector2(0, z / 2.0), uv.call(b) + Vector2(0, z / 2.0), uv.call(b)], n, [tint, tint, tint, tint])
-
-
-static func _begin() -> SurfaceTool:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	return st
-
-
-static func _finish(st: SurfaceTool) -> ArrayMesh:
-	st.generate_tangents()
-	return st.commit()
-
-
-## Four corners in order round the quad; the winding is put right for the normal.
-static func _quad(st: SurfaceTool, p: Array, uv: Array, n: Vector3, colours := [Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE]) -> void:
-	var order := [0, 2, 1, 0, 3, 2] if (p[1] - p[0]).cross(p[2] - p[0]).dot(n) > 0.0 else [0, 1, 2, 0, 2, 3]
-	for i in order:
-		st.set_normal(n)
-		st.set_uv(uv[i])
-		st.set_color(colours[i])
-		st.add_vertex(p[i])
-
-
 # --- The skull ---------------------------------------------------------------
 
 static func skull_height() -> float:
@@ -428,7 +281,7 @@ static func skull_mesh() -> ArrayMesh:
 				return 0.0
 			sum += map[c[1] * w + c[0]]
 		return sum / 4.0
-	var st := _begin()
+	var st := Hollow.begin()
 	for y in h:
 		for x in w:
 			if not solid.call(x, y):
