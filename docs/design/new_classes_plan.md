@@ -240,6 +240,13 @@ blade always on fire (its cost left out) 2.9, 6.5 and 10.9. So an enchanted blad
 of his toughness, and an empty mana bar leaves him with little: half a fighter, as meant. On floor 1, 20 runs with him in the Mage's place, in
 the front row beside the Fighter: 140 s fighting, 9 s waiting, lowest HP 63%, nobody lost, 33% of the party's damage (the Mage does 28%).
 
+**The Druid, measured in C.14** (the same bench, points in Strength, then Constitution, which suits a fighting Druid): out of a shape 33 / 1.2,
+58 / 4.9, 230 / 6.8. As a bear 48 / 2.5, 63 / 5.9, 250 / 12.9; as a wolf 2.3, 6.8 and 16.0 damage a second. **To watch in C.16:** at level 10
+the wolf does more than the Fighter's 12.5 with a long sword (on about half his toughness), because its flat damage growth counts at the quickest
+speed in the party. On floor 1, 20 runs each: in the Cleric's place in the front row, fighting as a bear, 135 s fighting, 59 s waiting, lowest HP
+58%, 2 deaths, 17% of the party's damage (the Cleric: 136 s, 32 s, 57%, 2 deaths, 10%). In the back row with poultices only: lowest HP 63%, nobody
+lost (the Cleric there: 61%, 1 death). The code player does not scout as a wolf.
+
 - **Healer.** The Cleric heals most and fastest and has Bless, Holy Light and Turn Undead. The Druid heals more for each mana but
   slowly, and can be a tank or a scout. The Paladin heals least but is a second front-liner with an aura.
 - **Bard.** Little damage; makes the other three better. Mana returns at 1 every 6 s and a song drains 1 every 3 s, so level 1's 10

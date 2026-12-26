@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/spell_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Bear"
+sound = "shape_bear"
+mana_cost = 3
+target = 2
+shape = "bear"
+shape_seconds = 30.0
+shape_attack = 4
+shape_defence = 6
+shape_damage_min = 3
+shape_damage_max = 9
+shape_speed = 2

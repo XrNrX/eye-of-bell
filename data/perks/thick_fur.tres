@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/thick_fur.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "thick_fur"
+display_name = "Thick fur"
+level = 9
+text = "As a bear, blows do a fifth less."
+placeholder = false
+quote = "Hit the bear. See what it does."
+effects = {"bear_soak": 0.2}
+icon = ExtResource("2_icon")

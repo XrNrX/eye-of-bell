@@ -1,0 +1,443 @@
+{
+ "frames": [
+  {
+   "filename": "druid-leaves 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 69
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5362318840579711
+   },
+   "duration": 71
+  },
+  {
+   "filename": "druid-leaves 1.png",
+   "frame": {
+    "x": 72,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 69
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5362318840579711
+   },
+   "duration": 71
+  },
+  {
+   "filename": "druid-leaves 2.png",
+   "frame": {
+    "x": 144,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 69
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5362318840579711
+   },
+   "duration": 71
+  },
+  {
+   "filename": "druid-leaves 3.png",
+   "frame": {
+    "x": 216,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 69
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5362318840579711
+   },
+   "duration": 71
+  },
+  {
+   "filename": "druid-leaves 4.png",
+   "frame": {
+    "x": 0,
+    "y": 69,
+    "w": 72,
+    "h": 69
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 69
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5362318840579711
+   },
+   "duration": 71
+  },
+  {
+   "filename": "druid-leaves 5.png",
+   "frame": {
+    "x": 72,
+    "y": 69,
+    "w": 72,
+    "h": 69
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 69
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5362318840579711
+   },
+   "duration": 71
+  },
+  {
+   "filename": "druid-leaves 6.png",
+   "frame": {
+    "x": 144,
+    "y": 69,
+    "w": 72,
+    "h": 69
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 69
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5362318840579711
+   },
+   "duration": 71
+  },
+  {
+   "filename": "druid-leaves 7.png",
+   "frame": {
+    "x": 216,
+    "y": 69,
+    "w": 72,
+    "h": 69
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 69
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5362318840579711
+   },
+   "duration": 71
+  },
+  {
+   "filename": "druid-leaves 8.png",
+   "frame": {
+    "x": 0,
+    "y": 138,
+    "w": 72,
+    "h": 69
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 69
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5362318840579711
+   },
+   "duration": 71
+  },
+  {
+   "filename": "druid-leaves 9.png",
+   "frame": {
+    "x": 72,
+    "y": 138,
+    "w": 72,
+    "h": 69
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 69
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5362318840579711
+   },
+   "duration": 71
+  },
+  {
+   "filename": "druid-leaves 10.png",
+   "frame": {
+    "x": 144,
+    "y": 138,
+    "w": 72,
+    "h": 69
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 69
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5362318840579711
+   },
+   "duration": 71
+  },
+  {
+   "filename": "druid-leaves 11.png",
+   "frame": {
+    "x": 216,
+    "y": 138,
+    "w": 72,
+    "h": 69
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 69
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5362318840579711
+   },
+   "duration": 71
+  },
+  {
+   "filename": "druid-leaves 12.png",
+   "frame": {
+    "x": 0,
+    "y": 207,
+    "w": 72,
+    "h": 69
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 69
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5362318840579711
+   },
+   "duration": 71
+  },
+  {
+   "filename": "druid-leaves 13.png",
+   "frame": {
+    "x": 72,
+    "y": 207,
+    "w": 72,
+    "h": 69
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 69
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5362318840579711
+   },
+   "duration": 71
+  },
+  {
+   "filename": "druid-leaves 14.png",
+   "frame": {
+    "x": 144,
+    "y": 207,
+    "w": 72,
+    "h": 69
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 69
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5362318840579711
+   },
+   "duration": 71
+  },
+  {
+   "filename": "druid-leaves 15.png",
+   "frame": {
+    "x": 216,
+    "y": 207,
+    "w": 72,
+    "h": 69
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 69
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 69
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5362318840579711
+   },
+   "duration": 71
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "druid-leaves.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 288,
+   "h": 276
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 36,
+   "y": 37
+  },
+  "frameTags": [
+   {
+    "name": "druid-leaves",
+    "from": 0,
+    "to": 15,
+    "direction": "forward"
+   }
+  ]
+ }
+}

@@ -2,6 +2,7 @@ extends SceneTree
 ## A PLAYER MADE OF CODE, for balance checks (roadmap C.11, C.16): it plays floor 1 from the start to the stairs through the game's own
 ## commands (steps, turns, doors, hand buttons, spells, potions, bedrolls) and prints one line of JSON about the run. tools/ is never shipped.
 ##   "$G" --headless --fixed-fps 30 --path . -s tools/playtest/play_floor_1.gd -- front=barbarian sneak=ranger caster=necromancer seed=3
+## healer=druid stands in the front row and fights as a bear; with back=1 the sneak takes her place there.
 ## A role left out is the ready-made hero. --fixed-fps makes every frame 1/30 s of game time however fast it really runs.
 ## tools/playtest/run_batch.py runs many seeds and sums them up.
 ##
@@ -62,7 +63,7 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 	party = get_first_node_in_group("party")
-	for role in ["front", "sneak", "caster"]:
+	for role in ["front", "healer", "sneak", "caster"]:
 		if args.has(role):
 			for m in party.members:
 				if m.def.role == role:
@@ -80,6 +81,8 @@ func _init() -> void:
 		if m.class_id() == "spellsword" and m.slot != 1:  # He fights: beside the front hero, the healer in the row behind.
 			party.swap_positions(m.slot, 1)
 			break
+	if args.has("back"):
+		party.swap_positions(1, 2)
 	var events := root.get_node("GameEvents")
 	events.hero_hurt.connect(func(h, amount, _source): _add(taken, _class_of(h), amount))
 	events.hero_died.connect(func(h): deaths.append("%s @%s" % [_class_of(h), place]))
@@ -395,6 +398,8 @@ func _one_action() -> bool:
 				did = _drain(m, ahead)
 			"spellsword":
 				did = _spellsword(m, ahead)
+			"druid":
+				did = _druid(m, ahead)
 		if did or _use_hands(m, ahead):
 			_count(m.class_id())
 			return true
@@ -444,6 +449,14 @@ func _spellsword(m, ahead) -> bool:
 	return missile != null and m.mana >= party.spell_cost(m, missile) + keep and party.cast(m.slot, party.ABILITY_HAND, missile)
 
 
+## In front, a bear while there is something close to hit; at the back she keeps her mana for poultices.
+func _druid(m, ahead) -> bool:
+	if ahead == null or _dist(ahead.cell) > 1 or not party.can_melee(m.slot) or m.shape != null:
+		return false
+	var bear := _ability(m, "bear_shape")
+	return party.can_afford(m.slot, bear) and party.cast(m.slot, party.ABILITY_HAND, bear)
+
+
 func _ability(m, id: String) -> Resource:
 	for s in party.abilities_of(m):
 		if s.resource_path.get_file().get_basename() == id:
@@ -475,6 +488,8 @@ func _song(on: bool) -> void:
 func _healer():
 	for m in party.members:
 		if m.is_alive() and m.def.role == "healer":
+			if m.def.of_the_land:
+				return {"m": m, "hand": party.ABILITY_HAND, "spell": load("res://data/spells/poultice.tres")}
 			for hand in 2:
 				for s in party.spells_in(m.slot, hand):
 					if s.resource_path.ends_with("/heal.tres"):
@@ -488,12 +503,16 @@ func _heal(below: float) -> bool:
 	if h == null or h.m.cooldown_left > 0.0 or not party.can_afford(h.m.slot, h.spell):
 		return false
 	var worst = null
+	if h.spell.poultice_heal > 0:
+		below = minf(0.9, below + 0.15)  # It works slowly, so it goes on sooner.
 	for m in party.members:
-		if m.is_alive() and not m.def.no_holy_healing:
+		if m.is_alive() and (not m.def.no_holy_healing or not h.spell.holy) and m.poultice_left <= 0.0:
 			var share: float = float(m.hp) / party.stats(m).max_hp
 			if share < below:
 				below = share
 				worst = m
+	if worst != null and h.m.shape != null:  # Paws bind nothing: she gives up the shape only when somebody badly needs it.
+		return below < 0.4 and party.cast(h.m.slot, h.hand, load(party.CHANGE_BACK))
 	return worst != null and party.cast(h.m.slot, h.hand, h.spell, worst.slot)
 
 
@@ -730,7 +749,9 @@ func _bless_open(stand: Vector2i, side: int) -> void:
 		var h = _healer()
 		if h == null:
 			return
-		var bless: Resource = load("res://data/spells/bless.tres")
+		var bless: Resource = load("res://data/spells/%s.tres" % ("reclaim" if h.hand == party.ABILITY_HAND else "bless"))
+		if h.m.shape != null:
+			party._change_back(h.m)
 		if not party.can_afford(h.m.slot, bless):
 			var began := clock
 			while over == "" and _seen().is_empty() and not party.can_afford(h.m.slot, bless) and clock - began < 60.0:

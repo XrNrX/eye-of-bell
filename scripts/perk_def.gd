@@ -66,6 +66,12 @@ extends Resource
 ##   slowed_crit     crit added against a slowed monster (_attack_mods)   fire_burns     seconds a burning blade leaves the monster burning
 ##   enchant_defence defence added while the blade is enchanted           enchants       more enchantments at once
 ##   mana_on_hit     mana given back by each landed enchanted blow
+##   (the Druid's, C.14; docs/combat_design.md "The Druid". heal_more also works on her poultices)
+##   shape_longer    share added to a shape's time                        poultice_now   HP a poultice gives at once, on top
+##   poultice_cure   seconds a poultice keeps sickness away               bear_soak      share off every monster's blow as a bear
+##   wolf_crit       crit added as a wolf (_attack_mods)                  thorns         damage to whoever strikes a hero wearing her poultice
+##   free_shape      changing shape costs no mana and starts no wait                     (+1 for every fourth level above the perk's)
+##   poultice_second a poultice also goes on the most hurt other hero     shape_drain    share of the damage dealt in a shape that heals her
 
 @export var id := ""
 @export var display_name := ""

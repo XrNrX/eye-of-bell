@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/second_skin.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "second_skin"
+display_name = "Second skin"
+level = 13
+text = "Changing shape costs no mana and no wait."
+placeholder = false
+quote = "Two legs. Four legs. Keep up."
+effects = {"free_shape": 1.0}
+icon = ExtResource("2_icon")

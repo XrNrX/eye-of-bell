@@ -17,7 +17,8 @@ PIECES = Path(__file__).parent / "pieces" / "spell_menu"
 FRAME_MARGIN = 10   # The part of spell_frame.png that never stretches: the iron border and its corner brackets.
 SPELLS = ["magic_missile", "fireball", "heal", "shield", "bless", "hold_monster", "chain_lightning",
           "marching_song", "supper_song", "patience_song", "raise_dead", "life_drain", "bone_armour",
-          "enchant_fire", "enchant_frost", "enchant_shock"]  # (The class abilities' are 32x32, shown at 16 units: 1:1 at 1280x720.)
+          "enchant_fire", "enchant_frost", "enchant_shock",
+          "poultice", "reclaim", "bear_shape", "wolf_shape", "change_back"]  # (The class abilities' are 32x32, shown at 16 units: 1:1 at 1280x720.)
 
 
 def _snap(path):
@@ -94,6 +95,8 @@ GREENS = {
     "grey": {"curse_300": "stone_100", "curse_500": "stone_300", "curse_700": "stone_500", "bruise_700": "stone_700",
              "bruise_900": "stone_800", "moss_500": "stone_300", "moss_700": "stone_500", "slime_300": "stone_100"},
 }
+GREENS["leaf"] = {}  # Real leaves keep their moss green (their pieces hold no curse green).
+LEAF = {"poultice", "reclaim", "bear_shape", "wolf_shape", "change_back"}
 WARM = {"fireball", "heal", "bless"}
 
 
@@ -109,7 +112,7 @@ def recolour(img, table):
 
 
 def icon(name):
-    img = recolour(_snap(PIECES / f"{name}.png"), GREENS["warm" if name in WARM else "grey"])
+    img = recolour(_snap(PIECES / f"{name}.png"), GREENS["warm" if name in WARM else "leaf" if name in LEAF else "grey"])
     if name == "magic_missile":
         img = fill_enclosed(img, PAL["stone_100"])
     return img

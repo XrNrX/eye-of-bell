@@ -1464,6 +1464,16 @@ func _check_game() -> void:
 		blades.append("" if corwin.enchants.is_empty() else corwin.enchants[0].spell.enchantment)
 	check("End goes through a Spellsword's enchantments to a bare blade %s" % [blades], blades == ["fire", "frost", "shock", ""])
 	party.load_state(stood)
+	press.call(KEY_DELETE)
+	check("Delete with no Druid says so", "No Druid" in str(get_first_node_in_group("hud").last_message))
+	tools.change_class(load("res://data/party/druid.tres"))
+	var morwen = party.members.filter(func(m): return m.class_id() == "druid")[0]
+	var forms := []
+	for i in 4:
+		press.call(KEY_DELETE)
+		forms.append("" if morwen.shape == null else morwen.shape.shape)
+	check("Delete goes through a Druid's shapes %s" % [forms], forms == ["bear", "wolf", "", "bear"])
+	party.load_state(stood)
 	tools.change_class(load("res://data/party/monk.tres"))
 	var tam = party.members.filter(func(m): return m.class_id() == "monk")[0]
 	check("F3 to a Monk leaves him 4 things to carry", tam.backpack.size() == 4)

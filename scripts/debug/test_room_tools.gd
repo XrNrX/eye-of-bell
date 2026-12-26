@@ -196,6 +196,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_sure_dodge()
 		KEY_END:
 			_next_enchantment()
+		KEY_DELETE:
+			_next_shape()
 		KEY_HOME:
 			_next_song()
 		KEY_V:
@@ -329,7 +331,7 @@ func _camp_prep() -> void:
 		m.sick_rate = 0.5
 		m.food_left = 20.0
 		m.food_rate = 0.3
-		if m.def.magic == ItemDef.Magic.DIVINE:
+		if m.def.magic == ItemDef.Magic.DIVINE and not m.def.of_the_land:
 			m.shaken_left = 20.0
 		party.hp_changed.emit(m.slot)
 	_say("The party is hurt, sick and drained: make camp.")
@@ -383,6 +385,8 @@ func change_class(def: Resource) -> void:
 		m.rage = 0.0
 		m.songs.clear()
 		m.enchants.clear()
+		m.shape = null
+		m.poultice_left = 0.0
 		m.raging_left = 0.0
 		for h in 2:  # What the class starts with, in its hands.
 			var item = def.start_hands[h] if h < def.start_hands.size() else null
@@ -393,6 +397,25 @@ func change_class(def: Resource) -> void:
 		party.hp_changed.emit(m.slot)
 		_say("%s the %s steps in." % [m.name(), def.display_name])
 		return
+
+
+## Delete: the Druid's next shape at once, with full mana: bear, wolf, her own.
+func _next_shape() -> void:
+	var party := _party()
+	for m in party.members:
+		var all: Array = m.def.abilities.filter(func(s): return s.shape != "")
+		if all.is_empty() or not m.is_alive():
+			continue
+		var at: int = -1 if m.shape == null else all.find(m.shape)
+		m.mana = float(party.stats(m).max_mana)
+		if m.shape != null:
+			m.cooldown_left = 0.0
+			party.cast(m.slot, party.ABILITY_HAND, load(party.CHANGE_BACK))
+		m.cooldown_left = 0.0
+		if at + 1 < all.size():
+			party.cast(m.slot, party.ABILITY_HAND, all[at + 1])
+		return
+	_say("No Druid here. F3 changes a class.")
 
 
 ## Page Down: whoever can dodge always does (the Monk, or a hero with Nimble), and a goblin in front to dodge.
@@ -880,6 +903,7 @@ func _refresh_help() -> void:
 		"PGDN SURE DODGE   %s" % _on(_party().sure_dodge),
 		"HOME NEXT SONG, FULL MANA (A BARD'S)",
 		"END NEXT ENCHANTMENT, FULL MANA (A SPELLSWORD'S)",
+		"DELETE NEXT SHAPE, FULL MANA (A DRUID'S)",
 		"V   SPAWN MONSTER AHEAD",
 		"T   TELEPORT TO STATION",
 		"B   BANTER        %s" % _banter_status(),

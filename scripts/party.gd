@@ -149,6 +149,14 @@ class Member:
 	var raging_left := 0.0  # ...and the seconds the rage has left once it has caught (0: not raging). Saved.
 	var songs: Array = []   # A Bard: the songs playing, oldest first, each {"spell": SpellDef, "played": seconds} (Party "Songs"). Saved.
 	var enchants: Array = []  # A Spellsword: what is on the blade, oldest first, each {"spell": SpellDef, "hits": landed blows left, "left": seconds} (Party "The enchanted blade"). Saved.
+	var shape: Resource = null  # A Druid: the SpellDef of the shape she is in (Party "Shapes and poultices"), or null for her own. Saved...
+	var shape_left := 0.0       # ...with the seconds it has left.
+	var poultice_left := 0.0    # A poultice on this hero: seconds left, HP a second, and what is owed. Saved.
+	var poultice_rate := 0.0
+	var poultice_acc := 0.0
+	var poultice_thorns := 0    # Thornskin (a perk): what a blow on them costs the striker...
+	var poultice_by := -1       # ...in the name of this hero.
+	var cure_left := 0.0        # Bitter root (a perk): seconds in which nothing makes them sick. Saved.
 	var calm_heal := 0.0    # Quiet breath (a perk): HP owed, given in whole points.
 	var song_heal := 0.0    # Hearty supper (a perk): HP owed to this hero by somebody's song, given in whole points.
 	var sour_used := false  # Sour note (a perk): once a fight. Not saved.
@@ -159,6 +167,10 @@ class Member:
 
 	func is_alive() -> bool:
 		return hp > 0
+
+	## What is in their hands to use: nothing while they have paws (it is all still there when they change back).
+	func held() -> Array:
+		return hands if shape == null else []
 
 	func is_minion() -> bool:
 		return was != null
@@ -171,6 +183,8 @@ class Member:
 
 	## Their picture: alive or dead as they are now, or "hurt" for the flash when struck.
 	func portrait(state := "") -> Texture2D:
+		if shape != null and is_alive():
+			return Portraits.shape_texture(def, shape.shape, state)
 		return Portraits.texture(def, look, state if state != "" else ("" if is_alive() else "dead"))
 
 	## The class as a key ("cleric"): what banter and ItemDef.cant_use match, whatever the hero is called.
@@ -288,6 +302,7 @@ func _process(delta: float) -> void:
 			m.quick_cooldown[i] = maxf(0.0, m.quick_cooldown[i] - delta)
 		if not camping:  # (A camp settles the meal, the sickness and the burn timers itself: Camp.begin / Camp.rest.)
 			_tick_food(m, delta)
+			_tick_poultice(m, delta)
 		if not m.is_alive():
 			m.shaken_left = 0.0  # Dying ends it.
 		elif camping:
@@ -309,6 +324,7 @@ func _process(delta: float) -> void:
 		_tick_songs(delta)
 		_tick_calm(delta)
 		_tick_enchants(delta)
+		_tick_shapes(delta)
 	_tick_tracking()
 	_tick_minions(delta)
 	if at_campfire():
@@ -351,6 +367,8 @@ func hurt(m: Member, amount: int, source := "", can_kill := true) -> int:
 		m.rage = 0.0
 		m.raging_left = 0.0
 		m.enchants.clear()
+		_end_poultice(m)
+		_own_shape(m)
 		stop_songs(m)
 	hp_changed.emit(m.slot)
 	if m.is_minion():  # No hero: no news of one hurt or fallen. It goes at the end of the frame, once the blow has been told.
@@ -622,11 +640,216 @@ const ENCHANT_WORDS := {  # kind: [as it goes on, as it ends]; {who} and {blade}
 
 ## Everything this hero's class can do without an item: its abilities, and any a perk has taught (Spellstrike's `learns`).
 func abilities_of(m: Member) -> Array:
+	if m.shape != null:  # No casting with paws: only the way back.
+		return [load(CHANGE_BACK)]
 	var out: Array = m.def.abilities.duplicate()
 	for perk in perks_of(m):
 		if perk.effects.has("learns"):
 			out.append(load(perk.effects.learns))
 	return out
+
+
+# --------------------------------------------------------------------------
+# Shapes and poultices (the Druid, C.14; docs/combat_design.md "The Druid")
+# --------------------------------------------------------------------------
+
+const CHANGE_BACK := "res://data/spells/change_back.tres"
+const THORNS_FROM_LEVEL := 13  # Thornskin does 1 more for every THORNS_LEVELS above its own level.
+const THORNS_LEVELS := 4
+
+
+## Does this hero pray to the Light, through a holy symbol? (The Druid's magic is divine too, but the land's.)
+func _prays(m: Member) -> bool:
+	return m.def.magic == ItemDef.Magic.DIVINE and not m.def.of_the_land
+
+
+## Why nothing can be put in, taken from or used by a hero in a shape.
+func paws_text(m: Member) -> String:
+	return "%s has only paws just now." % m.name()
+
+
+## Into a shape, or back out of it ("own"). Refused in the tentacles' grip and during a rest.
+func _change_shape(m: Member, spell: Resource) -> bool:
+	if camping:
+		_say("Not while the party rests.")
+		return false
+	if is_grabbed():
+		_say("There is no room to change in this grip.")
+		return false
+	if spell.shape == "own":
+		_change_back(m)
+	else:
+		if not can_afford(m.slot, spell):
+			_say("Not enough mana.")
+			Events.send(get_tree(), "mana_low", [m.hero_index])
+			return false
+		_spend_mana(m, spell)
+		var light = null
+		for stack in m.hands:
+			if stack != null and stack.def.is_light():
+				light = stack.def
+		m.shape = spell
+		m.shape_left = spell.shape_seconds * (1.0 + perk_value(m, "shape_longer"))  # Old growth.
+		_cue(spell.sound)
+		_say("Fur closes over %s. A %s looks up." % [m.name(), spell.shape])
+		if light != null:
+			_say("%s's %s goes out as fur comes in." % [m.name(), light.display_name.to_lower()])
+		_shape_changed(m)
+		_banter("shapeshift", m, null, {"form": spell.shape})
+	if perk_value(m, "free_shape") <= 0.0:  # Second skin: no wait at all.
+		_start_cooldown(m, 1.0 - perk_value(m, "cast_faster"))
+	return true
+
+
+func _change_back(m: Member) -> void:
+	_own_shape(m)
+	_cue("change_back")
+	_say("The fur falls away. %s stands up." % m.name())
+	_shape_changed(m)
+	_banter("change_back", m)
+
+
+## Her own shape again, with no news (death, a rest).
+func _own_shape(m: Member) -> void:
+	if m.shape == null:
+		return
+	m.shape = null
+	m.shape_left = 0.0
+	hp_changed.emit(m.slot)  # (The panel redraws.)
+
+
+func _shape_changed(m: Member) -> void:
+	hp_changed.emit(m.slot)
+	buff_cast.emit([m.slot], "druid_fur")
+	_check_light_level()
+
+
+## Its time runs. In the tentacles' grip she cannot change back, so it lasts until they let go.
+func _tick_shapes(delta: float) -> void:
+	for m in members:
+		if m.shape == null:
+			continue
+		m.shape_left = maxf(0.0, m.shape_left - delta)
+		if m.shape_left <= 0.0 and not is_grabbed():
+			_change_back(m)
+
+
+## A poultice on a hero: a slow cure beside any meal; a second one starts it again.
+func _poultice(m: Member, spell: Resource, t: Member) -> bool:
+	if camping:
+		_say("Not while the party rests.")
+		return false
+	if t == null or not t.is_alive() or t.is_minion():
+		_say("%s is beyond help." % t.name() if t != null else "No one to target.")
+		return false
+	if t.hp >= stats(t).max_hp and perk_value(m, "thorns") <= 0.0 and perk_value(m, "poultice_cure") <= 0.0:
+		_say("%s is already healthy." % t.name())
+		return false
+	if not can_afford(m.slot, spell):
+		_say("Not enough mana.")
+		Events.send(get_tree(), "mana_low", [m.hero_index])
+		return false
+	_spend_mana(m, spell)
+	_start_cooldown(m, 1.0 - perk_value(m, "cast_faster"))
+	var who := [t]
+	if perk_value(m, "poultice_second") > 0.0:  # Overgrowth: also on whoever else is hurt most.
+		var worst: Member = null
+		for o in members:
+			if o != t and o.is_alive() and o.hp < stats(o).max_hp and (worst == null or stats(o).max_hp - o.hp > stats(worst).max_hp - worst.hp):
+				worst = o
+		if worst != null:
+			who.append(worst)
+	for o in who:
+		_put_poultice(m, spell, o)
+	_cue(spell.sound)
+	buff_cast.emit(who.map(func(o): return o.slot), "druid_leaves")
+	_say("%s binds a poultice on %s." % [m.name(), _and_list(who.map(func(o): return o.name()))])
+	_banter("poultice", m, null, {"target": t.class_id()})
+	return true
+
+
+func _put_poultice(m: Member, spell: Resource, t: Member) -> void:
+	var amount := ceili((spell.poultice_heal + stats(m).heal_bonus) * (1.0 + perk_value(m, "heal_more")) - 0.001)  # Wisdom; Deep roots.
+	t.poultice_left = spell.poultice_seconds
+	t.poultice_rate = float(maxi(1, amount)) / spell.poultice_seconds
+	t.poultice_acc = 0.0
+	var thorns := int(perk_value(m, "thorns"))
+	t.poultice_thorns = thorns + maxi(0, m.level - THORNS_FROM_LEVEL) / THORNS_LEVELS if thorns > 0 else 0
+	t.poultice_by = m.hero_index
+	var cure := perk_value(m, "poultice_cure")
+	if cure > 0.0:  # Bitter root: what ails them is gone, and stays away.
+		t.sick_left = 0.0
+		t.sick_acc = 0.0
+		t.cure_left = cure
+	var now := heal(t, int(perk_value(m, "poultice_now")), "spell")
+	if now > 0:
+		food_tick.emit(t.slot, now)
+
+
+func _end_poultice(m: Member) -> void:
+	m.poultice_left = 0.0
+	m.poultice_acc = 0.0
+	m.poultice_thorns = 0
+	m.cure_left = 0.0
+
+
+func _tick_poultice(m: Member, delta: float) -> void:
+	m.cure_left = maxf(0.0, m.cure_left - delta)
+	if m.poultice_left <= 0.0:
+		return
+	m.poultice_acc += m.poultice_rate * minf(delta, m.poultice_left)
+	m.poultice_left = maxf(0.0, m.poultice_left - delta)
+	var whole := int(m.poultice_acc + 0.001)
+	if whole > 0:
+		m.poultice_acc -= whole
+		var healed := heal(m, whole, "poultice")
+		if healed > 0:
+			food_tick.emit(m.slot, healed)
+
+
+## A camp settles it: the rest of its healing at once (camp.gd).
+func settle_poultice(m: Member) -> void:
+	if m.poultice_left > 0.0:
+		heal(m, ceili(m.poultice_left * m.poultice_rate + m.poultice_acc - 0.001), "poultice")
+	m.poultice_left = 0.0
+	m.poultice_acc = 0.0
+
+
+func _thorns(monster, damage: int, by: int) -> void:
+	if not is_instance_valid(monster) or monster.dying:
+		return
+	monster.take_hit({"hit": true, "damage": damage, "chance": 100, "by": by})
+	_say("The poultice stings the %s for %d." % [monster.def.display_name.to_lower(), damage])
+
+
+## Reclaim: what Bless does for a cursed place, done by roots. A corrupted wall in front, or a pocket in the curse's air.
+func _reclaim(m: Member, spell: Resource) -> bool:
+	var wall: bool = DungeonMap.is_corrupted(player.cell + player.DIRS[player.facing])
+	if camping:
+		_say("Not while the party rests.")
+		return false
+	if not wall and DungeonMap.curse_zone_near(player.cell, 1) == "":
+		_say("There is nothing here to reclaim.")  # Nothing is spent.
+		return false
+	if not can_afford(m.slot, spell):
+		_say("Not enough mana.")
+		Events.send(get_tree(), "mana_low", [m.hero_index])
+		return false
+	var text := "%s kneels to the stone." % m.name()
+	if wall:
+		var done := _bless_corruption(m)
+		if done == "":
+			return false  # (It is already on its way out.)
+		text += done
+	else:
+		get_tree().call_group("curse_zones", "open_pocket", player.cell, spell.pocket_seconds)
+		text += " The air steadies."
+	_spend_mana(m, spell)
+	_start_cooldown(m, 1.0 - perk_value(m, "cast_faster"))
+	_cue(spell.sound)
+	buff_cast.emit([m.slot], "druid_leaves")
+	_say(text)
+	return true
 
 
 ## The melee weapon in this hero's hands (what an enchantment goes on), or null: no fists, no torch, no bow.
@@ -778,6 +1001,7 @@ func _on_camp_perks() -> void:  # The once-between-camps perks come back.
 		m.rage = 0.0  # A rest empties the rage bar.
 		m.raging_left = 0.0
 		m.enchants.clear()  # Nor does an enchantment last the night.
+		_own_shape(m)  # A rest gives her back her own shape.
 		DungeonMap.flags.erase("perk.unbroken.%d" % m.hero_index)
 		DungeonMap.flags.erase("perk.miracle.%d" % m.hero_index)
 		for spell in m.def.abilities:
@@ -850,6 +1074,8 @@ func eat(slot: int, def: Resource) -> Dictionary:
 		return {"used": false, "message": "", "close": false}
 	if not m.is_alive():
 		return {"used": false, "message": "%s is dead." % m.name(), "close": false}
+	if m.shape != null:
+		return {"used": false, "message": paws_text(m), "close": false}
 	if m.hp >= stats(m).max_hp:
 		return {"used": false, "message": "%s is not hungry." % m.name(), "close": false}
 	var faster := 1.0 + perk_value(m, "food_faster")  # Iron gut: the same healing in half the time.
@@ -857,7 +1083,7 @@ func eat(slot: int, def: Resource) -> Dictionary:
 	m.food_rate = float(def.food_heal) * (1.0 + party_perk_value("food_more")) / m.food_left  # Camp cook, whoever eats.
 	m.food_acc = 0.0
 	var text := "%s eats the %s." % [m.name(), def.display_name.to_lower()]
-	if not m.def.iron_stomach and def.food_sick_chance > 0.0 and def.food_sick_seconds > 0.0 and perk_value(m, "no_sickness") <= 0.0 and CombatRules.rng().randf() < def.food_sick_chance:
+	if not m.def.iron_stomach and def.food_sick_chance > 0.0 and def.food_sick_seconds > 0.0 and perk_value(m, "no_sickness") <= 0.0 and m.cure_left <= 0.0 and CombatRules.rng().randf() < def.food_sick_chance:
 		m.sick_left = def.food_sick_seconds
 		m.sick_rate = float(def.food_sick_damage) / def.food_sick_seconds
 		m.sick_acc = 0.0
@@ -1120,7 +1346,8 @@ func save_state() -> Dictionary:
 			"food": {"left": m.food_left, "rate": m.food_rate, "sick_left": m.sick_left, "sick_rate": m.sick_rate},
 			"hands": m.hands.map(SaveData.stack_to_data), "armour": SaveData.stack_to_data(m.armour),
 			"backpack": m.backpack.map(SaveData.stack_to_data), "quick": m.quick.map(SaveData.stack_to_data),
-			"enchants": m.enchants.map(func(e): return {"spell": e.spell.resource_path, "hits": e.hits, "left": e.left}), "songs": m.songs.map(func(s): return {"spell": s.spell.resource_path, "played": s.played}), "buffs": buffs, "base": m.base.to_data(), "start": m.start.duplicate(), "name": m.own_name, "look": m.look, "level": m.level, "points": m.points, "scores": Levelling.SCORES_VERSION, "perk_choices": _choices_data(m),
+			"enchants": m.enchants.map(func(e): return {"spell": e.spell.resource_path, "hits": e.hits, "left": e.left}), "shape": m.shape.resource_path if m.shape != null else "", "shape_left": m.shape_left,
+			"poultice": {"left": m.poultice_left, "rate": m.poultice_rate, "thorns": m.poultice_thorns, "by": m.poultice_by, "cure": m.cure_left}, "songs": m.songs.map(func(s): return {"spell": s.spell.resource_path, "played": s.played}), "buffs": buffs, "base": m.base.to_data(), "start": m.start.duplicate(), "name": m.own_name, "look": m.look, "level": m.level, "points": m.points, "scores": Levelling.SCORES_VERSION, "perk_choices": _choices_data(m),
 		})
 	var raised := minions.filter(func(m): return m.is_alive()).map(func(m): return {"kind": m.was.resource_path, "name": m.name(), "hp": m.hp,
 			"max_hp": m.base.max_hp, "left": m.minion_left, "slot": m.slot, "again": m.risen_again})
@@ -1179,6 +1406,14 @@ static func validate_state(d, count := -1) -> String:
 		if problem == "":
 			problem = SaveData.each(h.get("enchants", []), func(e): return "" if e is Dictionary and e.get("spell") is String \
 					and SaveData.is_number(e.get("hits")) and SaveData.is_number(e.get("left")) else "The saved enchantments are damaged.")
+		if problem == "":
+			problem = SaveData.maybe(h, "shape", "string", "saved hero")  # (An older save has none of these.)
+		if problem == "":
+			problem = SaveData.maybe(h, "shape_left", "number", "saved hero")
+		if problem == "":
+			problem = SaveData.maybe(h, "poultice", "dict", "saved hero")
+		if problem == "" and h.has("poultice"):
+			problem = SaveData.each(h.poultice.values(), func(v): return "" if SaveData.is_number(v) else "The saved poultice is damaged.")
 		if problem == "" and h.has("food"):
 			problem = SaveData.kind_error(h.food, "dict", "saved food")
 		if problem == "" and h.has("base"):  # (An older save has none: the class's numbers, plus its levels.)
@@ -1281,6 +1516,18 @@ func load_state(d: Dictionary) -> void:
 		m.sick_rate = maxf(0.0, float(food.get("sick_rate", 0.0)))
 		m.food_acc = 0.0
 		m.sick_acc = 0.0
+		var poultice: Dictionary = h.get("poultice", {}) if alive else {}
+		m.poultice_left = maxf(0.0, float(poultice.get("left", 0.0)))
+		m.poultice_rate = maxf(0.0, float(poultice.get("rate", 0.0)))
+		m.poultice_thorns = maxi(0, int(poultice.get("thorns", 0)))
+		m.poultice_by = int(poultice.get("by", -1))
+		m.poultice_acc = 0.0
+		m.cure_left = maxf(0.0, float(poultice.get("cure", 0.0)))
+		m.shape = null
+		m.shape_left = maxf(0.0, float(h.get("shape_left", 0.0)))
+		for spell in m.def.abilities:
+			if alive and spell.shape != "" and m.shape_left > 0.0 and spell.resource_path == str(h.get("shape", "")):
+				m.shape = spell
 		m.cooldown_left = 0.0
 		m.spell_wait.clear()
 		for i in m.hands.size():
@@ -1615,7 +1862,7 @@ func is_wiped() -> bool:
 ## The weapon this member fights with: the first weapon in a hand slot (left hand
 ## first), or null for bare hands. A weapon in the backpack doesn't count.
 func equipped_weapon(m: Member) -> Resource:
-	for stack in m.hands:
+	for stack in m.held():
 		if stack != null and stack.def.type == ItemDef.Type.WEAPON and stack.def.damage_max > 0:
 			return stack.def
 	return null
@@ -1632,6 +1879,12 @@ func stats(m: Member, hand := -1, with_buffs := true, extra := {}) -> HeroStats:
 	for key in extra:  # Points not yet confirmed (the camp's allocation panel previews them).
 		s.set(key, s.get(key) + int(extra[key]))
 	s.apply_scores(m.def)
+	if m.shape != null:  # The shape's own numbers, grown with her level; nothing she carries counts.
+		s.attack = m.shape.shape_attack + (m.level + 2) / 4
+		s.defence = m.shape.shape_defence + m.level / 4
+		s.damage_min = m.shape.shape_damage_min + m.level / 4
+		s.damage_max = m.shape.shape_damage_max + m.level / 4
+		s.speed = m.shape.shape_speed
 	var weapon: Resource = equipped_weapon(m) if hand < 0 else _melee_weapon_in(m, hand)
 	if weapon:
 		s.attack += weapon.attack_bonus
@@ -1639,9 +1892,9 @@ func stats(m: Member, hand := -1, with_buffs := true, extra := {}) -> HeroStats:
 		s.damage_max = weapon.damage_max
 	if weapon == null or weapon.melee or weapon.is_light():  # Strength: melee and fists (throws add it in _do_throw).
 		s.add_melee_bonus()
-	if m.armour != null:
+	if m.armour != null and m.shape == null:
 		s.defence += m.armour.def.defence_bonus
-	for h in m.hands:  # A shield held in a hand (the Fighter's): its defence counts as long as it is held.
+	for h in m.held():  # A shield held in a hand (the Fighter's): its defence counts as long as it is held.
 		if h != null and h.def.type == ItemDef.Type.SHIELD:
 			s.defence += h.def.defence_bonus
 	if with_buffs:
@@ -1665,7 +1918,7 @@ func stats(m: Member, hand := -1, with_buffs := true, extra := {}) -> HeroStats:
 
 func _melee_weapon_in(m: Member, hand: int) -> Resource:
 	var stack = m.hands[hand]
-	if stack == null or stack.def.damage_max <= 0:
+	if stack == null or m.shape != null or stack.def.damage_max <= 0:
 		return null
 	if (stack.def.type == ItemDef.Type.WEAPON and stack.def.melee) or stack.def.type == ItemDef.Type.LIGHT:
 		return stack.def
@@ -1691,7 +1944,7 @@ func action_for(slot: int, hand: int) -> int:
 	var m := member(slot)
 	if m == null or not m.is_alive() or m.is_minion() or hand < 0 or hand >= HAND_SLOTS:
 		return Act.NOTHING  # (A minion strikes by itself.)
-	var stack = m.hands[hand]
+	var stack = m.hands[hand] if m.shape == null else null  # (Paws.)
 	if stack == null:
 		return Act.MELEE if can_melee(slot) else Act.CANT_REACH
 	var def: Resource = stack.def
@@ -1723,13 +1976,13 @@ func act(slot: int, hand: int, throw := false) -> void:
 	var m := member(slot)
 	if m == null or not m.is_alive():
 		return
-	if m.hands[hand] != null and m.hands[hand].def.holds_ammo != null:  # A quiver: say what it holds (no cooldown).
+	if m.shape == null and m.hands[hand] != null and m.hands[hand].def.holds_ammo != null:  # A quiver: say what it holds (no cooldown).
 		_say(quiver_text(m, m.hands[hand]))
 		return
 	if m.cooldown_left > 0.0:
 		return
 	var action := action_for(slot, hand)
-	var held = m.hands[hand]
+	var held = m.hands[hand] if m.shape == null else null
 	if throw and held != null and held.def.can_throw() and action in [Act.MELEE, Act.CANT_REACH]:
 		action = Act.THROW  # Shift+click: throw what is in the hand instead of swinging it (a lit torch, a dagger; a candle cannot be thrown).
 	match action:
@@ -1767,6 +2020,8 @@ func lift_from_hand(slot: int, hand: int, cursor: Node) -> String:
 	var m := member(slot)
 	if m == null or hand < 0 or hand >= HAND_SLOTS or m.hands[hand] == null:
 		return ""
+	if m.shape != null:
+		return paws_text(m)
 	var here = m.hands[hand]
 	if not cursor.accepts_more(here):
 		return "Your hand is full."
@@ -1857,7 +2112,7 @@ func _second_shot(m: Member, weapon: Resource) -> void:
 func launcher_of(m: Member) -> Resource:
 	if equipped_weapon(m) != null:
 		return null
-	for stack in m.hands:
+	for stack in m.held():
 		if stack != null and stack.def.ammo != null:
 			return stack.def
 	return null
@@ -1957,6 +2212,8 @@ var scent := {}
 
 ## How many open tiles off this hero smells a monster (0: not a tracker).
 func track_reach(m: Member) -> int:
+	if m.shape != null:
+		return m.shape.shape_tracks
 	return m.def.tracks + int(perk_value(m, "track_more")) if m.def.tracks > 0 else 0
 
 
@@ -2033,7 +2290,7 @@ func set_trap_from_cursor(cursor: Node) -> bool:
 	var why: String = traps.can_set(front)
 	var setter: Member = null
 	for m in members:
-		if m.is_alive() and (setter == null or _trap_time(m) < _trap_time(setter)):
+		if m.is_alive() and m.shape == null and (setter == null or _trap_time(m) < _trap_time(setter)):
 			setter = m
 	if why == "" and setter == null:
 		why = "Nobody is left to set it."
@@ -2259,13 +2516,13 @@ func cast_refusal(slot: int, hand: int) -> String:
 	var m := member(slot)
 	if m == null or not m.is_alive():
 		return ""
-	if m.shaken_left > 0.0 and m.def.magic == ItemDef.Magic.DIVINE:
+	if m.shaken_left > 0.0 and _prays(m):
 		return "%s is too shaken to pray." % m.name()
 	if hand == ABILITY_HAND:
 		return ""
 	var stack = m.hands[hand]
 	if stack == null or stack.def.type != ItemDef.Type.FOCUS:
-		if m.def.magic == ItemDef.Magic.DIVINE:
+		if _prays(m):
 			return "You need your holy symbol."  # The cleric prays through it; it must be in a hand.
 		return "Nothing to cast from."
 	if stats(m).max_mana <= 0 or m.def.magic != stack.def.magic:
@@ -2279,6 +2536,8 @@ func spells_in(slot: int, hand: int) -> Array:
 		return []
 	if hand == ABILITY_HAND:
 		return abilities_of(member(slot)) if member(slot) != null else []
+	if member(slot) != null and member(slot).shape != null:
+		return []
 	return member(slot).hands[hand].def.spells
 
 
@@ -2329,6 +2588,8 @@ func spell_cost(m: Member, spell: Resource) -> int:
 		cost -= int(perk_value(m, "cheap_raise"))  # Keepsakes.
 	if spell.enchantment != "":
 		cost -= int(perk_value(m, "cheap_enchant"))  # Crib notes.
+	if spell.shape != "" and perk_value(m, "free_shape") > 0.0:  # Second skin.
+		return 0
 	return maxi(1, cost) if spell.mana_cost > 0 else 0
 
 
@@ -2340,7 +2601,7 @@ func _spend_mana(m: Member, spell: Resource) -> void:
 ## Turn Undead (a perk): a holy spell holds every undead monster within its reach for a moment, through the tier table.
 func _turn_undead(m: Member) -> String:
 	var reach := int(perk_value(m, "turn_undead"))
-	if reach <= 0 or m.def.magic != ItemDef.Magic.DIVINE:
+	if reach <= 0 or not _prays(m):
 		return ""
 	var held := 0
 	var status: Resource = load(TURN_STATUS)
@@ -2371,7 +2632,7 @@ func _cast(slot: int, hand: int, spell: Resource, target_slot: int) -> bool:
 	if m == null or not m.is_alive() or m.cooldown_left > 0.0:
 		return false
 	if not (spell in spells_in(slot, hand)):
-		if m.def.magic == ItemDef.Magic.DIVINE:
+		if _prays(m):
 			var why := cast_refusal(slot, hand)  # "You need your holy symbol." or "... too shaken to pray."
 			if why != "":
 				_say(why)
@@ -2380,6 +2641,12 @@ func _cast(slot: int, hand: int, spell: Resource, target_slot: int) -> bool:
 		return _toggle_song(m, spell)
 	if spell.enchantment != "":
 		return _enchant(m, spell)
+	if spell.shape != "":
+		return _change_shape(m, spell)
+	if spell.poultice_heal > 0:
+		return _poultice(m, spell, member(target_slot))
+	if spell.purifies_corruption and not spell.holy:
+		return _reclaim(m, spell)
 	var blocked := cast_blocked(spell)  # Raise Dead, Bone Armour: no corpse, no room.
 	if blocked != "":
 		_say(blocked)
@@ -2876,6 +3143,8 @@ func place_in_quick(slot: int, index: int, cursor: Node) -> String:
 		return ""
 	if not m.is_alive():
 		return "%s is dead." % m.name()
+	if m.shape != null:
+		return paws_text(m)
 	var held: RefCounted = cursor.held
 	var here = m.quick[index]
 	if here != null and here.def.holds_ammo == held.def:  # Arrows onto a quiver: fill it.
@@ -2925,6 +3194,8 @@ func hand_refusal(stack: RefCounted) -> String:
 ## A spellbook or holy symbol (a FOCUS) only goes in the hand of a hero who casts that kind of magic (CharacterDef.magic): the Fighter
 ## and the Thief can carry one in a backpack, never hold it.
 func can_equip(m: Member, def: Resource) -> bool:
+	if m.shape != null and def.type in [ItemDef.Type.WEAPON, ItemDef.Type.ARMOUR, ItemDef.Type.SHIELD]:
+		return false
 	if def.type == ItemDef.Type.FOCUS and def.magic != m.def.magic:
 		return false
 	if m.def.no_weapons and def.type == ItemDef.Type.WEAPON:
@@ -2943,6 +3214,8 @@ func refusal_text(m: Member, def: Resource) -> String:
 func class_refusal(m: Member, def: Resource) -> String:
 	if can_equip(m, def):
 		return ""
+	if m.shape != null:
+		return paws_text(m)
 	if def.type == ItemDef.Type.FOCUS:
 		return "%s can't make use of the %s." % [m.name(), def.display_name.to_lower()]
 	return "%s can't %s that." % [m.name(), "wear" if def.type == ItemDef.Type.ARMOUR else "use"]
@@ -3064,6 +3337,8 @@ func place_in_hand(slot: int, hand: int, cursor: Node) -> String:
 		return ""
 	if not m.is_alive():
 		return "%s is dead." % m.name()
+	if m.shape != null:
+		return paws_text(m)
 	var held: RefCounted = cursor.held
 	var quiver = m.hands[hand]
 	if quiver != null and quiver.def.holds_ammo == held.def:  # Arrows onto the quiver in this hand: fill it.
@@ -3206,6 +3481,9 @@ func use_quick(slot: int, index: int) -> Dictionary:
 	var stack = m.quick[index]
 	if stack == null or not m.is_alive() or m.quick_cooldown[index] > 0.0:
 		return nothing
+	if m.shape != null:
+		_say(paws_text(m))
+		return nothing
 	if stack.def.holds_ammo != null:  # A quiver: nothing to use; it says what it holds.
 		_say(quiver_text(m, stack))
 		return nothing
@@ -3298,7 +3576,7 @@ func held_lights() -> Array:
 		out.append(holy_light_stack)  # Holy Light shines like a torch, and no curse puts it out (its ItemDef is curse_proof).
 	for m in members:
 		if m.is_alive():
-			for stack in m.hands:
+			for stack in m.held():
 				if stack != null and stack.def.is_light() and not snuffed(stack):
 					out.append(stack)
 			if _blade_burns(m):  # The Spellsword's fire: a small light of its own.
@@ -3344,7 +3622,7 @@ func snuffed(stack: RefCounted) -> bool:
 ## Does a living hero hold a flame a curse zone could put out (a light in a hand that is not curse_proof)?
 func carries_flame() -> bool:
 	for m in members:
-		if m.is_alive() and m.hands.any(func(s): return s != null and s.def.is_light() and not s.def.curse_proof):
+		if m.is_alive() and m.held().any(func(s): return s != null and s.def.is_light() and not s.def.curse_proof):
 			return true
 	return false
 
@@ -3407,7 +3685,7 @@ func tile_is_lit() -> bool:
 ## The to-hit penalty for a weapon attack by the party right now, in percentage points: LightConfig.dark_hit_penalty in the dark, else 0. Weapons only
 ## (swings, throws, shots): spells and monsters never call it.
 func dark_penalty(m: Member = null) -> int:
-	if m != null and perk_value(m, "dark_ok") > 0.0:  # Shadow: the dark is no trouble to her.
+	if m != null and (perk_value(m, "dark_ok") > 0.0 or (m.shape != null and m.shape.shape_sees_dark)):  # Shadow, or a wolf: the dark is no trouble to her.
 		return 0
 	return 0 if tile_is_lit() else int(LightConfig.get_config().dark_hit_penalty)
 
@@ -3424,6 +3702,8 @@ func _attack_mods(m: Member, target: Node, weapon: Resource, helpless: bool, ran
 		crit = maxi(crit, mini(crit + finale_crit, cap))
 	if perk_value(m, "slowed_crit") > 0.0 and target.has_status("slowed"):  # Black ice.
 		crit = maxi(crit, mini(crit + int(perk_value(m, "slowed_crit")), cap))
+	if m.shape != null and m.shape.shape == "wolf" and perk_value(m, "wolf_crit") > 0.0:  # Long teeth.
+		crit = maxi(crit, mini(crit + int(perk_value(m, "wolf_crit")), cap))
 	if perk_value(m, "backstab") > 0.0 and int(target.get("blows_struck")) == 0:
 		crit = 100  # (Only a landed blow can crit: the hit roll is untouched.)
 	var mult := minf(CombatRules.CRIT_MULT + perk_value(m, "crit_mult"), CombatRules.CRIT_MULT_CAP)
@@ -3439,7 +3719,7 @@ func sync_light_level() -> void:
 
 
 func _holds_light(m: Member) -> bool:
-	return m.is_alive() and m.hands.any(func(s): return s != null and s.def.is_light())
+	return m.is_alive() and m.held().any(func(s): return s != null and s.def.is_light())
 
 
 func _check_light_level() -> void:
@@ -3469,7 +3749,7 @@ func recharge_lights() -> void:
 	for m in members:
 		if not m.is_alive():
 			continue
-		for stack in m.hands:
+		for stack in m.held():
 			if stack == null or not stack.def.is_light() or stack.seconds_left() >= stack.def.burn_seconds:
 				continue
 			told = told or stack.def.burn_seconds - stack.seconds_left() > 5.0
@@ -3481,6 +3761,8 @@ func recharge_lights() -> void:
 func _tick_lights(m: Member, delta: float) -> void:
 	if not m.is_alive():
 		m.had_light = false
+		return
+	if m.shape != null:  # Put away while she has paws: out, and keeping its time.
 		return
 	var light: Resource = null
 	for h in HAND_SLOTS:
@@ -3520,6 +3802,8 @@ func use_item(slot: int, def: Resource) -> Dictionary:
 				else "Click a fallen hero's portrait with it."}
 	if not m.is_alive():
 		return {"used": false, "message": "%s is dead." % m.name(), "close": false}
+	if m.shape != null:
+		return {"used": false, "message": paws_text(m), "close": false}
 	if def.use_kind() in m.def.refuses:
 		_banter("item_refused", m, null, {"kind": def.use_kind()})
 		return {"used": false, "message": refusal_text(m, def), "close": false}
@@ -3746,7 +4030,7 @@ func revive(slot: int, def: Resource) -> Dictionary:
 	if m.is_alive():
 		_say("The scroll needs the fallen.")
 		return {"used": false, "message": "The scroll needs the fallen."}
-	var divine: bool = m.def.magic == ItemDef.Magic.DIVINE
+	var divine := _prays(m)
 	var rites := party_perk_value("revive_full") > 0.0  # Last rites (a perk, while its owner lives): full HP, nobody shaken.
 	if rites:
 		divine = false
@@ -3757,6 +4041,7 @@ func revive(slot: int, def: Resource) -> Dictionary:
 	m.shaken_left = def.shaken_seconds if divine else 0.0
 	m.food_left = 0.0
 	m.sick_left = 0.0
+	_end_poultice(m)
 	heal(m, stats(m).max_hp if divine or rites else maxi(1, ceili(stats(m).max_hp * def.revive_percent / 100.0)), "revive", true)
 	_cue("bless")
 	get_tree().call_group("spell_effects", "holy_pulse", 1.6 if divine else 1.0)
@@ -3955,6 +4240,9 @@ func _bless_corruption(m: Member) -> String:
 		return ""
 	var event := "corruption_purified" if result.purified else "corruption_resists"
 	get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, "banter", "event", event, {"actor": m.class_id()})
+	if m.def.of_the_land:
+		return " Roots take the corrupted wall: the veins wither, the stone blackens and crumbles to ash!" if result.purified \
+				else " Roots work into the corrupted wall: the veins shrink back, but it holds. It needs reclaiming again."
 	if result.purified:
 		return " The gold light pours into the corrupted wall: the veins burn away, the stone blackens and crumbles to ash!"
 	return " The gold light sinks into the corrupted wall: the veins burn back, but it holds. It needs another blessing."
@@ -4085,6 +4373,10 @@ func _melee(m: Member, hand: int) -> void:
 	if recoiled:
 		_say("The %s recoils from the flame." % target.def.display_name.to_lower())
 	_enchant_bites(m, enchanted, target, result)
+	if m.shape != null and result.hit and perk_value(m, "shape_drain") > 0.0:  # Wild heart.
+		var fed := heal(m, ceili(mini(int(result.damage), hp_before) * perk_value(m, "shape_drain") - 0.001), "shape")
+		if fed > 0:
+			food_tick.emit(m.slot, fed)
 	if oil_fire > 0:
 		_say("The oil on the %s burns." % weapon.display_name.to_lower() if m.oiled_hits > 0 else "The last of the oil on the %s burns." % weapon.display_name.to_lower())
 	if followed:
@@ -4249,6 +4541,10 @@ func take_hit_from(monster: Node) -> void:
 		if result.crit:
 			result.damage = CombatRules.cap_monster_crit(result.damage, m.hp, stats(m).max_hp)
 		var soak := perk_value(m, "blow_soak")  # Thick hide.
+		if m.shape != null and m.shape.shape == "bear":
+			soak += perk_value(m, "bear_soak")  # Thick fur.
+		if m.poultice_left > 0.0 and m.poultice_thorns > 0:
+			_thorns.call_deferred(monster, m.poultice_thorns, m.poultice_by)  # Thornskin (after the blow's own line).
 		if soak > 0.0:
 			result.damage = maxi(1, roundi(result.damage * (1.0 - soak)))
 		var share := perk_value(m, "mana_shield")
@@ -4259,7 +4555,7 @@ func take_hit_from(monster: Node) -> void:
 				result.damage -= shielded
 		hurt(m, result.damage, "monster")
 		var bitten_sick := false
-		if m.hp > 0 and monster.def.sick_chance > 0.0 and CombatRules.rng().randf() < monster.def.sick_chance and not m.is_minion() and perk_value(m, "no_sickness") <= 0.0:
+		if m.hp > 0 and monster.def.sick_chance > 0.0 and CombatRules.rng().randf() < monster.def.sick_chance and not m.is_minion() and perk_value(m, "no_sickness") <= 0.0 and m.cure_left <= 0.0:
 			bitten_sick = true  # (Only a monster that can do it rolls, so the seeded dice of every other fight are untouched.)
 			m.sick_left = monster.def.sick_seconds
 			m.sick_rate = float(monster.def.sick_damage) / monster.def.sick_seconds

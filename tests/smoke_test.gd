@@ -134,6 +134,7 @@ func _init() -> void:
 	await _check_necromancer()
 	await _check_monk()
 	await _check_spellsword()
+	await _check_druid()
 	_check_quiver()
 	_check_shield()
 	await _check_holy_light()
@@ -4868,6 +4869,294 @@ func _check_monk() -> void:
 
 
 ## The Necromancer (C.10): he stands in for the Mage, and the party is put back as it was at the end.
+func _check_druid() -> void:
+	var dice_state: int = CombatRules.rng().state
+	_rest_everyone()
+	dungeon.clear_monsters()
+	dungeon.oil.load_state({"slicks": [], "burning": []})
+	player.restore(SPOT, EAST)
+	party.fight._end()
+	var before: Dictionary = party.save_state()
+	var LevellingScript: GDScript = load("res://scripts/levelling.gd")
+	var monster_level: int = LevellingScript.monster_level
+	var m = party.members.filter(func(o): return o.class_id() == "cleric")[0]
+	if m.slot != 0:
+		party.swap_positions(m.slot, 0)
+	var other = party.member(1)
+	m.def = load("res://data/party/druid.tres")
+	m.start = LevellingScript.class_scores(m.def)
+	for o in party.members:
+		o.hands = [null, null]
+	m.hands = [ItemStack.of(load("res://data/items/torch.tres"), 1), null]
+	m.armour = ItemStack.of(load("res://data/items/leather_armour.tres"), 1)
+	m.quick = [ItemStack.of(load("res://data/items/healing_potion.tres"), 2), null]
+	party._set_level(m, 1)
+	m.hp = party.stats(m).max_hp
+	_check_ladder_shape(m)
+	party.end_holy_light(true)
+	party.set_process(false)  # (The clock is moved by hand.)
+	var hud: Node = get_first_node_in_group("hud")
+	var spells := {}
+	for k in ["poultice", "reclaim", "bear_shape", "wolf_shape", "change_back"]:
+		spells[k] = load("res://data/spells/%s.tres" % k)
+	var put := func(k: String, on := 0) -> bool:
+		m.mana = 30.0
+		m.cooldown_left = 0.0
+		return party.cast(m.slot, party.ABILITY_HAND, spells[k], on)
+
+	# Bear and wolf.
+	var own = party.stats(m)
+	check("druid: her four abilities, and no praying", party.spells_in(m.slot, party.ABILITY_HAND).size() == 4 and not party._prays(m) and not party.can_equip(m, load("res://data/items/holy_symbol.tres")))
+	var lit: float = party.light_level()
+	check("druid: Bear, 3 mana, 30 s, and her wait starts: %s" % hud.lines[-1], put.call("bear_shape") and m.mana == 27.0 and m.cooldown_left > 0.0 and is_equal_approx(m.shape_left, 30.0))
+	var bear = party.stats(m)
+	check("druid: a bear is 4 / 6 / 3-9 / 2, her armour and torch count for nothing (%d %d %d-%d %d)" % [bear.attack, bear.defence, bear.damage_min, bear.damage_max, bear.speed],
+			[bear.attack, bear.defence, bear.damage_min, bear.damage_max, bear.speed] == [4, 6, 3, 9, 2] and bear.max_hp == own.max_hp)
+	check("druid: her torch is out and the log says so", lit > 0.0 and party.light_level() == 0.0 and hud.lines.slice(-4).any(func(l): return "goes out as fur comes in" in str(l)))
+	var burn: float = m.hands[0].seconds_left()
+	party._tick_lights(m, 5.0)
+	check("druid: ...keeping its time", m.hands[0].seconds_left() == burn)
+	check("druid: her portrait is the bear's", m.portrait().resource_path.ends_with("druid/bear.png") and m.portrait("hurt").resource_path.ends_with("bear_hurt.png"))
+	check("druid: only Change back on her list", party.spells_in(m.slot, party.ABILITY_HAND) == [spells.change_back] and not put.call("poultice"))
+	m.hp = 5
+	var cursor: Node = get_first_node_in_group("cursor")
+	check("druid: no quick slot", not party.use_quick(m.slot, 0).used and m.quick[0].count == 2 and "paws" in hud.last_message)
+	check("druid: no potion or food by any other way", not party.use_item(m.slot, load("res://data/items/healing_potion.tres")).used and not party.eat(m.slot, load("res://data/items/stale_bread.tres")).used)
+	check("druid: nothing taken from or put in her paws", party.lift_from_hand(m.slot, 0, cursor) != "" and m.hands[0] != null)
+	check("druid: a paw strikes from the front row, and cannot reach from the back", party.action_for(m.slot, 0) == party.Act.MELEE and party.action_for(m.slot, 1) == party.Act.MELEE)
+	var foe: Node = _monster("skeleton", AHEAD_1)
+	foe.set_process(false)
+	foe.max_hp_override = 1000000
+	m.base.crit_base = -100
+	var blows := func(times: int) -> Dictionary:
+		var out := {"least": 999, "most": 0, "landed": 0}
+		for i in times:
+			foe.hp = 1000000
+			m.cooldown_left = 0.0
+			party.act(m.slot, 0)
+			var dealt: int = 1000000 - foe.hp
+			if dealt > 0:
+				out.landed += 1
+				out.least = mini(out.least, dealt)
+				out.most = maxi(out.most, dealt)
+		return out
+	var claws: Dictionary = blows.call(300)
+	check("druid: a bear's blows, no torch fire in them (%d-%d)" % [claws.least, claws.most], claws.least == 3 and claws.most == 9 and m.hands[0] != null)
+	party.grabbed_left = 5.0
+	party.grabbed_by = foe
+	check("druid: held by tentacles she cannot change back: %s" % hud.last_message, not put.call("change_back") and m.shape != null)
+	party._tick_shapes(31.0)
+	check("druid: ...not even when her time is up", m.shape != null)
+	party.grabbed_left = 0.0
+	party.grabbed_by = null
+	party._tick_shapes(0.01)
+	check("druid: ...but as soon as they let go", m.shape == null and party.light_level() == lit and m.portrait().resource_path.ends_with("portrait.png") and m.hp == 5)
+	party.grabbed_left = 5.0
+	check("druid: nor change in their grip, at no cost", not put.call("wolf_shape") and m.mana == 30.0)
+	party.grabbed_left = 0.0
+	put.call("wolf_shape")
+	var wolf = party.stats(m)
+	check("druid: a wolf is 4 / 3 / 2-6 / 5, a blow every 1.25 s", [wolf.attack, wolf.defence, wolf.damage_min, wolf.damage_max, wolf.speed] == [4, 3, 2, 6, 5] and is_equal_approx(CombatRules.hero_cooldown(wolf.speed), 1.25))
+	check("druid: she smells two tiles off and the dark is no trouble", party.track_reach(m) == 2 and party.dark_penalty(m) == 0)
+	check("druid: Change back, free: %s" % hud.last_message, put.call("change_back") and m.shape == null and m.mana == 30.0 and party.track_reach(m) == 0)
+	party._set_level(m, 8)
+	m.base.strength += 2  # (+1 to the most, +1 to the least.)
+	put.call("bear_shape")
+	bear = party.stats(m)
+	check("druid: at level 8 with 2 Strength a bear is 6 / 8 / 6-12 (%d %d %d-%d)" % [bear.attack, bear.defence, bear.damage_min, bear.damage_max], [bear.attack, bear.defence, bear.damage_min, bear.damage_max] == [6, 8, 6, 12])
+	m.base.strength -= 2
+	party._on_camp_perks()
+	check("druid: a rest gives her her own shape", m.shape == null)
+	m.hp = 10
+	put.call("bear_shape")
+	party.hurt(m, 999, "test")
+	check("druid: so does death", m.shape == null and "druid/portrait_dead" in m.portrait().resource_path)
+	party.revive(m.slot, load("res://data/items/scroll_resurrection.tres"))
+	check("druid: raised like anyone, not shaken, no word of faith: %s" % hud.last_message, m.is_alive() and m.shaken_left == 0.0 and m.hp == ceili(party.stats(m).max_hp * 0.5) and not "pray" in hud.last_message)
+	party._set_level(m, 1)
+
+	# Poultice.
+	other.hp = party.stats(other).max_hp
+	check("druid: no poultice for the healthy, nothing spent", not put.call("poultice", other.slot) and m.mana == 30.0)
+	other.hp = 1
+	other.food_left = 10.0
+	other.food_rate = 0.5
+	check("druid: Poultice, 4 mana: %s" % hud.last_message, put.call("poultice", other.slot) and m.mana == 26.0 and is_equal_approx(other.poultice_left, 12.0))
+	check("druid: ...leaves the meal alone", other.food_left == 10.0)
+	other.food_left = 0.0
+	for i in 60:
+		party._tick_poultice(other, 0.1)
+	check("druid: half of it in 6 s (%d)" % other.hp, other.hp == 7)
+	other.hp = 1
+	put.call("poultice", other.slot)
+	check("druid: a second one starts it again", is_equal_approx(other.poultice_left, 12.0))
+	for i in 121:
+		party._tick_poultice(other, 0.1)
+	check("druid: 12 HP in 12 s (%d)" % other.hp, other.hp == 13 and other.poultice_left == 0.0)
+	m.base.wisdom += 3
+	other.hp = 1
+	put.call("poultice", other.slot)
+	check("druid: Wisdom's healing goes on it", is_equal_approx(other.poultice_rate * 12.0, 12.0 + party.stats(m).heal_bonus) and party.stats(m).heal_bonus > 0)
+	m.base.wisdom -= 3
+	party.settle_poultice(other)
+	check("druid: a camp gives the rest at once (%d)" % other.hp, other.hp > 12 and other.poultice_left == 0.0)
+
+	# Reclaim.
+	var zones_were: Array = DungeonMap.CURSE_ZONES
+	dungeon.curse.pocket_left = 0.0
+	check("druid: nothing to reclaim, nothing spent: %s" % hud.last_message, not put.call("reclaim") and m.mana == 30.0)
+	DungeonMap.CURSE_ZONES = [{"id": "druid_zone", "tiles": [SPOT]}]
+	check("druid: Reclaim opens a pocket for flames", dungeon.flame_blocked(SPOT) and put.call("reclaim") and m.mana == 25.0 and not dungeon.flame_blocked(SPOT) and is_equal_approx(dungeon.curse.pocket_left, 20.0))
+	DungeonMap.CURSE_ZONES = zones_were
+	dungeon.curse.pocket_left = 0.0
+
+	var thin := Vector2i(7, 9)
+	var stage: int = DungeonMap.corrupted_left.get(thin, 1)
+	DungeonMap.corrupted_left[thin] = 2  # (Made a thick one, so it only half gives way and the level stays as it is.)
+	player.restore(thin + Vector2i(-1, 0), EAST)
+	check("druid: Reclaim works on a corrupted wall as a Bless does", DungeonMap.is_corrupted(thin) and put.call("reclaim") and m.mana == 25.0 and DungeonMap.corrupted_left[thin] == 1 and hud.lines.any(func(l): return "reclaiming again" in str(l)))
+	DungeonMap.corrupted_left[thin] = stage
+	player.restore(SPOT, EAST)
+
+	# Saved.
+	_only_perks(m, ["bitter_root", "thornskin"])
+	other.hp = 1
+	put.call("poultice", other.slot)
+	put.call("wolf_shape")
+	m.shape_left = 11.5
+	var stored = JSON.parse_string(JSON.stringify(party.save_state()))
+	party._own_shape(m)
+	party._end_poultice(other)
+	party.load_state(stored)
+	check("druid: shape and poultice saved and loaded", m.shape == spells.wolf_shape and is_equal_approx(m.shape_left, 11.5) and is_equal_approx(other.poultice_left, 12.0)
+			and other.poultice_thorns >= 4 and other.poultice_by == m.hero_index and is_equal_approx(other.cure_left, 60.0))
+	var bad = stored.duplicate(true)
+	bad.heroes[0].poultice = {"left": "x"}
+	var worse = stored.duplicate(true)
+	worse.heroes[0].shape = 4
+	var old = stored.duplicate(true)
+	for h in old.heroes:
+		h.erase("shape")
+		h.erase("shape_left")
+		h.erase("poultice")
+	check("druid: damaged ones refused, an older save fine", party.validate_state(bad) != "" and party.validate_state(worse) != "" and party.validate_state(old) == "")
+	party.load_state(old)
+	check("druid: ...with neither", m.shape == null and other.poultice_left == 0.0)
+
+	# The nine perks.
+	_only_perks(m, ["deep_roots"])
+	other.hp = 1
+	put.call("poultice", other.slot)
+	check("druid perks: Deep roots, half as much again", is_equal_approx(other.poultice_rate * 12.0, 18.0))
+	_only_perks(m, ["bitter_root"])
+	other.hp = 1
+	other.sick_left = 6.0
+	other.sick_rate = 1.0
+	put.call("poultice", other.slot)
+	check("druid perks: Bitter root, 4 at once and the sickness gone", other.hp >= 5 and other.sick_left == 0.0 and is_equal_approx(other.cure_left, 60.0))
+	var sick := 0
+	for i in 60:
+		other.hp = 1
+		party.eat(other.slot, load("res://data/items/mouldy_bread.tres"))
+		sick += int(other.sick_left > 0.0)
+	check("druid perks: ...and it stays away", sick == 0)
+	other.food_left = 0.0
+	party._end_poultice(other)
+	_only_perks(m, ["old_growth"])
+	put.call("bear_shape")
+	check("druid perks: Old growth, 60 s", is_equal_approx(m.shape_left, 60.0))
+	put.call("change_back")
+	_only_perks(m, ["second_skin"])
+	put.call("bear_shape")
+	check("druid perks: Second skin, no mana and no wait", m.shape != null and m.mana == 30.0 and m.cooldown_left == 0.0)
+	_only_perks(m, ["long_teeth"])
+	m.base.crit_base = 2
+	var as_bear: int = party._attack_mods(m, foe, null, false, false).crit
+	put.call("change_back")
+	put.call("wolf_shape")
+	check("druid perks: Long teeth, +15 crit as a wolf only", party._attack_mods(m, foe, null, false, false).crit == mini(as_bear + 15, CombatRules.CRIT_CAP))
+	put.call("change_back")
+	m.base.crit_base = -100
+	var struck := func(foe, times: int) -> float:  # The average of a troll's landed blows on her.
+		var total := 0
+		var landed := 0
+		for o in party.members:
+			if o != m:
+				o.hp = 0
+		for i in times:
+			m.hp = 100000
+			party.take_hit_from(foe)
+			if m.hp < 100000:
+				total += 100000 - m.hp
+				landed += 1
+		for o in party.members:
+			o.hp = party.stats(o).max_hp
+		return float(total) / maxi(1, landed)
+	foe.queue_free()
+	DungeonMap.occupied.erase(AHEAD_1)
+	await process_frame
+	foe = _monster("troll", AHEAD_1)
+	foe.set_process(false)
+	foe.max_hp_override = 1000000
+	_only_perks(m, ["thick_fur"])
+	var bare: float = struck.call(foe, 300)
+	put.call("bear_shape")
+	var furred: float = struck.call(foe, 300)
+	put.call("change_back")
+	check("druid perks: Thick fur, a fifth off a bear's wounds (%.1f to %.1f)" % [bare, furred], furred < bare * 0.87 and furred > bare * 0.73)
+	_only_perks(m, ["thornskin"])
+	put.call("poultice", m.slot)
+	check("druid perks: Thornskin on herself at full health too", m.poultice_left > 0.0 and m.poultice_thorns == 4 + maxi(0, m.level - 13) / 4)
+	foe.hp = 1000000
+	for o in party.members:
+		if o != m:
+			o.hp = 0
+	for i in 40:
+		m.hp = 1000
+		party.take_hit_from(foe)
+		if m.hp < 1000:
+			break
+	await process_frame
+	check("druid perks: ...and whoever strikes it is stung (%d)" % [1000000 - foe.hp], 1000000 - foe.hp == m.poultice_thorns)
+	for o in party.members:
+		o.hp = party.stats(o).max_hp
+	party._end_poultice(m)
+	_only_perks(m, ["overgrowth"])
+	other.hp = 5
+	party.member(2).hp = party.stats(party.member(2)).max_hp - 1
+	party.member(3).hp = 1
+	put.call("poultice", other.slot)
+	check("druid perks: Overgrowth, on the most hurt other hero as well: %s" % hud.last_message, party.members.filter(func(o): return o.poultice_left > 0.0).map(func(o): return o.slot) == [1, 3])
+	_only_perks(m, ["wild_heart"])
+	put.call("bear_shape")
+	var fed_right := true
+	for i in 60:
+		foe.hp = 1000000
+		m.hp = 5
+		m.cooldown_left = 0.0
+		party.act(m.slot, 0)
+		var dealt: int = 1000000 - foe.hp
+		fed_right = fed_right and m.hp == mini(party.stats(m).max_hp, 5 + ceili(dealt * 0.25 - 0.001))
+	check("druid perks: Wild heart, a quarter of it back", fed_right)
+
+	# On the party panel.
+	party.hp_changed.emit(m.slot)
+	await process_frame
+	await process_frame
+	var panel: Dictionary = get_first_node_in_group("party_hud").panels[m.slot]
+	check("druid: the panel shows the bear, her paws and the seconds left (%s)" % panel.shape_label.text, "bear" in panel.portrait.texture_normal.resource_path and panel.hands[0].texture_normal.resource_path.ends_with("hand_paw.png")
+			and panel.shape_label.visible and int(panel.shape_label.text) == ceili(m.shape_left) and panel.quick[0].modulate.r < 0.6)
+	put.call("change_back")
+	await process_frame
+	await process_frame
+	check("druid: ...and herself again after", panel.portrait.texture_normal.resource_path.ends_with("druid/portrait.png") and not panel.shape_label.visible and panel.quick[0].modulate == Color.WHITE)
+	party.set_process(true)
+	dungeon.clear_monsters()
+	party.load_state(before)
+	LevellingScript.monster_level = monster_level
+	CombatRules.rng().state = dice_state
+
+
 func _check_spellsword() -> void:
 	var dice_state: int = CombatRules.rng().state
 	_rest_everyone()

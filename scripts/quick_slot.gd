@@ -97,6 +97,7 @@ func _item() -> RefCounted:
 func _process(_delta: float) -> void:
 	var m = party.member(member_slot)
 	var left: float = m.quick_cooldown[index] if m != null else 0.0
+	modulate = Color(0.45, 0.45, 0.45) if m != null and m.shape != null else Color.WHITE  # Out of reach of a Druid's paws.
 	sweep.visible = left > 0.0
 	sweep.value = left / PartyScript.QUICK_COOLDOWN * 100.0
 

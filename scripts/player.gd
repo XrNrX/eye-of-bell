@@ -194,7 +194,7 @@ func _light_sconce() -> bool:
 	else:
 		var holder = null
 		for m in party.members:
-			if m.is_alive() and m.hands.any(func(h): return h != null and h.def.is_light()):
+			if m.is_alive() and m.held().any(func(h): return h != null and h.def.is_light()):
 				holder = m
 				break
 		if holder == null:
@@ -228,7 +228,7 @@ func _click_brazier(front: Vector2i) -> bool:
 		return true
 	var holder = null
 	for m in party.members:
-		if holder == null and m.is_alive() and m.hands.any(func(h): return h != null and h.def.is_light() and h.from_wall and not party.snuffed(h)):
+		if holder == null and m.is_alive() and m.held().any(func(h): return h != null and h.def.is_light() and h.from_wall and not party.snuffed(h)):
 			holder = m
 	if dungeon.flame_blocked(front):
 		_say("The air here hates fire.")

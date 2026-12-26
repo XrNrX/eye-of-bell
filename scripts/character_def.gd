@@ -39,6 +39,7 @@ extends Resource
 @export var ammo_back := 0.0     # ...and the share of missed arrows and stones left on the floor to pick up.
 @export var iron_stomach := false  # Raw and mouldy food never makes them sick (a bite still can).
 @export var no_holy_healing := false  # The Necromancer: a holy spell (SpellDef.holy) neither heals nor blesses them. A resurrection still works.
+@export var of_the_land := false # The Druid: divine magic that is not the Light's: no holy symbol, no praying, no Turn Undead, never shaken.
 @export var counters := false    # The Monk: strikes back at once at the monster in front whose blow he dodged (Party._counter).
 @export var pack_size := 12      # Backpack slots. Under 12 (the Monk: 4) is a light pack: Take all passes them by, and nothing is stowed on them while others have room.
 @export var dodge := 0.0         # Chance (0 to 1) that a monster's landed blow finds nobody there. The dodge perks add to it.

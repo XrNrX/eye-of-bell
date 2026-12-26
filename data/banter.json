@@ -1,5 +1,7 @@
 {
 	"odd_score": {"chance": 1.0, "cooldown": 0, "lines": [
+			{"speaker": "druid", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "Books are dead trees. I was polite."},
+			{"speaker": "druid", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "Cleverer. The moss is not impressed."},
 			{"speaker": "monk", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "More to know. Less to say."},
 			{"speaker": "monk", "about": "self", "urgent": true, "if": {"score": "wisdom"}, "text": "I am wiser. I was quite wise."},
 			{"speaker": "necromancer", "about": "self", "urgent": true, "if": {"score": "strength"}, "text": "I shan't lift. I have people for that."},
@@ -69,6 +71,8 @@
 		"chance": 1.0,
 		"cooldown": 20,
 		"lines": [
+			{"speaker": "druid", "about": "self", "text": "Look what it did to the stone."},
+			{"speaker": "druid", "about": "other", "text": "Look what it did to the stone."},
 			{"speaker": "barbarian", "about": "self", "text": "The wall ate my hit. I'll eat the wall."},
 			{"speaker": "cleric", "actor": "fighter", "always": true, "text": "Some doors open to faith, my son. Not to swinging."},
 			{"speaker": "fighter", "actor": "fighter", "always": true, "with": ["cleric"], "text": "Just do your glowy thing."},
@@ -83,6 +87,7 @@
 		"chance": 1.0,
 		"cooldown": 0,
 		"lines": [
+			{"speaker": "druid", "about": "self", "priority": 1, "text": "Rotten right down. Again. Deeper."},
 			{"speaker": "cleric", "about": "self", "always": true, "text": "It resists. The Light is patient."},
 			{"speaker": "fighter", "always": true, "text": "Again. Faster."}
 		]
@@ -91,6 +96,7 @@
 		"chance": 1.0,
 		"cooldown": 0,
 		"lines": [
+			{"speaker": "druid", "about": "self", "priority": 1, "text": "Grow back. Go on. You're safe."},
 			{"speaker": "cleric", "about": "self", "always": true, "text": "Ashes to ashes. You're welcome."},
 			{"speaker": "fighter", "always": true, "with": ["cleric"], "text": "Told you. Glowy."},
 			{"speaker": "thief", "always": true, "text": "Anything valuable in the ashes?"}
@@ -100,6 +106,9 @@
 		"chance": 0.5,
 		"cooldown": 30,
 		"lines": [
+			{"speaker": "druid", "about": "other", "priority": 1, "if": {"item": "Mouldy Bread"}, "text": "That mould has a name. Spit it out."},
+			{"speaker": "ranger", "about": "other", "with": ["druid"], "priority": 2, "chance": 0.5, "if": {"item": "Mouldy Bread"}, "text": "That's edible.", "reply": [{"speaker": "druid", "text": "That's a friend."}]},
+			{"speaker": "ranger", "about": "self", "with": ["druid"], "priority": 2, "chance": 0.5, "if": {"item": "Mouldy Bread"}, "text": "That's edible.", "reply": [{"speaker": "druid", "text": "That's a friend."}]},
 			{"speaker": "monk", "about": "self", "if": {"item": "Stale Bread"}, "text": "Bread. Enough."},
 			{"speaker": "ranger", "about": "self", "if": {"item": "Mouldy Bread"}, "text": "Mould's just bread trying harder."},
 			{"speaker": "bard", "about": "self", "text": "Stale bread. I'll write feast."},
@@ -111,6 +120,7 @@
 		"chance": 1.0,
 		"cooldown": 6,
 		"lines": [
+			{"speaker": "druid", "about": "other", "text": "Back to the soil, {target}? Not yet."},
 			{"speaker": "monk", "about": "other", "text": "{target} has gone ahead of us."},
 			{"speaker": "necromancer", "about": "other", "text": "I could help {target}. No? Fine."},
 			{"speaker": "ranger", "about": "other", "text": "Cover {target}. Rats come quick."},
@@ -137,6 +147,7 @@
 		"chance": 1.0,
 		"cooldown": 4,
 		"lines": [
+			{"speaker": "druid", "about": "self", "text": "I was good soil. Put me back."},
 			{"speaker": "monk", "about": "self", "text": "I was nearly at peace. Thank you."},
 			{"speaker": "necromancer", "about": "self", "text": "Was I gone? How rude of me."},
 			{"speaker": "ranger", "about": "self", "text": "Lost a day. Who ate my boots?"},
@@ -169,6 +180,7 @@
 		"chance": 1.0,
 		"cooldown": 15,
 		"lines": [
+			{"speaker": "druid", "about": "self", "text": "The land's given all it has."},
 			{"speaker": "monk", "about": "other", "text": "Then rest. The well refills."},
 			{"speaker": "necromancer", "about": "self", "text": "Forgive me. I'm quite used up."},
 			{"speaker": "bard", "about": "self", "text": "Not now. I'm mid-chorus."},
@@ -207,6 +219,7 @@
 		"chance": 1.0,
 		"cooldown": 10,
 		"lines": [
+			{"speaker": "druid", "text": "The moss knew. Nobody asked it."},
 			{"speaker": "bard", "text": "Our hero solves it. That's me."},
 			{"speaker": "cleric", "with": ["bard"], "in_fight": false, "text": "The Light showed the way. Through me.", "reply": [{"speaker": "bard", "text": "Noted. I'm cutting the \"me\"."}]},
 			{"speaker": "barbarian", "text": "It was a door. Why was it a riddle?"},
@@ -222,6 +235,7 @@
 		"chance": 1.0,
 		"cooldown": 10,
 		"lines": [
+			{"speaker": "druid", "text": "Stone breaks. Stone forgives. Mostly."},
 			{"speaker": "bard", "text": "The wall fell. I'll add thunder."},
 			{"speaker": "barbarian", "text": "That wall started it."},
 			{"speaker": "cleric", "text": "Violence. Again."},
@@ -236,6 +250,7 @@
 		"chance": 0.5,
 		"cooldown": 30,
 		"lines": [
+			{"speaker": "druid", "text": "Something here needs composting."},
 			{"speaker": "monk", "text": "Breathe. It will pass."},
 			{"speaker": "necromancer", "text": "Try not to break them. I need them."},
 			{"speaker": "ranger", "text": "Keep low. Let me work."},
@@ -254,6 +269,7 @@
 		"chance": 0.5,
 		"cooldown": 45,
 		"lines": [
+			{"speaker": "druid", "text": "Hush, little ones. They've gone."},
 			{"speaker": "monk", "if": {"fallen": false}, "text": "Still here. All of us. Good."},
 			{"speaker": "thief", "with": ["monk"], "in_fight": false, "text": "Your pack's empty. It hurts me.", "reply": [{"speaker": "monk", "text": "That is your burden, not mine."}]},
 			{"speaker": "bard", "text": "Close. I'll write it closer."},
@@ -391,6 +407,7 @@
 		"chance": 0.8,
 		"cooldown": 20,
 		"lines": [
+			{"speaker": "druid", "text": "Good. The fungus prefers it."},
 			{"speaker": "monk", "text": "The dark was here first. Be polite."},
 			{"speaker": "necromancer", "text": "The dark. How restful."},
 			{"speaker": "ranger", "text": "Eyes adjust. Mostly."},
@@ -421,6 +438,7 @@
 		"chance": 1.0,
 		"cooldown": 0,
 		"lines": [
+			{"speaker": "druid", "priority": -1, "chance": 0.25, "rest": 120, "if": {"monster": "Slime"}, "text": "Even that was a pond once."},
 			{"speaker": "necromancer", "priority": -1, "chance": 0.15, "rest": 90, "if": {"bones": true}, "text": "Oh, that one had lovely bones."},
 			{"speaker": "ranger", "priority": -1, "chance": 0.4, "rest": 90, "if": {"monster": "Plague Rat"}, "text": "That's supper."},
 			{"speaker": "ranger", "priority": -1, "chance": 0.25, "rest": 180, "if": {"monster": "Slime"}, "text": "Tastes of nothing. Filling, though."},
@@ -529,6 +547,28 @@
 			{"speaker": "necromancer", "about": "other", "text": "Wear it. They'd have wanted that."}
 		]
 	},
+	"shapeshift": {
+		"chance": 0.4,
+		"cooldown": 45,
+		"lines": [
+			{"speaker": "druid", "about": "self", "if": {"form": "bear"}, "text": "Better."},
+			{"speaker": "druid", "about": "self", "if": {"form": "wolf"}, "text": "I can smell all of you. Wash."}
+		]
+	},
+	"change_back": {
+		"chance": 0.35,
+		"cooldown": 60,
+		"lines": [
+			{"speaker": "druid", "about": "self", "text": "Fur in my mouth. Every time."}
+		]
+	},
+	"poultice": {
+		"chance": 0.35,
+		"cooldown": 60,
+		"lines": [
+			{"speaker": "druid", "about": "self", "text": "Chew this. Don't ask what's in it."}
+		]
+	},
 	"enchant": {
 		"chance": 0.35,
 		"cooldown": 45,
@@ -629,6 +669,8 @@
 		]
 	},
 	"hero_levelled": {"chance": 1.0, "cooldown": 4, "lines": [
+			{"speaker": "druid", "about": "self", "text": "Deeper roots. Stand back."},
+			{"speaker": "druid", "about": "self", "text": "Grown. Things do, if you let them."},
 			{"speaker": "monk", "about": "self", "text": "Lighter. Somehow there is more of me."},
 			{"speaker": "monk", "about": "self", "text": "A little further. No hurry."},
 			{"speaker": "necromancer", "about": "self", "text": "How kind. I feel almost warm."},

@@ -227,6 +227,34 @@ When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does
 
 - With Full marks a blade can pay for itself (four landed blows give back 4 mana, one more than it cost). As planned, and only at level 17.
 
+## The Druid (C.14)
+
+- A healer in the Cleric's place. Her magic is divine but the land's, not the Light's (`CharacterDef.of_the_land`): no holy symbol, no praying, no Turn Undead, never shaken; the Scroll of Resurrection raises her with half her HP like anyone.
+- **Poultice** (4 mana, one hero): 12 HP over 12 s, plus Wisdom's healing, **on its own track beside a meal**. A second one starts it again. Refused on a hero at full HP, unless Bitter root or Thornskin gives it another use. Not holy, so the Necromancer can have one; a minion cannot. Making camp gives the rest of it at once.
+- **Reclaim** (5 mana): on the corrupted wall in front, exactly what a Bless does (one for a thin wall, two for a thick one); otherwise, in or beside a curse zone, the 20 s pocket in which flames burn. With neither, refused at no cost. No buff.
+- **Bear and Wolf** (3 mana, 30 s): the shape's attack, defence, damage and speed stand in for hers. HP, mana, scores (Strength's damage) and buffs stay; weapon, armour and shield count for nothing.
+
+| Shape | Attack | Defence | Damage | Speed | Also |
+|---|---|---|---|---|---|
+| Bear | 4 | 6 | 3-9 | 2 (1.70 s) | |
+| Wolf | 4 | 3 | 2-6 | 5 (1.25 s) | smells monsters 2 tiles off, no -10 in the dark |
+
+- **They grow:** +1 attack at levels 2, 6, 10...; +1 defence and +1 to both ends of the damage at 4, 8, 12...
+- **In a shape** she has only paws: no casting, items, food, quick slots or changing what she holds (making camp and the Hearth Coal still work). A light in her hand is out, keeps its time and lights again when she changes back. **Change back** is free.
+- She cannot change either way while tentacles hold the party (a shape whose time runs out waits until they let go), or during a rest. Death and a camp end a shape. Shape, poultice and time left are saved.
+
+| Level | Perk | Rule |
+|---|---|---|
+| 3 | Deep roots | Poultices heal half as much again. |
+| 5 | Old growth | A shape lasts twice as long. |
+| 5 | Bitter root | A poultice heals 4 at once, cures sickness and keeps it away for 60 s. |
+| 9 | Thick fur | As a bear, blows on her do a fifth less. |
+| 9 | Long teeth | +15 crit as a wolf (the 40% cap holds). |
+| 13 | Thornskin | A landed blow on a hero wearing a poultice does 4 to the striker, +1 every fourth level above 13. |
+| 13 | Second skin | Changing shape costs no mana and starts no wait. |
+| 17 | Overgrowth | A poultice also goes on the most hurt other hero. |
+| 17 | Wild heart | In a shape, a quarter of the damage she deals heals her, rounded up. |
+
 ## Corpses (C.4)
 
 - A slain skeleton, skeleton guard, zombie, goblin, halberdier, red shaman, horned knight, bone spider or plague rat leaves a corpse on its tile (`MonsterDef.leaves_corpse`) for **45 seconds**. Slimes, the slug, the horror and minions leave none. **Tier 3 and above crumble at once.**

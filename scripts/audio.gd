@@ -51,6 +51,11 @@ const CUES := {
 	"enchant_fire": {"db": -3.0, "pitch": 0.05},
 	"enchant_frost": {"db": -3.0, "pitch": 0.05},
 	"enchant_shock": {"db": -3.0, "pitch": 0.05},
+	"shape_bear": {"db": -3.0, "pitch": 0.05},
+	"shape_wolf": {"db": -3.0, "pitch": 0.05},
+	"change_back": {"db": -3.0, "pitch": 0.05},
+	"poultice": {"db": -3.0, "pitch": 0.05},
+	"reclaim": {"db": -3.0, "pitch": 0.05},
 	"thunder": {"db": -2.0, "pitch": 0.08},
 	"lightning": {"db": 0.0, "pitch": 0.05},  # Chain Lightning: the loudest cast.
 	"door_open": {"db": -3.0},

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/bitter_root.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "bitter_root"
+display_name = "Bitter root"
+level = 5
+text = "A poultice heals 4 at once. No sickness for 60 s."
+placeholder = false
+quote = "If it burns, it's working. Hush."
+effects = {"poultice_cure": 60.0, "poultice_now": 4.0}
+icon = ExtResource("2_icon")

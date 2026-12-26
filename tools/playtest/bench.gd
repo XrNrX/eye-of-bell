@@ -45,8 +45,8 @@ func _init() -> void:
 	var levels := [[1, "skeleton"], [5, "skeleton_guard"], [20, "skeleton_guard"]]
 	print("\n| Front line | Level 1, skeleton | Level 5, guard | Level 20, guard |\n|---|---|---|---|")
 	var swords := ["", "long_sword", "long_sword"]
-	for row in [["fighter", false], ["barbarian", false], ["barbarian", true], ["monk", false], ["spellsword", false], ["spellsword", true]]:
-		var text := "| %s%s |" % [row[0], "" if not row[1] else " raging" if row[0] == "barbarian" else ", blade always on fire (no cost counted)"]
+	for row in [["fighter", false], ["barbarian", false], ["barbarian", true], ["monk", false], ["spellsword", false], ["spellsword", true], ["druid", false], ["druid", true]]:
+		var text := "| %s%s |" % [row[0], "" if not row[1] else " raging" if row[0] == "barbarian" else ", bear (then wolf, damage only)" if row[0] == "druid" else ", blade always on fire (no cost counted)"]
 		for i in 3:
 			for with_perks in [false, true]:
 				var gear := {"hands": [swords[i] if row[0] != "spellsword" or i > 0 else "dagger", "shield" if row[0] == "fighter" else ""], "armour": "" if i == 0 else "leather_armour"}
@@ -54,6 +54,12 @@ func _init() -> void:
 					gear = {"hands": ["", ""], "armour": ""}  # (His counters come on top: they are not measured here.)
 				var m = _dress(0, row[0], levels[i][0], gear, ["intelligence" if row[0] == "spellsword" else "strength", "constitution"], with_perks)
 				var r: float = await _hammer(m, 0, levels[i][1], row[1])
+				if row[0] == "druid" and row[1]:
+					m.shape = load("res://data/spells/wolf_shape.tres")
+					var bite: float = await _hammer(m, 0, levels[i][1], false)
+					m.shape = load("res://data/spells/bear_shape.tres")
+					text += " [wolf %.1f]" % bite
+					r = await _hammer(m, 0, levels[i][1], false)
 				text += (" %d / %.1f" % [_toughness(m, levels[i][1]), r]) if not with_perks else (" (perks %d / %.1f) |" % [_toughness(m, levels[i][1]), r])
 		print(text)
 
@@ -128,6 +134,7 @@ func _dress(slot: int, id: String, level: int, gear: Dictionary, scores: Array, 
 	m.armour = null
 	m.buffs.clear()
 	m.perk_choices.clear()
+	m.shape = null
 	party._set_level(m, level)
 	var points := (level - 1) * Levelling.POINTS_PER_LEVEL
 	m.points = points

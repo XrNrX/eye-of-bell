@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=8 format=3]
+[gd_resource type="Resource" load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/character_def.gd" id="def"]
 [ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="hand"]
@@ -7,13 +7,25 @@
 [ext_resource type="Texture2D" path="res://art/portraits/druid/portrait_dead.png" id="face_dead"]
 [ext_resource type="Resource" path="res://data/items/torch.tres" id="torch"]
 [ext_resource type="Resource" path="res://data/items/candle.tres" id="candle"]
+[ext_resource type="Resource" path="res://data/spells/poultice.tres" id="poultice"]
+[ext_resource type="Resource" path="res://data/spells/reclaim.tres" id="reclaim"]
+[ext_resource type="Resource" path="res://data/spells/bear_shape.tres" id="bear_shape"]
+[ext_resource type="Resource" path="res://data/spells/wolf_shape.tres" id="wolf_shape"]
+[ext_resource type="Resource" path="res://data/perks/deep_roots.tres" id="deep_roots"]
+[ext_resource type="Resource" path="res://data/perks/old_growth.tres" id="old_growth"]
+[ext_resource type="Resource" path="res://data/perks/bitter_root.tres" id="bitter_root"]
+[ext_resource type="Resource" path="res://data/perks/thick_fur.tres" id="thick_fur"]
+[ext_resource type="Resource" path="res://data/perks/long_teeth.tres" id="long_teeth"]
+[ext_resource type="Resource" path="res://data/perks/thornskin.tres" id="thornskin"]
+[ext_resource type="Resource" path="res://data/perks/second_skin.tres" id="second_skin"]
+[ext_resource type="Resource" path="res://data/perks/overgrowth.tres" id="overgrowth"]
+[ext_resource type="Resource" path="res://data/perks/wild_heart.tres" id="wild_heart"]
 
 [resource]
 script = ExtResource("def")
 display_name = "Druid"
 class_id = "druid"
 role = "healer"
-unfinished = true
 hero_name = "Morwen"
 random_names = PackedStringArray("Bramble", "Rowan", "Hazel", "Sedge", "Tamsin", "Bryony", "Yarrow", "Kerensa")
 summary = "Slow, strong cures. Turns bear or wolf."
@@ -47,3 +59,6 @@ gains_second = {}
 gains_fourth = {"defence": 1}
 key_scores = PackedStringArray("wisdom", "strength")
 odd_scores = PackedStringArray("intelligence")
+of_the_land = true
+abilities = Array[Resource]([ExtResource("poultice"), ExtResource("reclaim"), ExtResource("bear_shape"), ExtResource("wolf_shape")])
+perks = Array[Resource]([ExtResource("deep_roots"), ExtResource("old_growth"), ExtResource("bitter_root"), ExtResource("thick_fur"), ExtResource("long_teeth"), ExtResource("thornskin"), ExtResource("second_skin"), ExtResource("overgrowth"), ExtResource("wild_heart")])

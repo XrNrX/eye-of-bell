@@ -67,6 +67,9 @@ const RAGE_FILL := Color("7a2224")                     # Palette blood_500: the 
 const RAGE_LIT := Color("d99a36")                      # ...torch_500 while it burns down, stepping with...
 const RAGE_LIT_DIM := Color("9a5f1c")                  # ...torch_700 (steady with Reduce flashing).
 const MANA_FILL := Color("3d74d6")                     # Mana is blue: the one blue in the game, the user's choice (the art palette has none).
+const PAW := preload("res://art/ui/hand_paw.png")     # A Druid's hands in a shape.
+const SOLID_FX := ["druid_fur", "druid_leaves"]      # Portrait effects drawn as they are, not added like light.
+const SHAPE_WARNS := 5.0                             # Her last seconds as a bear or a wolf: the outline and the count turn red.
 const BUFF_EDGE := Color(0.961, 0.812, 0.502)        # Palette torch_300: the outline on a buffed hero's portrait, 3 px, ...
 const BUFF_EDGE_DIM := Color(0.851, 0.604, 0.212)     # ...stepping to torch_500 and back twice a second (steady torch_300 with Reduce flashing).
 const BUFF_PULSE := 0.45
@@ -196,14 +199,18 @@ func _process(_delta: float) -> void:
 		p.points_mark.visible = m.points > 0
 		_update_equip_hint(m, p, cursor)
 		_show_songs(m, p.song_row)
-		p.buff_ring.visible = not m.buffs.is_empty() or m.raging_left > 0.0 or (party.finale_left > 0.0 and m.is_alive())
+		p.buff_ring.visible = not m.buffs.is_empty() or m.raging_left > 0.0 or m.shape != null or (party.finale_left > 0.0 and m.is_alive())
+		p.shape_label.visible = m.shape != null
+		if m.shape != null:
+			p.shape_label.text = str(ceili(m.shape_left))
+			p.shape_label.modulate = HP_FILL.lightened(0.3) if m.shape_left < SHAPE_WARNS else Color.WHITE
 		if p.buff_ring.visible:
-			if m.raging_left > 0.0:
+			if m.raging_left > 0.0 or (m.shape != null and m.shape_left < SHAPE_WARNS):
 				p.ring_style.border_color = HP_FILL if _pulse_bright() else RAGE_FILL
 			else:
 				p.ring_style.border_color = BUFF_EDGE if _pulse_bright() else BUFF_EDGE_DIM
 		p.shaken.visible = m.shaken_left > 0.0 and m.is_alive()  # A dimmed holy symbol: too shaken to pray.
-		p.food_mark.visible = m.is_alive() and (m.food_left > 0.0 or m.sick_left > 0.0)
+		p.food_mark.visible = m.is_alive() and (m.food_left > 0.0 or m.poultice_left > 0.0 or m.sick_left > 0.0)
 		p.food_mark.color = SICK_TICK if m.sick_left > 0.0 else FOOD_TICK
 	if not revive_pending.is_empty():  # The scroll left its quick slot (or its hero died): drop target mode.
 		var src = party.member(revive_pending.slot)
@@ -341,15 +348,16 @@ func _holy_motes(glow: Control, c: Resource, seconds: float) -> void:
 ## Draw what's in a hand: the item's small icon (with a count for a stack of darts),
 ## or the fist when it's empty.
 func _show_hand(m, i: int, hand: TextureButton) -> void:
-	var stack = m.hands[i]
-	var tex: Texture2D = m.def.hand_icon
+	var stack = m.hands[i] if m.shape == null else null  # (What she holds is out of reach of a Druid's paws.)
+	var tex: Texture2D = m.def.hand_icon if m.shape == null else PAW
 	if stack:
 		tex = stack.def.hud_texture(stack.count)
 	if hand.texture_normal != tex:
 		hand.texture_normal = tex
 	hand.get_child(0).set_count(stack.shown_count() if stack else 0)
 	_show_light(m, stack, hand)
-	_show_enchants(m, stack, hand)
+	if m.enchants.is_empty() or stack != null:
+		_show_enchants(m, stack, hand)
 	match party.action_for(m.slot, i):
 		party.Act.MELEE: hand.tooltip_text = "Attack"
 		party.Act.THROW: hand.tooltip_text = "Throw"
@@ -983,9 +991,9 @@ func _play_portrait_fx(slot: int, effect: String, opts := {}) -> void:
 	fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_MIX if effect in SOLID_FX else CanvasItemMaterial.BLEND_MODE_ADD
 	fx.material = mat
-	var bright: float = opts.get("brightness", 1.0) * (0.65 if Settings.reduce_flashing else 1.0)  # Dimmer, never an alpha fade.
+	var bright: float = opts.get("brightness", 1.0) * (0.65 if Settings.reduce_flashing and not effect in SOLID_FX else 1.0)  # Dimmer, never an alpha fade.
 	fx.modulate = Color(bright, bright, bright, 1.0)
 	var rect: Rect2 = panels[slot].portrait.get_global_rect()
 	var lower: float = 14.0 if effect == "bless" else 0.0  # The ring spreads over the portrait's lower half.
@@ -1449,7 +1457,14 @@ func _make_panel(m) -> Dictionary:
 	shaken.position = Vector2(2, PORTRAIT_SIZE.y - 26)
 	shaken.visible = false
 	shaken.tooltip_text = "Too shaken to pray"
+	var shape_label := _label("", 8)  # A Druid in a shape: the seconds it has left, in the portrait's corner.
+	shape_label.add_theme_color_override("font_outline_color", HP_BACK)
+	shape_label.add_theme_constant_override("outline_size", 3)
+	shape_label.position = Vector2(4, PORTRAIT_SIZE.y - 13)
+	shape_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shape_label.visible = false
 	portrait.add_child(shaken)
+	portrait.add_child(shape_label)
 
 	# Two quick slots (consumables; see quick_slot.gd): made here, added under the bars below.
 	var quick_row := HBoxContainer.new()
@@ -1562,7 +1577,7 @@ func _make_panel(m) -> Dictionary:
 	time_label.visible = false
 	body.add_child(time_label)
 
-	return {"song_row": song_row, "hands_row": hands_row, "quick_row": quick_row, "time_label": time_label, "root": root, "box": box, "name_label": name_label, "scroll_button": scroll_button, "ability_button": ability_button, "portrait": portrait, "buff_ring": buff_ring, "ring_style": ring, "shaken": shaken, "food_mark": food_mark, "hands": hands,
+	return {"song_row": song_row, "hands_row": hands_row, "quick_row": quick_row, "time_label": time_label, "root": root, "box": box, "name_label": name_label, "scroll_button": scroll_button, "ability_button": ability_button, "portrait": portrait, "buff_ring": buff_ring, "ring_style": ring, "shaken": shaken, "shape_label": shape_label, "food_mark": food_mark, "hands": hands,
 		"equip_hint": equip_hint, "level_mark": level_mark, "points_mark": points_mark, "hp_bar": hp_bar, "mana_bar": mana_bar, "mana_fill": mana_bar.get_theme_stylebox("fill"), "quick": quick_slots}
 
 
@@ -1575,7 +1590,7 @@ func _dress_panel(p: Dictionary, m) -> void:
 	p.portrait.tooltip_text = "Raised from the dead: a %s" % m.def.display_name.to_lower() if minion else PORTRAIT_TIP
 	p.name_label.tooltip_text = p.portrait.tooltip_text if minion else "Character sheet (C)"
 	if minion:  # (A hero's are set every frame.)
-		for key in ["song_row", "scroll_button", "ability_button", "equip_hint", "level_mark", "points_mark", "buff_ring", "shaken", "food_mark"]:
+		for key in ["song_row", "scroll_button", "ability_button", "equip_hint", "level_mark", "points_mark", "buff_ring", "shaken", "shape_label", "food_mark"]:
 			p[key].visible = false
 		p.portrait.self_modulate = Color.WHITE
 

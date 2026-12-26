@@ -414,6 +414,45 @@ def enchant_shock():
     return finish(mix(*buzz, (snap, 0.3)), 0.6)
 
 
+def _rustle(sec, seed, lo=900, hi=5200):
+    return swell(tremolo(bandpass(noise(sec, seed), lo, hi), 17, 0.7), sec * 0.3, sec * 0.5)
+
+
+def shape_bear():
+    """PLACEHOLDER: fur coming in, then a deep slow growl."""
+    growl = tremolo(lowpass(osc(glide(96, 58, 0.8, 1.2), 0.8, "saw", vibrato=0.05, vib_rate=20), 700), 19, 0.5)
+    rasp = tremolo(bandpass(noise(0.8, 161), 200, 1200), 19, 0.5)
+    return finish(mix(gain(_rustle(0.35, 160), 0.35), (swell(mix(growl, gain(rasp, 0.4)), 0.1, 0.4), 0.2)), 0.8)
+
+
+def shape_wolf():
+    """PLACEHOLDER: fur coming in, then a short snarl, higher and quicker than the bear's."""
+    snarl = tremolo(bandpass(osc(glide(170, 120, 0.5, 1.2), 0.5, "saw", vibrato=0.06, vib_rate=30), 150, 1900), 31, 0.5)
+    rasp = tremolo(bandpass(noise(0.5, 163), 700, 3200), 31, 0.5)
+    return finish(mix(gain(_rustle(0.3, 162), 0.35), (swell(mix(snarl, gain(rasp, 0.5)), 0.05, 0.3), 0.18)), 0.7)
+
+
+def change_back():
+    """PLACEHOLDER: the fur falling away: a dry rustle and a long breath out."""
+    return finish(mix(_rustle(0.4, 164), (gain(swell(bandpass(noise(0.45, 165), 300, 1300), 0.08, 0.35), 0.6), 0.2)), 0.5)
+
+
+def poultice():
+    """PLACEHOLDER: leaves crushed in a fist and pressed on, wet."""
+    crush = [(gain(_rustle(0.13, 166 + i), 0.8), at) for i, at in enumerate((0.0, 0.14, 0.27))]
+    press = gain(decay(bandpass(noise(0.2, 169), 120, 700), 0.07, attack=0.02), 1.0)
+    return finish(mix(*crush, (press, 0.42)), 0.55)
+
+
+def reclaim():
+    """PLACEHOLDER: roots working into stone: slow creaks, grit falling, a low hum under them."""
+    creaks = [(gain(decay(bandpass(osc(glide(f, f * 1.5, 0.22), 0.22, "saw", vibrato=0.08, vib_rate=37), 250, 1700), 0.12, attack=0.03), 0.5), at)
+              for f, at in ((70, 0.0), (88, 0.24), (62, 0.5))]
+    grit = gain(swell(bandpass(noise(0.9, 170), 1500, 5000), 0.4, 0.4), 0.18)
+    hum = gain(swell(osc(98, 1.0, "sine"), 0.3, 0.5), 0.35)
+    return finish(mix(*creaks, grit, hum), 0.6)
+
+
 def slime_gloop():
     """Slimes about to merge (and merging, played lower): three wet blips sliding down over a low squelch."""
     squelch = gain(decay(lowpass(noise(0.55, 95), 320), 0.2), 0.9)
@@ -570,7 +609,7 @@ SOUNDS = {
     "turn": (turn, None), "bump": (bump, None),
     "door_open": (door_open, None), "door_close": (door_close, None), "door_locked": (door_locked, None),
     "unlock": (unlock, None), "lever": (lever, None), "plate": (plate, None),
-    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "troll_roar": (troll_roar, None), "rage": (rage, None), "song_marching": (song_marching, None), "song_supper": (song_supper, None), "song_patience": (song_patience, None), "song_stop": (song_stop, None), "raise_dead": (raise_dead, None), "life_drain": (life_drain, None), "bone_armour": (bone_armour, None), "enchant_fire": (enchant_fire, None), "enchant_frost": (enchant_frost, None), "enchant_shock": (enchant_shock, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
+    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "troll_roar": (troll_roar, None), "rage": (rage, None), "song_marching": (song_marching, None), "song_supper": (song_supper, None), "song_patience": (song_patience, None), "song_stop": (song_stop, None), "raise_dead": (raise_dead, None), "life_drain": (life_drain, None), "bone_armour": (bone_armour, None), "enchant_fire": (enchant_fire, None), "enchant_frost": (enchant_frost, None), "enchant_shock": (enchant_shock, None), "shape_bear": (shape_bear, None), "shape_wolf": (shape_wolf, None), "change_back": (change_back, None), "poultice": (poultice, None), "reclaim": (reclaim, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
     "pickup": (pickup, None), "drop": (drop, None),
     "swing": (swing, None), "whiff": (whiff, None), "hit": (hit, None), "throw": (throw, None),
     "crit_hit": (crit_hit, None), "crit_hurt": (crit_hurt, None), "fumble": (fumble, None),

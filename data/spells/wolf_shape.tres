@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/spell_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Wolf"
+sound = "shape_wolf"
+mana_cost = 3
+target = 2
+shape = "wolf"
+shape_seconds = 30.0
+shape_attack = 4
+shape_defence = 3
+shape_damage_min = 2
+shape_damage_max = 6
+shape_speed = 5
+shape_tracks = 2
+shape_sees_dark = true

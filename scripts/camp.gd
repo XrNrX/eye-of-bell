@@ -108,6 +108,7 @@ func begin() -> bool:
 			party.heal(m, int(ceil(m.food_left * m.food_rate - 0.001)), "food")
 		m.food_left = 0.0
 		m.food_acc = 0.0
+		party.settle_poultice(m)  # ...and of a poultice...
 		m.spell_wait.clear()      # ...and clears the spell recasts.
 		start_hp[m] = m.hp        # The rest climbs from here (the meal's last healing is already in).
 		start_mana[m] = m.mana

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/overgrowth.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "overgrowth"
+display_name = "Overgrowth"
+level = 17
+text = "A poultice also goes on the most hurt other hero."
+placeholder = false
+quote = "It spreads. Good things do."
+effects = {"poultice_second": 1.0}
+icon = ExtResource("2_icon")

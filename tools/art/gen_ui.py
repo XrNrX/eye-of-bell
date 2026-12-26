@@ -245,6 +245,19 @@ def fist(size, zoom, colour):
     return out
 
 
+def paw(size):
+    """A Druid's hand while she is a bear or a wolf: the PixelLab paw print (pieces/druid_paw.png) as a pale flat silhouette."""
+    src = Image.open(ART_DIR.parent / "tools" / "art" / "pieces" / "druid_paw.png").convert("RGBA")
+    src = src.crop(src.getbbox())
+    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    ox, oy = (size - src.width) // 2, (size - src.height) // 2
+    for y in range(src.height):
+        for x in range(src.width):
+            if src.getpixel((x, y))[3] > 127:
+                out.putpixel((x + ox, y + oy), (*PAL["bone_500"], 255))
+    return out
+
+
 def digit_sheet_native():
     """The stack-count digits at 1:1: Press Start 2P's own 8x8 digits with a 1 px ink outline, in 10x14 cells (the same 100x14
     sheet as before, so scripts/stack_count.gd is unchanged), light stone on ink so they read over any icon."""
@@ -315,6 +328,7 @@ def build(scale=2):
         # The party panel's art is drawn at 1:1, the portraits' own pixel density (see docs/art_style.md); the rest is still 2x.
         save_png(hand_empty(), "ui/hand_sword_small.png", scale=1),
         save_png(fist(40, 1, "stone_700"), "ui/hand_fist.png", scale=1),
+        save_png(paw(40), "ui/hand_paw.png", scale=1),
         save_png(fist(48, 2, "stone_300"), "ui/slot_fist.png", scale=1),
         save_png(bevel_frame(36, True), "ui/quickslot.png", scale=1),
         save_png(bevel_frame(36, False), "ui/quickslot_empty.png", scale=1),

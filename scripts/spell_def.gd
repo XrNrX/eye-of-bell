@@ -47,7 +47,18 @@ enum Target { AHEAD, HERO, PARTY }  # First monster ahead / one hero you pick / 
 @export var uses_corpse := false
 @export var raises_dead := false # ...to raise it as a minion.
 @export var drain_share := 0.0   # AHEAD: the caster is healed this share of the damage (nothing from the undead).
-# Not read by anything yet: built with its class.
-@export var shape := ""          # The Druid's (C.14): the shape it changes the caster into: "bear", "wolf".
+## The Druid's (Party "Shapes and poultices"): the shape it changes the caster into: "bear", "wolf", or "own" to change back...
+@export var shape := ""
+@export var shape_seconds := 0.0 # ...for this long, with these numbers in place of the caster's own at level 1 (they grow with the level).
+@export var shape_attack := 0
+@export var shape_defence := 0
+@export var shape_damage_min := 0
+@export var shape_damage_max := 0
+@export var shape_speed := 0
+@export var shape_tracks := 0    # Smells monsters this many tiles off (as CharacterDef.tracks).
+@export var shape_sees_dark := false  # No penalty to hit in the dark.
+## HERO: this much HP over poultice_seconds, on its own track beside a meal.
+@export var poultice_heal := 0
+@export var poultice_seconds := 0.0
 ## The Spellsword's (Party "The enchanted blade"): what it puts on the weapon in hand: "fire", "frost" or "shock".
 @export var enchantment := ""

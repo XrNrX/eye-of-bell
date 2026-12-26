@@ -128,7 +128,7 @@ def build(scale=None):
     # The bear trap's snap: rusted iron jaws, sparks and a spatter (drawn normally in the game, not added).
     # slime_merge: touching swarm slimes gathering into one (green motes in, a gloopy splat out; slime_swarm.gd), drawn normally.
     # hit_fx: what a monster's landed blow leaves across the view (MonsterDef.hit_effect; hit_overlay.gd), drawn normally.
-    for spell in ("gas", "fireball", "magic_missile", "heal", "bless", "shield", "resurrection", "hold_monster", "bear_trap", "hit_fx", "light", "curse", "oil", "cooking", "shaman", "web", "lightning", "slime_merge", "necromancer", "bone_armour", "enchant"):
+    for spell in ("gas", "fireball", "magic_missile", "heal", "bless", "shield", "resurrection", "hold_monster", "bear_trap", "hit_fx", "light", "curse", "oil", "cooking", "shaman", "web", "lightning", "slime_merge", "necromancer", "bone_armour", "enchant", "druid_fur", "druid_leaves"):
         for name in ("cast", "projectile", "impact", "burst", "ring", "flash", "column", "portrait", "portrait_large",
                      "bind", "held", "shatter", "snap", "skeleton_claws", "guard_axe", "slime_splat", "acid_splat", "rat_bite", "horror_lash", "shaman_bolt", "bolt", "flame", "haze", "flames", "fog", "wisp", "cloud", "sizzle", "merge", "raise", "shards",
                      "fire", "frost", "shock", "fire_hit", "frost_hit", "shock_hit"):
