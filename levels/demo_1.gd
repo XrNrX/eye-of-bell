@@ -246,6 +246,30 @@ const ITEMS := [
 	{"cell": Vector2i(29, 4), "def": "res://data/items/arrow.tres", "count": 6},  # 18
 	{"cell": Vector2i(26, 5), "def": "res://data/items/healing_potion.tres"},  # a+c
 	{"cell": Vector2i(13, 1), "def": "res://data/items/torch.tres"},  # a+c
+	# Arms and armour for every class (gear plan step 6); a class's own items lie in the vault rooms, one a role.
+	{"cell": Vector2i(2, 13), "def": "res://data/items/leather_cap.tres"},  # 11
+	{"cell": Vector2i(7, 10), "def": "res://data/items/buckler.tres"},  # 13
+	{"cell": Vector2i(1, 4), "def": "res://data/items/hood.tres"},  # 9
+	{"cell": Vector2i(4, 32), "def": "res://data/items/rapier.tres"},  # 17
+	{"cell": Vector2i(11, 32), "def": "res://data/items/crossbow.tres"},  # 15
+	{"cell": Vector2i(10, 33), "def": "res://data/items/bolt.tres", "count": 10},  # 15
+	{"cell": Vector2i(11, 19), "def": "res://data/items/throwing_axe.tres", "count": 2},  # 7
+	{"cell": Vector2i(15, 33), "def": "res://data/items/bolt.tres", "count": 8},  # r28
+	{"cell": Vector2i(19, 33), "def": "res://data/items/spear.tres"},  # 14
+	{"cell": Vector2i(29, 32), "def": "res://data/items/chainmail.tres"},  # 16
+	{"cell": Vector2i(30, 19), "def": "res://data/items/greatsword.tres", "suits": ["greatsword", "quarterstaff", "rapier"]},  # 8
+	{"cell": Vector2i(31, 20), "def": "res://data/items/bolt.tres", "count": 8},  # 8
+	{"cell": Vector2i(28, 13), "def": "res://data/items/iron_helm.tres"},  # 6
+	{"cell": Vector2i(11, 13), "def": "res://data/items/studded_leather.tres"},  # 5
+	{"cell": Vector2i(12, 14), "def": "res://data/items/quarterstaff.tres", "suits": ["quarterstaff"]},  # 5
+	{"cell": Vector2i(12, 4), "def": "res://data/items/great_axe.tres", "suits": ["great_axe"]},  # 10
+	{"cell": Vector2i(25, 14), "def": "res://data/items/warded_robes.tres"},  # 2
+	{"cell": Vector2i(32, 3), "def": "res://data/items/tower_shield.tres"},  # 18
+	{"cell": Vector2i(23, 2), "def": "res://data/items/plate_armour.tres"},  # 19
+	{"cell": Vector2i(17, 14), "def": "res://data/items/captains_shield.tres", "suits": "front"},  # 1
+	{"cell": Vector2i(25, 16), "def": "res://data/items/blessed_censer.tres", "suits": "healer"},  # 2
+	{"cell": Vector2i(25, 22), "def": "res://data/items/shadow_cloak.tres", "suits": "sneak"},  # 4
+	{"cell": Vector2i(17, 19), "def": "res://data/items/wizards_staff.tres", "suits": "caster"},  # 3
 ]
 
 # Monsters by room, weak near the start and tougher toward the stairs, the Cursed Warden last.

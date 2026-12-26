@@ -290,6 +290,19 @@ Damage a second against a guard at levels 10 to 20, all perks (`bench.gd -- high
 - **Barbarian with Paladin in the last zone**: 34% lowest HP, 1.5 deaths. One Lay on Hands cannot keep up with a hero who drinks nothing.
 - **The Thief from level 13** in parties that kill quickly: 3 to 20% of the damage. Already noted under section 3's sneak table.
 
+**The new gear on floor 1** (gear plan step 6, 26 Dec 2026): 20 runs a party by the code player, before and after it was placed. All 120 runs
+reached the stairs. Nothing here called for a change of numbers.
+
+| Party | Fighting | Waiting to heal | Lowest HP | Potions a run | Heroes lost in 20 runs |
+|---|---|---|---|---|---|
+| Ready-made four | 143 s to 139 s | 8 s to 12 s | 60% to 63% | 0.3 to 0.4 | 1 to 0 |
+| Barbarian, Necromancer | 143 s to 137 s | 12 s to 5 s | 59% to 64% | 0.6 to 0.1 | 0 to 0 |
+| Monk, Druid, Ranger, Spellsword | 137 s to 137 s | 8 s to 16 s | 65% to 66% | 0.6 to 0.5 | 0 to 1 |
+
+The Fighter gains most: 32 HP lost a run before, 22 after (Captain's Shield, Chainmail, Iron Helm). The code player does not use everything: it
+never took up the spear in the middle row, the rapier, the tower shield or the Wizard's Staff, and only its front-line hero swings the war hammer, so
+a party with a Monk rarely opened the secret closet (any other class can). The Demo Level and later floors have not been measured with the gear.
+
 Every party of the 81 has something to say at each moment that matters (`tests/banter_test.gd`); in play 26 to 37 lines a run of floor 1. The
 longest silences (up to 6 minutes) are the code player standing still while mana comes back. The Vow was broken for 1 s a run on floor 1 and
 half a minute in the Gauntlet.

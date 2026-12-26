@@ -182,9 +182,10 @@ const LEVERS := [
 # scripts/item_def.gd). dungeon_builder.gd owns their sprites and run-time state
 # (picked up / dropped); this is just the starting layout. Optional "count": a stack. A weapon, book, symbol or charm may have a
 # "quality" ("rusted", "fine", "enchanted"; none is Plain), an "effect" (enchanted: "burning", "keen", "chilling", "thirsty"; a book or
-# symbol "thrifty"; a charm "keen") and a "curse" ("baleful", "grasping", "stifling"): scripts/quality.gd. "suits": true swaps the "def" for
-# the book, symbol or charm this party has most use for, or leaves nothing (Party.suited_item).
-# This floor's nine weapons: three Rusted, three Plain, two Fine, one Enchanted, none cursed; and one Fine thing for a caster or the Monk.
+# symbol "thrifty"; a charm "keen") and a "curse" ("baleful", "grasping", "stifling"): scripts/quality.gd. "suits" swaps the "def" for
+# something this party can use, or leaves nothing (Party.suited_gear): true is a book, symbol or charm, a role ("front", "healer", "sneak",
+# "caster") that hero's own class item, a list of item names the first of them anybody can use.
+# This floor's fourteen weapons: four Rusted, six Plain, three Fine, one Enchanted, none cursed; and one Fine thing for a caster or the Monk.
 const ITEMS := [
 	{"cell": Vector2i(6, 10), "def": "res://data/items/short_sword.tres", "quality": "rusted"},  # In front of the start.
 	{"cell": Vector2i(6, 11), "def": "res://data/items/leather_armour.tres"},
@@ -237,6 +238,28 @@ const ITEMS := [
 	{"cell": Vector2i(16, 3), "def": "res://data/items/scroll.tres"},
 	{"cell": Vector2i(16, 3), "def": "res://data/items/dried_meat.tres", "count": 2},
 	{"cell": Vector2i(2, 3), "def": "res://data/items/leather_armour.tres"},
+	# Arms and armour for every class (gear plan step 6). A "suits" entry turns into what this party can use.
+	{"cell": Vector2i(9, 9), "def": "res://data/items/leather_cap.tres"},  # Room 5.
+	{"cell": Vector2i(8, 10), "def": "res://data/items/quarterstaff.tres", "suits": ["quarterstaff"]},  # Room 5: for a Mage, Druid or Necromancer, else nothing.
+	{"cell": Vector2i(13, 11), "def": "res://data/items/spear.tres", "quality": "rusted"},  # Room 3, the armoury.
+	{"cell": Vector2i(16, 11), "def": "res://data/items/buckler.tres"},
+	{"cell": Vector2i(18, 8), "def": "res://data/items/studded_leather.tres"},  # Room 2.
+	{"cell": Vector2i(20, 9), "def": "res://data/items/throwing_axe.tres", "count": 2},
+	{"cell": Vector2i(18, 4), "def": "res://data/items/warded_robes.tres"},  # Room 7.
+	{"cell": Vector2i(18, 5), "def": "res://data/items/rapier.tres", "quality": "fine"},
+	{"cell": Vector2i(18, 1), "def": "res://data/items/tower_shield.tres"},  # The closet behind the plain door.
+	{"cell": Vector2i(8, 16), "def": "res://data/items/hood.tres"},  # The cave: it helps in the dark.
+	{"cell": Vector2i(13, 17), "def": "res://data/items/crossbow.tres"},  # Room 4, with its bolts.
+	{"cell": Vector2i(12, 17), "def": "res://data/items/bolt.tres", "count": 10},
+	{"cell": Vector2i(18, 17), "def": "res://data/items/bolt.tres", "count": 8},  # The east corridor.
+	{"cell": Vector2i(14, 19), "def": "res://data/items/iron_helm.tres"},  # Where the Horned Knight stands.
+	{"cell": Vector2i(17, 20), "def": "res://data/items/chainmail.tres"},  # Room 6.
+	{"cell": Vector2i(18, 20), "def": "res://data/items/greatsword.tres", "suits": ["greatsword", "quarterstaff", "rapier"]},  # The big weapon, or the nearest this party can use.
+	# One item for each hero's own class, by role, in the four places that take some finding (the def is the ready-made party's).
+	{"cell": Vector2i(2, 3), "def": "res://data/items/captains_shield.tres", "suits": "front"},  # The secret closet.
+	{"cell": Vector2i(16, 3), "def": "res://data/items/blessed_censer.tres", "suits": "healer"},  # Behind the thick corrupted wall.
+	{"cell": Vector2i(20, 1), "def": "res://data/items/shadow_cloak.tres", "suits": "sneak"},  # The locked closet.
+	{"cell": Vector2i(8, 19), "def": "res://data/items/wizards_staff.tres", "suits": "caster"},  # The back of the cave.
 	# Food: scavenged rations (heal slowly; the mouldy bread is a gamble).
 	{"cell": Vector2i(6, 9), "def": "res://data/items/stale_bread.tres"},  # Near the start.
 	{"cell": Vector2i(10, 11), "def": "res://data/items/withered_apple.tres"},  # Room 5.

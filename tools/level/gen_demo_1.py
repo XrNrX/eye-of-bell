@@ -11,6 +11,7 @@ Rooms are named by the numbers (and letters) printed on the map. Distance from t
 fodder near the start, elites in the middle, the Cursed Warden guarding the stairs, loot to match (docs/design/expansion_design.md section 2).
 """
 import json
+import json
 import random
 import sys
 from collections import deque
@@ -327,6 +328,35 @@ def place_beside(next_to, item, in_room=None):
 place_beside("bow", "quiver")         # Room 15.
 place_beside("long_sword", "shield")  # Room 17: a shield for the Fighter (only he can hold one).
 place_beside("dagger", "scroll_holy_light", "7")  # Room 7, where the skeletons are: a Scroll of Holy Light.
+# Arms and armour for every class (gear plan step 6), on squares chosen once: (row, col), room, item and extras. "suits" turns into what the party can
+# use (Party.suited_gear); a class's own items lie in the four vault rooms, one a role.
+GEAR = [
+    ((13, 2), "11", "leather_cap", {}),
+    ((10, 7), "13", "buckler", {}),
+    ((4, 1), "9", "hood", {}),
+    ((32, 4), "17", "rapier", {}),
+    ((32, 11), "15", "crossbow", {}),
+    ((33, 10), "15", "bolt", {'count': 10}),
+    ((19, 11), "7", "throwing_axe", {'count': 2}),
+    ((33, 15), "r28", "bolt", {'count': 8}),
+    ((33, 19), "14", "spear", {}),
+    ((32, 29), "16", "chainmail", {}),
+    ((19, 30), "8", "greatsword", {'suits': ['greatsword', 'quarterstaff', 'rapier']}),
+    ((20, 31), "8", "bolt", {'count': 8}),
+    ((13, 28), "6", "iron_helm", {}),
+    ((13, 11), "5", "studded_leather", {}),
+    ((14, 12), "5", "quarterstaff", {'suits': ['quarterstaff']}),
+    ((4, 12), "10", "great_axe", {'suits': ['great_axe']}),
+    ((14, 25), "2", "warded_robes", {}),
+    ((3, 32), "18", "tower_shield", {}),
+    ((2, 23), "19", "plate_armour", {}),
+    ((14, 17), "1", "captains_shield", {'suits': 'front'}),
+    ((16, 25), "2", "blessed_censer", {'suits': 'healer'}),
+    ((22, 25), "4", "shadow_cloak", {'suits': 'sneak'}),
+    ((19, 17), "3", "wizards_staff", {'suits': 'caster'}),
+]
+for spot, name, item, more in GEAR:
+    ITEM_LIST.append({"cell": spot, "def": ITM % item, "room": name, **more})
 # Keys: link each to a locked door (the editor's "opens"): the stairs door and the vault door; the spare opens the stairs door too.
 _keys = [e for e in ITEM_LIST if e["def"].endswith("/key.tres")]
 _link = {"16": (2, 13), "9": (24, 17), "1": (2, 13)}
@@ -498,6 +528,8 @@ def write():
             extra += ", \"count\": %d" % e["count"]
         if "opens" in e:
             extra += ", \"opens\": %s" % v2(e["opens"])
+        if "suits" in e:
+            extra += ", \"suits\": %s" % json.dumps(e["suits"])
         w("\t{\"cell\": %s, \"def\": \"%s\"%s},  # %s" % (v2(e["cell"]), e["def"], extra, e["room"]))
     w("]")
     w("")

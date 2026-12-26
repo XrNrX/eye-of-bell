@@ -9,7 +9,7 @@ See the "Critical hits and fails" and "Hits from behind and the sides" sections.
 ## Equipment rules
 
 - **Mages can't wear armour, only robes. This is intentional.** It is set per item with `ItemDef.cant_use` (a list of class ids): Leather Armour lists "mage", so any armour added later must list it too unless it is cloth made for casters. **The Wool Robes** (`data/items/threadbare_robes.tres`, found in room 5 on floor 1: +1 defence, a light armour against the leather's +3) list "fighter" and "thief" instead, so the Mage and the Cleric may wear them and the fighters may not. The inventory slots and portrait-click equipping both refuse with "The mage can't wear that." (and likewise for the fighter and the robes.)
-- **Armour, light to heavy** (first-try numbers; the last four lie in the test room only so far). Being slower (`ItemDef.wait_more`, `Party.burden`) makes every wait of the wearer longer: blows, shots, throws and spells.
+- **Armour, light to heavy** (first-try numbers; see "Where the gear lies"). Being slower (`ItemDef.wait_more`, `Party.burden`) makes every wait of the wearer longer: blows, shots, throws and spells.
 
 | Armour | Defence | Who | |
 |---|---|---|---|
@@ -20,7 +20,7 @@ See the "Critical hits and fails" and "Hits from behind and the sides" sections.
 | Chainmail | +5 | Fighter, Barbarian, Paladin, Cleric | Acts 5% slower |
 | Plate Armour | +6 | Fighter, Paladin | Acts 15% slower |
 
-- **Shared weapons** (gear plan step 5; first-try numbers, in the test room only so far). A two-handed weapon needs the other hand empty (no shield, torch or quiver) and either hand's button swings it.
+- **Shared weapons** (gear plan step 5; first-try numbers). A two-handed weapon needs the other hand empty (no shield, torch or quiver) and either hand's button swings it.
 
 | Weapon | Damage | Who | |
 |---|---|---|---|
@@ -32,7 +32,9 @@ See the "Critical hits and fails" and "Hits from behind and the sides" sections.
 | Crossbow | shot 7-14, +2 attack | Fighter, Paladin, Cleric, Thief, Ranger, Bard, Spellsword | Bolts from the pack; 50% slower |
 | Quarterstaff | 2-6 | Mage, Druid, Necromancer | Strikes from the middle row too |
 
-- **The head** (its own slot; none lies on a level yet): Leather Cap +1 (whoever may wear leather), Iron Helm +2 (Fighter, Barbarian, Paladin) and the Hood, +0, for anyone, the Monk too: fighting in the dark costs its wearer 5 points of aim, not 10 (`dark_aim`).
+- **Shields** are held in a hand: the Buckler +1 (Thief, Ranger, Bard), the Shield +2 (Fighter, Paladin) and the Tower Shield +3 (the same two; everything they do takes 10% longer, on top of any plate).
+- **Where the gear lies** (gear plan step 6). Floor 1 and the Demo Level have the shared arms, armour and helmets lying in the open; Plate Armour and the Great Axe are on the Demo Level only. Some tiles depend on the party (`"suits"` on a level's `ITEMS` entry, `Party.suited_gear`), so nobody finds a big weapon no one can lift. Each level also keeps **one class item for each of the four heroes**: on floor 1 behind the cracked wall (front), the thick corrupted wall (healer), the locked closet (sneak) and the back of the cave (caster); on the Demo Level in the four locked vault rooms.
+- **The head** (its own slot): Leather Cap +1 (whoever may wear leather), Iron Helm +2 (Fighter, Barbarian, Paladin) and the Hood, +0, for anyone, the Monk too: fighting in the dark costs its wearer 5 points of aim, not 10 (`dark_aim`).
 - Shift-click on armour on the floor leaves alone anyone who wears a class item (Bearskin, Shadow Cloak) or Warded Robes.
 - **Only a caster holds a spellbook or holy symbol.** A FOCUS goes in a hand only if its `magic` matches the hero's `CharacterDef.magic` (the spellbook the Mage, the holy symbol the Cleric; `Party.can_equip`). The Fighter and the Thief can carry one in a backpack but not hold it: "Brannoc can't make use of the spellbook." The inventory hands, the party panel's hands and the loot pop-up ("can't use") all follow it.
 - Armour or a weapon on the cursor, clicked onto a portrait, equips it (armour slot, or the main hand). Shift-click on floor armour equips it on the hero who gains the most defence.
@@ -305,7 +307,7 @@ When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does
 
 ## Class items
 
-Strong finds, one kind for each class; nobody else can use them (`cant_use`). First-try numbers. What one gives is `ItemDef.gives`: the same keys as a perk's effects, added to the hero's perks while it is held or worn (`Party.gear_value`, inside `perk_value`). Two of the same count once. All twelve exist, in the test room only so far; the Bard's plain lute is starting gear.
+Strong finds, one kind for each class; nobody else can use them (`cant_use`). First-try numbers. What one gives is `ItemDef.gives`: the same keys as a perk's effects, added to the hero's perks while it is held or worn (`Party.gear_value`, inside `perk_value`). Two of the same count once. All twelve exist and are placed by who is in the party ("Where the gear lies" above); the Bard's plain lute is starting gear.
 
 | Item | For | What it does |
 |---|---|---|

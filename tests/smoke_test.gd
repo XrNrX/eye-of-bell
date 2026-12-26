@@ -139,6 +139,7 @@ func _init() -> void:
 	_check_armour()
 	await _check_head()
 	await _check_shared_weapons()
+	_check_placed_gear()
 	await _check_ranger()
 	await _check_necromancer()
 	await _check_monk()
@@ -5983,7 +5984,7 @@ func _check_quality() -> void:
 		if d.type == Q.WEAPON and d.max_stack <= 1:
 			count[d.quality] += 1
 		cursed += 1 if d.curse != "" else 0
-	check("quality: floor 1 has 3 Rusted, 3 Plain, 2 Fine, 1 Enchanted and nothing cursed %s" % count, count == {"rusted": 3, "": 3, "fine": 2, "enchanted": 1} and cursed == 0)
+	check("quality: floor 1 has 4 Rusted, 6 Plain, 3 Fine, 1 Enchanted and nothing cursed %s" % count, count == {"rusted": 4, "": 6, "fine": 3, "enchanted": 1} and cursed == 0)
 	mage.hands = [ItemStack.of(load("res://data/items/spellbook.tres"), 1), null]
 	check("quality: the class item is for the caster or Monk with the poorest one", party.suited_item() in [load("res://data/items/spellbook.tres"), load("res://data/items/holy_symbol.tres")])
 	mage.hands[0] = ItemStack.of(item.call("spellbook", "fine"), 1)
@@ -6035,6 +6036,56 @@ func _check_armour() -> void:
 
 
 ## The shared weapons: reach, two hands, the sweep, the crossbow.
+func _check_placed_gear() -> void:
+	var item := func(n: String) -> Resource: return load("res://data/items/%s.tres" % n)
+	var m = party.member(0)
+	var was := [m.def, m.hands, m.armour]
+	m.def = load("res://data/party/fighter.tres")
+	m.armour = null
+	m.hands = [null, ItemStack.of(item.call("shield"), 1)]
+	var plain: int = party.stats(m).defence
+	check("shields: a plain one slows nobody", party.burden(m) == 1.0)
+	m.hands[1] = ItemStack.of(item.call("tower_shield"), 1)
+	check("tower shield: one more defence than the Shield, and 10% slower", party.stats(m).defence == plain + 1 and is_equal_approx(party.burden(m), 1.1))
+	m.armour = ItemStack.of(item.call("plate_armour"), 1)
+	check("tower shield: its weight comes on top of the plate's", is_equal_approx(party.burden(m), 1.25))
+	m.def = load("res://data/party/ranger.tres")
+	m.armour = null
+	m.hands = [null, null]
+	var bare: int = party.stats(m).defence
+	m.hands[1] = ItemStack.of(item.call("buckler"), 1)
+	check("buckler: +1 defence for the Ranger, and no slower", party.stats(m).defence == bare + 1 and party.burden(m) == 1.0)
+	# What a "suits" entry turns into.
+	var wrong := []
+	for def in load("res://data/classes.tres").classes:
+		m.def = def
+		var got: Resource = party.suited_gear(def.role)
+		if got == null or not party.can_equip(m, got) or got.gives.is_empty():
+			if not party.members.any(func(o): return o != m and o.def.role == def.role):
+				wrong.append(def.class_id)
+	check("suits: a role gives the item of that hero's own class %s" % [wrong], wrong.is_empty())
+	m.def = load("res://data/party/barbarian.tres")
+	check("suits: the first of a list that anybody can use", party.suited_gear(["great_axe", "spear"]) == item.call("great_axe"))
+	var all: Array = party.members.map(func(o): return o.def)
+	for o in party.members:
+		o.def = load("res://data/party/monk.tres")
+	check("suits: nothing when nobody can use any, or nobody has the role", party.suited_gear(["great_axe", "spear"]) == null and party.suited_gear("caster") == null)
+	for i in all.size():
+		party.members[i].def = all[i]
+	m.def = was[0]
+	m.hands = was[1]
+	m.armour = was[2]
+	# Where it all lies: on open floor, and every class finds its own.
+	for path in ["res://levels/floor_1.gd", "res://levels/demo_1.gd"]:
+		var level: Dictionary = load(path).get_script_constant_map()
+		var names: Array = level.ITEMS.map(func(e): return str(e.def).get_file().get_basename())
+		check("gear: %s has the shared arms and armour, all of it on open floor" % path.get_file(), ["spear", "greatsword", "rapier", "throwing_axe", "crossbow", "bolt", "quarterstaff",
+				"buckler", "tower_shield", "leather_cap", "iron_helm", "hood", "studded_leather", "chainmail", "warded_robes"].all(func(n): return n in names)
+				and level.ITEMS.all(func(e): return level.MAP[e.cell.y][e.cell.x] == 0))
+		check("gear: %s keeps a class item for each of the four roles" % path.get_file(),
+				["front", "healer", "sneak", "caster"].all(func(r): return level.ITEMS.filter(func(e): return e.get("suits") is String and e.suits == r).size() == 1))
+
+
 func _check_shared_weapons() -> void:
 	_rest_everyone()
 	dungeon.clear_monsters()
