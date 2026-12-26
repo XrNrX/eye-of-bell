@@ -41,12 +41,16 @@ const TEXT_X := 86.0
 const ARROW_SIZE := Vector2(18, 14)
 const CLASS_WIDTH := 92.0
 const KIT_SIZE := 24.0
+const HINT := "Click a hero to change them. Drag one onto another to swap places."
 const DRAG_THRESHOLD := 4.0
 const UNFINISHED := Color(0.32, 0.32, 0.36)  # The portrait of a class that cannot be played yet.
 const HOVER := Color(1.15, 1.13, 1.08)
 
 var defs: Array[Resource] = []
 var scores: Array[Dictionary] = []  # By hero_index: their six ability scores (the class's, or rolled).
+var sheets := {}                 # "hero_index/class id" -> their rolls and points (Levelling.new_sheet), kept while the screen is open.
+var hint_label: Label
+var warned := false              # PLAY has said that points are left to add: the next press goes.
 var names: Array[String] = []    # By hero_index: the name given, "" for their own.
 var looks: Array[int] = []       # By hero_index: which portrait (portraits.gd).
 var editor: Control              # The hero editor, hidden until a card is clicked.
@@ -77,7 +81,7 @@ func _ready() -> void:
 	_label("THE PARTY", Vector2(0, 10), 640, TORCH_300, 16, HORIZONTAL_ALIGNMENT_CENTER, self)
 	_label("FRONT ROW", Vector2(0, 34), 640, STONE_100, 8, HORIZONTAL_ALIGNMENT_CENTER, self)
 	_label("BACK ROW", Vector2(0, 166), 640, STONE_100, 8, HORIZONTAL_ALIGNMENT_CENTER, self)
-	_label("Click a hero to change them. Drag one onto another to swap places.", Vector2(0, 298), 640, BONE_300, 8, HORIZONTAL_ALIGNMENT_CENTER, self)
+	hint_label = _label(HINT, Vector2(0, 298), 640, BONE_300, 8, HORIZONTAL_ALIGNMENT_CENTER, self)
 	back_button = _button("BACK", Rect2(12, 314, 120, 34), _back)
 	play_button = _button("PLAY", Rect2(220, 314, 200, 34), _play)
 	_rebuild_cards()
@@ -115,11 +119,43 @@ func swap(a: int, b: int) -> void:
 ## The next or last class of this hero's role, with its own name, portrait and scores.
 func step_class(hero: int, by: int) -> void:
 	defs[hero] = ClassList.step(defs[hero], by)
-	scores[hero] = Levelling.class_scores(defs[hero])
+	scores[hero] = Levelling.sheet_scores(sheet_of(hero)) if sheets.has(_sheet_key(hero)) else Levelling.class_scores(defs[hero])
 	names[hero] = ""
 	looks[hero] = 0
 	_rebuild_cards()
 	_sound("ui_click")
+
+
+func _sheet_key(hero: int) -> String:
+	return "%d/%s" % [hero, defs[hero].class_id]
+
+
+## This hero's rolls and points as the class they have now. Another class has its own, and coming back finds the old ones.
+func sheet_of(hero: int) -> Dictionary:
+	if not sheets.has(_sheet_key(hero)):
+		sheets[_sheet_key(hero)] = Levelling.new_sheet(scores[hero])
+	return sheets[_sheet_key(hero)]
+
+
+func _name_of(hero: int) -> String:
+	return names[hero] if names[hero] != "" else defs[hero].hero_name
+
+
+## What stands in PLAY's way: [the line, whether a second press goes anyway], or [] for nothing.
+func _not_ready() -> Array:
+	for hero in formation:
+		if Levelling.roll_refusal(defs[hero], scores[hero]) != "":
+			return ["%s needs %s %d or more." % [_name_of(hero), Levelling.SCORE_NAMES[Levelling.needed_score(defs[hero])], Levelling.KEY_SCORE_MIN], false]
+	for hero in formation:
+		var left := Levelling.points_left(sheet_of(hero))
+		if left > 0:
+			return ["%s has %d %s to add. PLAY again to go without." % [_name_of(hero), left, "point" if left == 1 else "points"], true]
+	return []
+
+
+func _hint(text: String, warning := false) -> void:
+	hint_label.text = text
+	hint_label.add_theme_color_override("font_color", TORCH_300 if warning else BONE_300)
 
 
 ## Open the hero standing in this position in the editor.
@@ -128,7 +164,7 @@ func edit(pos: int) -> void:
 	_sound("ui_click")
 	for b in [play_button, back_button]:
 		b.focus_mode = Control.FOCUS_NONE  # The keyboard belongs to the window.
-	editor.open(defs[editing], scores[editing], names[editing], looks[editing])
+	editor.open(defs[editing], sheet_of(editing), names[editing], looks[editing])
 
 
 func _on_editor_closed() -> void:
@@ -149,6 +185,12 @@ func _unfinished() -> bool:
 
 func _play() -> void:
 	if _unfinished():
+		return
+	var why := _not_ready()
+	if not why.is_empty() and not (why[1] and warned):
+		_hint(why[0], true)
+		warned = why[1]
+		_sound("ui_click")
 		return
 	PartySetup.clear()
 	PartySetup.formation = formation.duplicate()
@@ -255,6 +297,8 @@ func _rebuild_cards() -> void:
 		add_child(card)
 		move_child(card, back_button.get_index())  # Under the drag's outline and picture.
 		cards.append(card)
+	warned = false
+	_hint(HINT)
 	play_button.disabled = _unfinished()
 	play_button.tooltip_text = "A hero of an unfinished class is in the party." if play_button.disabled else ""
 

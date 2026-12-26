@@ -1,10 +1,11 @@
 extends Control
 ## THE HERO EDITOR (roadmap 8b.3): a window over the party screen for one hero: their name (typed, or RANDOM
 ## from the class's list; left empty, the hero's own), their portrait (the arrows step through the class's) and their six ability scores.
-## ROLL throws all six again (4d6,
-## the lowest die dropped) as often as the player likes; RESET puts the ready-made scores back; DONE (or Escape) closes it. Beside
-## the scores stand the numbers they give, each with its change from the ready-made hero. A roll the class cannot use is refused
-## with a line and the scores stay as they were. The class is chosen on the card.
+## Each score has its own ROLL (4d6, the lowest die dropped) and one more, AGAIN, whose result stands. With all six rolled there
+## are 5 points to add with - and +, none over 18. RESET puts the ready-made scores back but gives no rolls back; TAKE BACK undoes
+## it. DONE (or Escape) closes it. Beside the scores stand the numbers they give, each with its change from the ready-made hero.
+## What has been rolled and added is the hero's sheet (Levelling.new_sheet), which the party screen keeps, so closing the window
+## or changing class and back gives no new rolls. The class is chosen on the card.
 ## Rules: docs/combat_design.md "The party screen: rolled scores".
 
 signal closed
@@ -27,10 +28,10 @@ const TORCH_300 := Color("f5cf80")
 const BETTER := Color("86a672")  # Palette slime_300, as on the character sheet.
 const WORSE := Color("a8673a")   # Palette rust_300.
 
-const WINDOW := Rect2(44, 26, 552, 308)
+const WINDOW := Rect2(16, 26, 608, 308)
 const LEFT_X := 24.0
-const SCORES_X := 176.0
-const NUMBERS_X := 384.0
+const SCORES_X := 168.0
+const NUMBERS_X := 442.0
 const ROWS_Y := 48.0
 const ROW := 26.0
 const SAMPLE_DEFENCE := 2       # "To hit" is against a skeleton, as on the points page.
@@ -39,8 +40,10 @@ const TUMBLE_STEP := 0.05
 
 var dice := RandomNumberGenerator.new()  # Its own, so a roll never moves the combat dice.
 var def: Resource
+var sheet := {}          # Their rolls and added points (Levelling.new_sheet): the party screen's own, changed in place.
 var scores := {}         # What this hero has now: score -> value.
-var rolled := {}         # The roll the tumble is about to land on.
+var rolling := ""        # The score whose numbers are tumbling...
+var landing := 0         # ...and what it is about to land on.
 var tumble_left := 0.0
 var step_left := 0.0
 
@@ -53,10 +56,10 @@ var random_button: Button
 var look_buttons: Array[Button] = []
 var look_label: Label
 var class_label: Label
-var score_rows := {}     # score -> {"marker", "value", "change"}
+var score_rows := {}     # score -> {"marker", "value", "change", "roll", "minus", "plus"}
 var number_rows := {}    # "hp", "mana"... -> {"name", "value", "change"}
 var line_label: Label
-var roll_button: Button
+var points_label: Label
 var reset_button: Button
 var done_button: Button
 
@@ -92,6 +95,8 @@ func _ready() -> void:
 	class_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	_label("ABILITY SCORES", Vector2(SCORES_X, 22), 180, TORCH_300)
+	points_label = _label("", Vector2(SCORES_X + 170, 22), 94, TORCH_500)
+	points_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_label("WHAT THEY GIVE", Vector2(NUMBERS_X, 22), 150, TORCH_300)
 	for i in Levelling.SCORES.size():
 		var key: String = Levelling.SCORES[i]
@@ -107,41 +112,42 @@ func _ready() -> void:
 			icon.position = Vector2(SCORES_X, y)
 			window.add_child(icon)
 		_label(Levelling.SCORE_NAMES[key], Vector2(SCORES_X + 26, y + 6), 100, BONE_300)
-		var value := _label("", Vector2(SCORES_X + 126, y + 6), 20, BONE_300)
+		var value := _label("", Vector2(SCORES_X + 122, y + 6), 20, BONE_300)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		var change := _label("", Vector2(SCORES_X + 152, y + 6), 32, BONE_300)
+		var change := _label("", Vector2(SCORES_X + 145, y + 6), 24, BONE_300)
 		var hover := Control.new()  # The whole row tells what the score does.
 		hover.position = Vector2(SCORES_X, y)
-		hover.size = Vector2(184, ROW)
+		hover.size = Vector2(168, ROW)
 		window.add_child(hover)
-		score_rows[key] = {"marker": marker, "hover": hover, "value": value, "change": change}
+		score_rows[key] = {"marker": marker, "hover": hover, "value": value, "change": change,
+				"roll": _small_button("ROLL", Rect2(SCORES_X + 170, y + 1, 50, 18), roll.bind(key)),
+				"minus": _small_button("-", Rect2(SCORES_X + 222, y + 1, 20, 18), add_point.bind(key, -1)),
+				"plus": _small_button("+", Rect2(SCORES_X + 244, y + 1, 20, 18), add_point.bind(key, 1))}
 	for key in ["hp", "mana", "damage", "hit", "crit", "magic"]:
 		number_rows[key] = {"name": _label("", Vector2(NUMBERS_X, 0), 72, BONE_300), "value": _label("", Vector2(NUMBERS_X + 74, 0), 40, BONE_300),
 				"change": _label("", Vector2(NUMBERS_X + 114, 0), 40, BONE_300)}
 
 	line_label = _label("", Vector2(SCORES_X, 222), WINDOW.size.x - SCORES_X - LEFT_X, STONE_100)
 	line_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	roll_button = _button("ROLL", Rect2(24, 252, 160, 34), roll)
-	reset_button = _button("RESET", Rect2(196, 252, 160, 34), reset)
-	done_button = _button("DONE", Rect2(368, 252, 160, 34), close)
+	reset_button = _button("RESET", Rect2(136, 252, 160, 34), reset)
+	done_button = _button("DONE", Rect2(312, 252, 160, 34), close)
 	visible = false
 	set_process(false)
 
 
-## Show this hero, with the scores they have now.
-func open(class_def: Resource, now: Dictionary, own_name := "", own_look := 0) -> void:
+## Show this hero, with the rolls and points they have so far.
+func open(class_def: Resource, their_sheet: Dictionary, own_name := "", own_look := 0) -> void:
 	def = class_def
-	scores = now.duplicate()
+	sheet = their_sheet
 	hero_name = own_name
 	name_edit.text = own_name
 	name_edit.placeholder_text = def.hero_name
 	look = own_look
 	step_look(0)
 	class_label.text = def.display_name
-	_say("")
-	_show(scores)
 	visible = true
-	roll_button.grab_focus()
+	_refresh()
+	_focus_next()
 
 
 func close() -> void:
@@ -156,14 +162,21 @@ func close() -> void:
 	closed.emit()
 
 
+## Back to the ready-made scores, with what was rolled put by; pressed again, that is taken back. No roll is ever given back.
 func reset() -> void:
-	tumble_left = 0.0
-	set_process(false)
-	roll_button.disabled = false
-	scores = Levelling.class_scores(def)
+	if tumble_left > 0.0:
+		_land()
+	if not sheet.aside.is_empty():
+		for part in ["base", "rolled", "added"]:
+			sheet[part] = sheet.aside[part]
+		sheet.aside = {}
+	elif not sheet.rolled.is_empty():
+		sheet.aside = {"base": sheet.base, "rolled": sheet.rolled, "added": sheet.added}
+		sheet.base = Levelling.class_scores(def)
+		sheet.rolled = {}
+		sheet.added = {}
 	_sound("ui_click")
-	_say("")
-	_show(scores)
+	_refresh()
 
 
 ## The next or the last portrait, round and round.
@@ -196,19 +209,27 @@ func _on_name_typed(text: String) -> void:
 		name_edit.caret_column = mini(maxi(0, at - (text.length() - fit.length())), fit.length())
 
 
-## Throw all six. The numbers tumble for a moment (not with Reduce flashing) and then land.
-func roll() -> void:
+func rolls_left(key: String) -> int:
+	return Levelling.ROLLS_PER_SCORE - int(sheet.rolls.get(key, 0))
+
+
+## Throw one score. Its number tumbles for a moment (not with Reduce flashing) and then lands.
+func roll(key: String) -> void:
 	if tumble_left > 0.0:
+		_land()
+	if rolls_left(key) <= 0:
 		return
-	rolled = Levelling.roll_scores(dice)
+	sheet.rolls[key] = int(sheet.rolls.get(key, 0)) + 1  # Spent now: closing the window in mid-roll does not save it.
+	sheet.aside = {}
+	rolling = key
+	landing = Levelling.roll_score(dice)
 	_sound("ui_click")
 	if Settings.reduce_flashing:
 		_land()
 		return
-	_say("")
 	tumble_left = TUMBLE_SECONDS
 	step_left = 0.0
-	roll_button.disabled = true
+	score_rows[key].roll.disabled = true
 	set_process(true)
 
 
@@ -219,23 +240,48 @@ func _process(delta: float) -> void:
 		_land()
 	elif step_left <= 0.0:
 		step_left = TUMBLE_STEP
-		for key in Levelling.SCORES:
-			score_rows[key].value.text = str(randi_range(Levelling.SCORE_MIN, Levelling.SCORE_MAX))
-			score_rows[key].value.add_theme_color_override("font_color", STONE_100)
-			score_rows[key].change.text = ""
+		var row: Dictionary = score_rows[rolling]
+		row.value.text = str(randi_range(Levelling.SCORE_MIN, Levelling.SCORE_MAX))
+		row.value.add_theme_color_override("font_color", STONE_100)
+		row.change.text = ""
 
 
 func _land() -> void:
 	tumble_left = 0.0
 	set_process(false)
-	roll_button.disabled = false
-	if visible:
-		roll_button.grab_focus()  # (A disabled button had let go of it: Enter rolls again.)
-	var why := Levelling.roll_refusal(def, rolled)
-	if why == "":
-		scores = rolled.duplicate()
-	_say(why)
-	_show(scores)
+	sheet.base[rolling] = landing
+	sheet.rolled[rolling] = true
+	sheet.added[rolling] = mini(int(sheet.added.get(rolling, 0)), Levelling.SCORE_MAX - landing)  # What no longer fits is there to add again.
+	rolling = ""
+	_refresh()
+	_focus_next()
+
+
+## Add one of the points to a score, or take one off again.
+func add_point(key: String, by: int) -> void:
+	if tumble_left > 0.0:
+		_land()
+	if _can_add(key, by):
+		sheet.added[key] = int(sheet.added.get(key, 0)) + by
+		_sound("ui_click")
+		_refresh()
+
+
+func _can_add(key: String, by: int) -> bool:
+	if by < 0:
+		return int(sheet.added.get(key, 0)) > 0
+	return Levelling.points_left(sheet) > 0 and int(scores[key]) < Levelling.SCORE_MAX
+
+
+## The keyboard goes to the next score not yet rolled, never to AGAIN: Enter must not gamble a good roll away.
+func _focus_next() -> void:
+	if not visible:
+		return
+	for key in Levelling.SCORES:
+		if not sheet.rolled.has(key) and rolls_left(key) > 0:
+			score_rows[key].roll.grab_focus()
+			return
+	done_button.grab_focus()
 
 
 # --------------------------------------------------------------------------
@@ -251,6 +297,28 @@ static func numbers(class_def: Resource, with_scores: Dictionary) -> HeroStats:
 	s.apply_scores(class_def)
 	s.add_melee_bonus()
 	return s
+
+
+func _refresh() -> void:
+	scores = Levelling.sheet_scores(sheet)
+	_show(scores)
+	var left := Levelling.points_left(sheet)
+	var all_rolled: bool = sheet.rolled.size() == Levelling.SCORES.size()
+	points_label.text = "POINTS %d" % left if all_rolled else ""
+	for key in Levelling.SCORES:
+		var row: Dictionary = score_rows[key]
+		var rolls := rolls_left(key)
+		row.roll.text = "ROLL" if rolls == Levelling.ROLLS_PER_SCORE else "AGAIN"
+		row.roll.disabled = rolls <= 0
+		row.roll.tooltip_text = ["Both rolls are used.", "One more roll. It stands, better or worse."][rolls] if rolls < 2 else "Four dice, the lowest dropped."
+		row.minus.visible = all_rolled
+		row.plus.visible = all_rolled
+		row.minus.disabled = not _can_add(key, -1)
+		row.plus.disabled = not _can_add(key, 1)
+	reset_button.text = "TAKE BACK" if not sheet.aside.is_empty() else "RESET"
+	reset_button.tooltip_text = "Your rolls and points again." if not sheet.aside.is_empty() else "The ready-made scores. No rolls are given back."
+	reset_button.disabled = sheet.aside.is_empty() and sheet.rolled.is_empty()
+	_say(left)
 
 
 func _show(shown: Dictionary) -> void:
@@ -306,11 +374,20 @@ static func _to_hit(s: HeroStats) -> int:
 	return clampi(CombatRules.hit_chance(s.attack, SAMPLE_DEFENCE) + s.hit_bonus, CombatRules.MIN_HIT, CombatRules.MAX_HIT)
 
 
-## The line under the numbers: why a roll was refused, else what the class must have.
-func _say(refusal: String) -> void:
-	line_label.text = refusal if refusal != "" else "A %s needs %d or more in %s." % [def.display_name.to_lower(), Levelling.KEY_SCORE_MIN,
-			Levelling.SCORE_NAMES[Levelling.needed_score(def)]]
-	line_label.add_theme_color_override("font_color", WORSE if refusal != "" else STONE_100)
+## The line under the numbers: what is wrong, else what to do next.
+func _say(left: int) -> void:
+	var wrong := Levelling.roll_refusal(def, scores)
+	if wrong != "":
+		line_label.text = wrong
+	elif left > 0:
+		line_label.text = "%d to add. No score can start above %d." % [left, Levelling.SCORE_MAX]
+	elif sheet.rolled.is_empty():
+		line_label.text = "Two rolls each. The second one stands."
+	elif sheet.rolled.size() < Levelling.SCORES.size():
+		line_label.text = "Roll all six for %d points to add." % Levelling.START_POINTS
+	else:
+		line_label.text = "Ready."
+	line_label.add_theme_color_override("font_color", WORSE if wrong != "" else STONE_100)
 
 
 func _label(text: String, at: Vector2, width: float, colour: Color) -> Label:

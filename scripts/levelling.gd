@@ -38,7 +38,9 @@ static func score_cap(start, key: String) -> int:
 ## Rolled scores (the party screen, docs/combat_design.md "The party screen: rolled scores").
 const SCORE_MIN := 3
 const SCORE_MAX := 18
-const KEY_SCORE_MIN := 9  # A roll with less than this in the class's first key score is refused.
+const KEY_SCORE_MIN := 9  # Nobody can start with less than this in the class's first key score.
+const ROLLS_PER_SCORE := 2  # One roll and one more; the second stands, better or worse.
+const START_POINTS := 5     # To add once all six are rolled; none may take a score over SCORE_MAX.
 
 ## The scores a class starts with, as score -> value.
 static func class_scores(class_def: Resource) -> Dictionary:
@@ -48,13 +50,31 @@ static func class_scores(class_def: Resource) -> Dictionary:
 	return out
 
 
-## All six at once: 4d6 each, the lowest die dropped. The dice are the caller's, never the combat ones.
-static func roll_scores(dice: RandomNumberGenerator) -> Dictionary:
+## One score: 4d6, the lowest die dropped. The dice are the caller's, never the combat ones.
+static func roll_score(dice: RandomNumberGenerator) -> int:
+	var rolls := [dice.randi_range(1, 6), dice.randi_range(1, 6), dice.randi_range(1, 6), dice.randi_range(1, 6)]
+	return rolls[0] + rolls[1] + rolls[2] + rolls[3] - rolls.min()
+
+
+## What a hero has done with the dice on the party screen, before anything is rolled. "base" is each score without the points
+## added, "rolls" how often each has been thrown (never given back), "rolled" which of them stand as rolled, "added" the points,
+## "aside" what RESET put by.
+static func new_sheet(scores: Dictionary) -> Dictionary:
+	return {"base": scores.duplicate(), "rolls": {}, "rolled": {}, "added": {}, "aside": {}}
+
+
+static func sheet_scores(sheet: Dictionary) -> Dictionary:
 	var out := {}
 	for key in SCORES:
-		var rolls := [dice.randi_range(1, 6), dice.randi_range(1, 6), dice.randi_range(1, 6), dice.randi_range(1, 6)]
-		out[key] = rolls[0] + rolls[1] + rolls[2] + rolls[3] - rolls.min()
+		out[key] = int(sheet.base[key]) + int(sheet.added.get(key, 0))
 	return out
+
+
+## The points still to add: none until all six scores have been rolled.
+static func points_left(sheet: Dictionary) -> int:
+	if sheet.rolled.size() < SCORES.size():
+		return 0
+	return START_POINTS - sheet.added.values().reduce(func(sum, n): return sum + n, 0)
 
 
 ## The score this class cannot do without.
@@ -67,7 +87,7 @@ static func roll_refusal(class_def: Resource, scores: Dictionary) -> String:
 	var key := needed_score(class_def)
 	if key == "" or int(scores.get(key, KEY_SCORE_MIN)) >= KEY_SCORE_MIN:
 		return ""
-	return "%s came up %d. It must be %d or more." % [SCORE_NAMES[key], int(scores[key]), KEY_SCORE_MIN]
+	return "%s is %d. It must be %d or more." % [SCORE_NAMES[key], int(scores[key]), KEY_SCORE_MIN]
 
 
 ## The kinds of magic (ItemDef.Magic), and how much stronger one step of Charisma makes a Bard's songs (percent).

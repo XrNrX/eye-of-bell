@@ -2096,6 +2096,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] The Gauntlet: a debug-only playtest level of six zones with a camp after each, its own HP, damage and XP per zone, a save at every camp, starts at any camp and a report at the end; a code player for it, and the unfinished classes greyed on the party screen (the commit titled `The Gauntlet`)
 - [x] Weapon quality: Rusted, Plain, Fine, Enchanted and Cursed weapons, books and symbols, and the Charm for the Monk, Druid and Necromancer; floor 1's weapons given theirs; the Azure Brand cut to fit (`7b7ca98`, `7378be4` and the balance commit after it). Later floors still need their share of each (docs/combat\_design.md "Weapon quality")
 - [x] Demo v0.39: a Windows build of everything up to C.13, on GitHub and the website, with the demo README brought up to date (built from `426250e`)
+- [x] Rolling one score at a time: a roll and one more for each, the second stands, then 5 points to add (none above 18); RESET can be taken back and nothing gives new rolls
 
 ## Ideas inbox
 

@@ -901,8 +901,14 @@ changed first. No races. That page's formula table ((score - 10) / 2) is **out o
 
 - **Class (C.1):** the arrows on a card choose between the three classes of that hero's role (front, healer, sneak, caster). A new class
   brings its own name, portrait and scores. Stats, gains and key scores of all twelve: `docs/design/new_classes_plan.md` section 3.
-- **Rolling:** 4d6, drop the lowest, for each of the six scores (3 to 18). All six roll together, as often as the player likes.
-- **Key score:** the class's first key score must be 9 or more, or the roll is refused with a line (about one roll in ten):
+- **Rolling (changed 26 Dec 2026):** each score is rolled on its own, 4d6 drop the lowest (3 to 18), and may be rolled once more. The
+  second roll stands, better or worse. (They used to roll all six together, as often as the player liked.)
+- **5 points to add** once all six are rolled, one at a time, none taking a score above 18. PLAY says once if any are left; they
+  are lost if not added. Someone who rolls again anything under 12 ends at about 80 in all, 85 with the points, against 66 to 69
+  for the ready-made heroes: about three levels' worth of points.
+- **RESET** puts the ready-made scores back and gives no rolls back; TAKE BACK undoes it. Closing the window, or another class and
+  back, gives none back either (each class has its own two rolls a score). Leaving for the menu starts afresh.
+- **Key score:** the class's first key score must be 9 or more, points included, or PLAY refuses with a line:
   Fighter Strength, Cleric Wisdom, Thief Dexterity, Mage Intelligence.
 - **What a rolled score does:** the same as spent points ("Ability scores and points"). Only the difference from the class's
   ready-made score counts, so the ready-made four play exactly as today.
