@@ -96,6 +96,7 @@ func _init() -> void:
 	await _check_behaviours()
 	await _check_limbs()
 	await _check_clues()
+	await _check_skullslug()
 	await _check_ambushes()
 	await _check_corpses()
 	await _check_minions()
@@ -2758,11 +2759,11 @@ func _check_behaviours() -> void:
 	var all_walk := files.size() >= 19
 	for f in files:
 		var one: Node = dungeon.spawn_monster(load("res://data/monsters/" + f), AHEAD_2)
-		var own: String = {"giant_hand.tres": "hand", "tentacle.tres": "rooted"}.get(f, "")  # The ambush's two (7d.3).
+		var own: String = {"giant_hand.tres": "hand", "tentacle.tres": "rooted", "skullslug.tres": "burrower"}.get(f, "")  # The ambush's two (7d.3), and the skull slug.
 		var way: GDScript = walker if own == "" else load("res://scripts/monster_behaviours/%s.gd" % own)
 		all_walk = all_walk and (one.def.behaviour == null) == (own == "") and one.behaviour.get_script() == way and one.behaviour.mon == one
 		one.free()
-	check("behaviours: every monster in the game is a walker but the giant hand and the tentacle (%d kinds)" % files.size(), all_walk)
+	check("behaviours: every monster in the game is a walker but the giant hand, the tentacle and the skull slug (%d kinds)" % files.size(), all_walk)
 	var a: Node = _monster("goblin", AHEAD_2)
 	var b: Node = _monster("goblin", Vector2i(9, 13))
 	a.behaviour.held_back = 2.0
@@ -3063,6 +3064,90 @@ func _check_clues() -> void:
 	player.restore(SPOT, EAST)
 
 
+## The skull slug (data/monsters/skullslug.tres, burrower.gd): it waits in its hole, bursts out at two tiles or when hurt, its skull turns
+## weapons that do not crush, and every third blow is its tail, on both heroes in front.
+func _check_skullslug() -> void:
+	var dice_state: int = CombatRules.rng().state
+	_rest_everyone()
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	party.god_mode = false
+	party.fight.in_fight = false
+	player.restore(SPOT, EAST)
+	await create_timer(0.2).timeout
+	var def: Resource = load("res://data/monsters/skullslug.tres")
+	check("skull slug: tier 3, 46 HP, damage 5-10, slow, its skull worth 2, and all its animations, the tail landing on the bite's position",
+			def.tier == 3 and def.max_hp == 46 and def.damage_min == 5 and def.damage_max == 10 and def.step_interval >= 2.0 and def.armour == 2
+			and def.form_frames.size() == 17 and def.death_frames.size() == 67 and def.death_hit_frame == 17 and def.shout_frames.size() == 15 and def.walk_frames.size() == 8
+			and def.attack_hit_frame < def.attack_frames.size() and def.attack_hit_frame < def.lash_frames.size() and def.sheet.get_width() == def.hframes * 128)
+	var s: Node = _monster("skullslug", SPOT + Vector2i(3, 0))
+	s._process(0.05)
+	s._process(3.0)
+	check("skull slug: three tiles away it stays in its hole", s.behaviour.burrowed and s.sprite.frame == def.form_frames[0] and s.cell == SPOT + Vector2i(3, 0)
+			and not party.fight.in_fight and not s.behaviour.moves())
+	s.take_hit({"hit": true, "damage": 4, "crit": false})
+	s._process(0.05)
+	check("skull slug: hurt, it bursts out", not s.behaviour.burrowed and s._one_shot == def.form_frames and s.behaviour.moves())
+	s.free()
+	s = _monster("skullslug", AHEAD_2)
+	s._process(0.05)
+	var risen: bool = not s.behaviour.burrowed
+	check("skull slug: two tiles away it bursts out, and it neither moves nor strikes until it is up", risen and s.move_wait > 1.0 and s.attack_cooldown > 1.0 and party.fight.in_fight)
+	s.move_wait = 0.0
+	s._on_tick()
+	check("skull slug: then it roars down the line", s._one_shot == def.shout_frames and s.behaviour.shout_wait == def.shout_interval)
+	var hud_lines: Array = get_first_node_in_group("hud").lines
+	var said := func(text: String) -> int: return hud_lines.filter(func(l): return str(l).contains(text)).size()
+	s.hp = 46
+	s.take_hit({"hit": true, "damage": 8, "crit": false, "blood": "cut"})
+	s.take_hit({"hit": true, "damage": 2, "crit": false, "blood": ""})
+	check("skull slug: a blade's 8 does 6 and a fist's 2 does 1, told once", s.hp == 39 and said.call("The skull turns some of the blow.") == 1)
+	s.take_hit({"hit": true, "damage": 8, "crit": false, "blood": "crush"})
+	s.take_hit({"hit": true, "damage": 5, "crit": false})
+	check("skull slug: a mace's 8 and a spell's 5 do all of it", s.hp == 26 and said.call("The skull cracks under the blow.") == 1)
+	s.free()
+	s = _monster("skullslug", AHEAD_1)
+	s.behaviour.burrowed = false
+	var struck := []
+	var on_hit := func(slot, _amount): struck.append(slot)
+	party.hero_hit.connect(on_hit)
+	CombatRules.seed_rng(5)
+	for i in 2:
+		s.behaviour._begin_swing()
+		s.behaviour._attack()
+	var bites: bool = struck.size() == 2 and s._one_shot == def.attack_frames
+	struck.clear()
+	s.behaviour._begin_swing()
+	var tail: bool = s._one_shot == def.lash_frames
+	s.behaviour._attack()
+	struck.sort()
+	check("skull slug: two bites on one hero each, then the tail on both in front", bites and tail and struck == [0, 1] and s.blows_struck == 3)
+	_rest_everyone()
+	var most := 0
+	for i in 40:
+		var before: Array = party.members.map(func(m): return m.hp)
+		party.take_sweep_from(s, def.lash_share)
+		for k in before.size():
+			most = maxi(most, before[k] - party.members[k].hp)
+		_rest_everyone()
+	check("skull slug: the tail does 60%% of its damage (%d at most, a crit)" % most, most > 0 and most <= 9)
+	party.hero_hit.disconnect(on_hit)
+	var audio: Node = get_first_node_in_group("audio")
+	audio.played.clear()
+	s.take_hit({"hit": true, "damage": 500, "crit": false})
+	await create_timer(1.0).timeout
+	var early: bool = audio.played.has("rumble")
+	await create_timer(0.8).timeout
+	check("skull slug: dying, it spews acid first, then crashes down with a thud, its tile free at once", s.dying and not early and audio.played.has("rumble")
+			and not DungeonMap.occupied.has(AHEAD_1) and def.death_frames.has(s.sprite.frame))
+	s.set_light(Color(0.1, 0.1, 0.1))
+	check("skull slug: its acid glows: a green light, and the dying beast is lit by it in the dark", s._light == Color(1, 1, 1)
+			and s.get_children().any(func(n): return n is OmniLight3D and n.light_energy > 1.0 and not n.is_in_group("sprite_lights")))
+	s.free()
+	party.fight.in_fight = false
+	CombatRules.rng().state = dice_state
+
+
 func _party_hud() -> Node:
 	return get_first_node_in_group("party_hud")
 
@@ -3081,7 +3166,7 @@ func _check_blood() -> void:
 	player.restore(SPOT, EAST)
 	await create_timer(0.2).timeout
 	var bleeders := ["goblin", "halberdier", "red_shaman", "knight", "troll", "plague_rat", "spider", "horror", "warden"]
-	var dry := ["skeleton", "skeleton_guard", "slime", "slime_acid", "swarm_slime", "swarm_ooze", "swarm_megaslimezoid", "swarm_gloopocalypse", "zombie"]
+	var dry := ["skullslug", "skeleton", "skeleton_guard", "slime", "slime_acid", "swarm_slime", "swarm_ooze", "swarm_megaslimezoid", "swarm_gloopocalypse", "zombie"]
 	check("blood: the living bleed, the bones, slimes and the zombie don't",
 			bleeders.all(func(n): return load("res://data/monsters/%s.tres" % n).bleeds) and dry.all(func(n): return not load("res://data/monsters/%s.tres" % n).bleeds))
 	var cuts := ["short_sword", "long_sword", "azure_brand", "dagger", "darts", "arrow"]

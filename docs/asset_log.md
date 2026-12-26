@@ -551,3 +551,21 @@ Eleven `create_image_pro_from_style` calls (128x128, transparent, 10 generations
   - `art/decals/clue_drag.png` (160x256): seed 7503, job 1dcafb31-c94c-4dec-9a7b-208d48ae9bdd, dried a shade darker
   - `art/decals/clue_claws.png` (121x140): the one good gash of seed 7511, job 4d12e7f5-41e1-4037-a6cd-9d55f4af1ae8, set four times with a black pit and a pale lip by the script. Not used: seed 7501, job 5d4a7e84-e4e5-4916-a934-71f6f4dc5f56 (cobbles, kept as `claws_rejected.png`) and seed 7512, job 7722334b-af2a-4048-9fd2-c9c69dd33776 (four claws, not their marks)
   - the glow in the mortar is `art/seal/mortar_sheet.png`, the scrape the build-up's placeholder `ambush_scrape`; nothing new.
+
+## The skull slug (26 Dec 2026, 78 generations)
+
+A giant pit slug with a horned dinosaur skull for a head, made on request; in the test room. `art/monsters/skullslug/skullslug_sheet.png` (128 frames of 128px) is built by `tools/art/gen_skullslug.py`, which leaves out the frames with painted flashes. Its roar (`troll_roar`), burst (`rumble`) and hit splat (`slime_splat`) are borrowed: no sounds or effects of its own yet.
+- `tools/art/pieces/skullslug_picture.png` (256x256, transparent): `create_image_pro_from_style`, 10 generations, style picture `horror_picture.png`, seed 7601, job 5eca2c04-7261-4bf6-a953-12472c6222e2. **The one animated.** `skullslug_picture_b.png`: the spare (it came out with two heads), 10 generations, style picture `troll_picture.png`, seed 7602, job 61124284-b428-416f-bac3-afeb2777b030.
+- `tools/art/pieces/monsters_hd/skullslug_256/` (256x256 frames, frame 0 is the input): `animate_image_pixminimax`, 16 generations for the first eight and 42 for the acid death; the last frame is pinned to the picture except in death and burrow.
+  - idle, 16 frames, seed 7611, job ddc6ce72-e286-4dee-972d-dd0cc987a6c2
+  - attack (the bite), 16, seed 7612, job 21256b8c-f32f-497d-8c79-6d1ec3650047 (a painted green burst as the jaws shut: skip or clean when the sheet is built)
+  - walk, 16, seed 7613, job 16f23d7a-2c2e-4c46-b096-908391d06cac
+  - lash (the tail), 16, seed 7614, job 545d20fe-2363-402d-8afd-b360e28e810d
+  - roar, 16, seed 7615, job b8690b5f-d9ea-4e8b-87e4-867575f263d1
+  - hurt, 8, seed 7616, job baca815f-56d5-42e7-9145-2ac21f26d4c7 (a painted red burst cleared by script)
+  - death, 24, 3 generations, seed 7617, job da89e91a-fa22-4d6f-8e0b-92578d329ef7 (the first death; replaced by the three below)
+  - spew, 24, 3 generations, seed 7622, job 4836d6ca-e5bf-4b4e-af60-cdf44c0c1063 (the acid death, part 1)
+  - fall, 24, 3 generations, seed 7632, job 44ec4c84-0aa4-4822-9758-5da69f10a153 (part 2, from spew's last frame)
+  - melt, 40, 6 generations, seed 7641, job bf432859-8c85-4f83-903b-1aba27bf32a9 (part 3, from fall's last frame)
+  - takes not used (in the PixelLab gallery only): seed 7621 job 7186ceff-aeea-499e-9a05-3faae1df28bf (3), seed 7623 job 950e5625-b07c-4b66-9b55-40e62fe112c5 (6), seed 7624 job e7c7863c-2f32-4635-b63c-28b700495848 (6), seed 7631 job 9974ddb8-5d2d-4a69-94db-3f551aad0aaf (3), seed 7633 job b3f8146a-39bc-459c-b071-2e89ee4d49a9 (6), seed 7642 job bf5f2d3f-3573-423c-a656-a37ddffabdcd (6)
+  - burrow, 16, seed 7618, job 51afb52d-9c18-4f97-b7a9-a6bc0946c6f4 (played backwards it bursts out of the ground)

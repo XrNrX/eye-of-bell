@@ -31,6 +31,7 @@ Dark, desaturated, cursed (`docs/art_style.md`). Sickly green means the curse an
 - Armour for the Mage: the Wool Robes, a light robe (+1 defence) that only casters can wear, found in room 5 on floor 1.
 - A fast venomous biter: the Bone Spider (tier 2), whose bite can sicken a hero and who spits a web down a corridor that pins the party in place for three seconds (they can still turn, fight and cast), lurking in a floor 1 corridor link.
 - Blood on hits: blades and arrows leave blood on the floor and the nearest wall (a pool on a crit or a kill), maces, hammers and sling stones splash red over the view; skeletons, slimes and the zombie don't bleed, and spells draw none.
+- The Skull Slug (test room only so far, tier 3): a fat pit slug with a horned dinosaur skull. It waits in a hole in the floor and bursts out at two tiles, bites, roars, and sweeps the front row with its tail; blades glance off its skull, hammers and spells do not.
 - A tentacled horror (a floor 2 boss candidate, art and its grab only so far): from up to three tiles down a clear corridor his tentacles drag the party to his side and hold it for three seconds; hurting him enough tears the grip loose.
 - A heavy hitter: the Horned Knight, a slow, armoured tier 2 swordsman (defence 5) alone in a floor 1 corridor.
 - Fodder: the Goblin, a weak, quick spear carrier (tier 1), two of them guarding floor 1's west corridor.

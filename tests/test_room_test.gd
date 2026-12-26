@@ -216,6 +216,9 @@ func _check_horror_grab(player: Node) -> void:
 	check("the station faces the horror three tiles away, with a clear line", ahead == entry.cell and DungeonMap.has_line_of_sight(station.cell, ahead))
 	var slug_station: Dictionary = DungeonMap.STATIONS.filter(func(s): return s.name == "Giant slug").front()
 	check("the Giant slug station faces a slug three tiles away, with a clear line", DungeonMap.MONSTERS.any(func(e): return e.def.ends_with("slug.tres") and e.cell == slug_station.cell + Vector2i(0, 3)) and DungeonMap.has_line_of_sight(slug_station.cell, slug_station.cell + Vector2i(0, 3)))
+	var den: Dictionary = DungeonMap.STATIONS.filter(func(s): return s.name == "Skull slug").front()
+	check("the Skull slug station faces its hole four tiles away, too far to wake it, behind a door of its own", DungeonMap.is_door(Vector2i(11, 49))
+			and DungeonMap.MONSTERS.any(func(e): return e.def.ends_with("skullslug.tres") and e.cell == den.cell + Vector2i(0, 4)) and DungeonMap.has_line_of_sight(den.cell, den.cell + Vector2i(0, 4)))
 	check("he has his own pen behind a door: no other monster stands within 5 tiles of him",
 			DungeonMap.MONSTERS.all(func(e): return e == entry or (e.cell - entry.cell).length() > 5.0) and DungeonMap.is_door(Vector2i(8, 39)))
 	party.god_mode = true

@@ -67,8 +67,16 @@ const MAP := [
 	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1],  # 46  A door (25,46) and a one-tile corridor (31,46): merging stops at both.
 	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 47
 	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 48
-	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 49
-	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 50
+	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 49  The door (11,49) down to the skull slug.
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 50  The skull slug's den (rows 50-57), under the horror's pen.
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 51
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 52
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 53
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 54
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 55
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 56
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 57
+	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 58
 ]
 
 const START_TILE := Vector2i(20, 14)
@@ -82,9 +90,15 @@ const TORCHES := [
 	Vector4i(36, 30, 1, 0),   # The limbs' room, off the pacing room.
 	Vector4i(38, 33, 3, 0),
 	Vector4i(37, 39, 2, 0),   # The trap-shut room.
+	Vector4i(4, 53, 1, 0),   # The skull slug's den.
+	Vector4i(18, 53, 3, 0),
+	Vector4i(8, 57, 2, 0),
+	Vector4i(14, 57, 2, 0),
+	Vector4i(8, 50, 0, 0),
+	Vector4i(14, 50, 0, 0),
 	Vector4i(4, 44, 1, 0),   # The horror's pen (south of the light room): lit, so he can be watched.
 	Vector4i(18, 44, 3, 0),
-	Vector4i(11, 48, 2, 0),
+	Vector4i(13, 48, 2, 0),
 	Vector4i(3, 12, 0, 0),
 	Vector4i(9, 12, 0, 0),
 	Vector4i(14, 12, 0, 0),
@@ -355,6 +369,7 @@ const MONSTERS := [
 	{"cell": Vector2i(31, 47), "def": "res://data/monsters/swarm_slime.tres", "holds": true},
 	{"cell": Vector2i(18, 38), "def": "res://data/monsters/slime.tres"},
 	{"cell": Vector2i(8, 44), "def": "res://data/monsters/horror.tres", "holds": true},  # The tentacled horror, alone in his pen behind the door (8,39), away from the arena's crowd: from up to 3 tiles down a clear line his tentacles drag the party in and hold it (T "Tentacled horror" faces him from 3 tiles).
+	{"cell": Vector2i(11, 55), "def": "res://data/monsters/skullslug.tres", "holds": true},  # The skull slug, in its hole in the den's floor: two tiles from it, it bursts out.
 	{"cell": Vector2i(15, 45), "def": "res://data/monsters/slug.tres", "holds": true},  # The giant slug (the slime level's monster), at the far end of the horror's pen (T "Giant slug" faces him from 3 tiles).  # The light room: it fears fire (a torch's hit makes it recoil).
 ]
 
@@ -448,6 +463,9 @@ FLANKING"},
 NEAR SLIMES REGROUP
 TOUCHING ONES MERGE
 DOORS STOP IT"},
+	{"cell": Vector2i(10, 50), "side": 0, "text": "SKULL SLUG
+WAITS IN ITS HOLE
+CRUSH THE SKULL"},
 	{"cell": Vector2i(22, 37), "side": 1, "text": "HELD MONSTER
 9 = HOLD AHEAD
 0 = FREE ALL"},
@@ -503,6 +521,7 @@ const STATIONS := [
 	{"name": "Troll", "cell": Vector2i(10, 10), "facing": 0},  # Two tiles south of the Troll, facing him: his shout, then his club.
 	{"name": "Tentacled horror", "cell": Vector2i(8, 41), "facing": 2},  # In his pen, just inside the door, three tiles north of him and facing him: his grab drags the party in.
 	{"name": "Giant slug", "cell": Vector2i(15, 42), "facing": 2},  # In the horror's pen, three tiles north of the slug and facing him.
+	{"name": "Skull slug", "cell": Vector2i(11, 51), "facing": 2},  # In its den, facing the hole four tiles away: two steps forward and it bursts out. A mace or the war hammer cracks its skull; blades lose 2.
 	{"name": "Blood", "cell": Vector2i(4, 10), "facing": 0},  # Facing a goblin that holds its ground: hit it with a sword (blood on the floor and wall) or the mace (red over the view); the packs hold both.
 	{"name": "Wall types", "cell": Vector2i(17, 10), "facing": 0},
 	{"name": "Item table", "cell": Vector2i(28, 10), "facing": 0},

@@ -4978,16 +4978,19 @@ func _banter(event_name: String, m: Member, weapon: Resource = null, extra := {}
 
 ## A monster next to the party attacks. Who it can reach depends on which side it
 ## is on: front -> front row, behind -> the rearmost row, left/right -> that column.
-func take_hit_from(monster: Node) -> void:
+## `only` and `share` are take_sweep_from's: whom it strikes, and how much of its damage it does.
+func take_hit_from(monster: Node, only: Member = null, share_of := 1.0) -> void:
 	var targets := _reachable_from(monster.cell)
 	if targets.is_empty() or god_mode:
 		return
 	var side := side_of(monster.cell)
 	last_hit_side = side
 	fight.blow(monster)
-	var m: Member = _pick_target(targets)
+	var m: Member = only if only != null else _pick_target(targets)
 	# The hero's effective stats, so Shield (and later armour) counts.
 	var result := CombatRules.resolve_attack(monster.scaled(), stats(m), monster.def.crit_chance, CombatRules.MONSTER_CRIT_MULT)
+	if share_of != 1.0:
+		result.damage = maxi(1, roundi(result.damage * share_of)) if result.hit else result.damage
 	var dodged := false
 	var dodge := dodge_chance(m)
 	if result.hit and dodge > 0.0 and CombatRules.rng().randf() < dodge:
@@ -5055,6 +5058,13 @@ func take_hit_from(monster: Node) -> void:
 			fight.behind_warned = true
 			_say("Something's behind you!", "hurt")
 			_banter("hit_behind", m)
+
+
+## A blow that sweeps everyone the monster can reach (a tail: monster_behaviours/burrower.gd), each with a roll of their own.
+func take_sweep_from(monster: Node, share_of: float) -> void:
+	for m in _reachable_from(monster.cell).duplicate():
+		if m.is_alive():
+			take_hit_from(monster, m, share_of)
 
 
 ## Which side of the party this tile is on, for the way it faces now: "front", "behind", "left" or "right".

@@ -280,7 +280,7 @@ When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does
 
 ## Corpses (C.4)
 
-- A slain skeleton, skeleton guard, zombie, goblin, halberdier, red shaman, horned knight, bone spider or plague rat leaves a corpse on its tile (`MonsterDef.leaves_corpse`) for **45 seconds**. Slimes, the slug, the horror and minions leave none. **Tier 3 and above crumble at once.**
+- A slain skeleton, skeleton guard, zombie, goblin, halberdier, red shaman, horned knight, bone spider or plague rat leaves a corpse on its tile (`MonsterDef.leaves_corpse`) for **45 seconds**. Slimes, the slug, the horror, the skull slug and minions leave none. **Tier 3 and above crumble at once.**
 - It blocks nothing, is on no map and is not saved. Several can lie on one tile; the newest is used first. A whole rest clears them, a rest cut short does not.
 - The Necromancer uses them up (Raise Dead, Bone Armour).
 - `MonsterDef.cursed` marks what the curse made (slimes, the slug, the horror, the Warden), as `undead` marks the skeletons and the zombie. The Paladin's Judgement reads both.
@@ -402,6 +402,16 @@ A monster with `MonsterDef.grab_range` above 1 (the tentacled horror, `data/mons
 - **Saving** is refused only during the build-up. A save made mid-ambush brings back its monsters and lock-in, with no second scare.
 - **Reduce flashing:** no flash and no shake; the light sinks steadily and the sound does the work.
 - **Numbers:** `data/ambush.tres`; the data format is at the top of `scripts/ambush_field.gd`. In the test room F11 springs the nearest ambush.
+
+## The Skull Slug
+
+`data/monsters/skullslug.tres`, tier 3 (first-try numbers, test room only): 46 HP, attack 5, defence 2, damage 5-10, a blow every 3.0 s, a step every 2.0 s, sight 5, crit 5. It bleeds no red and leaves no corpse.
+
+- **The burrow** (`MonsterDef.burrow_range` 2, `scripts/monster_behaviours/burrower.gd`): it waits under the floor with only its hole showing. It bursts out when the party is within 2 tiles with a clear line, or when it is hurt. Until it is up (1.2 s) it neither moves nor strikes. It does not go down again.
+- **The hard skull** (`MonsterDef.armour` 2): a landed weapon blow (swing, throw, shot or fist) does 2 less, never under 1. Crushing weapons (mace, war hammer, flail, sling stones), spells, fire and poison do all of theirs. The log says so the first time each way.
+- **The tail** (`lash_every` 3, `lash_share` 0.6): every third blow sweeps every hero it can reach, each with a hit roll of their own, for 60% of its damage.
+- **The roar**: as the Troll's (range 4, every 16 s, no damage).
+- **The death** (5.6 s, a show only: the acid hurts nobody and its tile is free at once): it vomits acid, crashes down into it with a thud and a shake (`death_hit_frame`), and is eaten away to the skull. The acid glows (`death_glow`), but nobody fights by its light.
 
 ## Blood on hits
 

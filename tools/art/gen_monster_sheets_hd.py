@@ -20,9 +20,9 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 from palette import Palette  # noqa: E402
 
-ANIMS = ["idle", "attack", "hurt", "walk", "shout", "roar", "form", "grab", "death"]  # (shout and roar: only the troll has them, roar straight after shout so a shout order can run on into it;
+ANIMS = ["idle", "attack", "hurt", "walk", "shout", "roar", "form", "grab", "death", "lash"]  # (shout and roar: only the troll has them, roar straight after shout so a shout order can run on into it;
 # form: a merged swarm slime rising out of a puddle, only the three bigger swarm tiers have it, last so the other frames keep their places;
-# grab: a tentacle grab, only the tentacled horror has it, after form for the same reason; death: played once as it dies, last again)
+# grab: a tentacle grab, only the tentacled horror has it, after form for the same reason; death: played once as it dies, last again; lash: the skull slug's second attack)
 
 # Height in world units of each monster's standing figure (old bbox height x old pixel_size): what the new pixel_size preserves.
 SPECS = {
@@ -39,6 +39,9 @@ SPECS = {
               "shout_order": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 11, 9, 7, 3, 1], "shout_hit_frame": 4, "shout_roar_frames": 13},
     "horror": {"world_height": 1.8, "fps": {"idle_fps": 4.0, "attack_fps": 8.0, "hurt_fps": 10.0, "walk_fps": 7.0, "grab_fps": 8.0, "death_fps": 10.0}, "grab_hit_frame": 3},  # The tentacled horror (floor 2 boss candidate): squat and wide.
     "slug": {"world_height": 1.5, "fps": {"idle_fps": 4.0, "attack_fps": 9.0, "hurt_fps": 10.0, "walk_fps": 6.0, "death_fps": 10.0}},  # The giant slug (the slime level): long and low, its head reared up.
+    "skullslug": {"world_height": 1.65, "fps": {"idle_fps": 5.0, "attack_fps": 10.0, "hurt_fps": 11.0, "walk_fps": 22.0, "shout_fps": 10.0, "death_fps": 12.0}, "form_fps": 14.0,
+                  "shout_order": [0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 7, 8, 7, 9], "shout_hit_frame": 5, "shout_roar_frames": 9,
+                  "death_order": list(range(57)) + list(range(52, 57)) * 2},  # As wide as a tile (gen_skullslug.py).
     "giant_hand": {"world_height": 1.0, "fps": {"idle_fps": 6.0, "attack_fps": 10.0, "hurt_fps": 10.0, "grab_fps": 12.0, "death_fps": 9.0}, "grab_hit_frame": 3, "form_fps": 14.0},  # 7d.3: out of a wall, an arm's length from the camera (gen_ambush_limbs.py).
     "tentacle": {"world_height": 1.35, "fps": {"idle_fps": 5.0, "attack_fps": 11.0, "hurt_fps": 10.0, "death_fps": 11.0}, "form_fps": 12.0},
     "goblin": {"world_height": 1.1, "fps": {"idle_fps": 5.0, "attack_fps": 12.0, "hurt_fps": 12.0, "walk_fps": 14.0}},
@@ -117,8 +120,10 @@ def patch_tres(name, spec, starts, counts, total, pixel_size):
     if counts.get("grab"):  # A tentacle grab: played in order, the party seized on `grab_hit_frame`.
         fields["grab_frames"] = arr([starts["grab"] + i for i in range(counts["grab"])])
         fields["grab_hit_frame"] = str(spec.get("grab_hit_frame", counts["grab"] // 2))
+    if counts.get("lash"):  # A second attack animation, landing on the same position as the first (burrower.gd).
+        fields["lash_frames"] = arr([starts["lash"] + i for i in range(counts["lash"])])
     if counts.get("death"):  # A death animation: played once, the last frame left lying (Monster._die).
-        fields["death_frames"] = arr([starts["death"] + i for i in range(counts["death"])])
+        fields["death_frames"] = arr([starts["death"] + i for i in spec.get("death_order", range(counts["death"]))])
     fields.update({k: str(v) for k, v in spec["fps"].items()})
     for key, value in fields.items():
         if re.search(rf"^{key} = ", text, re.M):

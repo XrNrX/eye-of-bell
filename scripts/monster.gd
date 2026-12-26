@@ -92,6 +92,9 @@ func max_hp() -> int:
 	return most if zone < 0 or DungeonMap.tuning == null else DungeonMap.tuning.scale_hp(most, zone)
 
 
+var _skull_told := {}  # Which of the two lines about its hard skull have been said (_skull_turns).
+
+
 func scaled() -> Object:
 	var numbers := Levelling.monster_stats(def)
 	if zone >= 0 and DungeonMap.tuning != null:
@@ -322,6 +325,8 @@ func _merge_wobble() -> void:
 ## How much light reaches it (sprite_lighting.gd, every frame). Its status tint (held blue) is kept on top.
 func set_light(light: Color) -> void:
 	_light = light
+	if dying and def.death_glow != Color(0, 0, 0):  # Lit by its own acid, not by the torches.
+		_light = light.lerp(Color(1, 1, 1), clampf(_one_shot_time * 2.0, 0.0, 1.0))
 	if sprite != null:
 		sprite.modulate = _status_tint * _light * _glow
 	if disguise_sprite != null:
@@ -498,6 +503,8 @@ func take_hit(result: Dictionary) -> void:
 	var party := get_tree().get_first_node_in_group("party")
 	if party != null and party.has_method("perk_damage") and int(result.get("by", -1)) >= 0:
 		result.damage = party.perk_damage(int(result.by), self, int(result.damage))  # Smite, Executioner (the striker's perks).
+	if def.armour > 0 and result.has("blood"):  # (Only a weapon's blow has the key.)
+		_skull_turns(result)
 	Events.send(get_tree(), "monster_hurt", [self, mini(maxi(hp, 0), int(result.damage)), int(result.get("by", -1))])
 	hp -= result.damage
 	get_tree().call_group("enemy_bars", "monster_hit", self, result.damage, crit)
@@ -526,6 +533,16 @@ func take_hit(result: Dictionary) -> void:
 		_die(crit and feel_cfg.crit_death_enabled, int(result.get("by", -1)))
 	elif def.burst_hp_percent > 0 and not burst_done and hp * 100 <= def.burst_hp_percent * max_hp():
 		_belly_burst()
+
+
+## A weapon on bone (MonsterDef.armour): it loses some of its bite, unless it crushes. Told once each way, so the player learns which to use.
+func _skull_turns(result: Dictionary) -> void:
+	var crushes: bool = str(result.blood) == "crush"
+	if not crushes:
+		result.damage = maxi(1, int(result.damage) - def.armour)
+	if not _skull_told.has(crushes):
+		_skull_told[crushes] = true
+		get_tree().call_group("hud", "show_message", "The skull cracks under the blow." if crushes else "The skull turns some of the blow.")
 
 
 ## A landed weapon blow draws blood from a monster that bleeds (MonsterDef.bleeds): a cut (ItemDef.blood "cut") marks the floor
@@ -612,6 +629,10 @@ func _die(big := false, killer := -1) -> void:
 	var tween := create_tween()
 	if not def.death_frames.is_empty():  # Its own death: played through, the body left lying a moment, then gone.
 		_play(def.death_frames, def.death_fps)
+		if def.death_glow != Color(0, 0, 0):
+			_shine()
+		if def.death_hit_frame >= 0:
+			get_tree().create_timer(def.death_hit_frame / maxf(def.death_fps, 0.01)).timeout.connect(_crash)
 		tween.tween_interval(def.death_frames.size() / maxf(def.death_fps, 0.01) + def.death_linger)
 	elif big:  # A crit that kills: it swells a little and hangs there before it goes down.
 		tween.tween_property(sprite, "scale", sprite.scale * feel_cfg.crit_death_swell, 0.08).set_ease(Tween.EASE_OUT)
@@ -625,6 +646,25 @@ func _die(big := false, killer := -1) -> void:
 	tween.tween_property(sprite, "scale:y", 0.0, 0.3).set_ease(Tween.EASE_IN)
 	tween.parallel().tween_property(sprite, "position:y", 0.0, 0.3).set_ease(Tween.EASE_IN)
 	tween.tween_callback(queue_free)
+
+
+## The light its death gives off (MonsterDef.death_glow), low over the floor, gone with the body. Only a look: it is not in "sprite_lights",
+## so it does not count as light to fight by.
+func _shine() -> void:
+	var glow := OmniLight3D.new()
+	glow.light_color = def.death_glow
+	glow.light_energy = 0.0
+	glow.omni_range = 4.0
+	glow.position.y = 0.7
+	add_child(glow)
+	create_tween().tween_property(glow, "light_energy", 1.4, 0.8)
+
+
+## Its body hits the floor (MonsterDef.death_hit_frame).
+func _crash() -> void:
+	if is_inside_tree():
+		get_tree().call_group("audio", "play", def.death_sound)
+		get_tree().call_group("combat_feel", "shake_by", 0.12, 0.4)
 
 
 ## Maybe leave something on this tile (MonsterDef.drop_item, drop_chance), rolled with the combat dice so tests

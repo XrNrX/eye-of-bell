@@ -151,6 +151,20 @@ extends Resource
 @export var burst_radius := 2
 @export var burst_sound := "slime_gloop"
 
+@export_group("Hard skull")
+## Bone or plate that turns weapons: a landed weapon blow (a swing, a throw, a shot, a fist) does this much less, never under 1, unless the
+## weapon crushes (ItemDef.blood "crush": the mace, the hammer, the flail, sling stones). Spells, fire and poison don't care. The skull slug's is 2.
+@export var armour := 0
+
+@export_group("Burrower")
+## For scripts/monster_behaviours/burrower.gd: it waits under the floor and bursts out (`form_frames`) when the party is within `burrow_range`
+## tiles; every `lash_every`th blow (0 = none) is `lash_frames`, which sweeps everyone it can reach for `lash_share` of its damage.
+@export var burrow_range := 0
+@export var burrow_sound := "rumble"
+@export var lash_every := 0
+@export var lash_share := 0.6
+@export var lash_frames := PackedInt32Array()
+
 @export_group("Drops")
 ## What it leaves on its tile when it dies, and how often (0..1): a skeleton guard may leave its rations.
 @export var drop_item: Resource
@@ -204,5 +218,10 @@ extends Resource
 @export var death_frames := PackedInt32Array()
 @export var death_fps := 10.0
 @export var death_linger := 1.2
+## The position in `death_frames` at which it hits the floor: the view shakes and `death_sound` plays (-1: neither).
+@export var death_hit_frame := -1
+@export var death_sound := "rumble"
+## A light its death gives off (the skull slug's acid): it shines on the floor round it, and the dying sprite is fully lit. Black: none.
+@export var death_glow := Color(0, 0, 0)
 ## World units per sprite pixel (48x64 frame at 0.028 is about 1.3 x 1.8 units).
 @export var pixel_size := 0.028
