@@ -719,7 +719,7 @@ Updated 18 Nov from docs/design/expansion\_design.md (section 3 "7d" and section
 - [x] 7d.2 Trigger tiles and the scare sequence
 - [x] 7d.3 The giant hand and the tentacles
 - [x] 7d.4 Locking the party in
-- [ ] 7d.5 Clues and tuning
+- [x] 7d.5 Clues and tuning
 - [ ] 7d.5b Fake-out, then the real scare (double tap)
 - [ ] 7d.6 Place ambushes in the floor 1 map
 

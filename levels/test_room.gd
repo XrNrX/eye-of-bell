@@ -469,20 +469,28 @@ OR HANGS A TORCH
 # An ambush (the format is in scripts/ambush_field.gd): the cracked wall beside the trigger bursts. The test room's tools arm it again
 # when it is beaten and the party has left the corridor, and F11 springs it.
 const AMBUSHES := [
-	{"id": "test_corridor", "triggers": [Vector2i(3, 22)], "wall": Vector2i(2, 22), "text": "The wall bursts. Something steps out.", "monsters": [
+	{"id": "test_corridor", 
+		"clues": [{"kind": "claws", "cell": Vector2i(3, 23), "side": 3}, {"kind": "mortar", "cell": Vector2i(3, 22), "side": 1}, {"kind": "scrape"}],
+		"triggers": [Vector2i(3, 22)], "wall": Vector2i(2, 22), "text": "The wall bursts. Something steps out.", "monsters": [
 		{"cell": Vector2i(2, 22), "def": "res://data/monsters/skeleton.tres"},
 		{"cell": Vector2i(3, 24), "def": "res://data/monsters/slime.tres"},
 	]},
 	# The two ambush monsters (7d.3), a room each end: the giant hand out of the north wall, three tentacles round the party in the south.
-	{"id": "test_hand", "triggers": [Vector2i(37, 29)], "wall": Vector2i(37, 28), "lock": "grab", "text": "The wall gives way. A hand reaches out.", "monsters": [
+	{"id": "test_hand", 
+		"clues": [{"kind": "claws", "cell": Vector2i(37, 29), "side": 0}, {"kind": "drag", "cell": Vector2i(37, 29), "axis": "z"}, {"kind": "mortar", "cell": Vector2i(37, 29), "side": 0}, {"kind": "scrape"}],
+		"triggers": [Vector2i(37, 29)], "wall": Vector2i(37, 28), "lock": "grab", "text": "The wall gives way. A hand reaches out.", "monsters": [
 		{"cell": Vector2i(37, 28), "def": "res://data/monsters/giant_hand.tres"},
 	]},
 	# Trap shut (7d.4): its one door slams and takes the curse seal until both rats are dead.
-	{"id": "test_shut", "triggers": [Vector2i(37, 37)], "lock": "shut", "area": "shut_room", "text": "The door slams. Something scurries.", "monsters": [
+	{"id": "test_shut", 
+		"clues": [{"kind": "bones", "cell": Vector2i(38, 37), "side": 3}, {"kind": "scrape"}],
+		"triggers": [Vector2i(37, 37)], "lock": "shut", "area": "shut_room", "text": "The door slams. Something scurries.", "monsters": [
 		{"cell": Vector2i(38, 39), "def": "res://data/monsters/plague_rat.tres"},
 		{"cell": Vector2i(38, 36), "def": "res://data/monsters/plague_rat.tres"},
 	]},
-	{"id": "test_tentacles", "triggers": [Vector2i(37, 33)], "text": "The floor heaves. Things come up.", "monsters": [
+	{"id": "test_tentacles", 
+		"clues": [{"kind": "bones", "cell": Vector2i(37, 34), "side": 2}, {"kind": "drag", "cell": Vector2i(37, 33), "axis": "x"}, {"kind": "mortar", "cell": Vector2i(37, 34), "side": 2}, {"kind": "scrape"}],
+		"triggers": [Vector2i(37, 33)], "text": "The floor heaves. Things come up.", "monsters": [
 		{"beside": "front", "def": "res://data/monsters/tentacle.tres"},
 		{"beside": "left", "def": "res://data/monsters/tentacle.tres"},
 		{"beside": "right", "def": "res://data/monsters/tentacle.tres"},

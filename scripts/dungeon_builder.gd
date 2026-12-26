@@ -273,6 +273,8 @@ func _ready() -> void:
 	seal_show = SealShow.new()
 	seal_show.name = "SealShow"
 	add_child(seal_show)
+	if populate:
+		ambushes.build_clues()
 	var puzzles := Puzzles.new()  # Listens to the event bus and re-checks every puzzle on any news (S7).
 	puzzles.name = "Puzzles"
 	add_child(puzzles)

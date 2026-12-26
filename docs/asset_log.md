@@ -546,3 +546,8 @@ Eleven `create_image_pro_from_style` calls (128x128, transparent, 10 generations
 - `art/monsters/giant_hand/hole.png` (64x64): the hole in the wall behind the wrist, drawn by `gen_ambush_limbs.py`. `art/ui/seized.png`: the hand's own shut fist, laid over the portrait of the hero it holds.
 - `art/spells/hit_fx/giant_hand_sheet.png`: the VFX tool's "Giant hand closes" (effect 53271321-2fb2-4d14-b7fc-1dc55e1746cc, free), only its blood kept (`gen_spell_fx.BLOOD_ONLY`): the fingers were plain tubes. A "Tentacle slap" (effect 5f7b63e1-dffc-4f22-b133-bcfa9144f1c9) looked like a blade and is not used: the tentacle borrows the horror's `horror_lash`.
 - Sounds: the drain's slither and the usual blows; no new ones.
+- The clues (7d.5, 26 Dec 2026; `tools/art/gen_clues.py` from `tools/art/pieces/clues/`, all `create_image_pixflux`, 1 generation each, 5 in all):
+  - `art/decals/clue_bones.png` (131x70): seed 7502, job b7c6f2e9-894f-4b2e-867a-6b24dba35a66, regraded by brightness (a plain snap turned it green)
+  - `art/decals/clue_drag.png` (160x256): seed 7503, job 1dcafb31-c94c-4dec-9a7b-208d48ae9bdd, dried a shade darker
+  - `art/decals/clue_claws.png` (121x140): the one good gash of seed 7511, job 4d12e7f5-41e1-4037-a6cd-9d55f4af1ae8, set four times with a black pit and a pale lip by the script. Not used: seed 7501, job 5d4a7e84-e4e5-4916-a934-71f6f4dc5f56 (cobbles, kept as `claws_rejected.png`) and seed 7512, job 7722334b-af2a-4048-9fd2-c9c69dd33776 (four claws, not their marks)
+  - the glow in the mortar is `art/seal/mortar_sheet.png`, the scrape the build-up's placeholder `ambush_scrape`; nothing new.

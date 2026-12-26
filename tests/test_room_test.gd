@@ -82,6 +82,7 @@ func _check_data() -> void:
 		amb_ok = amb_ok and a.triggers.all(func(t): return seen.has(t))
 		for m in a.monsters:
 			amb_ok = amb_ok and (m.has("beside") or seen.has(m.cell) or m.cell == a.get("wall")) and load(m.def) != null
+	check("every ambush gives itself away: two clues, one for the dark", DungeonMap.AMBUSHES.all(func(a): return preload("res://scripts/ambush_clues.gd").problem(a) == ""))
 	check("ambush tiles are floor, and spawns are floor or the wall that bursts", amb_ok)
 	check("an arch to test shadows against", DungeonMap.STRUCTURES.any(func(e): return e.kind == "arch" and seen.has(e.cell)))
 	check("puzzle door has a plate and a lever", DungeonMap.DOOR_IDS.values().has("puzzle_door") and DungeonMap.PLATES.size() == 1 and DungeonMap.LEVERS.size() == 1)

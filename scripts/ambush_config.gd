@@ -19,6 +19,11 @@ const PATH := "res://data/ambush.tres"
 @export var music_out := 1.2        # The music fades away in this long...
 @export var music_back := 2.5       # ...and is back this long after the burst.
 
+@export_group("Clues")
+@export var scrape_reach := 2       # Tiles from an armed ambush's trigger or wall at which its "scrape" clue is heard...
+@export var scrape_every := 20.0    # ...at most once in this many seconds...
+@export var scrape_db := -7.0       # ...quieter than the build-up's own scrape.
+
 @export_group("The burst")
 @export var shake := 0.14           # Never with Reduce flashing, nor the flash.
 @export var shake_seconds := 0.6

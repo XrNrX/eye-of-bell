@@ -95,6 +95,7 @@ func _init() -> void:
 	await _check_goblin()
 	await _check_behaviours()
 	await _check_limbs()
+	await _check_clues()
 	await _check_ambushes()
 	await _check_corpses()
 	await _check_minions()
@@ -3006,6 +3007,60 @@ func _check_limbs() -> void:
 	party.fight.in_fight = false
 	player.restore(SPOT, EAST)
 	_rest_everyone()
+
+
+## An ambush's clues (7d.5): two at least and one for the dark, marks that go with their wall, a glow that dies when it springs, a scrape
+## within 2 tiles no more than once in 20 seconds.
+func _check_clues() -> void:
+	var Clues := preload("res://scripts/ambush_clues.gd")
+	var field: Node = dungeon.ambushes
+	var real: Array = DungeonMap.AMBUSHES
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	party.fight.in_fight = false
+	var north := {"cell": SPOT, "side": 2}
+	var claws := {"kind": "claws"}.merged(north)
+	var mortar := {"kind": "mortar"}.merged(north)
+	var drag := {"kind": "drag", "cell": SPOT, "axis": "x"}
+	var one := {"id": "clued", "triggers": [SPOT], "monsters": [], "clues": [claws, drag]}
+	check("clues: two that both need a light are not fair", Clues.problem(one).contains("in the dark"))
+	one.clues = [mortar]
+	check("clues: nor is a single one", Clues.problem(one).contains("1 of the 2"))
+	one.clues = [claws, {"kind": "scrape"}]
+	check("clues: nor one on a wall that is not there", Clues.problem({"id": "x", "clues": [{"kind": "claws", "cell": SPOT, "side": 3}, mortar]}).contains("no wall"))
+	check("clues: a mark and one for the dark are", Clues.problem(one) == "")
+	check("clues: the Gauntlet's, which spring at any time, need none", Clues.problem({"id": "x", "anytime": true}) == "")
+	one.clues = [claws, mortar, drag, {"kind": "bones"}.merged(north), {"kind": "scrape"}]
+	DungeonMap.AMBUSHES = [one]
+	var before: Node = field.clues
+	player.restore(SPOT + Vector2i(4, 0), EAST)
+	field.build_clues()
+	var marks: Node = field.clues
+	check("clues: four marks in the level, all showing while it waits", marks.shown.size() == 4 and marks.shown.all(func(s): return s.node.visible))
+	check("clues: the marks take the light, the glow does not need it", marks.shown.all(func(s): return (s.node is Sprite3D and not s.node.shaded) == (s.clue.kind == "mortar")))
+	var audio: Node = get_first_node_in_group("audio")
+	field._scrape_left = 0.0
+	audio.played.clear()
+	field._scrape()
+	check("clues: nothing is heard 4 tiles away", not audio.played.has("ambush_scrape"))
+	player.restore(SPOT + Vector2i(2, 0), EAST)
+	field._scrape()
+	check("clues: 2 tiles away something scrapes", audio.played.count("ambush_scrape") == 1 and field._scrape_left == 20.0)
+	field._scrape()
+	field._scrape_left = 0.5
+	field._scrape()
+	check("clues: ...at most once in 20 seconds", audio.played.count("ambush_scrape") == 1)
+	field._scrape_left = 0.0
+	DungeonMap.set_flag("ambush.clued", "done")
+	field._scrape()
+	marks.sync()
+	check("clues: once it is over there is no scrape and no glow, but the marks stay", audio.played.count("ambush_scrape") == 1
+			and marks.shown.all(func(s): return s.node.visible == (s.clue.kind != "mortar")))
+	marks.free()
+	field.clues = before
+	DungeonMap.flags.erase("ambush.clued")
+	DungeonMap.AMBUSHES = real
+	player.restore(SPOT, EAST)
 
 
 func _party_hud() -> Node:

@@ -13,6 +13,8 @@ extends Node3D
 ##              "shut", with "area" (an id in the level's AREAS): every way out of the area shuts and takes the curse seal
 ##              (Dungeon.seal_area, never saved: `sync_locks` works it out from the living monsters and where the party stands).
 ##              Tentacles need none: they root the party by themselves.
+##   clues      what gives it away, at least two, one of them for the dark (the format is the header of ambush_clues.gd; the level warns
+##              in the log about an ambush without them)
 ##   text       optional: a line in the log at the burst
 ##   build_up   optional seconds, instead of the shared 1.8. 0: no build-up and no warning (the second half of a double tap).
 ##   snap       optional false: the party is not turned to face it
@@ -31,6 +33,7 @@ const AmbushConfig := preload("res://scripts/ambush_config.gd")
 const LightConfig := preload("res://scripts/light_config.gd")
 const Settings := preload("res://scripts/settings.gd")
 const Events := preload("res://scripts/game_events.gd")
+const AmbushClues := preload("res://scripts/ambush_clues.gd")
 const WallDebris := preload("res://scripts/wall_debris.gd")
 
 const NOWHERE := Vector2i(-1, -1)
@@ -47,6 +50,8 @@ var quiet := false     # Banter is held quiet by us.
 var _ending := false   # An ambush is beaten; the remark waits until the fight is over.
 var _since := 0.0      # Seconds since the last burst (or the load).
 var _look := 0.0
+var clues: Node3D      # The marks they leave (ambush_clues.gd).
+var _scrape_left := 0.0  # Seconds until the "scrape" clue may be heard again.
 var _dimmed := []      # The lights we have turned down.
 var _dim_tween: Tween
 var _gloom := false
@@ -61,6 +66,18 @@ func _ready() -> void:
 	if bus != null:
 		bus.party_moved.connect(_on_party_moved)
 		bus.pile_changed.connect(_on_pile_changed)
+
+
+## The marks in the level, once it is built, and a warning for an ambush that gives the player no fair chance.
+func build_clues() -> void:
+	clues = AmbushClues.new()
+	clues.name = "Clues"
+	add_child(clues)
+	clues.build()
+	for a in DungeonMap.AMBUSHES:
+		var wrong: String = AmbushClues.problem(a)
+		if wrong != "":
+			push_warning(wrong)
 
 
 func _exit_tree() -> void:
@@ -162,10 +179,30 @@ func _process(delta: float) -> void:
 				_burst()
 		elif left <= 0.0:
 			_release()
+	_scrape_left -= delta
 	_look -= delta
 	if _look <= 0.0:
 		_look = LOOK_EVERY
 		look()
+		_scrape()
+
+
+## The "scrape" clue: something moves in the stone while the party is close to an armed ambush, now and then, from its side.
+func _scrape() -> void:
+	if _scrape_left > 0.0 or not _live() or phase != "" or _in_fight():
+		return
+	var party := get_tree().get_first_node_in_group("party")
+	if party == null or party.camping:
+		return
+	for a in DungeonMap.AMBUSHES:
+		if DungeonMap.ambush_state(a) != "armed" or not a.get("clues", []).any(func(c): return c.kind == "scrape"):
+			continue
+		var from: Array = a.triggers + ([a.wall] if a.has("wall") else [])
+		from = from.filter(func(t): return maxi(absi(t.x - DungeonMap.player_cell.x), absi(t.y - DungeonMap.player_cell.y)) <= cfg.scrape_reach)
+		if not from.is_empty():
+			_scrape_left = cfg.scrape_every
+			get_tree().call_group("audio", "play_from", "ambush_scrape", party.side_of(from.back()), cfg.scrape_db)
+			return
 
 
 func _burst() -> void:
@@ -276,6 +313,8 @@ func look() -> void:
 		else:
 			fighting = true
 	sync_locks()
+	if clues != null:
+		clues.sync()
 	var in_fight := _in_fight()
 	_set_quiet((fighting and (in_fight or _since < QUIET_AT_MOST)) or (_ending and in_fight))
 	if _ending and not fighting and not in_fight:

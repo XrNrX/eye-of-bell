@@ -366,7 +366,7 @@ A monster with `MonsterDef.grab_range` above 1 (the tentacled horror, `data/mons
 
 ## Ambushes
 
-**Agreed 26 Dec 2026. Built so far: the data, the triggers and the sequence (7d.2), with the test room's corridor as its first ambush; the hand and the tentacles (7d.3), in the test room only; the lock-ins (7d.4). Still to come: clues and the double tap (7d.5), floor 1 (7d.6).** The dungeon fights back, twice on floor 1: build-up, silence, burst, then a fight the party cannot walk away from.
+**Agreed 26 Dec 2026. Built so far: the data, the triggers and the sequence (7d.2), with the test room's corridor as its first ambush; the hand and the tentacles (7d.3), in the test room only; the lock-ins (7d.4); the clues (7d.5). Still to come: the double tap (7d.5b), floor 1 (7d.6).** The dungeon fights back, twice on floor 1: build-up, silence, burst, then a fight the party cannot walk away from.
 
 - **An ambush is data:** an id, what arms it (nothing, or picking up an item), its trigger tiles, its monsters, its lock-in, its clues and its timings. Its state is one run flag, `ambush.<id>`: `armed`, `sprung` or `done`. It fires once, and pays 60 XP when its last monster dies.
 - **The sequence.** Build-up, 1.8 s: input is ignored, the party's light and the sconces within 3 tiles sink to 30%, the music fades, something scrapes. Burst: the wall breaks, with a sting, a shake and a flash. Snap: the party is turned to face it in 0.15 s. Then the fight.
@@ -396,7 +396,7 @@ A monster with `MonsterDef.grab_range` above 1 (the tentacled horror, `data/mons
 
 **Being fair**
 
-- **Clues:** at least two for each ambush, one of which needs no light. Claw scratches, bones and drag marks need a torch; a faint green glow in the mortar and a scrape heard from 2 tiles away do not. Ambushes are never drawn on the map.
+- **Clues:** at least two for each ambush, one of which needs no light. Claw scratches, bones and drag marks need a torch; a faint green glow in the mortar and a scrape heard from 2 tiles away do not. The scrape comes at most once every 20 s; the glow dies when the ambush springs, the marks stay. A level warns in the log about an ambush without its two clues. Ambushes are never drawn on the map.
 - **The double tap,** once a floor: a fake-out with the full build-up and a harmless bang, relief, then the real ambush a few tiles on with no build-up at all. It keeps its two clues.
 - **Banter:** one exchange before, silence through the burst and the fight except one battle cry, one remark after.
 - **Saving** is refused only during the build-up. A save made mid-ambush brings back its monsters and lock-in, with no second scare.
