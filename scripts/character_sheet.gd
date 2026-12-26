@@ -263,6 +263,9 @@ func refresh(a_party: Node, slot: int) -> void:
 	gear_labels[2].text = "A " + _item_name(m.armour)
 	for l in gear_labels:
 		l.add_theme_color_override("font_color", MUTED if l.text.ends_with("-") else TEXT)
+	for i in 2:
+		gear_labels[i].mouse_filter = Control.MOUSE_FILTER_STOP  # (A label shows no tooltip otherwise.)
+		gear_labels[i].tooltip_text = "%s\n%s" % [hands[i].def.display_name, hands[i].def.extra_text()] if hands[i] != null and hands[i].def.extra_text() != "" else ""
 
 	var parts := []  # One line per buff, so a few of them can't push the sheet off the screen.
 	for b in m.buffs:

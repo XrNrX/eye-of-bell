@@ -472,7 +472,7 @@ func _on_mana_low(hero: int) -> void:
 
 
 func _on_item_picked_up(def: Resource, count: int) -> void:
-	event("item_picked_up", {"item": def.display_name, "count": count, "food": def.is_food()})
+	event("item_picked_up", {"item": def.plain_name(), "count": count, "food": def.is_food()})
 
 
 func _on_door_unlocked(cell: Vector2i) -> void:

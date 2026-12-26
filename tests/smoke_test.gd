@@ -136,6 +136,7 @@ func _init() -> void:
 	await _check_spellsword()
 	await _check_druid()
 	await _check_paladin()
+	_check_quality()
 	_check_quiver()
 	_check_shield()
 	await _check_holy_light()
@@ -5155,6 +5156,226 @@ func _check_druid() -> void:
 	dungeon.clear_monsters()
 	party.load_state(before)
 	LevellingScript.monster_level = monster_level
+	CombatRules.rng().state = dice_state
+
+
+## Weapon quality (scripts/quality.gd): the agreed numbers, names and saving; the effects; the curses; the Charm; floor 1's places.
+func _check_quality() -> void:
+	var dice_state: int = CombatRules.rng().state
+	_rest_everyone()
+	dungeon.clear_monsters()
+	player.restore(SPOT, EAST)
+	party.fight._end()
+	var before: Dictionary = party.save_state()
+	var Q: GDScript = load("res://scripts/quality.gd")
+	var SaveData: GDScript = load("res://scripts/save_data.gd")
+	var item := func(name: String, quality := "", effect := "", curse := "") -> Resource:
+		return Q.make(load("res://data/items/%s.tres" % name), quality, effect, curse)
+	var mace: Resource = item.call("mace")
+
+	# The rounding, exactly as agreed on the combat design page: [Rusted, Fine, Cursed Fine].
+	var table := {"dagger": ["2-5", "2-7", "3-7"], "short_sword": ["2-7", "3-9", "4-9"], "long_sword": ["3-8", "4-10", "5-11"], "mace": ["3-9", "4-11", "5-12"],
+			"flail": ["1-11", "2-13", "3-14"], "war_hammer": ["4-10", "6-13", "6-14"], "slingshot": ["2-5", "2-7", "3-7"], "bow": ["2-8", "3-10", "4-10"]}
+	var wrong := []
+	for name in table:
+		var def: Resource = item.call(name)
+		var low: int = def.damage_min if def.ammo == null else def.shot_damage_min
+		var high: int = def.damage_max if def.ammo == null else def.shot_damage_max
+		var kinds := [item.call(name, "rusted"), item.call(name, "fine"), item.call(name, "fine", "", "baleful")]
+		for i in 3:
+			var r: Vector2i = Q.scale(low, high, kinds[i])
+			if "%d-%d" % [r.x, r.y] != table[name][i]:
+				wrong.append("%s %d: %s" % [name, i, r])
+	check("quality: every weapon rounds as agreed %s" % [wrong], wrong.is_empty())
+	var long_fine: Resource = item.call("long_sword", "fine")
+	check("quality: it counts on the whole blow, Strength included", Q.scale(11, 16, item.call("long_sword", "rusted")) == Vector2i(9, 14)
+			and Q.scale(11, 16, long_fine) == Vector2i(12, 18) and Q.scale(11, 16, item.call("long_sword", "fine", "", "baleful")) == Vector2i(13, 19))
+	var flat := []
+	for low in range(1, 25):
+		for high in range(low + 1, low + 13):
+			var sums := []
+			for def in [item.call("mace", "rusted"), mace, item.call("mace", "fine"), item.call("mace", "fine", "", "baleful")]:
+				var r: Vector2i = Q.scale(low, high, def)
+				sums.append(r.x + r.y)
+			if not (sums[0] < sums[1] and sums[1] < sums[2] and sums[2] < sums[3]):
+				flat.append([low, high])
+	check("quality: no step ever does nothing %s" % [flat], flat.is_empty())
+	check("quality: an enchanted one does a Fine one's damage; a cursed one is a step on, so Cursed Rusted is Plain", Q.scale(4, 10, item.call("mace", "enchanted", "keen")) == Vector2i(4, 11)
+			and Q.scale(4, 10, item.call("mace", "enchanted", "keen", "baleful")) == Vector2i(5, 12) and Q.scale(4, 10, item.call("mace", "rusted", "", "baleful")) == Vector2i(4, 10))
+
+	# Names, sharing, what may have one.
+	check("quality: the names", [item.call("mace", "rusted").display_name, item.call("bow", "rusted").display_name, item.call("mace", "fine").display_name,
+			item.call("mace", "enchanted", "thirsty").display_name, item.call("mace", "fine", "", "baleful").display_name, item.call("mace", "enchanted", "keen", "grasping").display_name]
+			== ["Rusted Mace", "Worn Bow", "Fine Mace", "Thirsty Mace", "Cursed Fine Mace", "Cursed Keen Mace"])
+	check("quality: Plain is the shared item itself, and one kind is one def", item.call("mace", "") == mace and mace.display_name == "Mace" and item.call("mace", "fine") == item.call("mace", "fine")
+			and item.call("mace", "fine") != item.call("mace", "rusted") and mace.quality_step == 0 and mace.extra_text() == "")
+	check("quality: darts, arrows, stones, armour and legendaries never have one", ["darts", "arrow", "stone", "leather_armour", "azure_brand", "torch"].all(func(n): return item.call(n, "fine") == item.call(n)))
+	var same := true
+	for name in ["mace", "spellbook", "bow"]:
+		var fine: Resource = item.call(name, "fine", "", "stifling")
+		var plain: Resource = item.call(name)
+		same = same and fine.cant_use == plain.cant_use and fine.attack_bonus == plain.attack_bonus and fine.crit_bonus == plain.crit_bonus and fine.source_path() == plain.resource_path
+		for m in party.members:
+			same = same and party.can_equip(m, fine) == party.can_equip(m, plain)
+	check("quality: who can use it, to hit and crit never change", same)
+	var redrawn := true
+	for k in ["rusted", "fine", "enchanted"]:
+		var d: Resource = item.call("mace", k)
+		redrawn = redrawn and d.shown_icon(1) != mace.shown_icon(1) and d.hud_texture(1) != mace.hud_texture(1) and d.floor_texture(1) != mace.floor_texture(1) and d.shown_icon(1).get_size() == mace.shown_icon(1).get_size()
+	var plain_icon: Image = mace.shown_icon(1).get_image()
+	check("quality: its icons, hand icons and floor sprites are drawn again, the shared ones are left alone", redrawn and plain_icon.get_data() == mace.shown_icon(1).get_image().get_data())
+	var lines := 0
+	for kind in [item.call("mace", "enchanted", "burning", "stifling"), item.call("spellbook", "enchanted", "thrifty"), item.call("mace", "rusted")]:
+		lines += kind.extra_text().split("\n").size()
+	check("quality: the tooltip says what each does", lines == 3 + 2 + 1 and "CURSED" in item.call("mace", "fine", "", "baleful").extra_text())
+
+	# Saving.
+	var keen: RefCounted = ItemStack.of(item.call("mace", "enchanted", "keen", "grasping"), 1)
+	var data: Dictionary = JSON.parse_string(JSON.stringify(SaveData.stack_to_data(keen)))
+	check("quality: saved with the item and read back as the same one", data.def == "res://data/items/mace.tres" and SaveData.data_to_stack(data).def == keen.def)
+	check("quality: a Plain one saves as it always did, and an old save's weapon is Plain", not SaveData.stack_to_data(ItemStack.of(mace, 1)).has("quality") and SaveData.data_to_stack({"def": "res://data/items/mace.tres", "count": 1}).def == mace)
+	check("quality: an unknown word in a save is Plain, a wrong kind of value is refused", SaveData.data_to_stack({"def": "res://data/items/mace.tres", "count": 1, "quality": "shiny"}).def == mace
+			and not SaveData.is_stack({"def": "res://data/items/mace.tres", "quality": 3}))
+
+	# In the hand: damage, the arrows, the sheet's numbers.
+	var m = party.members.filter(func(o): return o.class_id() == "fighter")[0]
+	party.set_process(false)
+	party.fight.set_process(false)
+	for o in party.members:
+		o.hands = [null, null]
+		o.buffs.clear()
+		o.hp = party.stats(o).max_hp
+	if m.slot != 0:
+		party.swap_positions(m.slot, 0)
+	var hold := func(def: Resource, index := 0) -> void:
+		m.hands[index] = ItemStack.of(def, 1) if def != null else null
+	hold.call(mace)
+	var plain_blow = party.stats(m, 0)
+	hold.call(item.call("mace", "fine"))
+	var fine_blow = party.stats(m, 0)
+	check("quality: only the damage moves in Party.stats", fine_blow.damage_max == plain_blow.damage_max + 1 and fine_blow.damage_min == plain_blow.damage_min and fine_blow.attack == plain_blow.attack and fine_blow.speed == plain_blow.speed)
+	hold.call(mace)
+	var up: Dictionary = party.equip_change(m, item.call("mace", "fine"))
+	var down: Dictionary = party.equip_change(m, item.call("mace", "rusted"))
+	check("quality: the equip arrow shows half a point up, and down for a rusted one (%s, %s)" % [up.delta, down.delta], up.delta == 0.5 and down.delta == -1.0)
+	hold.call(null)
+	check("quality: the arrow judges a bow by its shot, not as an empty hand (%s)" % party.equip_change(m, item.call("bow")).delta, party.equip_change(m, item.call("bow")).delta > 0.0)
+
+	# The effects, over many landed blows. A monster that will not die or hit back.
+	var target: Node = _monster("skeleton", AHEAD_1)
+	target.set_process(false)
+	target.max_hp_override = 9999
+	var swing := func(def: Resource, times: int) -> Dictionary:
+		hold.call(def)
+		var out := {"fire": 0, "slow": 0, "hits": 0, "healed": 0}
+		for i in times:
+			target.hp = 9999
+			target.remove_status("slowed", true)
+			m.hp = 5
+			m.cooldown_left = 0.0
+			party._melee(m, 0)
+			if m.hands[0] == null:  # (It slipped.)
+				hold.call(def)
+				dungeon.take_item(AHEAD_1)
+			if target.hp < 9999:
+				out.hits += 1
+			out.slow += 1 if target.has_status("slowed") else 0
+			out.healed += 1 if m.hp > 5 else 0
+		return out
+	CombatRules.seed_rng(41)
+	var chill: Dictionary = swing.call(item.call("mace", "enchanted", "chilling"), 200)
+	var thirst: Dictionary = swing.call(item.call("mace", "enchanted", "thirsty"), 200)
+	var none: Dictionary = swing.call(item.call("mace", "fine"), 100)
+	check("quality: Chilling slows some of its blows %s" % chill, chill.slow > 8 and chill.slow < chill.hits / 2 and chill.healed == 0)
+	check("quality: Thirsty gives back a little on about one in three %s" % thirst, thirst.healed > thirst.hits / 5 and thirst.healed < thirst.hits / 2 and thirst.slow == 0)
+	check("quality: a Fine one does neither %s" % none, none.healed == 0 and none.slow == 0)
+	var burning: Resource = item.call("mace", "enchanted", "burning")
+	var flares := 0
+	var most := 0
+	for i in 500:
+		var result := {"hit": true, "damage": 10}
+		party._quality_flare(burning, result, 10, target)
+		if result.get("fire", false):
+			flares += 1
+			most = maxi(most, result.damage)
+	var doubled := {"hit": true, "damage": 10, "fire": true}
+	for i in 100:
+		party._quality_flare(burning, doubled, 10, target)
+	check("quality: Burning flares about one blow in five for half as much again, never on top of other fire (%d of 500, %d)" % [flares, most], flares > 70 and flares < 135 and most == 15 and doubled.damage == 10)
+	var sharp: Resource = item.call("mace", "enchanted", "keen")
+	check("quality: Keen is +10 crit and lifts the cap to 50", CombatRules.crit_chance(party.stats(m), sharp) == CombatRules.crit_chance(party.stats(m), mace) + 10
+			and CombatRules.crit_chance(party.stats(m), sharp, 90) == 50 and CombatRules.crit_chance(party.stats(m), mace, 90) == 40)
+
+	# The curses.
+	hold.call(item.call("mace", "fine"))
+	var guard: int = party.stats(m).defence
+	hold.call(item.call("mace", "fine", "", "baleful"))
+	check("quality: Baleful is -2 defence while it is in the hand", party.stats(m).defence == guard - 2)
+	hold.call(item.call("mace", "fine", "", "grasping"))
+	m.hp = party.stats(m).max_hp
+	party._on_kill_perks(null, SPOT, m.hero_index)
+	var after_kill: int = m.hp
+	m.hp = 1
+	party._on_kill_perks(null, SPOT, m.hero_index)
+	check("quality: Grasping takes a twentieth for a kill, never the last point", after_kill == party.stats(m).max_hp - maxi(1, roundi(party.stats(m).max_hp * 0.05)) and m.hp == 1)
+	hold.call(item.call("mace", "fine", "", "stifling"))
+	m.stifled = 0.0
+	m.hp = 1
+	var gained: int = party.heal(m, 8, "spell")
+	m.hp = 1
+	var trickle := 0
+	for i in 8:
+		trickle += party.heal(m, 1, "food")
+	m.hp = 1
+	check("quality: Stifling takes a quarter of healing, a point at a time too, but not from a rest", gained == 6 and trickle == 6 and party.heal(m, 8, "rest") == 8)
+	hold.call(null)
+	m.hp = party.stats(m).max_hp
+	dungeon.clear_monsters()
+
+	# Casters and the Charm.
+	var mage = party.members.filter(func(o): return o.class_id() == "mage")[0]
+	var missile: Resource = load("res://data/spells/magic_missile.tres")
+	check("quality: a book's spells, as agreed", Q.scale(missile.damage_min, missile.damage_max, item.call("spellbook", "fine")) == Vector2i(2, 7) and Q.scale(5, 11, item.call("spellbook", "rusted")) == Vector2i(4, 10)
+			and Q.scale(4, 10, item.call("holy_symbol", "fine")) == Vector2i(4, 11))
+	mage.hands = [ItemStack.of(item.call("spellbook", "enchanted", "thrifty"), 1), null]
+	check("quality: a Fine book offers the same spells", party.spells_in(mage.slot, 0) == load("res://data/items/spellbook.tres").spells)
+	var free := 0
+	party._casting_from = mage.hands[0].def
+	for i in 300:
+		mage.mana = 10.0
+		party._spend_mana(mage, missile)
+		free += 1 if mage.mana == 10.0 else 0
+	party._casting_from = null
+	check("quality: Thrifty casts one in five for nothing (%d of 300)" % free, free > 35 and free < 90)
+	var charm: Resource = item.call("charm", "fine")
+	check("quality: a Charm is never worn out, is Keen when enchanted, and only three classes hold one", item.call("charm", "rusted") == load("res://data/items/charm.tres") and item.call("charm", "enchanted", "burning").effect == "keen"
+			and not party.can_equip(m, charm) and not party.can_equip(mage, charm))
+	m.def = load("res://data/party/monk.tres")
+	var fists = party.stats(m)
+	hold.call(charm)
+	var charmed = party.stats(m)
+	check("quality: the Monk's fists take a Fine charm's strength, and that hand still strikes", charmed.damage_min + charmed.damage_max > fists.damage_min + fists.damage_max and party.action_for(m.slot, 0) == party.Act.MELEE and party.can_equip(m, charm))
+	hold.call(item.call("charm", "enchanted", "keen"))
+	check("quality: a Keen charm sharpens them", party.crit_in_hand(m, 0) == CombatRules.crit_chance(party.stats(m)) + 10)
+	m.def = load("res://data/party/druid.tres")
+	m.shape = load("res://data/spells/bear_shape.tres")
+	hold.call(null)
+	var paws = party.stats(m)
+	hold.call(charm)
+	check("quality: the Druid's shapes feel it though nothing else she holds counts", party.stats(m).damage_max > paws.damage_max and party.stats(m).defence == paws.defence)
+	m.shape = null
+	m.def = load("res://data/party/fighter.tres")
+	hold.call(null)
+
+	mage.hands = [ItemStack.of(load("res://data/items/spellbook.tres"), 1), null]
+	check("quality: the class item is for the caster or Monk with the poorest one", party.suited_item() in [load("res://data/items/spellbook.tres"), load("res://data/items/holy_symbol.tres")])
+	mage.hands[0] = ItemStack.of(item.call("spellbook", "fine"), 1)
+	check("quality: ...so with a Fine book in the party it is the Cleric's", party.suited_item() == load("res://data/items/holy_symbol.tres"))
+
+	party.load_state(before)
+	party.set_process(true)
+	party.fight.set_process(true)
+	_rest_everyone()
 	CombatRules.rng().state = dice_state
 
 

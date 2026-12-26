@@ -6,6 +6,8 @@ Entries before 2026-11-09 were filled in afterwards from the git history and the
 
 | File | Tool | Date | Generations |
 |---|---|---|---|
+| `art/items/charm.png`, `charm_floor.png` (48x48; source `tools/art/pieces/items48/charm.png`; `add_item_art.py --steel`, then `regrade_items.py` `CHARM_BONE`: gold disc to bone, feathers to grey) | `create_image_pixflux` | 2026-12-26 | 1 |
+| `art/items/charm_hud.png` (native 32x32; source `tools/art/pieces/items32/charm.png`) | `create_image_pixflux` | 2026-12-26 | 1 |
 | `art/spells/fireball/cast_sheet.png` (source `tools/art/pieces/spells/fireball/cast.png`) | `vfx_workbench` (`impact_burst`, recoloured) | before 2026-11-07 | ? (free tool) |
 | `art/spells/fireball/projectile_sheet.png` | `vfx_workbench` (`energy_orb` recoloured, plus flame licks) | before 2026-11-07 | ? (free tool) |
 | `art/spells/fireball/impact_sheet.png` | `vfx_workbench` (`explosion` preset) | before 2026-11-07 | ? (free tool) |

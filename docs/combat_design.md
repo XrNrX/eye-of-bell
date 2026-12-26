@@ -425,6 +425,26 @@ dungeon). Every number is on the item ("Trap" group) and the tier table's `trap`
 - **Where:** floor 1 has two lying about: beside the long corridor near the start, whose skeleton chases you (7,11), and in the east corridor above the skeleton guard (18,14). The test room has one on the item table and the Traps station (one armed, one to pick up, and a skeleton to lure onto it).
 - **Not built:** traps that catch the party (hidden traps, detecting, disarming); monsters do not avoid armed traps.
 
+## Weapon quality
+
+Called quality because monsters already have tiers. It belongs to the one item, not to a file (`scripts/quality.gd`), and it moves **damage only**: never attack speed, to hit, or who can use the thing. Old saves load as Plain.
+
+| Quality | Damage | Named |
+|---|---|---|
+| Rusted | 15% less | "Rusted Mace"; "Worn Bow" for wood, leather and paper |
+| Plain | as listed | "Mace" |
+| Fine | 10% more | "Fine Mace" |
+| Enchanted | 10% more and one effect | "Keen Mace" |
+| Cursed (on any of them) | one step more (Fine and Enchanted: 20%) and one drawback | "Cursed Fine Mace" |
+| Legendary | made by hand, never rolls a quality | |
+
+- **Rounding.** The share is taken of the average of the whole blow, Strength included, to the nearest half point and never less than half. Half a point is 1 on the maximum; a whole one is 1 on each end. So no step ever does nothing. Mace 4-10: Rusted 3-9, Fine 4-11, Cursed Fine 5-12.
+- **Enchantments.** Burning: one landed blow in five does half as much again, as fire (not in cursed air, never on top of other fire). Keen: +10 crit, and the cap is 50 instead of 40. Chilling: one in five slows for 3 s, by the monster's tier. Thirsty: one in three gives back a tenth of the blow, at least 1 HP.
+- **Drawbacks**, always in the tooltip; a cursed thing can be put down at any time. Baleful: -2 defence while it is in the hand. Grasping: a kill costs the holder a twentieth of full HP, never the last point. Stifling: healing on the holder is a quarter less, except a rest and being raised.
+- **Casters and the Monk.** A spellbook's quality counts for Magic Missile, Fireball and Chain Lightning, a holy symbol's for Heal; an enchanted one is Thrifty (one cast in five costs no mana). The **Charm** is held by the Monk (fists and counters), the Druid (poultices, and the bear's and wolf's blows: the one held thing that counts in a shape) and the Necromancer (Life Drain and his minions' blows). It is only ever Fine or better, and Keen when enchanted. A hand that holds one still strikes.
+- Darts, arrows and stones have no quality.
+- The equip arrows (Shift with the item on the cursor) count quality, scores and level, in halves, and judge a bow by its shot.
+
 ## Pressure plates
 
 A plate is held while the party or a monster stands on it, or while the items lying on it weigh at least what it needs (3 unless the level says otherwise). An item weighs 1; leather armour 2, a bear trap 3, the war hammer 4; a stack weighs its count times that. A held plate sinks with a click and keeps its door open.

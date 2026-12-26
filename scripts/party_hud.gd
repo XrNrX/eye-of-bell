@@ -373,8 +373,8 @@ func _show_hand(m, i: int, hand: TextureButton) -> void:
 		for e in m.enchants:
 			hand.tooltip_text += "\n%s: %d more blow%s, %d s" % [e.spell.display_name, e.hits, "" if e.hits == 1 else "s", ceili(e.left)]
 	LegendaryMark.sync(hand, stack)
-	if stack and stack.def.legendary:
-		hand.tooltip_text = "%s\n%s%s" % [stack.def.display_name, stack.def.legend_text(), "\n" + hand.tooltip_text if hand.tooltip_text != "" else ""]
+	if stack and stack.def.extra_text() != "":  # A legendary's text, or what its quality does.
+		hand.tooltip_text = "%s\n%s%s" % [stack.def.display_name, stack.def.extra_text(), "\n" + hand.tooltip_text if hand.tooltip_text != "" else ""]
 
 
 # --------------------------------------------------------------------------
@@ -821,14 +821,15 @@ func _update_equip_hint(m, p: Dictionary, cursor: Node) -> void:
 		label.text = "X"
 		label.add_theme_color_override("font_color", HINT_DOWN)
 		return
-	var delta: int = change.delta
+	var delta: float = change.delta
 	arrow.visible = delta != 0
 	arrow.texture = _arrow_texture(delta > 0)
 	var colour: Color = HINT_UP if delta > 0 else (HINT_DOWN if delta < 0 else HINT_FLAT)
 	arrow.self_modulate = colour
-	label.text = ("%+d" % delta) if delta != 0 else "="
+	var amount := "%+d" % int(delta) if delta == roundf(delta) else "%+.1f" % delta  # (Damage goes in halves.)
+	label.text = amount if delta != 0 else "="
 	label.add_theme_color_override("font_color", colour)
-	hint.tooltip_text = "%s %s" % [("defence" if change.kind == "defence" else "damage"), ("%+d" % delta)]
+	hint.tooltip_text = "%s %s" % [("defence" if change.kind == "defence" else "damage"), amount]
 
 
 var _arrow_up: ImageTexture

@@ -490,7 +490,7 @@ static func is_altar(cell: Vector2i) -> bool:
 static func altar_takes(cell: Vector2i, def: Resource) -> bool:
 	for a in ALTARS:
 		if a.cell == cell:
-			return (a.has("def") and def.resource_path == a.def) or (a.has("tag") and def.tags.has(a.tag))
+			return (a.has("def") and def.source_path() == a.def) or (a.has("tag") and def.tags.has(a.tag))
 	return false
 
 

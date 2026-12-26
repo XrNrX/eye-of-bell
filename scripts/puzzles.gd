@@ -144,7 +144,7 @@ static func _braziers(condition: Dictionary) -> bool:
 ## An item lies on the altar's tile: that one (`def`, its file) or any with the `tag` (ItemDef.tags).
 static func _item_on(dungeon: Node, condition: Dictionary) -> bool:
 	for stack in dungeon.pile_at(condition.cell):
-		if condition.has("def") and stack.def.resource_path == condition.def:
+		if condition.has("def") and stack.def.source_path() == condition.def:
 			return true
 		if condition.has("tag") and stack.def.tags.has(condition.tag):
 			return true

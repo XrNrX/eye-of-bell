@@ -14,8 +14,10 @@ extends Resource
 ## for a hero whose CharacterDef.magic matches.
 
 # New values go at the end: .tres files store the number.
-enum Type { WEAPON, ARMOUR, CONSUMABLE, KEY, FOCUS, AMMO, TRAP, LIGHT, OFFERING, QUIVER, SHIELD }  # New values go at the end (stored as numbers).
+enum Type { WEAPON, ARMOUR, CONSUMABLE, KEY, FOCUS, AMMO, TRAP, LIGHT, OFFERING, QUIVER, SHIELD, CHARM }  # New values go at the end (stored as numbers).
 enum Magic { NONE, ARCANE, DIVINE, SONG }  # SONG: the Bard. No FOCUS item has it.
+
+const Quality := preload("res://scripts/quality.gd")
 
 @export var display_name := "Item"
 @export var type: Type = Type.KEY
@@ -30,6 +32,14 @@ enum Magic { NONE, ARCANE, DIVINE, SONG }  # SONG: the Bard. No FOCUS item has i
 @export var max_stack := 1          # How many identical items share one backpack or quick slot (1 = never stacks).
 @export var weight := 1             # What one of them weighs on a pressure plate (DungeonMap.PLATES; Dungeon.plate_held).
 @export var tags: PackedStringArray = []  # Words a puzzle can ask for on an altar ("bone", "cursed"): the item_on_altar condition.
+
+## Quality (scripts/quality.gd): set on the run-time copies Quality.make builds, never in a file. "" is Plain and uncursed.
+var quality := ""             # "rusted", "fine", "enchanted"
+var effect := ""              # An enchanted one's effect: "burning", "keen"...
+var curse := ""               # A cursed one's drawback: "baleful", "grasping", "stifling"
+var base_def: Resource        # The shared item this is a copy of (null on the shared item itself).
+@export var worn_word := "Rusted"  # What a poor one is called: "Worn" for wood, leather and paper.
+@export var quality_step := 0      # How far quality moves its damage (Quality.SHARE). In a file only for a legendary, which has no quality of its own.
 
 @export_group("Stats")
 @export var attack_bonus := 0        # Weapon: added to the wielder's attack.
@@ -153,7 +163,7 @@ enum Magic { NONE, ARCANE, DIVINE, SONG }  # SONG: the Bard. No FOCUS item has i
 ## Which item types a hand slot / the armour slot will accept (see inventory_slot.gd).
 ## A backpack slot takes anything, so it has no such check.
 static func allowed_in_hand(item_type: Type) -> bool:
-	return item_type in [Type.WEAPON, Type.CONSUMABLE, Type.FOCUS, Type.TRAP, Type.LIGHT, Type.QUIVER, Type.SHIELD]
+	return item_type in [Type.WEAPON, Type.CONSUMABLE, Type.FOCUS, Type.TRAP, Type.LIGHT, Type.QUIVER, Type.SHIELD, Type.CHARM]
 
 
 ## The icon for the party panel's hand and quick slots (with the item's glow tint, if it has one).
@@ -170,9 +180,8 @@ func shown_icon(count := 0) -> Texture2D:
 
 ## The sprite in the 3D world for a stack of `count` (not tinted here: sprite_lighting.gd does that).
 func floor_texture(count := 0) -> Texture2D:
-	if count == 1 and single_floor_icon != null:
-		return single_floor_icon
-	return floor_icon if floor_icon else icon
+	var tex: Texture2D = single_floor_icon if count == 1 and single_floor_icon != null else floor_icon if floor_icon else icon
+	return tex if base_def == null else _tinted(tex)  # (Its quality shows on the floor too.)
 
 
 ## Does this item glow (a tint or a floor light)?
@@ -185,9 +194,12 @@ var _tint_cache := {}  # Texture -> its tinted copy, made once.
 
 ## `tex` with every opaque pixel multiplied by `glow_tint`, or `tex` itself when the item has no tint. Run-time only: nothing is saved.
 func _tinted(tex: Texture2D) -> Texture2D:
-	if tex == null or glow_tint == Color(1, 1, 1):
+	if tex == null or (glow_tint == Color(1, 1, 1) and base_def == null):
 		return tex
 	if _tint_cache.has(tex):
+		return _tint_cache[tex]
+	if base_def != null:  # A quality item: a coloured edge, and wear or glow (a legendary's tint never meets a quality).
+		_tint_cache[tex] = Quality.paint(tex, self)
 		return _tint_cache[tex]
 	var source: Image = tex.get_image()
 	if source == null:
@@ -216,6 +228,26 @@ func legend_text() -> String:
 	if legend_price != "":
 		lines.append("Price: " + legend_price)
 	return "\n".join(lines)
+
+
+## What a tooltip adds under the name: a legendary's text, or what a quality item does ("" for an ordinary one).
+func extra_text() -> String:
+	return legend_text() if legendary else Quality.describe(self)
+
+
+## The spells in it: always the shared item's own list, whatever its quality (the test room adds to that one).
+func spell_list() -> Array:
+	return (base_def if base_def != null else self).spells
+
+
+## The file this item comes from, whatever its quality.
+func source_path() -> String:
+	return base_def.resource_path if base_def != null else resource_path
+
+
+## Its name without any quality word (banter's conditions ask for "mace", not "Rusted Mace").
+func plain_name() -> String:
+	return base_def.display_name if base_def != null else display_name
 
 
 ## Can this be cooked at a camp fire (has a cooks_into)?

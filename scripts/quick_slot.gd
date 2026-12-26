@@ -118,8 +118,8 @@ func refresh() -> void:
 		var def: Resource = item.def
 		icon.texture = def.hud_texture(item.count)  # 32x32 fills the frame's inside; a smaller (24x24) icon sits centred. Never scaled.
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		if def.legendary:
-			tooltip_text = "%s\n%s\n%s" % [def.display_name, def.legend_text(), tooltip_text]
+		if def.extra_text() != "":
+			tooltip_text = "%s\n%s\n%s" % [def.display_name, def.extra_text(), tooltip_text]
 	LegendaryMark.sync(self, item)
 	_update_hint()
 

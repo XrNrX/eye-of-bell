@@ -308,7 +308,8 @@ static func hand_out(the_party: Node, stack: RefCounted) -> void:
 
 
 static func _worth(def: Resource) -> float:
-	return (def.damage_min + def.damage_max) / 2.0 * (1.0 + 0.08 * def.attack_bonus)
+	var blow: Vector2i = load("res://scripts/quality.gd").scale(def.damage_min, def.damage_max, def)
+	return (blow.x + blow.y) / 2.0 * (1.0 + 0.08 * def.attack_bonus)
 
 
 # --- Defeat ------------------------------------------------------------------------------------------------------------------------
@@ -372,7 +373,7 @@ func abilities_of(m) -> Array:
 	var out: Array = party.abilities_of(m).map(func(s): return s.display_name)
 	for stack in m.hands + m.quick + m.backpack:
 		if stack != null and stack.def.type == ItemDef.Type.FOCUS and stack.def.magic == m.def.magic and m.base.max_mana > 0:
-			for s in stack.def.spells:
+			for s in stack.def.spell_list():
 				if not s.display_name in out:
 					out.append(s.display_name)
 	if m.def.rages:

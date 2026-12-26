@@ -1,8 +1,9 @@
 extends "res://tools/playtest/play_floor_1.gd"
 ## The player made of code (play_floor_1.gd) on THE GAUNTLET: all six zones, resting and levelling at every camp, a perk of each pair, and back to the
 ## last camp when the party falls (up to `tries` times). Prints one line of JSON.
-##   "$G" --headless --fixed-fps 30 --path . -s tools/playtest/play_gauntlet.gd -- front=monk seed=3 [counters=0] [perks=1] [hp=1:1:1:1:1:1] [damage=...] [start=4] [to=6] [tries=5]
+##   "$G" --headless --fixed-fps 30 --path . -s tools/playtest/play_gauntlet.gd -- front=monk seed=3 [counters=0] [perks=1] [hp=1:1:1:1:1:1] [damage=...] [start=4] [to=6] [tries=5] [quality=rusted|fine|enchanted] [effect=keen]
 ## counters=0 takes away the Monk's answering blow; perks=1 picks the second perk of each pair; start=N begins at camp N.
+## quality=fine puts that quality on every weapon, book and symbol the party holds, all the way (scripts/quality.gd).
 
 const Gauntlet := preload("res://scripts/debug/gauntlet.gd")
 const Config := preload("res://scripts/debug/gauntlet_config.gd")
@@ -141,7 +142,19 @@ func _run() -> void:
 
 
 ## Fight through a zone: everything in it, then everything lying in it, then out by the gate.
+## Everything the party holds or carries that can have a quality gets the one asked for (what a zone gave is Plain until the next).
+func _sharpen() -> void:
+	if not args.has("quality"):
+		return
+	var Q: GDScript = load("res://scripts/quality.gd")
+	for m in party.members:
+		for stack in m.hands + m.quick + m.backpack:
+			if stack != null:
+				stack.def = Q.make(stack.def, args.quality, args.get("effect", ""))
+
+
 func _zone(z: int) -> void:
+	_sharpen()
 	var rect: Rect2i = Level.ZONES[z].rect
 	var began := clock
 	low = 1.0

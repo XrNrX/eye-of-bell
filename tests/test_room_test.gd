@@ -1196,8 +1196,9 @@ func _check_game() -> void:
 		for st in held:
 			if st.def.type == ItemDef.Type.FOCUS and st.def.magic != m.def.magic:
 				every_usable = false
-			elif m.class_id() in st.def.cant_use:
+			elif m.class_id() in st.def.cant_use and party_can_use(st.def):  # (A charm is for classes the ready-made four are not.)
 				every_usable = false
+	_check_quality_station()
 	check("every hero has a stocked pack (%s stacks) of items they can use" % str(packs), packs.min() >= 6 and packs.max() - packs.min() <= 3 and every_usable)
 	# DISCARD in the inventory: a full pack is never a trap. The item is dropped on the floor in front, and can be picked up again.
 	var inv := get_first_node_in_group("inventory")
@@ -1766,3 +1767,25 @@ func _check_abilities(target: Node) -> void:
 	target.def = load("res://data/monsters/troll.tres")
 	check("flinch: a troll stands its ground", not target.flinch(target.cell))
 	target.def = was
+
+
+## Can anyone in the party hold or wear it?
+func party_can_use(def: Resource) -> bool:
+	return get_first_node_in_group("party").members.any(func(m): return not m.class_id() in def.cant_use)
+
+
+## The weapon quality station: one of each quality, enchantment and curse on the floor by the legendaries, as quality items (scripts/quality.gd).
+func _check_quality_station() -> void:
+	var Q: GDScript = load("res://scripts/quality.gd")
+	var dungeon = get_first_node_in_group("dungeon")
+	var seen := {}
+	for y in range(3, 7):
+		for x in range(35, 39):
+			var stack = dungeon.item_at(Vector2i(x, y))
+			if stack == null:
+				continue
+			for word in [stack.def.quality, stack.def.effect, stack.def.curse]:
+				seen[word] = true
+	var wanted: Array = Q.QUALITIES + Q.WEAPON_EFFECTS + Q.CURSES + ["thrifty"]
+	check("weapon quality: the station has one of each %s" % [wanted.filter(func(w): return not seen.has(w))], wanted.all(func(w): return seen.has(w)))
+	check("weapon quality: T goes there, and a sign says what it is", DungeonMap.STATIONS.any(func(s): return s.name == "Weapon quality") and DungeonMap.SIGNS.any(func(s): return s.text.begins_with("WEAPON QUALITY")))

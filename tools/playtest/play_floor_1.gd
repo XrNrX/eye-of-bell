@@ -728,7 +728,8 @@ func _pick_up(cell: Vector2i) -> void:
 
 
 func _worth(m, def: Resource) -> float:
-	return (def.damage_min + def.damage_max) / 2.0 * (1.0 + 0.08 * def.attack_bonus)
+	var blow: Vector2i = load("res://scripts/quality.gd").scale(def.damage_min, def.damage_max, def)
+	return (blow.x + blow.y) / 2.0 * (1.0 + 0.08 * def.attack_bonus)
 
 
 ## Better armour and weapons go on, as anybody would do it with the inventory open (the game is paused then).

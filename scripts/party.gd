@@ -25,6 +25,8 @@ const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const CombatRules := preload("res://scripts/combat_rules.gd")
 const ItemDef := preload("res://scripts/item_def.gd")
 const ItemStack := preload("res://scripts/item_stack.gd")
+const Quality := preload("res://scripts/quality.gd")
+const CLASS_ITEMS := ["res://data/items/spellbook.tres", "res://data/items/holy_symbol.tres", "res://data/items/charm.tres"]  # What a caster or a Monk holds instead of a weapon (suited_item).
 const Levelling := preload("res://scripts/levelling.gd")
 const HeroStats := preload("res://scripts/hero_stats.gd")
 const SpellDef := preload("res://scripts/spell_def.gd")
@@ -166,6 +168,7 @@ class Member:
 	var song_heal := 0.0    # Hearty supper (a perk): HP owed to this hero by somebody's song, given in whole points.
 	var sour_used := false  # Sour note (a perk): once a fight. Not saved.
 	var shots := 0          # Shots fired this run (Volley counts them). Not saved.
+	var stifled := 0.0      # Healing a Stifling curse has taken and not yet taken off (parts of a point).
 	var oiled_hits := 0     # Oil on the weapon: this many more landed melee hits do +2 fire (a flask used on it: LightConfig "Oil").
 	var shaken_left := 0.0  # A resurrected Cleric: seconds until their faith steadies (no mana, no prayer until then).
 	var had_light := false  # Held a lit light last frame (banter when one is taken up; see _tick_lights).
@@ -208,6 +211,7 @@ class Member:
 var xp := 0              # Shared party XP (levelling.gd); everyone has a share, dead or alive. Saved.
 var xp_awards := []      # [amount, reason] of every award this run, for tests.
 var last_hit_side := "front"  # Where the latest blow came from (the HUD's full-view flash is for the front only).
+var _casting_from: Resource   # The book, symbol or charm behind the cast going on (its quality), or null.
 var fight: Node               # The fight tracker (fight_tracker.gd): is the party in a fight, and has "Something's behind you!" been said in it.
 var _wipe_shown := false      # The party is wiped and Game over has been shown (see _check_wiped).
 var _light_level := 0.0       # The light level last sent with GameEvents.light_changed (see light_level).
@@ -438,6 +442,8 @@ func _on_kill_perks(_def: Resource, _cell: Vector2i, killer: int) -> void:
 	if m == null or not m.is_alive():
 		return
 	_add_rage(m, RAGE_PER_KILL)
+	if holds_curse(m, "grasping"):
+		_grasp(m)
 	var share := perk_value(m, "kill_heal")
 	if share > 0.0:
 		var healed := heal(m, maxi(1, roundi(stats(m).max_hp * share)), "perk")
@@ -780,7 +786,8 @@ func _poultice(m: Member, spell: Resource, t: Member) -> bool:
 
 
 func _put_poultice(m: Member, spell: Resource, t: Member) -> void:
-	var amount := ceili((spell.poultice_heal + stats(m).heal_bonus) * (1.0 + perk_value(m, "heal_more")) - 0.001)  # Wisdom; Deep roots.
+	var strength := Quality.scale(spell.poultice_heal + stats(m).heal_bonus, spell.poultice_heal + stats(m).heal_bonus, charm_of(m))  # Wisdom; a charm in her hand.
+	var amount := ceili(CombatRules.roll_damage(strength.x, strength.y) * (1.0 + perk_value(m, "heal_more")) - 0.001)  # Deep roots.
 	t.poultice_left = spell.poultice_seconds
 	t.poultice_rate = float(maxi(1, amount)) / spell.poultice_seconds
 	t.poultice_acc = 0.0
@@ -1212,6 +1219,10 @@ func _on_camp_perks() -> void:  # The once-between-camps perks come back.
 func heal(m: Member, amount: int, source := "", raise_dead := false) -> int:
 	if m == null or amount <= 0 or (not m.is_alive() and not raise_dead):
 		return 0
+	if not source in ["rest", "revive"] and holds_curse(m, "stifling"):  # A quarter less. What is lost adds up, so healing a point at a time loses it too.
+		m.stifled += amount * Quality.STIFLE_SHARE
+		amount -= int(m.stifled)
+		m.stifled -= int(m.stifled)
 	var gained := mini(amount, stats(m).max_hp - m.hp)
 	if gained <= 0:
 		return 0
@@ -1404,7 +1415,11 @@ func _tick_minions(delta: float) -> void:
 ## Its own attack, damage and crit, with a monster's crit multiplier. The dark is nothing to it.
 func _minion_strikes(m: Member, target: Node) -> void:
 	_cue("swing")
-	var result := CombatRules.resolve_attack(stats(m), target.scaled(), m.was.crit_chance, CombatRules.MONSTER_CRIT_MULT)
+	var crit: int = m.was.crit_chance
+	var charm := _raisers_charm()
+	if charm != null and charm.effect == "keen":
+		crit += Quality.KEEN_CRIT
+	var result := CombatRules.resolve_attack(stats(m), target.scaled(), crit, CombatRules.MONSTER_CRIT_MULT)
 	if result.hit:
 		result.damage = ceili(result.damage * (1.0 + party_perk_value("minion_damage")) - 0.001)  # Good posture.
 	result.by = m.hero_index
@@ -2108,6 +2123,13 @@ func stats(m: Member, hand := -1, with_buffs := true, extra := {}) -> HeroStats:
 		s.damage_max = weapon.damage_max
 	if weapon == null or weapon.melee or weapon.is_light():  # Strength: melee and fists (throws add it in _do_throw).
 		s.add_melee_bonus()
+	var kind: Resource = weapon if weapon != null else _raisers_charm() if m.is_minion() else _blow_charm(m)
+	if kind != null and kind.quality_step != 0:  # Quality, on the whole blow: the weapon's, or for fists and paws the charm's.
+		var range_now := Quality.scale(s.damage_min, s.damage_max, kind)
+		s.damage_min = range_now.x
+		s.damage_max = range_now.y
+	if holds_curse(m, "baleful"):
+		s.defence -= Quality.BALEFUL_DEFENCE
 	if m.armour != null and m.shape == null:
 		s.defence += m.armour.def.defence_bonus
 	for h in m.held():  # A shield held in a hand (the Fighter's): its defence counts as long as it is held.
@@ -2132,6 +2154,105 @@ func stats(m: Member, hand := -1, with_buffs := true, extra := {}) -> HeroStats:
 	if m.hp * 2 < s.max_hp and m.hp > 0:
 		s.defence += int(perk_value(m, "low_hp_defence"))  # Stand fast: below half HP.
 	return s
+
+
+# --------------------------------------------------------------------------
+# Quality (scripts/quality.gd; docs/combat_design.md "Weapon quality")
+# --------------------------------------------------------------------------
+
+## The charm in this hero's hand, or null. The one held thing that counts in a Druid's other shapes too.
+func charm_of(m: Member) -> Resource:
+	for stack in m.hands:
+		if stack != null and stack.def.type == ItemDef.Type.CHARM and not m.class_id() in stack.def.cant_use:
+			return stack.def
+	return null
+
+
+## The charm that strengthens this hero's own blows: the Monk's fists, the Druid's shapes. (The Necromancer's is for his minions.)
+func _blow_charm(m: Member) -> Resource:
+	return charm_of(m) if m.shape != null or m.def.no_weapons else null
+
+
+## The charm of whoever raises the dead here: it is their minions' too.
+func _raisers_charm() -> Resource:
+	for m in members:
+		if m.is_alive() and charm_of(m) != null and m.def.abilities.any(func(s): return s.raises_dead):
+			return charm_of(m)
+	return null
+
+
+## What strengthens a cast from this hand: the book or symbol in it, or for an ability the caster's charm.
+func _power_of(m: Member, hand: int) -> Resource:
+	if hand == ABILITY_HAND:
+		return charm_of(m)
+	return m.hands[hand].def if m.hands[hand] != null else null
+
+
+## Does something in this hero's hand carry this curse?
+func holds_curse(m: Member, curse: String) -> bool:
+	for stack in m.hands:
+		if stack != null and stack.def.curse == curse and (m.shape == null or stack.def.type == ItemDef.Type.CHARM):
+			return true
+	return false
+
+
+## Grasping: a kill costs the holder a little, never the last point.
+func _grasp(m: Member) -> void:
+	hurt(m, maxi(1, roundi(stats(m).max_hp * Quality.GRASP_SHARE)), "curse", false)
+
+
+## Burning: one landed blow in five does half as much again (`damage`, before other fire), as fire. Not where flames cannot live, and never
+## on top of another flame on the blow.
+func _quality_flare(weapon: Resource, result: Dictionary, damage: int, target: Node) -> void:
+	if not result.hit or weapon == null or weapon.effect != "burning" or result.get("fire", false):
+		return
+	var dungeon := get_tree().get_first_node_in_group("dungeon")
+	if dungeon != null and (dungeon.flame_blocked(player.cell) or dungeon.flame_blocked(target.cell)):
+		return
+	if CombatRules.rng().randf() < Quality.BURN_CHANCE:
+		result.damage += maxi(1, roundi(damage * Quality.BURN_MORE))
+		result.fire = true
+		get_tree().call_group("spell_effects", "enchant_hit", "fire", target.cell)
+
+
+## What an enchanted or cursed weapon does once the blow has landed, on a monster that had `hp_before`.
+func _quality_bites(m: Member, weapon: Resource, target: Node, result: Dictionary, hp_before: int) -> void:
+	if weapon == null or not result.hit:
+		return
+	match weapon.effect:
+		"chilling":
+			if target.hp > 0 and CombatRules.rng().randf() < Quality.CHILL_CHANCE:
+				get_tree().call_group("spell_effects", "enchant_hit", "frost", target.cell)
+				var fresh: bool = not target.has_status("slowed")
+				if target.try_status(SLOWED, Quality.CHILL_SECONDS, m.hero_index).outcome == "landed" and fresh:
+					_say("The %s slows." % target.def.display_name.to_lower())
+		"thirsty":
+			if CombatRules.rng().randf() < Quality.THIRST_CHANCE:
+				var fed := heal(m, maxi(1, roundi(mini(int(result.damage), hp_before) * Quality.THIRST_SHARE)), "thirst")
+				if fed > 0:
+					food_tick.emit(m.slot, fed)
+	if weapon.curse == "grasping" and target.hp <= 0 and not holds_curse(m, "grasping"):  # (Thrown: it has left the hand, not the bargain.)
+		_grasp(m)
+
+
+## A book, symbol or charm for this party (a level's "suits" entry): for the caster or Monk whose own is the poorest, the first in line
+## if several are. Null if nobody here uses one.
+func suited_item() -> Resource:
+	var best: Resource = null
+	var least := 99
+	for m in members:
+		for path in CLASS_ITEMS:
+			var def: Resource = load(path)
+			if not can_equip(m, def):
+				continue
+			var has := 0
+			for stack in m.hands + m.backpack:
+				if stack != null and stack.def.source_path() == path:
+					has = maxi(has, stack.def.quality_step)
+			if has < least:
+				least = has
+				best = def
+	return best
 
 
 func _melee_weapon_in(m: Member, hand: int) -> Resource:
@@ -2163,7 +2284,7 @@ func action_for(slot: int, hand: int) -> int:
 	if m == null or not m.is_alive() or m.is_minion() or hand < 0 or hand >= HAND_SLOTS:
 		return Act.NOTHING  # (A minion strikes by itself.)
 	var stack = m.hands[hand] if m.shape == null else null  # (Paws.)
-	if stack == null:
+	if stack == null or stack.def.type == ItemDef.Type.CHARM:  # (A charm is no weapon: the hand that holds it still strikes.)
 		return Act.MELEE if can_melee(slot) else Act.CANT_REACH
 	var def: Resource = stack.def
 	if def.type == ItemDef.Type.FOCUS:
@@ -2339,7 +2460,7 @@ func launcher_of(m: Member) -> Resource:
 ## What this hero's shots do with that weapon: its own damage, what the class adds with its level, and Dead eye.
 func shot_damage(m: Member, weapon: Resource) -> Vector2i:
 	var more := shot_growth(m) + int(perk_value(m, "ranged_damage"))
-	return Vector2i(weapon.shot_damage_min + more, weapon.shot_damage_max + more)
+	return Quality.scale(weapon.shot_damage_min + more, weapon.shot_damage_max + more, weapon)
 
 
 func shot_growth(m: Member) -> int:
@@ -2389,7 +2510,9 @@ func _loose(m: Member, weapon: Resource, free: bool) -> void:
 	var opening := perk_value(m, "opening_shot")
 	if result.hit and opening > 0.0 and target.hp >= target.max_hp():  # First arrow.
 		result.damage = ceili(result.damage * (1.0 + opening) - 0.001)
+	_quality_flare(weapon, result, result.damage, target)
 	var shot_with = _item_hit(m, weapon, -1, target, result)  # (An item behaviour may change the damage.)
+	var hp_before: int = target.hp
 	target.take_hit(result)
 	_item_kill(m, shot_with, target)
 	_leave_shot(m, weapon.ammo, land, result.hit, free)
@@ -2405,6 +2528,7 @@ func _loose(m: Member, weapon: Resource, free: bool) -> void:
 		var slow := perk_value(m, "crit_slows")  # Hamstring.
 		if result.crit and slow > 0.0 and target.try_status(SLOWED, slow, m.hero_index).outcome == "landed":
 			_say("The %s is slowed." % target.def.display_name.to_lower())
+	_quality_bites(m, weapon, target, result, hp_before)
 
 
 ## A shot arrow or stone may lie where it came down: a share of the class's misses, or every one with Waste nothing.
@@ -2696,6 +2820,9 @@ func _do_throw(m: Member, source: Dictionary) -> bool:
 	var helpless: bool = target.is_helpless()
 	s.damage_min += int(perk_value(m, "ranged_damage"))  # Dead eye.
 	s.damage_max += int(perk_value(m, "ranged_damage"))
+	var range_now := Quality.scale(s.damage_min, s.damage_max, def)
+	s.damage_min = range_now.x
+	s.damage_max = range_now.y
 	var mods := _attack_mods(m, target, def, helpless, true)
 	var result := CombatRules.resolve_attack(s, target.scaled(), mods.crit, mods.mult, mods.hit)
 	result.fail = not result.hit and CombatRules.roll_fumble()
@@ -2704,7 +2831,9 @@ func _do_throw(m: Member, source: Dictionary) -> bool:
 	var flame: bool = def.is_light() and result.hit  # A thrown torch burns what it hits: fire (a doused monster catches), and a monster that fears fire flinches.
 	if flame:
 		result.fire = true
+	_quality_flare(def, result, result.damage, target)
 	var thrown_with = _item_hit(m, def, -1, target, result)
+	var hp_before: int = target.hp
 	target.take_hit(result)
 	_item_kill(m, thrown_with, target)
 	if flame and target.hp > 0 and target.def.fears_fire:
@@ -2720,6 +2849,7 @@ func _do_throw(m: Member, source: Dictionary) -> bool:
 		_say_hit("%s kills the %s with the %s!" % [m.name(), target.def.display_name, def.display_name], m, def, result.crit)
 	else:
 		_say_hit("%s hits the %s with the %s for %d." % [m.name(), target.def.display_name, def.display_name, result.damage], m, def, result.crit)
+	_quality_bites(m, def, target, result, hp_before)
 	return true
 
 
@@ -2756,7 +2886,7 @@ func spells_in(slot: int, hand: int) -> Array:
 		return abilities_of(member(slot)) if member(slot) != null else []
 	if member(slot) != null and member(slot).shape != null:
 		return []
-	return member(slot).hands[hand].def.spells
+	return member(slot).hands[hand].def.spell_list()
 
 
 ## How often this hero may still use an ability before the next camp (SpellDef.uses_per_rest); -1 when it is not counted.
@@ -2819,6 +2949,9 @@ func spell_cost(m: Member, spell: Resource) -> int:
 
 
 func _spend_mana(m: Member, spell: Resource) -> void:
+	if _casting_from != null and _casting_from.effect == "thrifty" and spell_cost(m, spell) > 0 and CombatRules.rng().randf() < Quality.THRIFT_CHANCE:
+		_say.call_deferred("The %s takes no mana for it." % _casting_from.plain_name().to_lower())
+		return  # (A free spell waiting is not used up either: this one was already free.)
 	m.mana = maxf(0.0, m.mana - spell_cost(m, spell))
 	m.free_spell = false
 
@@ -2856,6 +2989,7 @@ func _cast(slot: int, hand: int, spell: Resource, target_slot: int) -> bool:
 	var m := member(slot)
 	if m == null or not m.is_alive() or m.cooldown_left > 0.0:
 		return false
+	_casting_from = _power_of(m, hand)
 	if not (spell in spells_in(slot, hand)):
 		if _prays(m):
 			var why := cast_refusal(slot, hand)  # "You need your holy symbol." or "... too shaken to pray."
@@ -2953,8 +3087,10 @@ func _cast(slot: int, hand: int, spell: Resource, target_slot: int) -> bool:
 				_break_wall(wall, player.cell, burst_at)
 				text = "%s casts %s: the cracked wall explodes!" % [who, spell.display_name]
 			else:
-				var damage := maxi(1, CombatRules.roll_damage(spell.damage_min, spell.damage_max) + stats(m).spell_damage_bonus)  # Intelligence
-				var crit := CombatRules.roll_crit(stats(m).spell_crit)
+				var more: int = stats(m).spell_damage_bonus  # Intelligence
+				var power := Quality.scale(spell.damage_min + more, spell.damage_max + more, _casting_from)  # The book, or a charm.
+				var damage := maxi(1, CombatRules.roll_damage(power.x, power.y))
+				var crit := CombatRules.roll_crit(stats(m).spell_crit + (Quality.KEEN_CRIT if _casting_from != null and _casting_from.effect == "keen" else 0))
 				var dealt := CombatRules.crit_damage(damage, CombatRules.SPELL_CRIT_MULT) if crit else damage
 				var struck: Vector2i = monster.cell
 				var blow := {"hit": true, "damage": dealt, "chance": 100, "crit": crit, "by": m.hero_index, "fire": spell.fire}
@@ -3009,7 +3145,9 @@ func _cast(slot: int, hand: int, spell: Resource, target_slot: int) -> bool:
 				if t.hp >= stats(t).max_hp:
 					_say("%s is already healthy." % t.name())
 					return false
-				var amount: int = maxi(1, CombatRules.roll_damage(spell.heal_min, spell.heal_max) + spell.heal_per_level * (m.level - 1) + stats(m).heal_bonus)  # Wisdom
+				var more: int = spell.heal_per_level * (m.level - 1) + stats(m).heal_bonus  # Wisdom
+				var power := Quality.scale(spell.heal_min + more, spell.heal_max + more, _casting_from)  # The holy symbol.
+				var amount: int = maxi(1, CombatRules.roll_damage(power.x, power.y))
 				amount = ceili(amount * (1.0 + perk_value(m, "heal_more")) - 0.001)  # Firm hand: half as much again.
 				var healed := heal(t, amount, "spell")
 				text = "%s casts %s on %s (+%d HP)." % [who, spell.display_name, t.name(), healed]
@@ -3451,23 +3589,81 @@ func class_refusal(m: Member, def: Resource) -> String:
 	return "%s can't %s that." % [m.name(), "wear" if def.type == ItemDef.Type.ARMOUR else "use"]
 
 
-## Armour and melee-or-thrown weapons can be equipped straight from the cursor (focus items, keys and the rest cannot).
+## Armour, weapons, books, symbols and charms can be equipped straight from the cursor (keys and the rest cannot).
 func is_equippable(def: Resource) -> bool:
-	return def.type == ItemDef.Type.ARMOUR or def.type == ItemDef.Type.WEAPON
+	return def.type in [ItemDef.Type.ARMOUR, ItemDef.Type.WEAPON, ItemDef.Type.FOCUS, ItemDef.Type.CHARM]
 
 
-## What equipping `def` would change for this hero: {"kind": "defence" or "damage", "delta": int, "blocked": bool, "dead": bool}.
-## Armour is judged by defence, a weapon by its average damage against what the main hand does now.
+## What equipping `def` would change for this hero: {"kind": "defence" or "damage", "delta": whole for defence, in halves for damage,
+## "blocked": bool, "dead": bool}. Armour is judged by defence; the rest by average damage (a holy symbol's by its healing) against what is
+## in the hand it would go to, with this hero's scores, level and the item's quality counted.
 func equip_change(m: Member, def: Resource) -> Dictionary:
 	var out := {"kind": "defence", "delta": 0, "blocked": not can_equip(m, def), "dead": not m.is_alive()}
 	if def.type == ItemDef.Type.ARMOUR:
 		out.delta = def.defence_bonus - (m.armour.def.defence_bonus if m.armour != null else 0)
 		return out
 	out.kind = "damage"
-	var now := stats(m, 0, false)
-	var new_avg: float = (def.damage_min + def.damage_max) / 2.0 if def.damage_max > 0 else (def.throw_damage_min + def.throw_damage_max) / 2.0
-	out.delta = roundi(new_avg - (now.damage_min + now.damage_max) / 2.0)
+	if out.blocked:
+		return out
+	var there = m.hands[_equip_hand(m, def)]
+	out.delta = _average_with(m, def) - _average_with(m, there.def if there != null else null, def)
 	return out
+
+
+## The hand Shift+click fills: the one with the same kind of thing for a book, symbol or charm, else an empty one; a weapon's is the main hand.
+func _equip_hand(m: Member, def: Resource) -> int:
+	if def.type == ItemDef.Type.WEAPON:
+		return 0
+	for h in m.hands.size():
+		if m.hands[h] != null and m.hands[h].def.type == def.type:
+			return h
+	return maxi(0, m.hands.find(null))
+
+
+## The average blow, shot or throw of this hero with `def` (null: bare hands); for a book or symbol the average of its first spell that
+## hurts or heals, for a charm of what it strengthens. `beside`: the thing it is compared with, when what is in the hand now is another kind.
+func _average_with(m: Member, def: Resource, beside: Resource = null) -> float:
+	var kind: Resource = beside if beside != null else def
+	var s := HeroStats.new()
+	s.take(m.base)
+	s.apply_scores(m.def)
+	var low := 0
+	var high := 0
+	if kind != null and kind.type in [ItemDef.Type.FOCUS, ItemDef.Type.CHARM]:
+		if kind.type == ItemDef.Type.FOCUS and (def == null or def.type != kind.type):
+			return 0.0  # Nothing to cast from.
+		for spell in kind.spell_list() if kind.type == ItemDef.Type.FOCUS else m.def.abilities:
+			if spell.damage_max > 0:
+				low = spell.damage_min + s.spell_damage_bonus
+				high = spell.damage_max + s.spell_damage_bonus
+			elif maxi(spell.heal_max, spell.poultice_heal) > 0:
+				low = maxi(spell.heal_min, spell.poultice_heal) + s.heal_bonus
+				high = maxi(spell.heal_max, spell.poultice_heal) + s.heal_bonus
+			if high > 0:
+				break
+		if high == 0:  # A Monk's fists.
+			s.add_melee_bonus()
+			low = s.damage_min
+			high = s.damage_max
+		if def != null and def.type != kind.type:
+			def = null  # (What is there now does nothing for this.)
+	elif def != null and def.ammo != null:
+		var shot := shot_damage(m, def)
+		return (shot.x + shot.y) / 2.0
+	else:
+		if def != null and def.damage_max > 0:
+			s.damage_min = def.damage_min
+			s.damage_max = def.damage_max
+		elif def != null and def.throw_damage_max > 0:
+			s.damage_min = def.throw_damage_min
+			s.damage_max = def.throw_damage_max
+		else:
+			def = null  # A bare hand, whatever else is in it.
+		s.add_melee_bonus()
+		low = s.damage_min
+		high = s.damage_max
+	var out := Quality.scale(low, high, def)
+	return (out.x + out.y) / 2.0
 
 
 ## The class message when a hero can't use the item, or "".
@@ -3508,8 +3704,9 @@ func equip_from_cursor(slot: int, cursor: Node) -> Dictionary:
 		var refused := hand_refusal(held)
 		if refused != "":
 			return {"done": false, "message": refused}
-		old = m.hands[0]
-		var stay = m.hands[0]
+		var hand := _equip_hand(m, held.def)
+		old = m.hands[hand]
+		var stay = m.hands[hand]
 		if stay != null and stay.can_stack_with(held) and stay.room() > 0 and held.def.can_throw():
 			stay.merge_from(held)  # Darts onto darts: top up the stack instead of swapping.
 			if held.count <= 0:
@@ -3518,7 +3715,7 @@ func equip_from_cursor(slot: int, cursor: Node) -> Dictionary:
 				cursor.refresh()
 			_cue("pickup")
 			return {"done": true, "message": "%s takes up the %s." % [name, item]}
-		m.hands[0] = cursor.release()
+		m.hands[hand] = cursor.release()
 	var text := "%s straps on the %s." % [name, item] if held.def.type == ItemDef.Type.ARMOUR else "%s takes up the %s." % [name, item]
 	if old != null:
 		cursor.hold(old)
@@ -3924,8 +4121,9 @@ func dark_penalty(m: Member = null) -> int:
 ## multiplier and the to-hit change. Backstab: a sure crit on a monster that has not struck yet. Shadow: +crit in the dark.
 ## Brutal: a bigger crit. Dead eye: throws and shots aim better (`ranged`). Every cap still holds.
 func _attack_mods(m: Member, target: Node, weapon: Resource, helpless: bool, ranged: bool) -> Dictionary:
-	var crit := CombatRules.crit_chance(stats(m), weapon, 0, helpless)
-	var cap := CombatRules.HELPLESS_CRIT_CAP if helpless else CombatRules.CRIT_CAP
+	var edge: Resource = weapon if weapon != null else _blow_charm(m)  # (A Keen charm sharpens fists and claws.)
+	var crit := CombatRules.crit_chance(stats(m), edge, 0, helpless)
+	var cap := CombatRules.crit_cap(edge, helpless)
 	if perk_value(m, "dark_crit") > 0.0 and not tile_is_lit():
 		crit = maxi(crit, mini(crit + int(perk_value(m, "dark_crit")), cap))
 	if finale_left > 0.0:  # Finale.
@@ -4568,6 +4766,7 @@ func _melee(m: Member, hand: int) -> void:
 	if result.hit and weapon != null and weapon.is_light() and weapon.fire_damage_max > 0:
 		fire = CombatRules.rng().randi_range(weapon.fire_damage_min, weapon.fire_damage_max)
 		result.damage += fire
+	var plain: int = result.damage
 	var enchanted := _enchant_blow(m, weapon, result)
 	var judging := _judge_blow(m, target, result)
 	var oil_fire := 0  # A weapon with oil on it: its next landed hits burn.
@@ -4577,6 +4776,7 @@ func _melee(m: Member, hand: int) -> void:
 		m.oiled_hits -= 1
 	if fire > 0 or oil_fire > 0 or "fire" in enchanted:
 		result.fire = true  # Fire: a doused monster takes the bonus and burns (Monster.take_hit).
+	_quality_flare(weapon, result, plain, target)
 	var swung_with = _item_hit(m, weapon, hand, target, result)
 	var hp_before: int = target.hp
 	target.take_hit(result)
@@ -4604,6 +4804,7 @@ func _melee(m: Member, hand: int) -> void:
 	if recoiled:
 		_say("The %s recoils from the flame." % target.def.display_name.to_lower())
 	_enchant_bites(m, enchanted, target, result)
+	_quality_bites(m, weapon, target, result, hp_before)
 	if judging:
 		_judged(m, target)
 	if m.shape != null and result.hit and perk_value(m, "shape_drain") > 0.0:  # Wild heart.
@@ -4741,7 +4942,7 @@ func _hand_holding(m: Member, def: Resource) -> int:
 func crit_in_hand(m: Member, hand: int) -> int:
 	var stack = m.hands[hand]
 	var weapon: Resource = stack.def if stack != null and stack.def.type == ItemDef.Type.WEAPON else null
-	return CombatRules.crit_chance(stats(m), weapon)
+	return CombatRules.crit_chance(stats(m), weapon if weapon != null else _blow_charm(m))
 
 
 ## Ask for a line of banter (group "banter"; a scene without the node is just quiet).

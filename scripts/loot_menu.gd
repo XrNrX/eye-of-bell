@@ -76,9 +76,9 @@ func setup(a_party: Node, a_dungeon: Node, a_player: Node, a_cell: Vector2i) -> 
 	var head_icon := _icon(stack.def.shown_icon(stack.count), true)
 	head.add_child(head_icon)
 	LegendaryMark.sync(head_icon, stack)
-	if stack.def.legendary:
+	if stack.def.extra_text() != "":
 		head.mouse_filter = Control.MOUSE_FILTER_PASS  # So its tooltip can show: the description, power and price.
-		head.tooltip_text = "%s\n%s" % [stack.def.display_name, stack.def.legend_text()]
+		head.tooltip_text = "%s\n%s" % [stack.def.display_name, stack.def.extra_text()]
 	head.add_child(_label(stack.def.display_name.to_upper(), HEADING, true))
 	if stack.count > 1:
 		head.add_child(_label("x%d" % stack.count, KEY_COLOUR, false))

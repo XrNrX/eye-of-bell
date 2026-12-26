@@ -15,6 +15,7 @@ const SpellEffectsConfigScript := preload("res://scripts/spell_effects_config.gd
 const MonsterScript := preload("res://scripts/monster.gd")
 const WallDebris := preload("res://scripts/wall_debris.gd")
 const ItemStack := preload("res://scripts/item_stack.gd")
+const Quality := preload("res://scripts/quality.gd")
 const CorruptWall := preload("res://scripts/corrupt_wall.gd")
 const Puzzles := preload("res://scripts/puzzles.gd")
 const SealShow := preload("res://scripts/seal_show.gd")
@@ -276,7 +277,12 @@ func _ready() -> void:
 	if populate:
 		traps.place_level_traps()
 		for entry in DungeonMap.ITEMS:
-			place_item(entry.cell, ItemStack.of(load(entry.def), entry.get("count", 1)))
+			if entry.get("suits", false):
+				suited.append(entry)
+			else:
+				place_item(entry.cell, ItemStack.of(Quality.from_data(entry), entry.get("count", 1)))
+		if not suited.is_empty() and load("res://scripts/save_game.gd").pending.is_empty():  # (A save brings its own piles.)
+			place_suited.call_deferred(true)
 		for entry in DungeonMap.MONSTERS:
 			var placed := spawn_monster(load(entry.def), entry.cell)
 			placed.holds_ground = bool(entry.get("holds", false))  # Optional: it stays put until it sees the party (no random wandering).
@@ -437,8 +443,27 @@ func raise_reliquary(cell: Vector2i, contents: Array) -> void:
 	if not lying.is_empty():
 		set_pile(cell, lying)
 	for entry in contents:
-		place_item(cell, ItemStack.of(load(entry.def), int(entry.get("count", 1))))
+		place_item(cell, ItemStack.of(Quality.from_data(entry), int(entry.get("count", 1))))
 	seal_show.sync(settled)
+
+
+var suited := []  # The level's ITEMS entries with "suits": what lies there depends on the party.
+
+
+## Put a book, symbol or charm for this party on each "suits" tile (Party.suited_item), in the entry's quality; nothing if nobody uses one.
+## Waits until the party is there and has been carried in from the last level (hence the second deferral).
+func place_suited(again := false) -> void:
+	if again:
+		place_suited.call_deferred()
+		return
+	var party := get_tree().get_first_node_in_group("party")
+	if party == null:
+		return
+	for entry in suited:
+		var def: Resource = party.suited_item()
+		if def != null:
+			place_item(entry.cell, ItemStack.of(Quality.make(def, entry.get("quality", ""), entry.get("effect", ""), entry.get("curse", ""))))
+	suited.clear()
 
 
 ## Is a reliquary still rising here? Its items cannot be touched until it has opened.

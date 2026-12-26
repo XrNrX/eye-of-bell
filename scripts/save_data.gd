@@ -5,6 +5,7 @@ extends RefCounted
 ## theirs). A save holds only JSON types, so every number comes back from a file as a float: convert with int() on the way in.
 
 const ItemStack := preload("res://scripts/item_stack.gd")
+const Quality := preload("res://scripts/quality.gd")
 
 
 static func cell_to_data(cell: Vector2i) -> Array:
@@ -18,7 +19,10 @@ static func data_to_cell(data) -> Vector2i:
 static func stack_to_data(stack):
 	if stack == null:
 		return null
-	var d := {"def": stack.def.resource_path, "count": stack.count}
+	var d := {"def": stack.def.source_path(), "count": stack.count}
+	for key in ["quality", "effect", "curse"]:  # Only what it has: a Plain item saves none of them.
+		if stack.def.get(key) != "":
+			d[key] = stack.def.get(key)
 	if not stack.origin.is_empty():
 		d["origin"] = stack.origin.duplicate()
 	if stack.burn_left >= 0.0:  # A light that has burned a while (a fresh one has none).
@@ -36,7 +40,7 @@ static func stack_to_data(stack):
 static func data_to_stack(data) -> RefCounted:
 	if not (data is Dictionary) or not ResourceLoader.exists(str(data.get("def", ""))):
 		return null
-	var stack: RefCounted = ItemStack.of(load(data.def), maxi(1, int(data.get("count", 1))))
+	var stack: RefCounted = ItemStack.of(Quality.from_data(data), maxi(1, int(data.get("count", 1))))
 	var o = data.get("origin")
 	if o is Dictionary and o.has("hero"):
 		stack.origin = {"hero": int(o.hero), "where": str(o.where), "index": int(o.index)}
@@ -61,7 +65,8 @@ static func is_cell(v) -> bool:
 
 ## A saved stack: nothing, or a dictionary (an item that no longer exists is skipped on load, not refused).
 static func is_stack(v) -> bool:
-	return v == null or (v is Dictionary and v.get("def") is String and (not v.has("count") or is_number(v.count)))
+	return v == null or (v is Dictionary and v.get("def") is String and (not v.has("count") or is_number(v.count))
+			and v.get("quality", "") is String and v.get("effect", "") is String and v.get("curse", "") is String)
 
 
 ## `d[key]` must be there and be of the named kind: "number", "string", "array", "dict", "cell", "stack".

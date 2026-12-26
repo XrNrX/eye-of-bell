@@ -192,7 +192,7 @@ func due() -> Dictionary:
 	if met_enemy and not enemy and not seen("spells"):
 		for m in party.members:
 			for h in m.hands.size():
-				if m.is_alive() and m.hands[h] != null and m.hands[h].def.resource_path.ends_with("spellbook.tres"):
+				if m.is_alive() and m.hands[h] != null and m.hands[h].def.source_path().ends_with("spellbook.tres"):
 					return {"id": "spells", "names": {"name": m.name()}, "outline": _hand(m, h)}
 	if met_enemy and not enemy and not seen("ability"):
 		for m in party.members:

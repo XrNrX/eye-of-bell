@@ -77,6 +77,8 @@ const START_FACING := 0
 # Wall sconces as Vector4i(x, z, side, state): 0 lit, 1 unlit with a torch, 2 an empty bracket (see DungeonMap.TORCHES). The light room's
 # are at the end: two of each dark kind and a lit one, for lighting, taking and hanging torches.
 const TORCHES := [
+	Vector4i(35, 5, 1, 0),   # The weapon quality station.
+	Vector4i(38, 5, 3, 0),
 	Vector4i(4, 44, 1, 0),   # The horror's pen (south of the light room): lit, so he can be watched.
 	Vector4i(18, 44, 3, 0),
 	Vector4i(11, 48, 2, 0),
@@ -274,6 +276,23 @@ const ITEMS := [
 	{"cell": Vector2i(10, 26), "def": "res://data/items/bone.tres", "count": 2},   # The altars' offerings, beside them.
 	{"cell": Vector2i(12, 26), "def": "res://data/items/skull.tres"},
 	{"cell": Vector2i(23, 3), "def": "res://data/items/candle.tres"},
+	{"cell": Vector2i(26, 3), "def": "res://data/items/charm.tres"},
+	# Weapon quality (T: Weapon quality): Rusted, Plain and Fine nearest, then the four enchantments, the three curses, and what casters and the Monk hold.
+	{"cell": Vector2i(35, 6), "def": "res://data/items/mace.tres", "quality": "rusted"},
+	{"cell": Vector2i(36, 6), "def": "res://data/items/mace.tres"},
+	{"cell": Vector2i(37, 6), "def": "res://data/items/mace.tres", "quality": "fine"},
+	{"cell": Vector2i(38, 6), "def": "res://data/items/bow.tres", "quality": "rusted"},
+	{"cell": Vector2i(35, 5), "def": "res://data/items/mace.tres", "quality": "enchanted", "effect": "burning"},
+	{"cell": Vector2i(36, 5), "def": "res://data/items/mace.tres", "quality": "enchanted", "effect": "keen"},
+	{"cell": Vector2i(37, 5), "def": "res://data/items/mace.tres", "quality": "enchanted", "effect": "chilling"},
+	{"cell": Vector2i(38, 5), "def": "res://data/items/mace.tres", "quality": "enchanted", "effect": "thirsty"},
+	{"cell": Vector2i(35, 4), "def": "res://data/items/mace.tres", "quality": "fine", "curse": "baleful"},
+	{"cell": Vector2i(36, 4), "def": "res://data/items/mace.tres", "quality": "fine", "curse": "grasping"},
+	{"cell": Vector2i(37, 4), "def": "res://data/items/mace.tres", "quality": "enchanted", "effect": "keen", "curse": "stifling"},
+	{"cell": Vector2i(35, 3), "def": "res://data/items/spellbook.tres", "quality": "fine"},
+	{"cell": Vector2i(36, 3), "def": "res://data/items/holy_symbol.tres", "quality": "enchanted", "effect": "thrifty"},
+	{"cell": Vector2i(37, 3), "def": "res://data/items/charm.tres", "quality": "enchanted", "effect": "keen"},
+	{"cell": Vector2i(38, 3), "def": "res://data/items/charm.tres", "quality": "fine"},
 	# A pile right in front of the Item table station (T), for the loot pop-up's "Take all" (right-click it).
 	{"cell": Vector2i(28, 9), "def": "res://data/items/healing_potion.tres", "count": 2},
 	{"cell": Vector2i(28, 9), "def": "res://data/items/stale_bread.tres", "count": 3},
@@ -381,7 +400,9 @@ ONLY A BLESS"},
 	{"cell": Vector2i(28, 2), "side": 0, "text": "ITEM TABLE
 ONE OF EACH
 RIGHT-CLICK: WHO TAKES IT"},
-	{"cell": Vector2i(36, 2), "side": 0, "text": "!NOTHING HERE YET"},
+	{"cell": Vector2i(36, 2), "side": 0, "text": "WEAPON QUALITY
+PICK ONE UP AND
+HOVER TO READ IT"},
 	{"cell": Vector2i(3, 19), "side": 1, "text": "AMBUSH TILE
 AHEAD"},
 	{"cell": Vector2i(3, 26), "side": 1, "text": "DEAD END"},
@@ -456,6 +477,7 @@ const STATIONS := [
 	{"name": "Blood", "cell": Vector2i(4, 10), "facing": 0},  # Facing a goblin that holds its ground: hit it with a sword (blood on the floor and wall) or the mace (red over the view); the packs hold both.
 	{"name": "Wall types", "cell": Vector2i(17, 10), "facing": 0},
 	{"name": "Item table", "cell": Vector2i(28, 10), "facing": 0},
+	{"name": "Weapon quality", "cell": Vector2i(36, 7), "facing": 0},  # The same room, past the legendaries: one of each quality, enchantment and curse. Pick one up and hover to read it, V for a target.
 	{"name": "Legendary items", "cell": Vector2i(36, 10), "facing": 0},
 	{"name": "Ambush corridor", "cell": Vector2i(3, 18), "facing": 2},
 	{"name": "Puzzle room", "cell": Vector2i(11, 18), "facing": 2},

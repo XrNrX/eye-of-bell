@@ -6,7 +6,7 @@ extends RefCounted
 ## Never put one ItemStack in two places: moving items moves the object, splitting
 ## makes a new one (take_one).
 
-var def: Resource
+var def: Resource  # Shared by every such item; one with a quality holds that quality's copy (scripts/quality.gd), so two qualities never stack.
 var count := 1
 
 ## Only set on a thrown item lying on the floor: where it was thrown from, so picking

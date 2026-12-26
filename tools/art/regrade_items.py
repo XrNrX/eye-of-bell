@@ -61,7 +61,12 @@ AZURE_STEEL = {"curse_300": "stone_300", "curse_500": "stone_500", "curse_700": 
 ROBES = {"mustard_500": "wood_500", "torch_300": "wood_500", "torch_500": "wood_500", "torch_700": "wood_700", "curse_300": "bone_500", "curse_500": "stone_500",
          "curse_700": "stone_700", "bruise_500": "stone_500", "bruise_700": "stone_700", "bruise_900": "stone_900"}
 
+# The Charm: a bone disc and grey feathers (PixelLab painted the disc torch gold, which only legendaries and flames may be).
+CHARM_BONE = {"torch_300": "bone_300", "torch_500": "bone_500", "mustard_500": "bone_500", "rust_300": "bone_700", "curse_300": "bone_300",
+              "bruise_500": "stone_300", "bruise_700": "stone_700"}
+
 REMAPS = {
+    "charm": CHARM_BONE,
     "threadbare_robes": ROBES,
     "azure_brand": AZURE_STEEL,
     "cooked_rat_meat": COOKED_MEAT, "toasted_bread": TOASTED,
@@ -74,7 +79,7 @@ REMAPS = {
 # double it. (The skeletons used to be listed here; their untouched copies in pieces/regrade_src/monsters are gone.)
 MONSTERS = {}
 # Hand and quick-slot icons made natively at 32x32 (tools/art/pieces/items32/): already outlined and steel-grey, so left alone.
-NATIVE32 = {"short_sword", "long_sword", "flail", "slingshot", "stone", "bow", "arrow", "war_hammer", "mace", "dagger", "darts", "darts_single", "bear_trap", "torch", "candle", "oil_flask", "mana_potion", "bedroll", "threadbare_robes", "cooked_rat_meat", "toasted_bread", "azure_brand", "hearth_coal"}
+NATIVE32 = {"short_sword", "long_sword", "flail", "slingshot", "stone", "bow", "arrow", "war_hammer", "mace", "dagger", "darts", "darts_single", "bear_trap", "torch", "candle", "oil_flask", "mana_potion", "bedroll", "threadbare_robes", "cooked_rat_meat", "toasted_bread", "azure_brand", "hearth_coal", "charm"}
 
 
 def source(rel):

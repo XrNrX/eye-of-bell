@@ -4,6 +4,7 @@ extends RefCounted
 ## Attackers and targets are any objects with attack / defence / damage_min /
 ## damage_max fields: both CharacterDef and MonsterDef qualify.
 
+const Quality := preload("res://scripts/quality.gd")
 const BASE_HIT := 60      # % chance to hit when attack equals defence.
 const HIT_PER_POINT := 5  # % per point of attack above (or below) the target's defence.
 const MIN_HIT := 10
@@ -58,13 +59,20 @@ static func resolve_attack(attacker: Object, target: Object, crit_percent := 0, 
 ## hero's bonus with finesse weapons + anything a perk adds, in percent, kept within 0..CRIT_CAP.
 static func crit_chance(hero: Object, weapon: Object = null, perk_points := 0, helpless := false) -> int:
 	var chance: int = hero.crit_base + hero.dexterity - 10 + perk_points
+	if weapon != null and weapon.effect == "keen":  # (A weapon's or a charm's: scripts/quality.gd.)
+		chance += Quality.KEEN_CRIT
 	if weapon != null:
 		chance += weapon.crit_bonus
 		if weapon.finesse:
 			chance += hero.finesse_crit
 	if helpless:  # A held monster can't dodge or turn: a stab in the back (CharacterDef.helpless_crit, the Thief's the biggest).
 		return clampi(chance + int(hero.get("helpless_crit") if hero.get("helpless_crit") != null else 0), 0, HELPLESS_CRIT_CAP)
-	return clampi(chance, 0, CRIT_CAP)
+	return clampi(chance, 0, crit_cap(weapon))
+
+
+## The most crit chance a hero can have with this in hand: CRIT_CAP, a held monster aside, or more with a Keen one.
+static func crit_cap(weapon: Object, helpless := false) -> int:
+	return HELPLESS_CRIT_CAP if helpless else Quality.KEEN_CAP if weapon != null and weapon.effect == "keen" else CRIT_CAP
 
 
 static func roll_crit(percent: int) -> bool:

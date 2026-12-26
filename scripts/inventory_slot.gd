@@ -158,7 +158,7 @@ func refresh() -> void:
 		filled = stack != null
 		tooltip_text = ""
 		if stack == null and kind == Kind.HAND:
-			tooltip_text = "%s hand: %s" % ["Left" if index == 0 else "Right", "a bare fist, or a light" if screen.party.member(member_slot).def.no_weapons else "a weapon or a spell focus"]
+			tooltip_text = "%s hand: %s" % ["Left" if index == 0 else "Right", "a bare fist, a charm or a light" if screen.party.member(member_slot).def.no_weapons else "a weapon or a spell focus"]
 		elif stack == null and kind == Kind.ARMOUR:
 			tooltip_text = "Wears no armour" if screen.party.member(member_slot).def.no_armour else "Armour"
 		elif stack == null and kind == Kind.QUICK:
@@ -172,8 +172,8 @@ Double-click: drop or combine"
 					tooltip_text += "\nShift+right-click to use one"
 			elif stack.def.type == ItemDef.Type.CONSUMABLE:
 				tooltip_text += "\nRight-click to use"
-		if stack and stack.def.legendary:
-			tooltip_text += "\n" + stack.def.legend_text()  # The description, power and price live here, never on right-click (it splits stacks).
+		if stack and stack.def.extra_text() != "":
+			tooltip_text += "\n" + stack.def.extra_text()  # A legendary's text, or what its quality does. The description, power and price live here, never on right-click (it splits stacks).
 	if kind != Kind.CHARACTER:
 		LegendaryMark.sync(self, get_item())
 	else:
