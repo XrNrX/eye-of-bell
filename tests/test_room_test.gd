@@ -85,7 +85,7 @@ func _check_data() -> void:
 	check("every ambush gives itself away: two clues, one for the dark", DungeonMap.AMBUSHES.all(func(a): return preload("res://scripts/ambush_clues.gd").problem(a) == ""))
 	check("ambush tiles are floor, and spawns are floor or the wall that bursts", amb_ok)
 	check("an arch to test shadows against", DungeonMap.STRUCTURES.any(func(e): return e.kind == "arch" and seen.has(e.cell)))
-	check("puzzle door has a plate and a lever", DungeonMap.DOOR_IDS.values().has("puzzle_door") and DungeonMap.PLATES.size() == 1 and DungeonMap.LEVERS.size() == 1)
+	check("puzzle door has a plate and a lever", DungeonMap.DOOR_IDS.values().has("puzzle_door") and DungeonMap.PLATES.size() == 1 and DungeonMap.LEVERS.any(func(l): return l.target == "puzzle_door"))
 
 
 ## The sealed pen: walking in seals both doors, killing what is inside opens them and raises a reliquary, and H lists the puzzles.
@@ -305,6 +305,50 @@ func _check_limbs(player: Node) -> void:
 	field.look()
 	party.fight.in_fight = false
 	field.look()
+	DungeonMap.occupied.clear()
+	for m in party.members:
+		m.hp = party.stats(m).max_hp
+
+
+## The double tap (7d.5b): a fake-out in the corridor, a gate with a lever, and the real one inside, which slams the gate.
+func _check_double_tap(player: Node) -> void:
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	DungeonMap.occupied.clear()
+	var dungeon: Node = get_first_node_in_group("dungeon")
+	var party: Node = get_first_node_in_group("party")
+	var field: Node = get_first_node_in_group("ambushes")
+	var gate := Vector2i(29, 52)
+	var station: Dictionary = DungeonMap.STATIONS.filter(func(s): return s.name == "Double tap").front()
+	var fake: Dictionary = field.entry("test_fake")
+	var after: Dictionary = field.entry("test_double")
+	check("the double tap: every ambush here is fair", DungeonMap.AMBUSHES.all(func(a): return field.AmbushClues.problem(a) == ""))
+	check("the double tap station faces its fake-out down a corridor", station.cell.y == fake.triggers[0].y and fake.triggers[0].x > station.cell.x and station.facing == 3 and DungeonMap.area_exits("double_room") == [gate])
+	party.fight.in_fight = false
+	player.restore(fake.triggers[0] + Vector2i(-1, 0), 3)
+	await create_timer(0.1).timeout
+	player._try_move(Vector2i(1, 0))
+	await create_timer(2.4).timeout
+	check("the fake-out goes off and leaves nothing but a skull", DungeonMap.ambush_state(fake) == "done" and get_nodes_in_group("monsters").is_empty() and field.fakes.skulls.test_fake.visible)
+	player.restore(Vector2i(28, 52), 0)
+	player._interact()
+	await create_timer(1.9).timeout
+	check("the lever raises the gate", DungeonMap.open_doors.has(gate))
+	player.restore(Vector2i(31, 52), 3)
+	await create_timer(0.1).timeout
+	player._try_move(Vector2i(1, 0))
+	var limbs: Array = field.living("test_double")
+	check("three steps in, tentacles at once and the gate sealed", limbs.size() == 3 and DungeonMap.is_sealed(gate) and not DungeonMap.open_doors.has(gate))
+	for l in limbs:
+		l.free()
+	await create_timer(2.2).timeout
+	check("...until they are dead: the gate rises again", not DungeonMap.is_sealed(gate) and DungeonMap.open_doors.has(gate))
+	party.fight.in_fight = false
+	field.look()
+	player.restore(Vector2i(20, 14), 0)
+	await create_timer(0.2).timeout
+	check("far away it is armed again, with a bat this time", DungeonMap.ambush_state(fake) == "armed" and DungeonMap.ambush_state(after) == "" and fake.fake == "bat")
 	DungeonMap.occupied.clear()
 	for m in party.members:
 		m.hp = party.stats(m).max_hp
@@ -1636,6 +1680,7 @@ func _check_game() -> void:
 	await _check_troll_shout(player)
 	await _check_horror_grab(player)
 	await _check_limbs(player)
+	await _check_double_tap(player)
 	await _check_trap_shut(player)
 	await _check_blood(player)
 	await _check_braziers(tools, player)

@@ -16,7 +16,7 @@ const ClassList := preload("res://scripts/class_list.gd")
 const CLASSES := ["cleric", "fighter", "thief", "mage", "barbarian", "monk", "druid", "paladin", "ranger", "bard", "necromancer", "spellsword"]
 const ROLES := ["role:front", "role:healer", "role:sneak", "role:caster"]
 ## The moments no party may be silent at: every class has a line for each, or its role has.
-const COVERED := ["fight_started", "hero_died", "hero_revived", "ambush_warning", "ambush_started", "ambush_over", "boss_seen"]
+const COVERED := ["fight_started", "hero_died", "hero_revived", "ambush_warning", "ambush_relief", "ambush_started", "ambush_over", "boss_seen"]
 const LINE_FIELDS := ["chance", "rest", "speaker", "text", "about", "actor", "target", "holding", "not_holding", "slipped", "alone", "if", "in_fight",
 		"once", "id", "flag", "with", "priority", "always", "urgent", "reply", "delay"]
 const MAX_TEXT := 55  # docs/tone.md: spoken text, never more than this many characters.
@@ -329,6 +329,14 @@ func _check_starter_lines() -> void:
 	check("before the burst: a quick exchange", banter.said == ["Brother Felix: I smell evil.", "Brannoc: Shut up."])
 	banter.reset_timers()
 	banter.said.clear()
+	for what in ["skull", "bat", "wall"]:
+		banter.event("ambush_warning", {})
+		_advance(1.5)
+		out = _outputs("ambush_relief", {"fake": what})
+		check("after a fake-out (%s): the Fighter says what it was, even inside the gap" % what, _has_text(out, "Brannoc: It was a %s." % what)
+				and not ["skull", "bat", "wall"].any(func(o): return o != what and _has_text(out, "It was a %s." % o)))
+		banter.reset_timers()
+		banter.said.clear()
 	banter.set_quiet("ambush")
 	var cry: Array = banter.event("ambush_started", {"warned": true})
 	check("the battle cry is said in quiet and inside the gap (urgent)", cry == ["Brother Felix: I did say!"])

@@ -48,6 +48,9 @@ func _process(_delta: float) -> void:
 		for cell in dungeon.corpses.sprites:
 			var heap: Node3D = dungeon.corpses.sprites[cell]
 			heap.modulate = light_at(heap.global_position, cell, lights)
+	if dungeon.get("ambushes") != null and dungeon.ambushes.fakes != null:
+		for s in dungeon.ambushes.fakes.sprites:  # A fake-out's skull and bat.
+			s.node.modulate = light_at(s.node.global_position, s.cell, lights)
 	for key in dungeon.levers:
 		var lever: Node3D = dungeon.levers[key]
 		lever.modulate = light_at(lever.global_position, Vector2i(key.x, key.y), lights)

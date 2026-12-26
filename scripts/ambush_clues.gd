@@ -10,6 +10,7 @@ extends Node3D
 ## them for the dark (`problem`); "anytime" ones (the Gauntlet's) are let off. Art: tools/art/gen_clues.py and the seal's own mortar.
 
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
+const FakeOuts := preload("res://scripts/fake_outs.gd")
 const Settings := preload("res://scripts/settings.gd")
 const DIRS := [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]
 const NEEDS_NO_LIGHT := ["mortar", "scrape"]
@@ -28,6 +29,14 @@ var clock := 0.0
 static func problem(a: Dictionary) -> String:
 	if a.get("anytime", false):
 		return ""
+	if a.has("fake"):  # A harmless one gives nothing away.
+		if not a.fake in FakeOuts.KINDS or not a.has("at"):
+			return "ambush '%s': a fake-out is a skull, a bat or a wall, with an 'at'" % a.id
+		if not DungeonMap.is_wall(FakeOuts.wall_of(a)) and not DungeonMap.broken_walls.has(FakeOuts.wall_of(a)):
+			return "ambush '%s': there is no wall at %s for its fake-out" % [a.id, str(FakeOuts.wall_of(a))]
+		return "" if a.get("monsters", []).is_empty() else "ambush '%s' is a fake-out with monsters" % a.id
+	if a.has("after") and not DungeonMap.AMBUSHES.any(func(b): return b.id == a.after and b.has("fake")):
+		return "ambush '%s' waits for the fake-out '%s', which is not there" % [a.id, a.after]
 	var clues: Array = a.get("clues", [])
 	for c in clues:
 		if not c.kind in KINDS:

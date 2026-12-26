@@ -41,6 +41,8 @@ const CUES := {
 	"explosion": {"db": -1.0, "pitch": 0.05},
 	"portcullis": {"db": -2.0, "pitch": 0.05},
 	"ambush_scrape": {"db": -4.0, "pitch": 0.05},
+	"skull_drop": {"db": -3.0, "pitch": 0.05},
+	"bat_shriek": {"db": -4.0, "pitch": 0.05},
 	"ambush_sting": {"db": -1.0, "pitch": 0.02},
 	"rumble": {"db": -1.0, "pitch": 0.05},
 	"song_marching": {"db": -5.0, "pitch": 0.0},  # A tune is never pitched about.

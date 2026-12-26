@@ -558,6 +558,10 @@ Eleven `create_image_pro_from_style` calls (128x128, transparent, 10 generations
   - `art/decals/clue_drag.png` (160x256): seed 7503, job 1dcafb31-c94c-4dec-9a7b-208d48ae9bdd, dried a shade darker
   - `art/decals/clue_claws.png` (121x140): the one good gash of seed 7511, job 4d12e7f5-41e1-4037-a6cd-9d55f4af1ae8, set four times with a black pit and a pale lip by the script. Not used: seed 7501, job 5d4a7e84-e4e5-4916-a934-71f6f4dc5f56 (cobbles, kept as `claws_rejected.png`) and seed 7512, job 7722334b-af2a-4048-9fd2-c9c69dd33776 (four claws, not their marks)
   - the glow in the mortar is `art/seal/mortar_sheet.png`, the scrape the build-up's placeholder `ambush_scrape`; nothing new.
+- The double tap (7d.5b, 26 Dec 2026, 3 generations; `tools/art/gen_fake_outs.py` from `tools/art/pieces/fake_outs/`):
+  - `art/sprites/bat_sheet.png` (8 frames of 128, a wingbeat): `create_image_pixflux`, seed 7552, job 774ed15a-faaa-427e-964c-fb5d3c5c3033, 1 generation, animated by `animate_image_pixminimax`, 8 frames, seed 7553, job 189b3ebc-c0b6-4d92-a9e5-599b2be890d0, 1 generation; recoloured by brightness onto the wood ramp. Not used: seed 7551, job fb568830-5fc1-4ac6-acb8-fee0209cd4ba, 1 generation (`bat_rejected.png`)
+  - `art/sprites/niche_skull.png`, `art/decals/niche_bare.png` and `niche_bare_out.png`: cut out of the existing niche picture, 0 generations
+  - **PLACEHOLDER sounds** (`tools/audio/gen_sounds.py`): skull_drop, bat_shriek. Synthesised, never auditioned.
 
 ## The skull slug (26 Dec 2026, 78 generations)
 

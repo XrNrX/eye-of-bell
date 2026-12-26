@@ -68,11 +68,11 @@ const MAP := [
 	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 47
 	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 48
 	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 49  The door (11,49) down to the skull slug.
-	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 50  The skull slug's den (rows 50-57), under the horror's pen.
-	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 51
-	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 52
-	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 53
-	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 54
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 50  The skull slug's den (rows 50-57), under the horror's pen.
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 51
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 52
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 53
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 54
 	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 55
 	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 56
 	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 57
@@ -90,6 +90,8 @@ const TORCHES := [
 	Vector4i(36, 30, 1, 0),   # The limbs' room, off the pacing room.
 	Vector4i(38, 33, 3, 0),
 	Vector4i(37, 39, 2, 0),   # The trap-shut room.
+	Vector4i(24, 52, 2, 0),   # The double tap: its corridor and its room.
+	Vector4i(33, 51, 0, 0),
 	Vector4i(4, 53, 1, 0),   # The skull slug's den.
 	Vector4i(18, 53, 3, 0),
 	Vector4i(8, 57, 2, 0),
@@ -169,6 +171,7 @@ const CORRUPTION := {
 # The sealed pen (T: Sealed pen): step in and both doors seal; kill what is inside and they open, and a reliquary rises.
 const AREAS := [
 	{"id": "pen", "rect": Rect2i(30, 26, 5, 2)},
+	{"id": "double_room", "rect": Rect2i(30, 51, 5, 4)},  # The double tap (T: Double tap).
 	{"id": "shut_room", "rect": Rect2i(36, 36, 3, 4)},  # The trap-shut ambush (T: Trap shut).
 ]
 # The brazier station (T: Braziers): light both and the ward on the closet door east of them breaks.
@@ -231,6 +234,7 @@ const ARMED_TRAPS := [
 const DOOR_IDS := {
 	Vector2i(11, 23): "puzzle_door",
 	Vector2i(17, 26): "brazier_door",
+	Vector2i(29, 52): "double_gate",
 }
 
 const PLATES := [
@@ -239,6 +243,7 @@ const PLATES := [
 
 const LEVERS := [
 	{"cell": Vector2i(16, 19), "side": 3, "target": "puzzle_door"},
+	{"cell": Vector2i(28, 52), "side": 0, "target": "double_gate"},
 ]
 
 const STRUCTURES := [
@@ -412,6 +417,9 @@ const SIGNS := [
 	{"cell": Vector2i(34, 30), "side": 3, "text": "AMBUSH
 LIMBS"},
 	{"cell": Vector2i(34, 38), "side": 3, "text": "TRAP SHUT"},
+	{"cell": Vector2i(22, 52), "side": 0, "text": "DOUBLE TAP
+WALK EAST, THEN
+PULL THE LEVER"},
 	{"cell": Vector2i(1, 14), "side": 1, "text": "TEST ROOM
 H = HELP
 F12 = LEAVE"},
@@ -545,6 +553,16 @@ const AMBUSHES := [
 		{"cell": Vector2i(38, 39), "def": "res://data/monsters/plague_rat.tres"},
 		{"cell": Vector2i(38, 36), "def": "res://data/monsters/plague_rat.tres"},
 	]},
+	# The double tap (7d.5b): a fake-out in the corridor, then, through the gate, the real one with no warning. Each time it is armed again
+	# the bang is the next kind (test_room_tools.gd): skull, bat, wall.
+	{"id": "test_fake", "triggers": [Vector2i(26, 52)], "fake": "skull", "at": {"cell": Vector2i(26, 52), "side": 0}, "monsters": []},
+	{"id": "test_double", "after": "test_fake",
+		"clues": [{"kind": "bones", "cell": Vector2i(34, 53), "side": 3}, {"kind": "drag", "cell": Vector2i(31, 53), "axis": "x"}, {"kind": "mortar", "cell": Vector2i(31, 51), "side": 0}, {"kind": "scrape"}],
+		"triggers": [Vector2i(32, 51), Vector2i(32, 52), Vector2i(32, 53), Vector2i(32, 54)], "lock": "shut", "area": "double_room", "text": "The gate drops. The floor heaves.", "monsters": [
+		{"beside": "front", "def": "res://data/monsters/tentacle.tres"},
+		{"beside": "left", "def": "res://data/monsters/tentacle.tres"},
+		{"beside": "right", "def": "res://data/monsters/tentacle.tres"},
+	]},
 	{"id": "test_tentacles", 
 		"clues": [{"kind": "bones", "cell": Vector2i(37, 34), "side": 2}, {"kind": "drag", "cell": Vector2i(37, 33), "axis": "x"}, {"kind": "mortar", "cell": Vector2i(37, 34), "side": 2}, {"kind": "scrape"}],
 		"triggers": [Vector2i(37, 33)], "text": "The floor heaves. Things come up.", "monsters": [
@@ -572,6 +590,7 @@ const STATIONS := [
 	{"name": "Ambush corridor", "cell": Vector2i(3, 18), "facing": 2},
 	{"name": "Giant hand", "cell": Vector2i(37, 30), "facing": 0},  # One step forward springs it.
 	{"name": "Trap shut", "cell": Vector2i(34, 37), "facing": 3},  # Open the door and go in: the third step springs it.
+	{"name": "Double tap", "cell": Vector2i(22, 52), "facing": 3},  # Four steps on a fake-out, then the lever, the gate, and three steps in the real thing.
 	{"name": "Tentacles", "cell": Vector2i(37, 32), "facing": 2},  # One step forward springs them.
 	{"name": "Puzzle room", "cell": Vector2i(11, 18), "facing": 2},
 	{"name": "Campfire", "cell": Vector2i(21, 18), "facing": 2},

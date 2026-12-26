@@ -310,6 +310,30 @@
 			{"speaker": "role:caster", "in_fight": false, "text": "Something's wrong. I can feel it."}
 		]
 	},
+	"ambush_relief": {
+		"chance": 1.0,
+		"cooldown": 0,
+		"lines": [
+			{"speaker": "fighter", "urgent": true, "in_fight": false, "if": {"fake": "bat"}, "text": "It was a bat.", "reply": [{"speaker": "cleric", "in_fight": false, "text": "Evil comes in many forms."}]},
+			{"speaker": "fighter", "urgent": true, "in_fight": false, "if": {"fake": "skull"}, "text": "It was a skull.", "reply": [{"speaker": "cleric", "in_fight": false, "text": "Evil comes in many forms."}]},
+			{"speaker": "fighter", "urgent": true, "in_fight": false, "if": {"fake": "wall"}, "text": "It was a wall.", "reply": [{"speaker": "cleric", "in_fight": false, "text": "Evil comes in many forms."}]},
+			{"speaker": "thief", "urgent": true, "in_fight": false, "text": "Nobody saw me jump."},
+			{"speaker": "thief", "urgent": true, "in_fight": false, "if": {"fake": "skull"}, "text": "A skull. No gold teeth, either."},
+			{"speaker": "mage", "urgent": true, "in_fight": false, "text": "I KNEW that. I was being careful."},
+			{"speaker": "barbarian", "urgent": true, "in_fight": false, "text": "Nothing to hit. Shame."},
+			{"speaker": "monk", "urgent": true, "in_fight": false, "text": "My calm is over there somewhere."},
+			{"speaker": "paladin", "urgent": true, "in_fight": false, "text": "I jumped. I'll admit to it."},
+			{"speaker": "druid", "urgent": true, "in_fight": false, "if": {"fake": "bat"}, "text": "We woke it. I'd shriek too."},
+			{"speaker": "ranger", "urgent": true, "in_fight": false, "if": {"fake": "bat"}, "text": "Bat. Smelt it. Didn't like to say."},
+			{"speaker": "bard", "urgent": true, "in_fight": false, "text": "In the song, that was a dragon."},
+			{"speaker": "necromancer", "urgent": true, "in_fight": false, "if": {"fake": "skull"}, "text": "He only wanted to say hello."},
+			{"speaker": "spellsword", "urgent": true, "in_fight": false, "text": "Sword out, spell ready. For that."},
+			{"speaker": "role:front", "urgent": true, "in_fight": false, "text": "False alarm. Keep moving."},
+			{"speaker": "role:healer", "urgent": true, "in_fight": false, "text": "Nobody's hurt. Breathe."},
+			{"speaker": "role:sneak", "urgent": true, "in_fight": false, "text": "It's nothing. Stop staring."},
+			{"speaker": "role:caster", "urgent": true, "in_fight": false, "text": "That was nothing. Wasn't it?"}
+		]
+	},
 	"ambush_started": {
 		"chance": 1.0,
 		"cooldown": 0,

@@ -30,5 +30,9 @@ const PATH := "res://data/ambush.tres"
 @export var flash_seconds := 0.18   # Pale, over the 3D view, in three hard steps.
 
 
+@export_group("The double tap")
+@export var relief_delay := 1.2     # Seconds from a fake-out's bang to the log's line and the relief banter.
+
+
 static func get_config() -> Resource:
 	return load(PATH)

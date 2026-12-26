@@ -18,6 +18,10 @@ extends Node3D
 ##   text       optional: a line in the log at the burst
 ##   build_up   optional seconds, instead of the shared 1.8. 0: no build-up and no warning (the second half of a double tap).
 ##   snap       optional false: the party is not turned to face it
+##   after      optional: the id of a fake-out. Asleep until that one has gone off, and then it springs with no build-up and no warning
+##              (unless it gives a "build_up"): the second half of a double tap. Put its triggers a few tiles further on.
+##   fake       optional: "skull", "bat" or "wall", with "at": a FAKE-OUT (fake_outs.gd has the format). The full build-up, sting and
+##              shake, then nothing: no monsters, no XP and no clues. Once a level at most.
 ##   anytime    optional true: it springs in the middle of another fight too (the Gauntlet's; never on a real floor)
 ##
 ## Its STATE is one run flag, "ambush.<id>": "armed", "sprung" or "done" (DungeonMap.ambush_state), so it is saved with the flags. Its
@@ -25,7 +29,7 @@ extends Node3D
 ## needs nothing more, and there is no second scare.
 ##
 ## THE SEQUENCE: build-up (input held, lights sink, music fades, a scrape), burst (the wall, a sting, a shake, a flash, the monsters),
-## snap (the party turned to face it), fight. A trigger stepped on in the middle of another fight does nothing: the ambush stays armed.
+## snap (the party turned to face it), fight. A fake-out ends in relief instead: a line in the log and banter's "ambush_relief" (`fake`). A trigger stepped on in the middle of another fight does nothing: the ambush stays armed.
 ## Banter is told here and nowhere else: "ambush_warning", quiet from the build-up until the fight is over, "ambush_started", "ambush_over".
 
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
@@ -34,6 +38,7 @@ const LightConfig := preload("res://scripts/light_config.gd")
 const Settings := preload("res://scripts/settings.gd")
 const Events := preload("res://scripts/game_events.gd")
 const AmbushClues := preload("res://scripts/ambush_clues.gd")
+const FakeOuts := preload("res://scripts/fake_outs.gd")
 const WallDebris := preload("res://scripts/wall_debris.gd")
 
 const NOWHERE := Vector2i(-1, -1)
@@ -51,6 +56,9 @@ var _ending := false   # An ambush is beaten; the remark waits until the fight i
 var _since := 0.0      # Seconds since the last burst (or the load).
 var _look := 0.0
 var clues: Node3D      # The marks they leave (ambush_clues.gd).
+var fakes: Node3D      # The harmless bangs (fake_outs.gd).
+var _relief := {}      # The fake-out whose relief is still to come...
+var _relief_left := 0.0  # ...in this many seconds.
 var _scrape_left := 0.0  # Seconds until the "scrape" clue may be heard again.
 var _dimmed := []      # The lights we have turned down.
 var _dim_tween: Tween
@@ -78,6 +86,12 @@ func build_clues() -> void:
 		var wrong: String = AmbushClues.problem(a)
 		if wrong != "":
 			push_warning(wrong)
+	if DungeonMap.AMBUSHES.filter(func(a): return a.has("fake")).size() > 1:
+		push_warning("more than one fake-out on a level: the trick only works once")
+	fakes = FakeOuts.new()
+	fakes.name = "FakeOuts"
+	add_child(fakes)
+	fakes.build()
 
 
 func _exit_tree() -> void:
@@ -136,7 +150,7 @@ func _on_party_moved(cell: Vector2i) -> void:
 
 
 func _build_up(a: Dictionary) -> float:
-	return float(a.get("build_up", cfg.build_up))
+	return float(a.get("build_up", 0.0 if a.has("after") else cfg.build_up))
 
 
 func _in_fight() -> bool:
@@ -149,6 +163,7 @@ func spring(id: String) -> void:
 	var a := entry(id)
 	if a.is_empty() or phase != "":
 		return
+	_relief = {}
 	current = a
 	length = _build_up(a)
 	left = length
@@ -179,6 +194,10 @@ func _process(delta: float) -> void:
 				_burst()
 		elif left <= 0.0:
 			_release()
+	if not _relief.is_empty():
+		_relief_left -= delta
+		if _relief_left <= 0.0:
+			_relieve()
 	_scrape_left -= delta
 	_look -= delta
 	if _look <= 0.0:
@@ -207,6 +226,9 @@ func _scrape() -> void:
 
 func _burst() -> void:
 	var a := current
+	if a.has("fake"):
+		_bang(a)
+		return
 	DungeonMap.set_flag("ambush." + a.id, "sprung")
 	_since = 0.0
 	if a.has("wall") and not get_parent().break_wall(a.wall):  # (A cracked wall breaks as it would for a hammer.)
@@ -220,12 +242,37 @@ func _burst() -> void:
 		monster.ambush = a.id
 		monster.rise_from_puddle()  # It reaches out, or comes up through the floor, if it has the frames for it.
 	sync_locks()
+	if a.get("text", "") != "":
+		get_tree().call_group("hud", "show_message", a.text)
+	get_tree().call_group("banter", "event", "ambush_started", {"warned": a.has("after") or warned.get(a.id, false)})
+	_shock(a)
+
+
+## A fake-out goes off: over at once, and what comes after it is awake.
+func _bang(a: Dictionary) -> void:
+	fakes.play(a)
+	DungeonMap.set_flag("ambush." + a.id, "done")
+	for b in DungeonMap.AMBUSHES:
+		if b.get("after", "") == a.id and DungeonMap.ambush_state(b) == "":
+			DungeonMap.set_flag("ambush." + b.id, "armed")
+	_relief = a
+	_relief_left = cfg.relief_delay
+	_shock(a)
+
+
+## Everybody breathes out. (Cut off if the real one springs first.)
+func _relieve() -> void:
+	var a := _relief
+	_relief = {}
+	get_tree().call_group("hud", "show_message", a.get("text", FakeOuts.TEXTS[a.fake]))
+	get_tree().call_group("banter", "event", "ambush_relief", {"fake": a.fake})
+
+
+## What every burst has, real or not: the sting, the shake, the flash, the lights and the music back, the party turned round.
+func _shock(a: Dictionary) -> void:
 	get_tree().call_group("audio", "play", "ambush_sting")
 	get_tree().call_group("combat_feel", "shake_by", cfg.shake, cfg.shake_seconds)
 	get_tree().call_group("ambush_overlay", "flash", cfg.flash_seconds)
-	if a.get("text", "") != "":
-		get_tree().call_group("hud", "show_message", a.text)
-	get_tree().call_group("banter", "event", "ambush_started", {"warned": warned.get(a.id, false)})
 	if phase == "build":
 		_set_gloom(0.0)
 		_lights(1.0, cfg.dim_back_seconds)
@@ -247,6 +294,8 @@ func _release() -> void:
 
 ## What the party is turned to: the wall that burst, else the first monster.
 func _look_at(a: Dictionary) -> Vector2i:
+	if a.has("fake"):
+		return FakeOuts.wall_of(a)
 	if a.has("wall"):
 		return a.wall
 	for m in a.monsters:
@@ -277,6 +326,14 @@ func _throw_stones(cell: Vector2i) -> void:
 	get_parent().add_child(debris)
 	var d := DungeonMap.cell_to_world(DungeonMap.player_cell) - DungeonMap.cell_to_world(cell)
 	debris.start(cell, d.normalized(), get_parent()._wall_material)
+	if DungeonMap.is_wall(cell):  # The wall still stands: the stones come off its face, not out of its middle, where nobody would see them.
+		var out := d.normalized()
+		var middle := DungeonMap.cell_to_world(cell)
+		for cube in debris.cubes:
+			var deep: float = (cube.position - middle).dot(out)
+			cube.position += out * (DungeonMap.TILE_SIZE / 2.0 + 0.2 + deep * 0.1 - deep)
+		for puff in debris.get_children().filter(func(c): return c is CPUParticles3D):
+			puff.free()  # The dust is for a hole; this close it is only a grey square.
 	get_tree().call_group("audio", "play", "rumble")
 
 
@@ -315,6 +372,7 @@ func look() -> void:
 	sync_locks()
 	if clues != null:
 		clues.sync()
+		fakes.sync()
 	var in_fight := _in_fight()
 	_set_quiet((fighting and (in_fight or _since < QUIET_AT_MOST)) or (_ending and in_fight))
 	if _ending and not fighting and not in_fight:
@@ -348,7 +406,10 @@ func _set_quiet(on: bool) -> void:
 
 ## Ready to spring again (the test room only).
 func rearm(id: String) -> void:
-	DungeonMap.set_flag("ambush." + id, "armed")
+	if entry(id).has("after"):  # (Asleep again, until its fake-out has gone off.)
+		DungeonMap.flags.erase("ambush." + id)
+	else:
+		DungeonMap.set_flag("ambush." + id, "armed")
 	warned.erase(id)
 
 

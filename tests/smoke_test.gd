@@ -98,6 +98,7 @@ func _init() -> void:
 	await _check_clues()
 	await _check_skullslug()
 	await _check_ambushes()
+	await _check_double_tap()
 	await _check_corpses()
 	await _check_minions()
 	await _check_knight()
@@ -2753,6 +2754,135 @@ func _check_ambushes() -> void:
 	await create_timer(0.3).timeout
 
 
+## 7d.5b: a fake-out has the whole build-up and bang and no monsters, then relief; it wakes the real one, which gives no warning at all.
+func _check_double_tap() -> void:
+	const Clues := preload("res://scripts/ambush_clues.gd")
+	_rest_everyone()
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	party.fight.in_fight = false
+	var field: Node = dungeon.ambushes
+	var real: Array = DungeonMap.AMBUSHES
+	var old_clues: Node = field.clues
+	var old_fakes: Node = field.fakes
+	var limb := "res://data/monsters/tentacle.tres"
+	var fake := {"id": "tap_fake", "triggers": [Vector2i(9, 13)], "fake": "skull", "at": {"cell": Vector2i(9, 13), "side": 0}}
+	var second := {"id": "tap_real", "after": "tap_fake", "triggers": [Vector2i(12, 13)], "monsters": [{"beside": "front", "def": limb}, {"beside": "left", "def": limb}, {"beside": "right", "def": limb}],
+			"clues": [{"kind": "claws", "cell": SPOT, "side": 2}, {"kind": "scrape"}]}
+	DungeonMap.AMBUSHES = [fake, second]
+	field.build_clues()
+	var fakes: Node = field.fakes
+	check("double tap: a fake-out needs no clues, the real one still does", Clues.problem(fake) == "" and Clues.problem(second) == "" and Clues.problem(second.merged({"clues": []}, true)).contains("0 of the 2"))
+	check("double tap: a level says so if the data is wrong", Clues.problem(fake.merged({"monsters": [{}]}, true)).contains("with monsters") and Clues.problem(fake.merged({"fake": "cat"}, true)) != ""
+			and Clues.problem(fake.merged({"at": {"cell": Vector2i(9, 13), "side": 3}}, true)).contains("no wall") and Clues.problem(second.merged({"after": "nobody"}, true)).contains("not there"))
+	var skull: Node3D = fakes.skulls.tap_fake
+	var alcove: Dictionary = fakes.niches.tap_fake.alcove
+	check("double tap: a skull sits in its niche", not skull.visible and alcove.lit_mesh == fakes.niches.tap_fake.lit)
+
+	player.restore(Vector2i(11, 13), EAST)
+	await create_timer(0.1).timeout
+	player._try_move(Vector2i(1, 0))
+	check("double tap: the real one sleeps until the fake-out has gone off", DungeonMap.ambush_state(second) == "" and not field.pending() and get_nodes_in_group("monsters").is_empty())
+	var banter: Node = get_first_node_in_group("banter")
+	var audio: Node = get_first_node_in_group("audio")
+	banter.reset_timers()
+	banter.said.clear()
+	audio.played.clear()
+	var survived := []
+	var hear := func(id): survived.append(id)
+	root.get_node("GameEvents").ambush_survived.connect(hear)
+	var xp: int = party.xp
+	player.restore(Vector2i(8, 13), EAST)
+	await create_timer(0.1).timeout
+	player._try_move(Vector2i(1, 0))
+	check("double tap: the fake-out has the same build-up", field.pending() and is_equal_approx(field.left, field.cfg.build_up) and audio.played.has("ambush_scrape") and banter.is_quiet())
+	await create_timer(2.2).timeout
+	check("double tap: ...the same sting and turn, and nobody there", audio.played.has("ambush_sting") and player.facing == 0 and get_nodes_in_group("monsters").is_empty() and not party.fight.in_fight)
+	check("double tap: ...it is over at once, and the controls are back", DungeonMap.ambush_state(fake) == "done" and not field.pending() and not player.held)
+	check("double tap: the skull is out of its niche", skull.visible and alcove.lit_mesh == fakes.niches.tap_fake.bare_lit)
+	check("double tap: the real one is awake", DungeonMap.ambush_state(second) == "armed")
+	await create_timer(1.6).timeout
+	var hud: Node = get_first_node_in_group("hud")
+	check("double tap: relief: the log says what it was, somebody breathes out, banter is free", hud.lines.any(func(l): return str(l).contains("A skull has fallen from its niche."))
+			and banter.said.size() >= 1 and not banter.is_quiet())
+	check("double tap: the skull lies on the floor by the wall, its clatter heard", fakes.flying.is_empty() and is_equal_approx(skull.position.y, fakes.SKULL_RADIUS) and audio.played.has("skull_drop")
+			and Vector2i(roundi(skull.position.x / DungeonMap.TILE_SIZE), roundi(skull.position.z / DungeonMap.TILE_SIZE)) == Vector2i(9, 13))
+	check("double tap: no XP for being fooled", survived.is_empty() and party.xp == xp)
+
+	var data: Dictionary = JSON.parse_string(JSON.stringify(SaveGame.serialize(self)))
+	fakes._empty("tap_fake", false)
+	skull.visible = false
+	DungeonMap.flags.erase("ambush.tap_fake")
+	DungeonMap.flags.erase("ambush.tap_real")
+	check("double tap: a save between the two loads", SaveGame.apply(self, data) == "")
+	await create_timer(0.4).timeout
+	check("double tap: ...the skull on the floor, the real one still waiting", skull.visible and alcove.lit_mesh == fakes.niches.tap_fake.bare_lit and DungeonMap.ambush_state(second) == "armed")
+
+	player.restore(Vector2i(11, 13), EAST)
+	await create_timer(0.1).timeout
+	audio.played.clear()
+	banter.said.clear()
+	player._try_move(Vector2i(1, 0))
+	var limbs: Array = field.living("tap_real")
+	check("double tap: the real one springs on the step, no build-up, no scrape (a corridor has room for two)", limbs.size() == 2 and DungeonMap.ambush_state(second) == "sprung" and field.phase != "build"
+			and audio.played.has("ambush_sting") and not audio.played.has("ambush_scrape"))
+	check("double tap: ...and the battle cry is the told-you-so (%s)" % str(banter.said), banter.said.size() == 1 and banter.said[0].ends_with("I did say!"))
+	for l in limbs:
+		l.free()
+	await create_timer(0.4).timeout
+	check("double tap: the real one pays", survived == ["tap_real"])
+	party.fight._end()
+	field.look()
+
+	# The other two bangs, and a relief the real one cuts short.
+	field.rearm("tap_fake")
+	field.rearm("tap_real")
+	field.look()
+	check("double tap: armed again (the test room), the skull is back and the real one asleep", not skull.visible and DungeonMap.ambush_state(second) == "" and DungeonMap.ambush_state(fake) == "armed")
+	fake.fake = "bat"
+	field.spring("tap_fake")
+	field._burst()
+	check("double tap: a bat bursts out", fakes.bat != null and audio.played.has("bat_shriek"))
+	check("double tap: ...with its relief to come", not field._relief.is_empty())
+	field._release()
+	field.spring("tap_real")
+	check("double tap: ...which the real one cuts off", field._relief.is_empty())
+	for l in field.living("tap_real"):
+		l.free()
+	field._release()
+	await create_timer(1.2).timeout
+	check("double tap: ...and the bat is gone", fakes.bat == null and fakes.sprites.size() == 1)
+	fake.fake = "wall"
+	field.rearm("tap_fake")
+	field.spring("tap_fake")
+	field._burst()
+	field._release()
+	check("double tap: a plain wall only throws stones", DungeonMap.is_wall(Vector2i(9, 12)))
+
+	root.get_node("GameEvents").ambush_survived.disconnect(hear)
+	await create_timer(0.3).timeout
+	party.fight._end()
+	field._relief = {}
+	field._ending = false
+	field.look()
+	dungeon.alcoves.erase(alcove)
+	alcove.node.queue_free()
+	alcove.light.queue_free()
+	fakes.free()
+	field.clues.free()
+	field.clues = old_clues
+	field.fakes = old_fakes
+	DungeonMap.AMBUSHES = real
+	for f in ["tap_fake", "tap_real"]:
+		DungeonMap.flags.erase("ambush." + f)
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	banter.reset_timers()
+	player.restore(SPOT, EAST)
+	_rest_everyone()
+	await create_timer(0.3).timeout
+
+
 func _check_behaviours() -> void:
 	_rest_everyone()
 	dungeon.clear_monsters()
@@ -3039,6 +3169,7 @@ func _check_clues() -> void:
 	one.clues = [claws, mortar, drag, {"kind": "bones"}.merged(north), {"kind": "scrape"}]
 	DungeonMap.AMBUSHES = [one]
 	var before: Node = field.clues
+	var fakes_before: Node = field.fakes
 	player.restore(SPOT + Vector2i(4, 0), EAST)
 	field.build_clues()
 	var marks: Node = field.clues
@@ -3063,6 +3194,8 @@ func _check_clues() -> void:
 	check("clues: once it is over there is no scrape and no glow, but the marks stay", audio.played.count("ambush_scrape") == 1
 			and marks.shown.all(func(s): return s.node.visible == (s.clue.kind != "mortar")))
 	marks.free()
+	field.fakes.free()
+	field.fakes = fakes_before
 	field.clues = before
 	DungeonMap.flags.erase("ambush.clued")
 	DungeonMap.AMBUSHES = real

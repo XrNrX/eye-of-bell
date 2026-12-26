@@ -35,6 +35,7 @@ const ItemStack := preload("res://scripts/item_stack.gd")
 const PACING_FIELDS := [["step_interval", "STEP"], ["reaction_delay", "REACTION"], ["arrival_recovery", "RECOVERY"], ["flank_after", "FLANK DELAY"]]
 const PACING_STEP := 0.1
 const PACK_MONSTER := "res://data/monsters/skeleton.tres"
+const FAKES := ["skull", "bat", "wall"]  # The double tap's fake-out goes round these.
 const REARM_DISTANCE := 8  # A beaten ambush is armed again once the party is this far from its trigger.
 const HOLD_SPELL := "res://data/spells/hold_monster.tres"
 const Rewind := preload("res://scripts/debug/rewind.gd")  # PROTOTYPE: hold Backspace to turn time back.
@@ -118,6 +119,8 @@ func _process(delta: float) -> void:
 	var field: Node = _ambushes()
 	for a in DungeonMap.AMBUSHES:
 		if field != null and DungeonMap.ambush_state(a) == "done" and _steps_from(a, last_cell) > REARM_DISTANCE:
+			if a.has("fake"):  # The next kind of bang.
+				a.fake = FAKES[(FAKES.find(a.fake) + 1) % FAKES.size()]
 			field.rearm(a.id)
 
 

@@ -398,6 +398,22 @@ def ambush_sting():
     return finish(mix(gain(crack, 0.8), gain(slam, 1.0), *[gain(s, 0.22) for s in strings]), 0.85)
 
 
+def skull_drop():
+    """PLACEHOLDER: a dry skull hitting stone: one hollow knock, then smaller and quicker ones as it rolls to rest."""
+    knocks = []
+    for i, at in enumerate((0.0, 0.17, 0.27, 0.33, 0.37)):
+        knock = mix(decay(osc(520 + i * 45, 0.12, "tri"), 0.022), gain(decay(bandpass(noise(0.08, 921 + i), 700, 3400), 0.012), 0.7))
+        knocks.append((gain(knock, 0.9 * 0.62 ** i), at))
+    return finish(mix(gain(knocks[0][0], 1.0), *knocks[1:]), 0.7)
+
+
+def bat_shriek():
+    """PLACEHOLDER: a bat: three thin falling shrieks over leathery wingbeats."""
+    shrieks = [(gain(swell(osc(glide(top, top * 0.55, 0.2), 0.2, "saw", 0.04, 38), 0.02, 0.12), 0.5), at) for top, at in ((3600, 0.0), (4100, 0.19), (3300, 0.42))]
+    wings = [(gain(swell(lowpass(noise(0.07, 931 + i), 900), 0.02, 0.04), 0.8), i * 0.1) for i in range(8)]
+    return finish(mix(gain(noise(0.8, 930), 0.001), *shrieks, *wings), 0.6)
+
+
 def raise_dead():
     """PLACEHOLDER: a grave giving something back: a low groan rising over grinding earth, then bones knocking into place."""
     groan = gain(swell(lowpass(osc(glide(58, 92, 1.0), 1.0, "saw", 0.03, 5), 420), 0.35, 0.4), 0.7)
@@ -669,7 +685,7 @@ SOUNDS = {
     "turn": (turn, None), "bump": (bump, None),
     "door_open": (door_open, None), "door_close": (door_close, None), "door_locked": (door_locked, None),
     "unlock": (unlock, None), "lever": (lever, None), "plate": (plate, None),
-    "ambush_scrape": (ambush_scrape, None), "ambush_sting": (ambush_sting, None),
+    "ambush_scrape": (ambush_scrape, None), "ambush_sting": (ambush_sting, None), "skull_drop": (skull_drop, None), "bat_shriek": (bat_shriek, None),
     "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "troll_roar": (troll_roar, None), "rage": (rage, None), "song_marching": (song_marching, None), "song_supper": (song_supper, None), "song_patience": (song_patience, None), "song_stop": (song_stop, None), "strum": (strum, None), "shield_block": (shield_block, None), "raise_dead": (raise_dead, None), "life_drain": (life_drain, None), "bone_armour": (bone_armour, None), "enchant_fire": (enchant_fire, None), "enchant_frost": (enchant_frost, None), "enchant_shock": (enchant_shock, None), "shape_bear": (shape_bear, None), "shape_wolf": (shape_wolf, None), "change_back": (change_back, None), "poultice": (poultice, None), "reclaim": (reclaim, None), "lay_on_hands": (lay_on_hands, None), "judgement": (judgement, None), "judgement_hit": (judgement_hit, None), "vow_broken": (vow_broken, None), "vow_restored": (vow_restored, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
     "pickup": (pickup, None), "drop": (drop, None),
     "swing": (swing, None), "whiff": (whiff, None), "hit": (hit, None), "throw": (throw, None),

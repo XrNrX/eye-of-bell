@@ -507,9 +507,10 @@ static func ambush_trigger_near(cell: Vector2i, reach: int) -> bool:
 	return false
 
 
-## An ambush's state (an AMBUSHES entry): "armed", "sprung" or "done", its run flag; "" is asleep, waiting for what arms it.
+## An ambush's state (an AMBUSHES entry): "armed", "sprung" or "done", its run flag; "" is asleep, waiting for what arms it
+## (an item taken, or the fake-out it comes after).
 static func ambush_state(a: Dictionary) -> String:
-	return str(flag("ambush." + a.id, "" if a.has("armed_by") else "armed"))
+	return str(flag("ambush." + a.id, "" if a.has("armed_by") or a.has("after") else "armed"))
 
 
 ## The key of a TORCHES entry in the sconce dictionaries.
