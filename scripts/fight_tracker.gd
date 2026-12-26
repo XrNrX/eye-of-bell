@@ -4,7 +4,7 @@ extends Node
 ## _ready (group "fight_tracker"); scripts never hold it, they call through the group or read `Party.fight`:
 ##
 ##     get_tree().call_group("fight_tracker", "blow", monster)    # it struck, or was struck (Monster.take_hit, Party.take_hit_from)
-##     get_tree().call_group("fight_tracker", "noticed", monster)  # a monster saw the party or stands next to it (Monster._on_tick)
+##     get_tree().call_group("fight_tracker", "noticed", monster)  # a monster saw the party or stands next to it (walker.gd `turn`)
 ##
 ## A FIGHT STARTS with the first blow, struck or taken, a hit or a miss (a thrown dagger, a Fireball, a monster's swing), or
 ## when a monster newly notices the party. It is OVER once nothing has been struck for `fight_clear_seconds` and no living

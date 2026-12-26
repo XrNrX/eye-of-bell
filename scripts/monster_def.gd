@@ -12,6 +12,10 @@ extends Resource
 ## How many tiles away (steps along the grid) it notices the player.
 @export var sight_range := 4
 
+## What it does, as a small script extending scripts/monster_behaviour.gd. None: the walker (scripts/monster_behaviours/walker.gd), which chases,
+## wanders and attacks what it reaches; the groups below are the walker's rules.
+@export var behaviour: GDScript
+
 @export_group("Movement and pacing")
 ## Seconds between its moves, on its own clock: a party move never resets or speeds it up. The party
 ## walks a tile in about 0.2 s, so a monster at 1.2 s falls behind a party that keeps moving.
@@ -65,7 +69,7 @@ extends Resource
 ## A caster: 0 for a monster that only strikes from the next tile. Above 1, it casts at the party from up to this many tiles away along
 ## a straight, clear line (the same row or column, nothing in the way) and stops coming closer once it can. Its attack animation is the
 ## cast, `attack_hit_frame` the frame its bolt leaves; the bolt flies `ranged_seconds_per_tile` per tile and the damage lands when it
-## arrives (Monster._cast). It still casts at point blank. Damage, accuracy and `attack_interval` are the monster's usual.
+## arrives (walker.gd `_cast`). It still casts at point blank. Damage, accuracy and `attack_interval` are the monster's usual.
 @export var ranged_range := 0
 @export var ranged_seconds_per_tile := 0.07
 ## The flying bolt's art: a folder in art/spells/ holding bolt_sheet.png and bolt_sheet.json ("" for no picture). `cast_sound` is played at
@@ -192,7 +196,7 @@ extends Resource
 @export var attack_fps := 8.0
 ## Which frame of attack_frames is the moment the blow lands (0 = the first): the fist at full reach, the axe coming down, the slam.
 ## The attack animation starts early enough that this frame appears just as the damage is dealt, so the swing, the red flash and
-## the screen shake are one beat (monster.gd: _begin_swing). -1: the middle frame. Set it for every new or redone attack animation.
+## the screen shake are one beat (walker.gd: _begin_swing). -1: the middle frame. Set it for every new or redone attack animation.
 @export var attack_hit_frame := -1
 @export var hurt_fps := 14.0
 ## Played once when it dies (monster.gd `_die`), then the last frame (the body) lies there `death_linger` seconds before it goes. Empty: the

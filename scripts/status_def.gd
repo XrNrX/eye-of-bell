@@ -43,7 +43,7 @@ extends Resource
 ## world units tall. The monster is still itself underneath: the same HP, tile and save, so killing the chicken kills it.
 @export var disguise: Texture2D
 @export var disguise_height := 0.6
-## It runs from the party instead of chasing: a step away each time its move clock comes round (Monster._flee).
+## It runs from the party instead of chasing: a step away each time its move clock comes round (walker.gd `_flee`).
 @export var flees := false
 ## A boss (MonsterDef.boss) is never touched by it, whatever its tier.
 @export var bosses_immune := false

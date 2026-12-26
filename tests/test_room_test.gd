@@ -176,9 +176,9 @@ func _check_troll_shout(player: Node) -> void:
 	var troll: Node = dungeon.spawn_monster(load("res://data/monsters/troll.tres"), ahead)
 	var overlay: Node = get_first_node_in_group("shout_overlay")
 	check("the shout overlay is in the game", overlay != null)
-	check("the Troll has a shout ready", troll.def.shout_range > 0 and troll.shout_wait == 0.0)
+	check("the Troll has a shout ready", troll.def.shout_range > 0 and troll.behaviour.shout_wait == 0.0)
 	troll._on_tick()
-	check("he stops to bellow: the shout is spent and his next step waits", troll.shout_wait > 10.0 and troll.move_wait >= troll.def.shout_seconds)
+	check("he stops to bellow: the shout is spent and his next step waits", troll.behaviour.shout_wait > 10.0 and troll.move_wait >= troll.def.shout_seconds)
 	var lines := false
 	var t := 0.0
 	while t < 1.6 and not lines:
@@ -186,11 +186,11 @@ func _check_troll_shout(player: Node) -> void:
 		t += 0.05
 		lines = overlay != null and overlay.step >= 0
 	check("after the pause the speed lines rush out", lines)
-	await create_timer(troll.shout_roar_seconds() + 0.3).timeout  # (The lines last as long as the roar.)
+	await create_timer(troll.behaviour.shout_roar_seconds() + 0.3).timeout  # (The lines last as long as the roar.)
 	check("they are gone again afterwards", overlay.step == -1)
-	var spent: float = troll.shout_wait
+	var spent: float = troll.behaviour.shout_wait
 	troll._on_tick()
-	check("he does not shout again until it is ready", troll.shout_wait <= spent)
+	check("he does not shout again until it is ready", troll.behaviour.shout_wait <= spent)
 	troll.free()
 	party.god_mode = false
 	DungeonMap.occupied.clear()
@@ -1036,18 +1036,18 @@ func _check_pacing(tools: Node, press: Callable, player: Node) -> void:
 		var d: Vector2i = m.cell - player.cell
 		return absi(d.x) + absi(d.y) == 1
 	for i in 4:
-		second.held_back = 0.0
+		second.behaviour.held_back = 0.0
 		second._on_tick()
-		third.held_back = 0.0
+		third.behaviour.held_back = 0.0
 		third._on_tick()
 	check("monsters queue behind the one at the party instead of going round (%s, %s)" % [second.cell, third.cell],
 			not beside.call(second) and not beside.call(third))
 	for i in 3:
-		second.held_back = skel.flank_after + 0.1
+		second.behaviour.held_back = skel.flank_after + 0.1
 		second._on_tick()
-	check("after being held back a while one may go round to the party's side (%s)" % second.cell, beside.call(second) and second._has_pass())
+	check("after being held back a while one may go round to the party's side (%s)" % second.cell, beside.call(second) and second.behaviour._has_pass())
 	for i in 3:
-		third.held_back = 99.0
+		third.behaviour.held_back = 99.0
 		third._on_tick()
 	check("only one monster at a time goes round (%s)" % third.cell, not beside.call(third))
 	for n in get_nodes_in_group("monsters"):

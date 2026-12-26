@@ -1,7 +1,7 @@
 extends Node3D
 ## A monster's bolt in flight (MonsterDef.bolt_effect): a looping flipbook orb with a red glow that flies from the caster to the party's
-## tile in `seconds`, then is gone. Purely visual: the damage is dealt by the monster when the bolt arrives (Monster._bolt_lands). Made by
-## Monster._cast and added next to the monster, so it goes with the dungeon. Art: art/spells/<bolt_effect>/bolt_sheet.png + .json (the VFX tool,
+## tile in `seconds`, then is gone. Purely visual: the damage is dealt by the monster when the bolt arrives (walker.gd `_bolt_lands`). Made by
+## walker.gd `_cast` and added next to the monster, so it goes with the dungeon. Art: art/spells/<bolt_effect>/bolt_sheet.png + .json (the VFX tool,
 ## sliced by tools/art/gen_spell_fx.py), drawn unshaded and additive like every spell effect; the light is in group "sprite_lights" so the
 ## walls and monsters it passes catch it.
 

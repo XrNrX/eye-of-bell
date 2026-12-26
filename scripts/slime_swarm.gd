@@ -1,9 +1,9 @@
 extends Node
 ## The slime swarm (built on request; only the test room has swarm slimes so far). The node "SlimeSwarm" (group "slime_swarm"),
 ## made by the dungeon builder, decides what every swarm slime (a MonsterDef with a `merge_into`: Slime -> Ooze -> Megaslimezoid
-## -> Gloopocalypse, data/monsters/swarm_*.tres) does on its move turn. Monster._on_tick asks take_turn() AFTER its own attack
+## -> Gloopocalypse, data/monsters/swarm_*.tres) does on its move turn. The walker's turn asks take_turn() AFTER its own attack
 ## check, so the order of what a slime does, highest first, is:
-##   a. ATTACK: the party is in reach. It fights (it does not run off mid-fight). That is Monster._on_tick, before it asks.
+##   a. ATTACK: the party is in reach. It fights (it does not run off mid-fight). That is the walker's turn, before it asks.
 ##   b. MERGE: it touches one or more others side by side: they all merge at once into one bigger slime.
 ##   c. REGROUP: other slimes are within REGROUP_RANGE steps of walking (the grid path, not a straight line). The whole cluster
 ##      (every slime linked to it by such walks) heads for one shared meeting point: the tile nearest the cluster's average
@@ -48,7 +48,7 @@ func _ready() -> void:
 	add_to_group("slime_swarm")
 
 
-## A swarm slime's move turn (Monster._on_tick asks, once it is sure it cannot strike the party). Returns what it decided:
+## A swarm slime's move turn (the walker's turn asks, once it is sure it cannot strike the party). Returns what it decided:
 ## {"state": "merge" | "regroup" | "normal" | "rest", "dir": the step to take (ZERO: stay), "target": the meeting point or null,
 ## "leader": the slime that will perform the merge}. After a "merge" the slime that asked is part of a merge that happens at the end of
 ## the frame (request_merge): it must do nothing more.
@@ -474,7 +474,7 @@ func _log(mon: Node, plan: Dictionary) -> void:
 		print(line)
 
 
-## The attack turn (Monster._on_tick, a swarm slime that can strike): logged too, so the debug shows every turn.
+## The attack turn (the walker's turn, a swarm slime that can strike): logged too, so the debug shows every turn.
 func log_attack(mon: Node) -> void:
 	_log(mon, {"state": "attack", "dir": Vector2i.ZERO, "target": null})
 

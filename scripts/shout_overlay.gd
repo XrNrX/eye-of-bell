@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Speed lines rushing out from the middle of the 3D view toward the camera for as long as a monster's SHOUT lasts (Monster._shout calls `play(seconds)`
+## Speed lines rushing out from the middle of the 3D view toward the camera for as long as a monster's SHOUT lasts (walker.gd `_shout` calls `play(seconds)`
 ## through the group "shout_overlay"; the screen shake comes from CombatFeel.shake_by beside it, for the same time). Drawn in code at logical view
 ## pixels, in whole steps (no smooth alpha): a fresh set of tapered lines every STEP_TIME, each cycle of CYCLE steps rushing from the middle out to the
 ## edges and then starting over, bright for most of the roar and stepping down the bone colours as it ends.

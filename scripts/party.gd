@@ -5109,7 +5109,7 @@ func is_webbed() -> bool:
 	return webbed_left > 0.0
 
 
-## A spider's web lands on the party (Monster._web_lands): they cannot step for `seconds` (the monster's MonsterDef.web_seconds). A web already on
+## A spider's web lands on the party (walker.gd `_web_lands`): they cannot step for `seconds` (the monster's MonsterDef.web_seconds). A web already on
 ## them is not made longer.
 func web_party(monster: Node, seconds := -1.0) -> void:
 	if webbed_left > 0.0 or camping:
@@ -5126,7 +5126,7 @@ func is_grabbed() -> bool:
 	return grabbed_left > 0.0
 
 
-## A monster's tentacles take hold (Monster._grab_lands): the party is dragged to `to_cell` (the tile in front of it) and held there for its
+## A monster's tentacles take hold (walker.gd `_grab_lands`): the party is dragged to `to_cell` (the tile in front of it) and held there for its
 ## MonsterDef.grab_seconds, and one living front-row hero is crushed for grab_damage_min..max. Refused (false) if the party is already held,
 ## webbed or camping.
 func grab_party(monster: Node, to_cell: Vector2i) -> bool:

@@ -187,7 +187,7 @@ Work down this list. It comes from Fable's expansion design (docs/design/expansi
 4. ~~Foundations Step 12 (Levels as data), then Phase E (Dungeon editor) E.1 to E.5. Moved up on 19 Nov: Bell's pick for what to build next.~~ (done)
 5. ~~Foundations Step 9, 7l.3 (Curse zones), 7l.5 (Flask of oil), Plague rat prompt, 7l.6 (Light on floor 1)~~ (done)
 6. Phase 7e (Puzzles), 7e.1 to 7e.7, plus 7k.3 - see Next 10 steps.
-7. Foundations Step 10, then Phase 7d (Ambushes)
+7. ~~Foundations Step 10~~ (done), then Phase 7d (Ambushes)
 8. Phase 7j (Fallen adventurers)
 9. Phase 7h (Resting): 7h.1, 7h.4, 7h.5 and 7h.6 are left. 7h.2 and 7h.3 are done (the campfire pop-up and the Hearth Coal came in as Extra steps)
 10. ~~Foundations Step 8, then Phase 7i (Levelling)~~ (done)
@@ -530,7 +530,7 @@ Rules for this phase:
 * [x] Step 7 Tolerant, per-system saves (S1, before 7d and 7i)
 * [x] Step 8 Hero stats layer (S3, before 7i and 8b)
 * [x] Step 9 Puzzles on the event bus (S7, before 7e)
-* [ ] Step 10 Monster behaviours (S4, before 7d)
+* [x] Step 10 Monster behaviours (S4, before 7d)
 * [x] Step 11 Item behaviour hooks (S5, before 7g)
 * [x] Step 12 Levels as data, party survives the stairs (S6, before a second floor or Phase 9)
 

@@ -93,6 +93,7 @@ func _init() -> void:
 	await _check_item_glow()
 	await _check_red_shaman()
 	await _check_goblin()
+	await _check_behaviours()
 	await _check_corpses()
 	await _check_minions()
 	await _check_knight()
@@ -458,7 +459,7 @@ func _check_monster_hit() -> void:
 
 
 ## A monster's blow lands on the impact frame of its swing: the damage (and with it the red flash, the shake and the sound) arrives
-## as that frame appears, and the monster does not rear back or stretch first (MonsterDef.attack_hit_frame, monster._begin_swing).
+## as that frame appears, and the monster does not rear back or stretch first (MonsterDef.attack_hit_frame, monster.behaviour._begin_swing).
 func _check_attack_timing() -> void:
 	for file in ["skeleton", "skeleton_guard", "slime", "slime_acid"]:
 		_rest_everyone()
@@ -2315,12 +2316,12 @@ func _check_red_shaman() -> void:
 	player.restore(SPOT, EAST)
 	var goal_ok := true
 	var near_shaman: Node = _monster("red_shaman", Vector2i(8, 11))
-	var goals: Dictionary = near_shaman._ranged_goals()
+	var goals: Dictionary = near_shaman.behaviour._ranged_goals()
 	for c in goals:
 		var d: Vector2i = c - SPOT
 		goal_ok = goal_ok and (d.x == 0 or d.y == 0) and absi(d.x) + absi(d.y) >= 2 and absi(d.x) + absi(d.y) <= 4 and DungeonMap.has_line_of_sight(c, SPOT)
 	check("shaman: the tiles it heads for are all in line with the party, two to four away, in sight (%d of them)" % goals.size(), goals.size() >= 3 and goal_ok and goals.has(Vector2i(10, 13)))
-	check("shaman: from off the line it walks toward a firing line (west, toward the corridor's end), not at the party", near_shaman._chase_dir() == Vector2i(-1, 0))
+	check("shaman: from off the line it walks toward a firing line (west, toward the corridor's end), not at the party", near_shaman.behaviour._chase_dir() == Vector2i(-1, 0))
 	dungeon.clear_monsters()
 
 	# Standing in range it stays put and casts: the bolt flies, then the hit lands.
@@ -2337,7 +2338,7 @@ func _check_red_shaman() -> void:
 	var blows_before: int = shaman.blows_struck
 	for i in 25:
 		shaman.attack_cooldown = 0.0
-		shaman._attack()
+		shaman.behaviour._attack()
 		bolts_seen = maxi(bolts_seen, get_nodes_in_group("monster_bolts").size())
 		await create_timer(0.45).timeout
 		if not struck.is_empty():
@@ -2354,7 +2355,7 @@ func _check_red_shaman() -> void:
 	for m in party.members:
 		hp_total += m.hp
 	shaman.attack_cooldown = 0.0
-	shaman._attack()
+	shaman.behaviour._attack()
 	shaman.dying = true
 	await create_timer(0.5).timeout
 	var hp_after := 0
@@ -2595,6 +2596,62 @@ func _check_goblin() -> void:
 	check("goblin: ...next to the party it can", goblin._can_strike())
 	dungeon.clear_monsters()
 	DungeonMap.occupied.clear()
+
+
+## Foundations step 10: what a monster does is a script named by its MonsterDef. Every kind in the game is a walker, each with its own; and
+## one that lives in a wall, takes no floor tile and holds the party fits without touching monster.gd (a stub: the real one is 7d.3).
+func _check_behaviours() -> void:
+	_rest_everyone()
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	player.restore(SPOT, 2)
+	await create_timer(0.2).timeout
+	var files := Array(DirAccess.get_files_at("res://data/monsters")).filter(func(f): return f.ends_with(".tres"))
+	var walker: GDScript = load("res://scripts/monster_behaviours/walker.gd")
+	var all_walk := files.size() >= 19
+	for f in files:
+		var one: Node = dungeon.spawn_monster(load("res://data/monsters/" + f), AHEAD_2)
+		all_walk = all_walk and one.def.behaviour == null and one.behaviour.get_script() == walker and one.behaviour.mon == one
+		one.free()
+	check("behaviours: every monster in the game is a walker (%d kinds)" % files.size(), all_walk)
+	var a: Node = _monster("goblin", AHEAD_2)
+	var b: Node = _monster("goblin", Vector2i(9, 13))
+	a.behaviour.held_back = 2.0
+	check("behaviours: each monster has its own, not one a kind", a.behaviour != b.behaviour and b.behaviour.held_back == 0.0)
+	dungeon.clear_monsters()
+
+	var in_wall := SPOT + Vector2i(0, 1)
+	var def: Resource = load("res://data/monsters/goblin.tres").duplicate()
+	def.behaviour = load("res://tests/wall_stub_behaviour.gd")
+	def.max_hp = 40
+	def.leaves_corpse = false
+	def.drop_item = load("res://data/items/stale_bread.tres")
+	def.drop_chance = 1.0
+	var lying: int = dungeon.items[SPOT].pile.size() if dungeon.items.has(SPOT) else 0
+	var hand: Node = dungeon.spawn_monster(def, in_wall)
+	hand.behaviour.out = Vector2i(0, -1)
+	await create_timer(0.3).timeout
+	check("behaviours: a monster in a wall holds the party and takes no floor tile", DungeonMap.is_wall(in_wall) and DungeonMap.occupied.get(in_wall) == hand
+			and DungeonMap.occupied.size() == 1 and hand.cell == in_wall and party.is_grabbed() and hand.gripping)
+	player._try_move(Vector2i(1, 0))
+	check("behaviours: ...the party cannot step away", player.cell == SPOT)
+	var fighter = party.members[0]
+	for i in 60:
+		if hand.hp < hand.max_hp():
+			break
+		fighter.cooldown_left = 0.0
+		party.act(0, 0)
+	check("behaviours: ...a swing at the wall reaches it", hand.hp < hand.max_hp())
+	hand.take_hit({"hit": true, "damage": 10, "chance": 100, "crit": false, "by": 0})
+	check("behaviours: ...hurt enough it lets go, by its own rule", not hand.dying and not party.is_grabbed() and not hand.gripping)
+	hand.take_hit({"hit": true, "damage": 99, "chance": 100, "crit": false, "by": 0})
+	check("behaviours: ...and killed, its loot falls on the floor in front, not in the wall", hand.dying and not DungeonMap.occupied.has(in_wall)
+			and not dungeon.items.has(in_wall) and dungeon.items.has(SPOT) and dungeon.items[SPOT].pile.size() > lying)
+	dungeon.take_item(SPOT)
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	player.restore(SPOT, EAST)
+	_rest_everyone()
 
 
 ## Blood on hits: a cut (ItemDef.blood) on a monster that bleeds (MonsterDef.bleeds) marks the floor and the nearest wall, bigger with a
@@ -2849,17 +2906,17 @@ func _check_spider() -> void:
 	var web_spider: Node = _monster("spider", Vector2i(9, 13))
 	var can_at := func(c: Vector2i) -> bool:
 		web_spider.cell = c
-		return web_spider._can_web()
+		return web_spider.behaviour._can_web()
 	check("spider: three tiles away on its row it may web; next to the party, off the line or five tiles away it may not",
 			can_at.call(Vector2i(9, 13)) and not can_at.call(AHEAD_1) and not can_at.call(Vector2i(8, 11)) and not can_at.call(Vector2i(11, 13)))
 	web_spider.cell = Vector2i(9, 13)
-	web_spider.web_wait = 5.0
-	var cooling: bool = not web_spider._can_web()
-	web_spider.web_wait = 0.0
+	web_spider.behaviour.web_wait = 5.0
+	var cooling: bool = not web_spider.behaviour._can_web()
+	web_spider.behaviour.web_wait = 0.0
 	party.webbed_left = 1.0
-	var already: bool = not web_spider._can_web()
+	var already: bool = not web_spider.behaviour._can_web()
 	party.webbed_left = 0.0
-	check("spider: not while its web is cooling, and not on a party already stuck in one", cooling and already and web_spider._can_web())
+	check("spider: not while its web is cooling, and not on a party already stuck in one", cooling and already and web_spider.behaviour._can_web())
 	var bus: Node = root.get_node("GameEvents")
 	var webbed_news := []
 	var freed_news := []
@@ -2870,7 +2927,7 @@ func _check_spider() -> void:
 	web_spider.move_wait = 0.0
 	web_spider._on_tick()
 	check("spider: seeing the party down the corridor it spits instead of stepping closer, and its next web is 10 s away", web_spider.cell == Vector2i(9, 13)
-			and is_equal_approx(web_spider.web_wait, 10.0) and not party.is_webbed())
+			and is_equal_approx(web_spider.behaviour.web_wait, 10.0) and not party.is_webbed())
 	await create_timer(0.9).timeout
 	check("spider: the web lands: the party is stuck for about 3 s, told so once, and the webbing shows over the view",
 			party.is_webbed() and party.webbed_left > 2.0 and party.webbed_left <= 3.0 and webbed_news.size() == 1 and webbed_news[0] == web_spider
@@ -2882,8 +2939,8 @@ func _check_spider() -> void:
 	player.command("turn_left")
 	check("spider: stuck in the web nobody can step, forward or back, but they can still turn to face it", player.cell == stood and player.facing != faced)
 	player.restore(SPOT, EAST)
-	web_spider.web_wait = 0.0
-	check("spider: a party already in a web is not webbed again", not web_spider._can_web())
+	web_spider.behaviour.web_wait = 0.0
+	check("spider: a party already in a web is not webbed again", not web_spider.behaviour._can_web())
 	party._process(3.5)
 	check("spider: the web tears loose after its time, told once, and the party can step again",
 			not party.is_webbed() and freed_news.size() == 1)
@@ -2894,7 +2951,7 @@ func _check_spider() -> void:
 	DungeonMap.occupied.clear()
 	# A spider killed while its web is in the air takes the web with it.
 	var dying_spider: Node = _monster("spider", Vector2i(9, 13))
-	dying_spider._begin_web()
+	dying_spider.behaviour._begin_web()
 	dying_spider.dying = true
 	await create_timer(0.9).timeout
 	check("spider: a spider that dies before its web lands webs nobody", not party.is_webbed() and webbed_news.size() == 1)
@@ -2942,22 +2999,22 @@ func _check_horror_grab() -> void:
 	var horror: Node = _monster("horror", Vector2i(9, 13))
 	var can_at := func(c: Vector2i) -> bool:
 		horror.cell = c
-		return horror._can_grab()
+		return horror.behaviour._can_grab()
 	check("horror: three tiles away on its row it may grab; next to the party, off the line or four tiles away it may not",
 			can_at.call(Vector2i(9, 13)) and not can_at.call(AHEAD_1) and not can_at.call(Vector2i(8, 11)) and not can_at.call(Vector2i(10, 13)))
 	horror.cell = Vector2i(9, 13)
 	var blocker: Node = _monster("skeleton", AHEAD_1)
-	var blocked: bool = not horror._can_grab()
+	var blocked: bool = not horror.behaviour._can_grab()
 	blocker._release_tiles()
 	blocker.queue_free()
 	await process_frame
-	horror.grab_wait = 5.0
-	var cooling: bool = not horror._can_grab()
-	horror.grab_wait = 0.0
+	horror.behaviour.grab_wait = 5.0
+	var cooling: bool = not horror.behaviour._can_grab()
+	horror.behaviour.grab_wait = 0.0
 	party.webbed_left = 1.0
-	var webbed: bool = not horror._can_grab()
+	var webbed: bool = not horror.behaviour._can_grab()
 	party.webbed_left = 0.0
-	check("horror: not with a monster in the way, not while its grab is cooling, not on a webbed party", blocked and cooling and webbed and horror._can_grab())
+	check("horror: not with a monster in the way, not while its grab is cooling, not on a webbed party", blocked and cooling and webbed and horror.behaviour._can_grab())
 	var bus: Node = root.get_node("GameEvents")
 	var grabbed_news := []
 	var ended_news := []
@@ -2969,7 +3026,7 @@ func _check_horror_grab() -> void:
 	horror.move_wait = 0.0
 	horror._on_tick()
 	check("horror: seeing the party down the corridor it grabs instead of stepping closer, and its next grab is 12 s away",
-			horror.cell == Vector2i(9, 13) and is_equal_approx(horror.grab_wait, 12.0) and not party.is_grabbed())
+			horror.cell == Vector2i(9, 13) and is_equal_approx(horror.behaviour.grab_wait, 12.0) and not party.is_grabbed())
 	await create_timer(1.0).timeout
 	var lost: int = front_hp - (party.members[0].hp + party.members[1].hp)
 	check("horror: the tentacles land: the party is hauled to the tile in front of it, a front-row hero crushed for 1-3, told once, the tentacles over the view",
@@ -3000,7 +3057,7 @@ func _check_horror_grab() -> void:
 	horror.gripping = true
 	horror.add_status(load("res://data/statuses/held.tres"), 5.0, 1)
 	horror._process(0.01)
-	check("horror: a held horror's grip goes slack (news 'slack') and a held horror does not grab", not party.is_grabbed() and ended_news[-1] == "slack" and not horror._can_grab())
+	check("horror: a held horror's grip goes slack (news 'slack') and a held horror does not grab", not party.is_grabbed() and ended_news[-1] == "slack" and not horror.behaviour._can_grab())
 	horror.remove_status("held")
 	# Its death lets go.
 	party.grab_party(horror, player.cell)
@@ -3011,7 +3068,7 @@ func _check_horror_grab() -> void:
 	# One that dies before its tentacles land grabs nobody.
 	player.restore(SPOT, EAST)
 	var dying_one: Node = _monster("horror", Vector2i(9, 13))
-	dying_one._begin_grab()
+	dying_one.behaviour._begin_grab()
 	dying_one.dying = true
 	await create_timer(0.8).timeout
 	check("horror: one that dies before the tentacles land grabs nobody", not party.is_grabbed() and player.cell == SPOT and grabbed_news.size() == 4)
@@ -3095,7 +3152,7 @@ func _check_halberdier() -> void:
 	var bolts_seen := 0
 	for i in 30:
 		h.attack_cooldown = 0.0
-		h._attack()
+		h.behaviour._attack()
 		bolts_seen = maxi(bolts_seen, get_nodes_in_group("monster_bolts").size())
 		await create_timer(0.2).timeout
 		if not struck.is_empty():
@@ -3166,17 +3223,17 @@ func _check_troll_shout() -> void:
 	player.restore(SPOT, EAST)
 	await create_timer(0.2).timeout
 	var near: Node = _monster("troll", Vector2i(8, 13), 40)  # Two tiles away.
-	check("troll shout: ready, 2 tiles away, it can shout; 1 tile or 5 away it cannot", near._can_shout(2) and not near._can_shout(1) and not near._can_shout(5))
+	check("troll shout: ready, 2 tiles away, it can shout; 1 tile or 5 away it cannot", near.behaviour._can_shout(2) and not near.behaviour._can_shout(1) and not near.behaviour._can_shout(5))
 	var real_cell: Vector2i = DungeonMap.player_cell
 	DungeonMap.player_cell = near.cell + Vector2i(-2, -1)  # Close and in earshot, but not squarely in line: a diagonal.
-	var from_diagonal: bool = near._can_shout(3)
+	var from_diagonal: bool = near.behaviour._can_shout(3)
 	DungeonMap.player_cell = real_cell
-	check("troll shout: he does not shout from a diagonal, only squarely in line with the party", not from_diagonal and near._can_shout(2))
-	check("troll shout: it has a shout animation (breath in, roar, breath out, all inside the sheet), its own roar sound and a stronger shake", near.def.shout_frames.size() == 19 and near.def.shout_hit_frame == 4 and near.def.shout_roar_frames == 13 and absf(near.shout_roar_seconds() - 1.3) < 0.01
+	check("troll shout: he does not shout from a diagonal, only squarely in line with the party", not from_diagonal and near.behaviour._can_shout(2))
+	check("troll shout: it has a shout animation (breath in, roar, breath out, all inside the sheet), its own roar sound and a stronger shake", near.def.shout_frames.size() == 19 and near.def.shout_hit_frame == 4 and near.def.shout_roar_frames == 13 and absf(near.behaviour.shout_roar_seconds() - 1.3) < 0.01
 			and near.def.shout_frames.size() > 0 and near.def.shout_frames.get(near.def.shout_frames.size() - 1) < near.def.hframes and near.def.shout_sound == "troll_roar" and FileAccess.file_exists("res://audio/sfx/troll_roar.wav") and near.def.shout_shake >= 0.15)
 	near._on_tick()
-	check("troll shout: he stops and bellows: the shout is spent for its interval and his step waits", near.shout_wait > 13.0 and near.move_wait >= near.def.shout_seconds)
-	check("troll shout: no second shout while it recharges", not near._can_shout(2))
+	check("troll shout: he stops and bellows: the shout is spent for its interval and his step waits", near.behaviour.shout_wait > 13.0 and near.move_wait >= near.def.shout_seconds)
+	check("troll shout: no second shout while it recharges", not near.behaviour._can_shout(2))
 	near.free()
 	dungeon.clear_monsters()
 	DungeonMap.occupied.clear()
