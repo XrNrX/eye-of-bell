@@ -364,6 +364,42 @@ A monster with `MonsterDef.grab_range` above 1 (the tentacled horror, `data/mons
 - **Why it matters:** the step-back dance and keeping a monster at reach both fail: he pulls you into his maw. A party can stand out of his line, keep something between, or hit him hard to break free.
 - **Not built:** no banter, no other monster uses it, his stats.
 
+## Ambushes
+
+**Agreed 26 Dec 2026; built in steps 7d.2 to 7d.6.** The dungeon fights back, twice on floor 1: build-up, silence, burst, then a fight the party cannot walk away from.
+
+- **An ambush is data:** an id, what arms it (nothing, or picking up an item), its trigger tiles, its monsters, its lock-in, its clues and its timings. Its state is one run flag, `ambush.<id>`: `armed`, `sprung` or `done`. It fires once, and pays 60 XP when its last monster dies.
+- **The sequence.** Build-up, 1.8 s: input is ignored, the party's light and the sconces within 3 tiles sink to 30%, the music fades, something scrapes. Burst: the wall breaks, with a sting, a shake and a flash. Snap: the party is turned to face it in 0.15 s. Then the fight.
+- **In the dark** there is no light to sink, so the gloom pulses green instead.
+- **Never in the middle of another fight.** If the party steps on a trigger while fighting, the ambush stays armed and waits for the next step after it.
+- **Budget:** a healthy party loses at most 25% of its HP to an ambush.
+
+**The two monsters** (level 1 numbers; they grow with the party like every monster)
+
+| Monster | Tier | HP | Attack | Defence | Damage | Every | Party HP lost |
+|---|---|---|---|---|---|---|---|
+| Giant hand | 2 | 36 | never misses | 2 | squeeze 3 | 1.5 s, the first as it grabs | about 11 |
+| Tentacle (three at once) | 1 | 12 each | 3 | 1 | 1-4 | 2.0 s | about 8 to 11 |
+
+- **The giant hand** lives in a wall tile, never moves, and is immune to every status, flinch and shock. Hold Monster on it costs nothing and says why. It grabs one living front-row hero, who cannot act. After 10 damage since the grab it lets go, and grabs again 2 s later, another hero if it can.
+- **The grab's limit.** A hero who had half their HP or more when grabbed cannot be squeezed below 1 HP. One grabbed below half can die. A squeeze is not a blow, so it cannot be dodged or missed.
+- **Tentacles** are ordinary monsters that cannot move. Three come up on free tiles beside the party: in front, left and right. Each hits the side it stands on, and the party must turn to kill it. They can be held.
+- **Fighting back** needs no new rule: after the snap the hand is the tile in front.
+
+**Lock-ins**
+
+- **Grab hold** (the hand): until it is dead the party can neither step nor turn ("You are held fast!"), even while it is between grabs. No other monster is ever placed near it, because the party cannot turn to face one.
+- **Rooted** (tentacles): the party can turn, but not step while a living tentacle that is not held stands beside it.
+- **Trap shut** (a room): every way out closes and holds until the ambush's monsters are dead. It uses the curse seal that exists (`Dungeon.seal_area`). No camp, bedroll or Hearth Coal while shut in. The inventory, the map and the loot pop-up still open.
+
+**Being fair**
+
+- **Clues:** at least two for each ambush, one of which needs no light. Claw scratches, bones and drag marks need a torch; a faint green glow in the mortar and a scrape heard from 2 tiles away do not. Ambushes are never drawn on the map.
+- **The double tap,** once a floor: a fake-out with the full build-up and a harmless bang, relief, then the real ambush a few tiles on with no build-up at all. It keeps its two clues.
+- **Banter:** one exchange before, silence through the burst and the fight except one battle cry, one remark after.
+- **Saving** is refused only during the build-up. A save made mid-ambush brings back its monsters and lock-in, with no second scare.
+- **Reduce flashing:** no flash and no shake; the light sinks steadily and the sound does the work.
+
 ## Blood on hits
 
 A landed weapon blow on a monster that bleeds draws blood. It is feedback only: no rule or number of the fight changes.
@@ -381,9 +417,9 @@ Every monster has a tier (`MonsterDef.tier`), and every status effect reads one 
 
 | Tier | Meaning | Monsters |
 |---|---|---|
-| 1 | fodder | Skeleton, Slime, Acid Slime, Plague Rat |
-| 2 | tough | Skeleton Guard |
-| 3 | elite or mini-boss | The Cursed Warden |
+| 1 | fodder | Skeleton, Slime, Acid Slime, Plague Rat, Goblin (and the tentacle, 7d) |
+| 2 | tough | Skeleton Guard, Zombie, Red Shaman, Goblin Halberdier, Horned Knight, Bone Spider, Giant Slug (and the giant hand, 7d) |
+| 3 | elite or mini-boss | The Cursed Warden, the Troll |
 | 4 | boss | none yet |
 
 The table, one row per status (chance to land, and the share of the status's time it lasts):
