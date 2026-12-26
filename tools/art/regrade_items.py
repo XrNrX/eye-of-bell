@@ -81,6 +81,9 @@ PLAIN_GOLD = {**COLD_STEEL, "torch_300": "bone_300", "torch_500": "bone_500", "t
 CAPTAIN = {**PLAIN_GOLD, "rust_300": "blood_500", "rust_500": "blood_500", "rust_700": "blood_700", "leather_400": "blood_500", "wood_500": "blood_700", "wood_700": "blood_700"}
 
 REMAPS = {
+    **{n: COLD_STEEL for n in ("spear", "greatsword", "great_axe", "rapier", "throwing_axe", "bolt")},
+    "crossbow": {**COLD_STEEL, "blood_500": "stone_300", "blood_700": "stone_500"},
+    "quarterstaff": {**COLD_STEEL, "torch_300": "stone_100", "torch_500": "stone_300", "torch_700": "stone_500", "blood_500": "stone_300", "blood_700": "stone_500"},
     "leather_cap": {**COLD_STEEL, "blood_500": "wood_500", "blood_700": "wood_700", "rust_300": "bone_700", "rust_500": "wood_500", "rust_700": "wood_700"}, "iron_helm": COLD_STEEL, "hood": COLD_STEEL,
     "studded_leather": COLD_STEEL, "chainmail": {**COLD_STEEL, "blood_500": "rust_500", "blood_700": "rust_700"}, "plate_armour": {**COLD_STEEL, "bone_500": "stone_300", "bone_700": "stone_500"}, "warded_robes": COLD_STEEL,
     "captains_shield": CAPTAIN, "blessed_censer": COLD_STEEL, "antler_staff": PLAIN_GOLD, "oathblade": PLAIN_GOLD, "shadow_cloak": PLAIN_GOLD,
@@ -99,7 +102,7 @@ REMAPS = {
 # double it. (The skeletons used to be listed here; their untouched copies in pieces/regrade_src/monsters are gone.)
 MONSTERS = {}
 # Hand and quick-slot icons made natively at 32x32 (tools/art/pieces/items32/): already outlined and steel-grey, so left alone.
-NATIVE32 = {"short_sword", "long_sword", "flail", "slingshot", "stone", "bow", "arrow", "war_hammer", "mace", "dagger", "darts", "darts_single", "bear_trap", "torch", "candle", "oil_flask", "mana_potion", "bedroll", "threadbare_robes", "cooked_rat_meat", "toasted_bread", "azure_brand", "hearth_coal", "charm", "lute", "magic_lute", "bone_sceptre", "bearskin", "hand_wraps", "captains_shield", "blessed_censer", "antler_staff", "oathblade", "shadow_cloak", "long_bow", "wizards_staff", "runed_blade", "studded_leather", "chainmail", "plate_armour", "warded_robes", "leather_cap", "iron_helm", "hood"}
+NATIVE32 = {"short_sword", "long_sword", "flail", "slingshot", "stone", "bow", "arrow", "war_hammer", "mace", "dagger", "darts", "darts_single", "bear_trap", "torch", "candle", "oil_flask", "mana_potion", "bedroll", "threadbare_robes", "cooked_rat_meat", "toasted_bread", "azure_brand", "hearth_coal", "charm", "lute", "magic_lute", "bone_sceptre", "bearskin", "hand_wraps", "captains_shield", "blessed_censer", "antler_staff", "oathblade", "shadow_cloak", "long_bow", "wizards_staff", "runed_blade", "studded_leather", "chainmail", "plate_armour", "warded_robes", "leather_cap", "iron_helm", "hood", "spear", "greatsword", "great_axe", "rapier", "throwing_axe", "crossbow", "bolt", "quarterstaff"}
 
 
 def source(rel):

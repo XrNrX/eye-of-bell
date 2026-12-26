@@ -1,0 +1,23 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/item_def.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://art/items/throwing_axe.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://art/items/throwing_axe_floor.png" id="3_floor"]
+[ext_resource type="Texture2D" path="res://art/items/throwing_axe_hud.png" id="90_hud"]
+
+[resource]
+script = ExtResource("1_def")
+display_name = "Throwing Axe"
+type = 0
+icon = ExtResource("2_icon")
+floor_icon = ExtResource("3_floor")
+hud_icon = ExtResource("90_hud")
+icon_pixel_size = 0.01
+worn_word = "Rusted"
+cant_use = PackedStringArray("cleric", "druid", "monk", "bard", "mage", "necromancer", "spellsword")
+blood = "cut"
+max_stack = 3
+damage_min = 2
+damage_max = 6
+throw_damage_min = 3
+throw_damage_max = 8

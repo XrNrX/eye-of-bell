@@ -315,6 +315,15 @@ const ITEMS := [
 	{"cell": Vector2i(31, 8), "def": "res://data/items/chainmail.tres"},
 	{"cell": Vector2i(32, 8), "def": "res://data/items/plate_armour.tres"},
 	{"cell": Vector2i(33, 8), "def": "res://data/items/warded_robes.tres"},
+	# The shared weapons (T: Shared weapons).
+	{"cell": Vector2i(24, 7), "def": "res://data/items/spear.tres"},
+	{"cell": Vector2i(25, 7), "def": "res://data/items/greatsword.tres"},
+	{"cell": Vector2i(26, 7), "def": "res://data/items/great_axe.tres"},
+	{"cell": Vector2i(27, 7), "def": "res://data/items/rapier.tres"},
+	{"cell": Vector2i(28, 7), "def": "res://data/items/throwing_axe.tres", "count": 3},
+	{"cell": Vector2i(29, 7), "def": "res://data/items/crossbow.tres"},
+	{"cell": Vector2i(30, 7), "def": "res://data/items/quarterstaff.tres"},
+	{"cell": Vector2i(29, 8), "def": "res://data/items/bolt.tres", "count": 20},
 	# Something for the head (T: Armour, the row behind).
 	{"cell": Vector2i(31, 7), "def": "res://data/items/leather_cap.tres"},
 	{"cell": Vector2i(32, 7), "def": "res://data/items/iron_helm.tres"},
@@ -554,6 +563,7 @@ const STATIONS := [
 	{"name": "Wall types", "cell": Vector2i(17, 10), "facing": 0},
 	{"name": "Item table", "cell": Vector2i(28, 10), "facing": 0},
 	{"name": "Class items", "cell": Vector2i(31, 4), "facing": 0},  # The item table's far end: the lutes, the sceptre, the bearskin and the hand wraps. F3 gives a class its own, V puts a target in front.
+	{"name": "Shared weapons", "cell": Vector2i(27, 8), "facing": 0},  # A row from the spear to the quarterstaff; the crossbow's bolts lie to the right.
 	{"name": "Armour", "cell": Vector2i(31, 9), "facing": 0},  # Studded leather, chainmail, plate and warded robes in a row. (The class items are further on.)
 	{"name": "Weapon quality", "cell": Vector2i(36, 7), "facing": 0},  # The same room, past the legendaries: one of each quality, enchantment and curse. Pick one up and hover to read it, V for a target.
 	{"name": "Legendary items", "cell": Vector2i(36, 10), "facing": 0},

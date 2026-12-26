@@ -138,6 +138,7 @@ func _init() -> void:
 	_check_class_items()
 	_check_armour()
 	await _check_head()
+	await _check_shared_weapons()
 	await _check_ranger()
 	await _check_necromancer()
 	await _check_monk()
@@ -6028,6 +6029,106 @@ func _check_armour() -> void:
 		if o != m:
 			o.hp = 0
 	check("armour: nobody is talked out of a Bearskin", party.equip_best(ItemStack.of(load("res://data/items/chainmail.tres"), 1)) == "" and m.armour.def.resource_path.ends_with("bearskin.tres"))
+	party.load_state(before)
+	party.set_process(true)
+	_rest_everyone()
+
+
+## The shared weapons: reach, two hands, the sweep, the crossbow.
+func _check_shared_weapons() -> void:
+	_rest_everyone()
+	dungeon.clear_monsters()
+	party.set_process(false)
+	var before: Dictionary = party.save_state()
+	var cursor = get_first_node_in_group("cursor")
+	var item := func(n: String) -> Resource: return load("res://data/items/%s.tres" % n)
+	var one := func(n: String) -> RefCounted: return ItemStack.of(item.call(n), 1)
+	var start: Vector2i = player.cell
+	var facing: int = player.facing
+	player.cell = Vector2i(8, 13)
+	player.facing = 3
+	player._report_position()
+	var front: Vector2i = player.cell + player.DIRS[player.facing]
+	# Reach.
+	var back = party.member(2)
+	back.def = load("res://data/party/cleric.tres")
+	back.hands = [one.call("spear"), one.call("mace")]
+	check("spear: it reaches from the middle row, a mace does not", party.action_for(2, 0) == party.Act.MELEE and party.action_for(2, 1) == party.Act.CANT_REACH)
+	var foe = dungeon.spawn_monster(load("res://data/monsters/troll.tres"), front)
+	foe.set_process(false)
+	var struck := false
+	for i in 40:
+		back.cooldown_left = 0.0
+		party.act(2, 0)
+		if foe.hp < foe.max_hp():
+			struck = true
+			break
+	check("spear: ... and the blow lands", struck)
+	# Two hands.
+	var m = party.member(0)
+	m.def = load("res://data/party/fighter.tres")
+	m.armour = null
+	m.backpack.fill(null)
+	m.hands = [one.call("short_sword"), one.call("shield")]
+	cursor.hold(one.call("greatsword"))
+	check("greatsword: it won't go in a hand beside a shield", party.place_in_hand(0, 0, cursor) == "The greatsword needs both hands." and cursor.is_holding())
+	var put: Dictionary = party.equip_from_cursor(0, cursor)
+	check("greatsword: Shift+click takes it up and packs the shield", put.done and m.hands[0].def == item.call("greatsword") and m.hands[1] == null and m.backpack.any(func(s): return s != null and s.def == item.call("shield"))
+			and cursor.held != null and cursor.held.def == item.call("short_sword"))
+	check("greatsword: nothing goes in the other hand", party.place_in_hand(0, 1, cursor) == "The greatsword needs both hands.")
+	cursor.release()
+	m.quick[0] = one.call("torch")
+	check("greatsword: nor a torch from a quick slot", not party._swap_with_hand(m, 0) and m.quick[0] != null and m.hands[1] == null)
+	m.quick[0] = null
+	check("greatsword: either hand's button swings it", party.grip_hand(m, 1) == 0 and party.action_for(0, 1) == party.Act.MELEE)
+	m.cooldown_left = 0.0
+	party.act(0, 1)
+	check("greatsword: its swing takes 15% longer", is_equal_approx(m.cooldown_total, CombatRules.hero_cooldown(party.stats(m).speed) * 1.15))
+	# A full pack: the shield stays and the greatsword stays on the cursor.
+	m.hands = [null, one.call("shield")]
+	for i in m.backpack.size():
+		m.backpack[i] = one.call("mace")
+	cursor.hold(one.call("greatsword"))
+	put = party.equip_from_cursor(0, cursor)
+	check("greatsword: with a full pack it is refused and nothing is lost", not put.done and cursor.is_holding() and m.hands[1] != null)
+	cursor.release()
+	m.backpack.fill(null)
+	# The great axe's sweep.
+	dungeon.clear_monsters()
+	await process_frame
+	m.hands = [one.call("great_axe"), null]
+	foe = dungeon.spawn_monster(load("res://data/monsters/troll.tres"), front)
+	var other = dungeon.spawn_monster(load("res://data/monsters/troll.tres"), front + player.DIRS[player.facing])
+	foe.set_process(false)
+	other.set_process(false)
+	var hurts := []
+	var hear := func(monster, amount, _by): hurts.append([monster, amount])
+	root.get_node("GameEvents").monster_hurt.connect(hear)
+	for i in 40:
+		m.cooldown_left = 0.0
+		party.act(0, 0)
+		await process_frame
+		if other.hp < other.max_hp() or foe.hp <= 14:
+			break
+	root.get_node("GameEvents").monster_hurt.disconnect(hear)
+	check("great axe: half the blow hits the one beside (%s)" % str(hurts.map(func(h): return h[1])), hurts.size() >= 2 and hurts[-1][0] == other and hurts[-2][0] == foe and hurts[-1][1] == ceili(hurts[-2][1] / 2.0))
+	# The crossbow.
+	m.hands = [one.call("crossbow"), null]
+	m.cooldown_left = 0.0
+	party.act(0, 0)
+	check("crossbow: no bolts, no shot", m.cooldown_left == 0.0)
+	m.backpack[0] = ItemStack.of(item.call("bolt"), 5)
+	party.act(0, 0)
+	check("crossbow: a bolt is spent and the loading is slow", m.backpack[0].count == 4 and is_equal_approx(m.cooldown_total, CombatRules.hero_cooldown(party.stats(m).speed) * 1.5))
+	# The throwing axe: swung in front, thrown from behind.
+	m.hands = [ItemStack.of(item.call("throwing_axe"), 3), null]
+	back.def = load("res://data/party/ranger.tres")
+	back.hands = [ItemStack.of(item.call("throwing_axe"), 3), null]
+	check("throwing axe: swung from the front row, thrown from the middle", party.action_for(0, 0) == party.Act.MELEE and party.action_for(2, 0) == party.Act.THROW)
+	dungeon.clear_monsters()
+	player.cell = start
+	player.facing = facing
+	player._report_position()
 	party.load_state(before)
 	party.set_process(true)
 	_rest_everyone()

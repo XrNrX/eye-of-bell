@@ -375,6 +375,8 @@ func _show_hand(m, i: int, hand: TextureButton) -> void:
 		for e in m.enchants:
 			hand.tooltip_text += "\n%s: %d more blow%s, %d s" % [e.spell.display_name, e.hits, "" if e.hits == 1 else "s", ceili(e.left)]
 	LegendaryMark.sync(hand, stack)
+	if stack == null and party.grip_hand(m, i) != i:
+		hand.tooltip_text = "Both hands are on the %s" % m.hands[1 - i].def.display_name.to_lower()
 	if stack and stack.def.extra_text() != "":  # A legendary's text, or what its quality does.
 		hand.tooltip_text = "%s\n%s%s" % [stack.def.display_name, stack.def.extra_text(), "\n" + hand.tooltip_text if hand.tooltip_text != "" else ""]
 

@@ -126,6 +126,8 @@ func refusal(stack: RefCounted) -> String:
 		var m = screen.party.member(member_slot)
 		if m != null and not screen.party.can_equip(m, stack.def):  # The same class rule as clicking a portrait (a FOCUS: casters only).
 			return screen.party.class_refusal(m, stack.def)
+		if m != null and kind == Kind.HAND and screen.party.grip_refusal(m, index, stack.def) != "":
+			return screen.party.grip_refusal(m, index, stack.def)
 	if stack.count > 1 and not holds_stacks(stack.def):
 		return "Only one at a time goes there."
 	return ""

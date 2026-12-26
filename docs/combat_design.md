@@ -20,6 +20,18 @@ See the "Critical hits and fails" and "Hits from behind and the sides" sections.
 | Chainmail | +5 | Fighter, Barbarian, Paladin, Cleric | Acts 5% slower |
 | Plate Armour | +6 | Fighter, Paladin | Acts 15% slower |
 
+- **Shared weapons** (gear plan step 5; first-try numbers, in the test room only so far). A two-handed weapon needs the other hand empty (no shield, torch or quiver) and either hand's button swings it.
+
+| Weapon | Damage | Who | |
+|---|---|---|---|
+| Spear | 3-8 | all but the Mage, Necromancer and Monk | Strikes from the middle row too |
+| Greatsword | 7-14, +1 attack | Fighter, Barbarian, Paladin, Spellsword | Two hands, 15% slower |
+| Great Axe | 6-13 | Fighter, Barbarian | Two hands, 20% slower; half of each blow hits a monster beside the one struck |
+| Rapier | 3-7, +2 attack | Fighter, Thief, Ranger, Bard, Spellsword | A finesse weapon, +4% crit |
+| Throwing Axe | 2-6, thrown 3-8 | Fighter, Barbarian, Paladin, Thief, Ranger | Stacks to 3 |
+| Crossbow | shot 7-14, +2 attack | Fighter, Paladin, Cleric, Thief, Ranger, Bard, Spellsword | Bolts from the pack; 50% slower |
+| Quarterstaff | 2-6 | Mage, Druid, Necromancer | Strikes from the middle row too |
+
 - **The head** (its own slot; none lies on a level yet): Leather Cap +1 (whoever may wear leather), Iron Helm +2 (Fighter, Barbarian, Paladin) and the Hood, +0, for anyone, the Monk too: fighting in the dark costs its wearer 5 points of aim, not 10 (`dark_aim`).
 - Shift-click on armour on the floor leaves alone anyone who wears a class item (Bearskin, Shadow Cloak) or Warded Robes.
 - **Only a caster holds a spellbook or holy symbol.** A FOCUS goes in a hand only if its `magic` matches the hero's `CharacterDef.magic` (the spellbook the Mage, the holy symbol the Cleric; `Party.can_equip`). The Fighter and the Thief can carry one in a backpack but not hold it: "Brannoc can't make use of the spellbook." The inventory hands, the party panel's hands and the loot pop-up ("can't use") all follow it.

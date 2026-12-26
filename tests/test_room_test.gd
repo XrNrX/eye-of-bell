@@ -1281,6 +1281,7 @@ func _check_game() -> void:
 	_check_quality_station()
 	_check_class_items()
 	_check_armour_station()
+	_check_shared_weapons()
 	check("every hero has a stocked pack (%s stacks) of items they can use" % str(packs), packs.min() >= 6 and packs.max() - packs.min() <= 3 and every_usable)
 	# DISCARD in the inventory: a full pack is never a trap. The item is dropped on the floor in front, and can be picked up again.
 	var inv := get_first_node_in_group("inventory")
@@ -1874,6 +1875,14 @@ func _check_abilities(target: Node) -> void:
 ## Can anyone in the party hold or wear it?
 func party_can_use(def: Resource) -> bool:
 	return get_first_node_in_group("party").members.any(func(m): return not m.class_id() in def.cant_use)
+
+
+## The shared weapons in their row.
+func _check_shared_weapons() -> void:
+	var dungeon = get_first_node_in_group("dungeon")
+	var names := range(24, 31).map(func(x): return dungeon.item_at(Vector2i(x, 7)).def.display_name if dungeon.item_at(Vector2i(x, 7)) != null else "")
+	check("shared weapons: seven in a row and the bolts beside them", names == ["Spear", "Greatsword", "Great Axe", "Rapier", "Throwing Axe", "Crossbow", "Quarterstaff"]
+			and dungeon.item_at(Vector2i(29, 8)).count == 20 and DungeonMap.STATIONS.any(func(s): return s.name == "Shared weapons"))
 
 
 ## The armour station: the four pieces in a row, light to heavy.

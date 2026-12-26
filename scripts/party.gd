@@ -2301,6 +2301,23 @@ func _melee_weapon_in(m: Member, hand: int) -> Resource:
 	return null
 
 
+## The hand that acts when `hand` is clicked: the other one, if this is the empty half of a two-handed grip.
+func grip_hand(m: Member, hand: int) -> int:
+	if m.shape == null and m.hands[hand] == null and m.hands[1 - hand] != null and m.hands[1 - hand].def.two_handed:
+		return 1 - hand
+	return hand
+
+
+## Why `def` can't go in this hand for want of the other one, or "": a two-handed weapon needs it empty, and nothing goes beside one.
+func grip_refusal(m: Member, hand: int, def: Resource) -> String:
+	var other = m.hands[1 - hand]
+	if other == null:
+		return ""
+	if def.two_handed:
+		return "The %s needs both hands." % def.display_name.to_lower()
+	return "The %s needs both hands." % other.def.display_name.to_lower() if other.def.two_handed else ""
+
+
 ## What heavy armour does to this hero's waits: 1.0, or more in mail or plate (ItemDef.wait_more). A Druid's shape wears nothing.
 func burden(m: Member) -> float:
 	return 1.0 + m.armour.def.wait_more if m.armour != null and m.shape == null else 1.0
@@ -2326,6 +2343,7 @@ func action_for(slot: int, hand: int) -> int:
 	var m := member(slot)
 	if m == null or not m.is_alive() or m.is_minion() or hand < 0 or hand >= HAND_SLOTS:
 		return Act.NOTHING  # (A minion strikes by itself.)
+	hand = grip_hand(m, hand)
 	var stack = m.hands[hand] if m.shape == null else null  # (Paws.)
 	if stack == null or stack.def.type in [ItemDef.Type.CHARM, ItemDef.Type.TALISMAN]:  # (A charm is no weapon: the hand that holds it still strikes.)
 		return Act.MELEE if can_melee(slot) else Act.CANT_REACH
@@ -2349,7 +2367,7 @@ func action_for(slot: int, hand: int) -> int:
 	if def.can_throw() and (not def.melee or not can_melee(slot)):
 		return Act.THROW
 	if def.melee:
-		return Act.MELEE if can_melee(slot) else Act.CANT_REACH
+		return Act.MELEE if can_melee(slot) or (def.reach and slot < MINION_ROW) else Act.CANT_REACH  # (A spear reaches past the front row.)
 	return Act.NOTHING
 
 
@@ -2363,6 +2381,7 @@ func act(slot: int, hand: int, throw := false) -> void:
 	if is_pinned(m):
 		_say(seized_text(m))
 		return
+	hand = grip_hand(m, hand)
 	if m.shape == null and m.hands[hand] != null and m.hands[hand].def.holds_ammo != null:  # A quiver: say what it holds (no cooldown).
 		_say(quiver_text(m, m.hands[hand]))
 		return
@@ -3823,6 +3842,14 @@ func equip_from_cursor(slot: int, cursor: Node) -> Dictionary:
 		if refused != "":
 			return {"done": false, "message": refused}
 		var hand := _equip_hand(m, held.def)
+		var beside = m.hands[1 - hand]
+		if held.def.two_handed and beside != null:  # What the other hand holds goes in the pack, if there is room.
+			if beside.def.is_light() or not add_to_backpack(slot, beside):
+				return {"done": false, "message": grip_refusal(m, hand, held.def)}
+			m.hands[1 - hand] = null
+		var grip := grip_refusal(m, hand, held.def)
+		if grip != "":
+			return {"done": false, "message": grip}
 		old = m.hands[hand]
 		var stay = m.hands[hand]
 		if stay != null and stay.can_stack_with(held) and stay.room() > 0 and held.def.can_throw():
@@ -3902,6 +3929,8 @@ func place_in_hand(slot: int, hand: int, cursor: Node) -> String:
 	var why := hand_refusal(held)
 	if why == "":
 		why = class_refusal(m, held.def)  # A spellbook won't go in the Fighter's hand.
+	if why == "":
+		why = grip_refusal(m, hand, held.def)
 	if why != "":
 		return why
 	var here = m.hands[hand]
@@ -3934,6 +3963,8 @@ func return_to_origin(stack: RefCounted) -> String:
 		return ""
 	var slots: Array = m.hands if o.where == "hand" else m.quick
 	var here = slots[o.index]
+	if o.where == "hand" and grip_refusal(m, o.index, stack.def) != "":
+		return ""  # (They have taken up something that needs both hands since.)
 	if here == null:
 		slots[o.index] = stack
 	elif here.can_stack_with(stack) and here.room() >= stack.count:
@@ -4077,6 +4108,10 @@ func use_quick(slot: int, index: int) -> Dictionary:
 func _swap_with_hand(m: Member, index: int) -> bool:
 	var stack: RefCounted = m.quick[index]
 	var hand := _light_hand(m)
+	var grip := grip_refusal(m, hand, stack.def)
+	if grip != "":
+		_say(grip)
+		return false
 	var old = m.hands[hand]
 	if stack.count > 1:
 		if old != null:
@@ -4869,10 +4904,10 @@ func _swing_at_wall(m: Member, hand: int, front: Vector2i) -> void:
 
 ## Swing at the tile in front; hand -1 means "first weapon" (see stats).
 func _melee(m: Member, hand: int) -> void:
-	_start_cooldown(m)
+	var swung: Resource = equipped_weapon(m) if hand < 0 else _melee_weapon_in(m, hand)
+	_start_cooldown(m, 1.0 + (swung.wait_more if swung != null else 0.0))  # (A great weapon is slow.)
 	_cue("swing")
 	var front: Vector2i = player.cell + player.DIRS[player.facing]
-	var swung: Resource = equipped_weapon(m) if hand < 0 else _melee_weapon_in(m, hand)
 	if swung != null and ((swung.is_light() and (not flames_out or swung.curse_proof)) or (_is_blade(swung) and has_enchant(m, "fire"))):  # A lit torch's swing at a slick lights it, hit or miss.
 		get_tree().call_group("oil", "ignite", front)
 	var target = DungeonMap.occupied.get(front)
@@ -4911,8 +4946,9 @@ func _melee(m: Member, hand: int) -> void:
 	_item_kill(m, swung_with, target)
 	if result.hit and target.hp <= 0:
 		_cleave.call_deferred(m, target, int(result.damage) - hp_before)  # (After the kill's own line.)
-	if raging and result.hit and perk_value(m, "rage_splash") > 0.0:
-		_wide_swing.call_deferred(m, target, ceili(int(result.damage) * perk_value(m, "rage_splash") - 0.001))
+	var wide := maxf(perk_value(m, "rage_splash") if raging else 0.0, weapon.sweep if weapon != null else 0.0)  # (A great axe's sweep and the rage's do not add up.)
+	if result.hit and wide > 0.0:
+		_wide_swing.call_deferred(m, target, ceili(int(result.damage) * wide - 0.001))
 	var recoiled: bool = (fire > 0 or "fire" in enchanted or result.get("recoil", false)) and target.hp > 0 and target.def.fears_fire  # (An item behaviour may ask for the flinch too: result.recoil.)
 	if recoiled:
 		target.recoil(player.cell)

@@ -57,6 +57,9 @@ var base_def: Resource        # The shared item this is a copy of (null on the s
 @export var throw_damage_max := 0
 @export var melee := true            # False for thrown-only weapons (darts).
 @export var crit_bonus := 0          # Points added to the wielder's crit chance.
+@export var two_handed := false      # A melee weapon that needs both hands: nothing goes in the other (Party.grip_refusal), and either hand's button swings it.
+@export var reach := false           # A melee weapon long enough to strike from the middle row (the spear, the quarterstaff).
+@export var sweep := 0.0             # A landed blow also hits a monster beside the one struck for this share of it (the great axe).
 @export var finesse := false         # A light weapon: the wielder's finesse_crit counts (daggers).
 @export var never_slips := false     # A critical fail can't knock it out of the hand (Grudge refuses to let go).
 ## What its landed blow on a monster that bleeds (MonsterDef.bleeds) draws: "cut" (blades, arrows, darts: blood on the floor and the
@@ -101,7 +104,7 @@ var base_def: Resource        # The shared item this is a copy of (null on the s
 @export var strum_min := 0
 @export var strum_max := 0
 @export var strum_reach := 1
-@export var wait_more := 0.0  # Share added to a wait: after its shot for a launcher (the long bow), after everything its wearer does for armour (chainmail, plate; Party.burden).
+@export var wait_more := 0.0  # Share added to a wait: after its shot or swing for a weapon (the long bow, the greatsword), after everything its wearer does for armour (chainmail, plate; Party.burden).
 
 @export_group("Behaviour and legend")
 ## Foundations step 11: an optional script (extends item_behaviour.gd) with on_equip / on_unequip / on_hit / on_kill / on_tick / on_stowed

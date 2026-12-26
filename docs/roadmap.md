@@ -2101,7 +2101,8 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Class items, step 1 of the gear plan (test room only until step 6): the Magic Lute and the Bard's plain starting lute with its strum, the Bone Sceptre, the Bearskin and the Hand Wraps. (`ea57fad`)
 - [x] Class items, step 2 of the gear plan (test room only until step 6): the Captain's Shield, Blessed Censer, Antler Staff, Oathblade, Shadow Cloak, Long Bow, Wizard's Staff and Runed Blade. (`344300b`)
 - [x] Armour, step 3 of the gear plan (test room only until step 6): Studded Leather +4, Chainmail +5 (5% slower), Plate Armour +6 (15% slower) and Warded Robes +2 (mana a tenth faster). (`6a8ca8d`)
-- [x] The head slot, step 4 of the gear plan (test room only until step 6): Leather Cap +1, Iron Helm +2 (Fighter, Barbarian, Paladin) and the Hood (half the dark's penalty to aim). Still to come: 5. shared weapons; 6. shields, placing it all on the levels and a balance check
+- [x] The head slot, step 4 of the gear plan (test room only until step 6): Leather Cap +1, Iron Helm +2 (Fighter, Barbarian, Paladin) and the Hood (half the dark's penalty to aim). (`8a9b0a9`)
+- [x] Shared weapons, step 5 of the gear plan (test room only until step 6): Spear, Greatsword, Great Axe, Rapier, Throwing Axe, Crossbow and bolts, Quarterstaff. Still to come: 6. shields, placing it all on the levels and a balance check
 
 ## Ideas inbox
 
