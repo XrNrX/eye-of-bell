@@ -101,7 +101,7 @@ var base_def: Resource        # The shared item this is a copy of (null on the s
 @export var strum_min := 0
 @export var strum_max := 0
 @export var strum_reach := 1
-@export var wait_more := 0.0  # A slow launcher (the long bow): share added to the wait after its shot.
+@export var wait_more := 0.0  # Share added to a wait: after its shot for a launcher (the long bow), after everything its wearer does for armour (chainmail, plate; Party.burden).
 
 @export_group("Behaviour and legend")
 ## Foundations step 11: an optional script (extends item_behaviour.gd) with on_equip / on_unequip / on_hit / on_kill / on_tick / on_stowed

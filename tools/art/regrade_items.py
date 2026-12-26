@@ -81,6 +81,7 @@ PLAIN_GOLD = {**COLD_STEEL, "torch_300": "bone_300", "torch_500": "bone_500", "t
 CAPTAIN = {**PLAIN_GOLD, "rust_300": "blood_500", "rust_500": "blood_500", "rust_700": "blood_700", "leather_400": "blood_500", "wood_500": "blood_700", "wood_700": "blood_700"}
 
 REMAPS = {
+    "studded_leather": COLD_STEEL, "chainmail": {**COLD_STEEL, "blood_500": "rust_500", "blood_700": "rust_700"}, "plate_armour": {**COLD_STEEL, "bone_500": "stone_300", "bone_700": "stone_500"}, "warded_robes": COLD_STEEL,
     "captains_shield": CAPTAIN, "blessed_censer": COLD_STEEL, "antler_staff": PLAIN_GOLD, "oathblade": PLAIN_GOLD, "shadow_cloak": PLAIN_GOLD,
     "long_bow": {**CLEAN_BONE, "bruise_500": "bone_700", "moss_700": "wood_700"}, "wizards_staff": {**PLAIN_GOLD, "bruise_700": "wood_700", "bruise_900": "wood_700"}, "runed_blade": PLAIN_GOLD,
     "lute": LUTE_WOOD, "magic_lute": MAGIC_LUTE, "bone_sceptre": CLEAN_BONE, "bearskin": CLEAN_BONE, "hand_wraps": {**CLEAN_BONE, "blood_700": "soil_900"},
@@ -97,7 +98,7 @@ REMAPS = {
 # double it. (The skeletons used to be listed here; their untouched copies in pieces/regrade_src/monsters are gone.)
 MONSTERS = {}
 # Hand and quick-slot icons made natively at 32x32 (tools/art/pieces/items32/): already outlined and steel-grey, so left alone.
-NATIVE32 = {"short_sword", "long_sword", "flail", "slingshot", "stone", "bow", "arrow", "war_hammer", "mace", "dagger", "darts", "darts_single", "bear_trap", "torch", "candle", "oil_flask", "mana_potion", "bedroll", "threadbare_robes", "cooked_rat_meat", "toasted_bread", "azure_brand", "hearth_coal", "charm", "lute", "magic_lute", "bone_sceptre", "bearskin", "hand_wraps", "captains_shield", "blessed_censer", "antler_staff", "oathblade", "shadow_cloak", "long_bow", "wizards_staff", "runed_blade"}
+NATIVE32 = {"short_sword", "long_sword", "flail", "slingshot", "stone", "bow", "arrow", "war_hammer", "mace", "dagger", "darts", "darts_single", "bear_trap", "torch", "candle", "oil_flask", "mana_potion", "bedroll", "threadbare_robes", "cooked_rat_meat", "toasted_bread", "azure_brand", "hearth_coal", "charm", "lute", "magic_lute", "bone_sceptre", "bearskin", "hand_wraps", "captains_shield", "blessed_censer", "antler_staff", "oathblade", "shadow_cloak", "long_bow", "wizards_staff", "runed_blade", "studded_leather", "chainmail", "plate_armour", "warded_robes"}
 
 
 def source(rel):

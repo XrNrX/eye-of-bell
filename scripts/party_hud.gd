@@ -180,7 +180,7 @@ func _process(_delta: float) -> void:
 			hand.disabled = cooling
 			hand.modulate = HAND_COOLING if cooling else HAND_READY
 			_show_hand(m, i, hand)
-		var total := CombatRules.hero_cooldown(party.stats(m).speed)
+		var total: float = maxf(0.01, maxf(m.cooldown_total, m.cooldown_left))
 		for hand in p.hands:  # The cooldown is a clock wipe over each hand button, as on the quick slots.
 			var sweep: TextureProgressBar = hand.get_meta("sweep")
 			sweep.visible = m.is_alive() and m.cooldown_left > 0.0

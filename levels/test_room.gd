@@ -310,6 +310,11 @@ const ITEMS := [
 	{"cell": Vector2i(31, 5), "def": "res://data/items/long_bow.tres"},
 	{"cell": Vector2i(32, 5), "def": "res://data/items/wizards_staff.tres"},
 	{"cell": Vector2i(33, 5), "def": "res://data/items/runed_blade.tres"},
+	# Armour, light to heavy (T: Armour).
+	{"cell": Vector2i(30, 8), "def": "res://data/items/studded_leather.tres"},
+	{"cell": Vector2i(31, 8), "def": "res://data/items/chainmail.tres"},
+	{"cell": Vector2i(32, 8), "def": "res://data/items/plate_armour.tres"},
+	{"cell": Vector2i(33, 8), "def": "res://data/items/warded_robes.tres"},
 	# Weapon quality (T: Weapon quality): Rusted, Plain and Fine nearest, then the four enchantments, the three curses, and what casters and the Monk hold.
 	{"cell": Vector2i(35, 6), "def": "res://data/items/mace.tres", "quality": "rusted"},
 	{"cell": Vector2i(36, 6), "def": "res://data/items/mace.tres"},
@@ -545,6 +550,7 @@ const STATIONS := [
 	{"name": "Wall types", "cell": Vector2i(17, 10), "facing": 0},
 	{"name": "Item table", "cell": Vector2i(28, 10), "facing": 0},
 	{"name": "Class items", "cell": Vector2i(31, 4), "facing": 0},  # The item table's far end: the lutes, the sceptre, the bearskin and the hand wraps. F3 gives a class its own, V puts a target in front.
+	{"name": "Armour", "cell": Vector2i(31, 9), "facing": 0},  # Studded leather, chainmail, plate and warded robes in a row. (The class items are further on.)
 	{"name": "Weapon quality", "cell": Vector2i(36, 7), "facing": 0},  # The same room, past the legendaries: one of each quality, enchantment and curse. Pick one up and hover to read it, V for a target.
 	{"name": "Legendary items", "cell": Vector2i(36, 10), "facing": 0},
 	{"name": "Ambush corridor", "cell": Vector2i(3, 18), "facing": 2},

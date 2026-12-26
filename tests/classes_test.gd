@@ -26,6 +26,10 @@ const REFUSED := {
 	"holy_symbol": ["fighter", "barbarian", "monk", "druid", "paladin", "thief", "ranger", "bard", "mage", "necromancer", "spellsword"],
 	"shield": ["barbarian", "monk", "cleric", "druid", "thief", "ranger", "bard", "mage", "necromancer", "spellsword"],
 	"leather_armour": ["monk", "mage", "necromancer"],
+	"studded_leather": ["monk", "mage", "necromancer"],
+	"chainmail": ["druid", "monk", "thief", "ranger", "bard", "mage", "necromancer", "spellsword"],
+	"plate_armour": ["barbarian", "cleric", "druid", "monk", "thief", "ranger", "bard", "mage", "necromancer", "spellsword"],
+	"warded_robes": ["fighter", "barbarian", "monk", "paladin", "thief", "ranger", "bard", "spellsword"],
 	"threadbare_robes": ["fighter", "barbarian", "monk", "paladin", "thief", "ranger", "bard", "spellsword"],
 	"azure_brand": ["monk", "cleric", "druid", "mage", "necromancer"]}
 var fails := 0

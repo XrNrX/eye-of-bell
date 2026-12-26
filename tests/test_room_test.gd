@@ -1259,8 +1259,8 @@ func _check_game() -> void:
 	var all_items := Array(DirAccess.open("res://data/items").get_files()).filter(func(f): return f.ends_with(".tres"))
 	var missing := all_items.filter(func(f):
 		var def: Resource = load("res://data/items/" + f)
-		return not in_packs.has(f) and (def.gives.is_empty() or party_can_use(def)))  # (F3 brings another class's own item with the class.)
-	check("every item is in the backpacks on arrival, but for the class items nobody here can use (%d items, missing: %s)" % [all_items.size(), missing], missing.is_empty())
+		return not in_packs.has(f) and party.is_equippable(def) and (def.gives.is_empty() or party_can_use(def)))  # (F3 brings another class's own item with the class.)
+	check("every piece of gear is in the backpacks on arrival, but for the class items nobody here can use, and the packs are full (%d items, missing: %s)" % [all_items.size(), missing], missing.is_empty() and in_packs.size() >= 40)
 	var signs := 0
 	for n in dungeon.get_children():
 		if n.name.begins_with("Sign_"):
@@ -1280,6 +1280,7 @@ func _check_game() -> void:
 				every_usable = false
 	_check_quality_station()
 	_check_class_items()
+	_check_armour_station()
 	check("every hero has a stocked pack (%s stacks) of items they can use" % str(packs), packs.min() >= 6 and packs.max() - packs.min() <= 3 and every_usable)
 	# DISCARD in the inventory: a full pack is never a trap. The item is dropped on the floor in front, and can be picked up again.
 	var inv := get_first_node_in_group("inventory")
@@ -1873,6 +1874,14 @@ func _check_abilities(target: Node) -> void:
 ## Can anyone in the party hold or wear it?
 func party_can_use(def: Resource) -> bool:
 	return get_first_node_in_group("party").members.any(func(m): return not m.class_id() in def.cant_use)
+
+
+## The armour station: the four pieces in a row, light to heavy.
+func _check_armour_station() -> void:
+	var dungeon = get_first_node_in_group("dungeon")
+	var row := range(30, 34).map(func(x): return dungeon.item_at(Vector2i(x, 8)))
+	check("armour: studded leather, chainmail, plate and warded robes at the station", row.all(func(s): return s != null and s.def.type == 1)
+			and row.map(func(s): return s.def.defence_bonus) == [4, 5, 6, 2] and DungeonMap.STATIONS.any(func(s): return s.name == "Armour"))
 
 
 ## The class items: a station on the item table, and F3's class finds its own in the pack.

@@ -136,6 +136,7 @@ func _init() -> void:
 	await _check_barbarian()
 	await _check_bard()
 	_check_class_items()
+	_check_armour()
 	await _check_ranger()
 	await _check_necromancer()
 	await _check_monk()
@@ -5991,6 +5992,44 @@ func _check_quality() -> void:
 	party.fight.set_process(true)
 	_rest_everyone()
 	CombatRules.rng().state = dice_state
+
+
+## The heavier armour and the Warded Robes (docs/combat_design.md "Equipment rules").
+func _check_armour() -> void:
+	_rest_everyone()
+	dungeon.clear_monsters()
+	party.set_process(false)
+	var before: Dictionary = party.save_state()
+	var m = party.member(0)
+	m.def = load("res://data/party/fighter.tres")
+	m.hands = [null, null]
+	m.armour = null
+	var wear := func(name: String) -> Array:  # [defence, the wait after a blow]
+		m.armour = ItemStack.of(load("res://data/items/%s.tres" % name), 1) if name != "" else null
+		party._start_cooldown(m)
+		return [party.stats(m).defence, m.cooldown_left]
+	var bare: Array = wear.call("")
+	var got := ["leather_armour", "studded_leather", "chainmail", "plate_armour"].map(func(n): return wear.call(n))
+	check("armour: +3, +4, +5 and +6 defence", got.map(func(g): return g[0] - bare[0]) == [3, 4, 5, 6])
+	check("armour: mail is 5% slower and plate 15%, leather not at all", is_equal_approx(got[0][1], bare[1]) and is_equal_approx(got[1][1], bare[1]) and is_equal_approx(got[2][1], bare[1] * 1.05) and is_equal_approx(got[3][1], bare[1] * 1.15))
+	check("armour: the wipe on the hands starts full", is_equal_approx(m.cooldown_total, m.cooldown_left))
+	m.def = load("res://data/party/druid.tres")
+	m.shape = load("res://data/spells/bear_shape.tres")
+	check("armour: a shape wears none of it", party.burden(m) == 1.0)
+	m.shape = null
+	m.def = load("res://data/party/mage.tres")
+	m.armour = ItemStack.of(load("res://data/items/warded_robes.tres"), 1)
+	check("warded robes: mana a tenth faster", is_equal_approx(party.perk_value(m, "mana_faster"), 0.1))
+	# Shift+click on armour on the floor never takes a class item off anybody.
+	m.def = load("res://data/party/barbarian.tres")
+	m.armour = ItemStack.of(load("res://data/items/bearskin.tres"), 1)
+	for o in party.members:
+		if o != m:
+			o.hp = 0
+	check("armour: nobody is talked out of a Bearskin", party.equip_best(ItemStack.of(load("res://data/items/chainmail.tres"), 1)) == "" and m.armour.def.resource_path.ends_with("bearskin.tres"))
+	party.load_state(before)
+	party.set_process(true)
+	_rest_everyone()
 
 
 ## The class items (ItemDef.gives; docs/combat_design.md "Class items"): the lutes, the Bone Sceptre, the Bearskin and the Hand Wraps.

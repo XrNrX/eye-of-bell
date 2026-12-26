@@ -144,6 +144,7 @@ class Member:
 	var sick_left := 0.0
 	var sick_rate := 0.0
 	var sick_acc := 0.0
+	var cooldown_total := 0.0  # How long the wait now running was when it began (the clock wipe on the hands).
 	var spell_wait := {}    # SpellDef -> seconds before this hero may cast it again (SpellDef.recast_seconds).
 	var second_wind_used := false  # Second wind (a perk): once a fight; cleared when the fight is over. Not saved.
 	var free_spell := false        # Arcane surge (a perk): a spell kill makes the next spell cost nothing. Not saved.
@@ -2294,9 +2295,15 @@ func _melee_weapon_in(m: Member, hand: int) -> Resource:
 	return null
 
 
+## What heavy armour does to this hero's waits: 1.0, or more in mail or plate (ItemDef.wait_more). A Druid's shape wears nothing.
+func burden(m: Member) -> float:
+	return 1.0 + m.armour.def.wait_more if m.armour != null and m.shape == null else 1.0
+
+
 func _start_cooldown(m: Member, factor := 1.0) -> void:
-	var duration := CombatRules.hero_cooldown(stats(m).speed) * factor * (1.0 - song_effect("marching", m))  # The marching song.
+	var duration := CombatRules.hero_cooldown(stats(m).speed) * burden(m) * factor * (1.0 - song_effect("marching", m))  # The marching song.
 	m.cooldown_left = duration
+	m.cooldown_total = duration
 	cooldown_started.emit(m.slot, duration)
 
 
@@ -2722,6 +2729,7 @@ func _trap_time(m: Member) -> float:
 func _begin_trap(traps: Node, m: Member, def: Resource, front: Vector2i) -> void:
 	var seconds: float = def.set_seconds * _trap_time(m)
 	m.cooldown_left = seconds
+	m.cooldown_total = seconds
 	cooldown_started.emit(m.slot, seconds)
 	traps.begin_setting(front, def, m.hero_index, seconds, player.cell, player.facing)
 	_cue("trap_set")
@@ -3821,8 +3829,8 @@ func equip_best(stack: RefCounted) -> String:
 	var best: Member = null
 	var best_gain := 0
 	for m in members:
-		if not m.is_alive() or not can_equip(m, stack.def):
-			continue
+		if not m.is_alive() or not can_equip(m, stack.def) or (m.armour != null and not m.armour.def.gives.is_empty()):
+			continue  # (Nobody is talked out of a Bearskin for a point of defence.)
 		var gain: int = equip_change(m, stack.def).delta
 		if gain > best_gain:
 			best_gain = gain

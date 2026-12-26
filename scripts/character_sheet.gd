@@ -230,7 +230,7 @@ func refresh(a_party: Node, slot: int) -> void:
 		dmg_tip = "A shot from the %s. Bare hands %d-%d" % [bow.display_name.to_lower(), base.damage_min, base.damage_max]
 	_show(rows.damage, dmg, bonus, _colour_for(avg_gear - avg_base), dmg_tip)
 
-	var swing: float = CombatRules.hero_cooldown(party.stats(m).speed) * (1.0 + (bow.wait_more if bow != null else 0.0))
+	var swing: float = CombatRules.hero_cooldown(party.stats(m).speed) * party.burden(m) * (1.0 + (bow.wait_more if bow != null else 0.0))
 	_show(rows.swing, "%.2fs" % swing, "", TEXT,
 			"Attack speed. Speed %d: one action every %.2f s (swing, throw or cast)" % [party.stats(m).speed, swing])
 

@@ -285,6 +285,8 @@ func _stock_backpacks() -> int:
 		return 0
 	var names := Array(dir.get_files()).filter(func(f): return f.ends_with(".tres") or f.ends_with(".tres.remap"))
 	names.sort()
+	var gear := func(f) -> bool: return party.is_equippable(load("%s/%s" % [ITEM_DIR, f.trim_suffix(".remap")]))
+	names = names.filter(gear) + names.filter(func(f): return not gear.call(f))  # Gear first: there is more than four packs hold, and the item table has the rest.
 	var placed := 0
 	for f in names:
 		var def: Resource = load("%s/%s" % [ITEM_DIR, f.trim_suffix(".remap")])
