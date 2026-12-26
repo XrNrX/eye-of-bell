@@ -103,7 +103,7 @@ func _init() -> void:
 		"minutes": snappedf(clock / 60.0, 0.1), "waited": int(waited), "fought": int(fought), "level": party.members.map(func(m): return m.level).max(),
 		"xp": party.xp, "potions": potions, "rests": rests, "deaths": deaths, "dealt": dealt, "taken": taken, "low": snappedf(low, 0.01),
 		"raised": raised, "minion_seconds": int(minion_seconds), "said": spoken, "said_by": said_by, "silence": int(quietest), "vow_out": int(vow_out), "kills": kills.values().reduce(func(a, b): return a + b, 0), "fights": fight_log,
-		"gear": party.members.map(func(m): return (m.hands + [m.armour, m.head]).map(func(s): return s.def.display_name if s != null else "-"))}
+		"gear": party.members.map(func(m): return (m.hands + party.body_gear(m)).map(func(s): return s.def.display_name if s != null else "-"))}
 	print("RUN " + JSON.stringify(out))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
@@ -735,13 +735,18 @@ func _worth(m, def: Resource) -> float:
 	return (blow.x + blow.y) / 2.0 * (1.0 + 0.08 * def.attack_bonus) / (1.0 + def.wait_more)
 
 
-## Where on this hero a helmet, a shield, a class item or a staff to poke with belongs, as [holder, index]; index -2 is the head, -1 the armour;
+## Where on this hero a helmet, a shield, a class item or a staff to poke with belongs, as [holder, index]; index -3 is one of the other places on the body, -2 the head, -1 the armour;
 ## empty: it stays in the pack. One hand in the party is always left free, for the next torch.
 func _place_for(m, def: Resource) -> Array:
 	if def.type == ItemDef.Type.HELMET:
 		return [-2] if m.head == null or def.defence_bonus > m.head.def.defence_bonus else []
 	if def.type == ItemDef.Type.ARMOUR:
 		return [-1] if not def.gives.is_empty() and (m.armour == null or (m.armour.def.gives.is_empty() and def.defence_bonus >= m.armour.def.defence_bonus - 2)) else []
+	if party.is_worn(def):  # Legs to rings: onto a bare place, or over something with less defence.
+		if party.stats(m).max_mana <= 0 and ["mana_faster", "spell_more", "heal_more"].any(func(k): return def.gives.has(k)):
+			return []  # (For somebody with magic.)
+		var on = party.worn_there(m, def)
+		return [-3] if on == null or def.defence_bonus > on.def.defence_bonus else []
 	var own: bool = not def.gives.is_empty()
 	if def.type != ItemDef.Type.SHIELD and not own and not (def.reach and m.def.role == "caster"):
 		return []
@@ -776,6 +781,9 @@ func _dress() -> void:
 				var place := _place_for(m, def)
 				if not place.is_empty():
 					match place[0]:
+						-3:
+							owner.backpack[i] = party.worn_there(m, def)
+							party.wear_at(m, party.worn_place(m, def), stack)
 						-2:
 							owner.backpack[i] = m.head
 							m.head = stack

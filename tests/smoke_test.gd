@@ -6216,6 +6216,8 @@ func _check_placed_gear() -> void:
 		check("gear: %s has the shared arms and armour, all of it on open floor" % path.get_file(), ["spear", "greatsword", "rapier", "throwing_axe", "crossbow", "bolt", "quarterstaff",
 				"buckler", "tower_shield", "leather_cap", "iron_helm", "hood", "studded_leather", "chainmail", "warded_robes"].all(func(n): return n in names)
 				and level.ITEMS.all(func(e): return level.MAP[e.cell.y][e.cell.x] == 0))
+		check("gear: %s has something for every other place on the body" % path.get_file(), ["legs", "boots", "gloves", "cloak", "neck", "ring"].all(func(p):
+			return level.ITEMS.any(func(e): return load(e.def).body_place(load(e.def).type) == p)))
 		check("gear: %s keeps a class item for each of the four roles" % path.get_file(),
 				["front", "healer", "sneak", "caster"].all(func(r): return level.ITEMS.filter(func(e): return e.get("suits") is String and e.suits == r).size() == 1))
 

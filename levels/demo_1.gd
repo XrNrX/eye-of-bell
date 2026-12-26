@@ -270,6 +270,19 @@ const ITEMS := [
 	{"cell": Vector2i(25, 16), "def": "res://data/items/blessed_censer.tres", "suits": "healer"},  # 2
 	{"cell": Vector2i(25, 22), "def": "res://data/items/shadow_cloak.tres", "suits": "sneak"},  # 4
 	{"cell": Vector2i(17, 19), "def": "res://data/items/wizards_staff.tres", "suits": "caster"},  # 3
+	{"cell": Vector2i(5, 26), "def": "res://data/items/leather_boots.tres"},  # 12
+	{"cell": Vector2i(4, 17), "def": "res://data/items/leather_gloves.tres"},  # 11
+	{"cell": Vector2i(12, 24), "def": "res://data/items/leather_leggings.tres"},  # 7
+	{"cell": Vector2i(2, 3), "def": "res://data/items/travel_cloak.tres"},  # 9
+	{"cell": Vector2i(9, 33), "def": "res://data/items/tooth_necklace.tres"},  # 15
+	{"cell": Vector2i(15, 31), "def": "res://data/items/iron_ring.tres"},  # r28
+	{"cell": Vector2i(27, 31), "def": "res://data/items/chain_leggings.tres", "suits": ["chain_leggings", "leather_leggings"]},  # 16
+	{"cell": Vector2i(33, 27), "def": "res://data/items/rat_fur_cloak.tres"},  # r12
+	{"cell": Vector2i(24, 28), "def": "res://data/items/iron_gauntlets.tres", "suits": ["iron_gauntlets"]},  # 8
+	{"cell": Vector2i(25, 10), "def": "res://data/items/moonstone_ring.tres"},  # 6
+	{"cell": Vector2i(16, 10), "def": "res://data/items/bone_ring.tres"},  # 5
+	{"cell": Vector2i(22, 14), "def": "res://data/items/quartz_pendant.tres"},  # 2
+	{"cell": Vector2i(24, 20), "def": "res://data/items/copper_ring.tres"},  # 4
 ]
 
 # Monsters by room, weak near the start and tougher toward the stairs, the Cursed Warden last.

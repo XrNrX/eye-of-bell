@@ -354,6 +354,20 @@ GEAR = [
     ((16, 25), "2", "blessed_censer", {'suits': 'healer'}),
     ((22, 25), "4", "shadow_cloak", {'suits': 'sneak'}),
     ((19, 17), "3", "wizards_staff", {'suits': 'caster'}),
+    # The rest of the body.
+    ((26, 5), "12", "leather_boots", {}),
+    ((17, 4), "11", "leather_gloves", {}),
+    ((24, 12), "7", "leather_leggings", {}),
+    ((3, 2), "9", "travel_cloak", {}),
+    ((33, 9), "15", "tooth_necklace", {}),
+    ((31, 15), "r28", "iron_ring", {}),
+    ((31, 27), "16", "chain_leggings", {'suits': ['chain_leggings', 'leather_leggings']}),
+    ((27, 33), "r12", "rat_fur_cloak", {}),
+    ((28, 24), "8", "iron_gauntlets", {'suits': ['iron_gauntlets']}),
+    ((10, 25), "6", "moonstone_ring", {}),
+    ((10, 16), "5", "bone_ring", {}),
+    ((14, 22), "2", "quartz_pendant", {}),
+    ((20, 24), "4", "copper_ring", {}),
 ]
 for spot, name, item, more in GEAR:
     ITEM_LIST.append({"cell": spot, "def": ITM % item, "room": name, **more})

@@ -260,6 +260,17 @@ const ITEMS := [
 	{"cell": Vector2i(16, 3), "def": "res://data/items/blessed_censer.tres", "suits": "healer"},  # Behind the thick corrupted wall.
 	{"cell": Vector2i(20, 1), "def": "res://data/items/shadow_cloak.tres", "suits": "sneak"},  # The locked closet.
 	{"cell": Vector2i(8, 19), "def": "res://data/items/wizards_staff.tres", "suits": "caster"},  # The back of the cave.
+	# The rest of the body (docs/combat_design.md "Worn gear").
+	{"cell": Vector2i(6, 13), "def": "res://data/items/leather_boots.tres"},  # The corridor corner before the spider's webs.
+	{"cell": Vector2i(8, 9), "def": "res://data/items/leather_gloves.tres"},  # Room 5.
+	{"cell": Vector2i(3, 7), "def": "res://data/items/tooth_necklace.tres"},  # The west corridor, with the goblins.
+	{"cell": Vector2i(15, 7), "def": "res://data/items/leather_leggings.tres"},  # Room 3.
+	{"cell": Vector2i(12, 8), "def": "res://data/items/travel_cloak.tres"},  # Room 3.
+	{"cell": Vector2i(16, 5), "def": "res://data/items/moonstone_ring.tres"},  # The nook north of room 3.
+	{"cell": Vector2i(9, 18), "def": "res://data/items/rat_fur_cloak.tres"},  # The cave: the rats' own.
+	{"cell": Vector2i(18, 3), "def": "res://data/items/iron_ring.tres"},  # Room 7.
+	{"cell": Vector2i(12, 19), "def": "res://data/items/bone_ring.tres"},  # Room 4.
+	{"cell": Vector2i(18, 21), "def": "res://data/items/chain_leggings.tres", "suits": ["chain_leggings", "leather_leggings"]},  # Room 6, near the chainmail: the mail if anybody here can wear it.
 	# Food: scavenged rations (heal slowly; the mouldy bread is a gamble).
 	{"cell": Vector2i(6, 9), "def": "res://data/items/stale_bread.tres"},  # Near the start.
 	{"cell": Vector2i(10, 11), "def": "res://data/items/withered_apple.tres"},  # Room 5.

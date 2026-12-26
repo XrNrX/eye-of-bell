@@ -2107,8 +2107,8 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Skull arches as real hollows in the wall, some of them secret doors that sink into the floor (2259bed; test room; `scripts/skull_arch.gd`)
 - [x] Skulls that give: a jewel to enchant a weapon with, a lamp that never burns out, and one that blows up (b82ec61; test room; `scripts/skull_arch.gd`)
 - [x] Wall torches as solid torches in niches cut into the wall, on every level (`scripts/torch_niche.gd`) (`d067dfe`)
-- [ ] The inventory upgrade: (1) a paper-doll screen, seven more places to wear things, a 24-slot pack, six first items in the test room and the
-  Fighter's figure (`8a5f797`); (2) figures for the other eleven classes (`3b6b606`); (3) eight more items, two for every place (built 26 Dec 2026); (4) placing them on floor 1 and the Demo Level.
+- [x] The inventory upgrade: (1) a paper-doll screen, seven more places to wear things, a 24-slot pack, six first items in the test room and the
+  Fighter's figure (`8a5f797`); (2) figures for the other eleven classes (`3b6b606`); (3) eight more items, two for every place (`ff279e3`); (4) placing them, ten on floor 1 and thirteen on the Demo Level (the Hobnailed Boots wait for something that drags the party).
 
 ## Ideas inbox
 
