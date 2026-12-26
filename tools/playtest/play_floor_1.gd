@@ -3,6 +3,7 @@ extends SceneTree
 ## commands (steps, turns, doors, hand buttons, spells, potions, bedrolls) and prints one line of JSON about the run. tools/ is never shipped.
 ##   "$G" --headless --fixed-fps 30 --path . -s tools/playtest/play_floor_1.gd -- front=barbarian sneak=ranger caster=necromancer seed=3
 ## healer=druid stands in the front row and fights as a bear; with back=1 the sneak takes her place there.
+## shape=wolf: the Druid fights as a wolf instead.
 ## A role left out is the ready-made hero. --fixed-fps makes every frame 1/30 s of game time however fast it really runs.
 ## tools/playtest/run_batch.py runs many seeds and sums them up.
 ##
@@ -40,6 +41,12 @@ var low := 1.0               # The party's lowest share of HP.
 var last_hp := {}            # Monster -> HP when last looked at.
 var next_click := 0.0
 var place := "start"
+var vow_out := 0.0           # Seconds a Paladin's Vow was broken.
+var quiet := 0.0             # Seconds since anybody spoke, and the longest of those.
+var quietest := 0.0
+var spoken := 0
+var last_line = null
+var said_by := {}            # Class id -> lines said.
 var fight_log := {}          # Monster name -> [HP share lost while it was the toughest about, fights]
 
 
@@ -95,7 +102,7 @@ func _init() -> void:
 	var out := {"party": party.members.map(func(m): return m.class_id()), "seed": int(args.get("seed", "1")), "end": over, "place": place,
 		"minutes": snappedf(clock / 60.0, 0.1), "waited": int(waited), "fought": int(fought), "level": party.members.map(func(m): return m.level).max(),
 		"xp": party.xp, "potions": potions, "rests": rests, "deaths": deaths, "dealt": dealt, "taken": taken, "low": snappedf(low, 0.01),
-		"raised": raised, "minion_seconds": int(minion_seconds), "kills": kills.values().reduce(func(a, b): return a + b, 0), "fights": fight_log}
+		"raised": raised, "minion_seconds": int(minion_seconds), "said": spoken, "said_by": said_by, "silence": int(quietest), "vow_out": int(vow_out), "kills": kills.values().reduce(func(a, b): return a + b, 0), "fights": fight_log}
 	print("RUN " + JSON.stringify(out))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
@@ -274,6 +281,26 @@ func _tick() -> void:
 	if not party.minions.is_empty():
 		minion_seconds += delta
 	_count("minions" if not party.minions.is_empty() else "other")
+	if party.members.any(func(m): return m.vow_broken):
+		vow_out += delta
+	_listen(delta)
+
+
+func _listen(delta: float) -> void:
+	quiet += delta
+	var banter := get_first_node_in_group("banter")
+	if banter == null:
+		return
+	if last_line != null and banter.said.size() < last_line:  # (A reload.)
+		last_line = 0
+	for line in banter.said.slice(0 if last_line == null else last_line):
+		spoken += 1
+		quietest = maxf(quietest, quiet)
+		quiet = 0.0
+		for m in party.members:
+			if str(line).begins_with(m.name() + ":"):
+				_add(said_by, m.class_id(), 1)
+	last_line = banter.said.size()
 
 
 func _count(who: String) -> void:
@@ -455,8 +482,8 @@ func _spellsword(m, ahead) -> bool:
 func _druid(m, ahead) -> bool:
 	if ahead == null or _dist(ahead.cell) > 1 or not party.can_melee(m.slot) or m.shape != null:
 		return false
-	var bear := _ability(m, "bear_shape")
-	return party.can_afford(m.slot, bear) and party.cast(m.slot, party.ABILITY_HAND, bear)
+	var form := _ability(m, "%s_shape" % args.get("shape", "bear"))
+	return party.can_afford(m.slot, form) and party.cast(m.slot, party.ABILITY_HAND, form)
 
 
 ## Judgement before a blow at the undead or the cursed; the rest is not worth his mana.

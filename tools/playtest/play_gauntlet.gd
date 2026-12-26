@@ -55,7 +55,7 @@ func _init() -> void:
 		over = "stuck: " + place
 	var out := {"party": party.members.map(func(m): return m.class_id()), "seed": int(args.get("seed", "1")), "end": over, "place": place,
 		"minutes": snappedf(clock / 60.0, 0.1), "fought": int(fought), "level": party.members.map(func(m): return m.level).max(), "xp": party.xp, "potions": potions,
-		"falls": falls, "zones": by_zone, "taken": taken,
+		"said": spoken, "said_by": said_by, "silence": int(quietest), "vow_out": int(vow_out), "falls": falls, "zones": by_zone, "taken": taken,
 		"left": _living_in(DungeonMap.tuning.zone_of(player.cell)).map(func(m): return "%s %s" % [m.def.display_name, m.cell]) if over != "stairs" else []}
 	print("RUN " + JSON.stringify(out))
 	for f in DirAccess.get_files_at(Config.save_dir):
@@ -76,6 +76,11 @@ func _hook() -> void:
 	game = get_first_node_in_group("gauntlet")
 	next_click = clock
 	last_hp.clear()
+	if int(DungeonMap.flag("gauntlet.camp", 0)) == 0 and clock == 0.0:  # (Later the save keeps the places.)
+		for m in party.members:
+			if m.class_id() == "spellsword" and m.slot != 1:  # He fights, as on floor 1.
+				party.swap_positions(m.slot, 1)
+				break
 	party.wiped.connect(func(): over = "wiped")
 	var events := root.get_node("GameEvents")
 	if not events.level_completed.is_connected(_won):

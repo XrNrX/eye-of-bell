@@ -36,6 +36,8 @@ def report(runs):
         print(f"   minutes {mean('minutes'):.1f}, fighting {mean('fought'):.0f} s, waiting {mean('waited'):.0f} s, lowest HP {mean('low')*100:.0f}%, potions {mean('potions'):.1f}, rests {mean('rests'):.1f}, deaths a run {st.mean(len(r['deaths']) for r in ok):.2f}, level {mean('level'):.1f}")
         print("   damage: " + ", ".join(f"{k} {v/every*100:.0f}%" for k, v in sorted(dealt.items(), key=lambda x: -x[1])))
         print("   HP lost: " + ", ".join(f"{k} {v:.0f}" for k, v in sorted(taken.items(), key=lambda x: -x[1])))
+        if "said" in ok[0]:
+            print(f"   lines said {mean('said'):.0f} a run, longest silence {max(r['silence'] for r in ok)} s, Vow broken {mean('vow_out'):.0f} s, by " + ", ".join(f"{k} {v:.0f}" for k, v in total("said_by").items()))
         print("   died: " + ", ".join(f"{k} x{v}" for k, v in collections.Counter(d for r in ok for d in r["deaths"]).most_common(8)))
         up = collections.Counter(x for r in ok for x in r["raised"])
         if up:
@@ -51,6 +53,8 @@ def report_gauntlet(runs):
         ends = collections.Counter(r["end"].split(":")[0] for r in rs)
         falls = collections.Counter(z for r in ok for z in r["falls"])
         print(f"\n== {setup or 'ready-made'}: {len(rs)} runs, {dict(ends)}, script errors {sum(r['errors'] for r in rs)}, minutes {st.mean(r['minutes'] for r in ok):.1f}, whole party fell {sum(falls.values())} ({dict(falls)})")
+        if ok and "said" in ok[0]:
+            print(f"   lines said {st.mean(r['said'] for r in ok):.0f}, longest silence {max(r['silence'] for r in ok)} s, Vow broken {st.mean(r['vow_out'] for r in ok):.0f} s")
         for z in range(1, 7):
             zs = [x for r in ok for x in r["zones"] if x["zone"] == z]
             if not zs:

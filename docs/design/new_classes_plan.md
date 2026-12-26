@@ -254,6 +254,46 @@ row he does no damage and the party waits longer for its HP: 171 s waiting, lowe
 nobody lost. With the Barbarian, the thinnest healing there is: 217 s waiting, 55%, nobody lost. **To watch in C.16:** on floor 1 he is a
 little safer than the Cleric, because the aura works in every fight and the code player always finishes a fight.
 
+**Batch 2 checked in C.16** (26 Dec 2026). Floor 1, 20 runs a party by the code player; the Gauntlet (levels 1 to 17), 6 runs a party. The runs
+differ a good deal by luck: the Paladin's row here says 59% and 82 s where C.15's 20 runs said 67% and 15 s.
+
+| Party (the rest ready-made) | Floor 1: fighting | Waiting to heal | Lowest HP | Heroes lost in 20 runs | Gauntlet: potions in the last zone | Whole party fell in 6 runs |
+|---|---|---|---|---|---|---|
+| Ready-made four | 136 s | 12 s | 59% | 0 | 7.5 | 0 |
+| Monk | 143 s | 8 s | 59% | 0 | 5.7 | 0 |
+| Spellsword | 139 s | 3 s | 63% | 0 | 2.7 | 0 |
+| Druid, bear | 137 s | 30 s | 59% | 2 | 5.5 | 0 |
+| Druid, wolf | 128 s | 44 s | 59% | 2 | 6.0 | 1 (zone 3) |
+| Paladin | 133 s | 82 s | 59% | 0 | 6.7 | 0 |
+| Monk, Druid, Spellsword | 146 s | 30 s | 63% | 1 | - | - |
+| Monk, Paladin, Spellsword | 145 s | 65 s | 62% | 2 | - | - |
+| **Barbarian, Paladin** | 133 s | 86 s | 60% | 1 | 4.0 | 1 (zone 6) |
+| **Monk, Necromancer** | 151 s | 85 s | 53% | 6, and one party of 20 | 2.7 | 0 |
+| **Bard, Spellsword** | 137 s | 18 s | 64% | 0 | 1.2 | 0 |
+| **Ranger, Spellsword** | 127 s | 4 s | 63% | 0 | 1.7 | 0 |
+
+Damage a second against a guard at levels 10 to 20, all perks (`bench.gd -- high`), with effective HP at 10 and 20: Fighter with a long sword 14
+(197, 460), with the Azure Brand 18; bear 11 to 13 (105, 250); wolf 15 to 18 (84, 197); Spellsword with the blade always on fire 10 to 11
+(120, 285); Paladin with a long sword and a shield 11 to 12 (195, 465), with Judgement on every blow at the undead 16 to 20.
+
+*Too strong:*
+- **The Spellsword beside the Mage.** Every party with him is the safest or nearly: a third as many potions as the Mage's in the last zone, and 48% of
+  the damage there (the Mage: 23%). He was meant as half a fighter. Part of it is that he stands in front and the Cleric behind him, unhurt.
+- **The Monk at the top**, as already accepted in C.12: 73% of the party's damage in the last zone.
+- The Paladin with a shield is as tough as the Fighter and does four fifths of his damage, before the aura. In play the parties are no safer for it.
+
+*Not too strong after all:* the wolf. It out-damages a long sword on the bench, but does the same share as the bear in play (17% on floor 1) and dies more.
+
+*Too weak:*
+- **The Druid as a wolf in the front row**: under half the Fighter's toughness.
+- **Monk with Necromancer on floor 1**: no wall and no Fireball. The troll's room is where it goes wrong. By level 3 it is as safe as any.
+- **Barbarian with Paladin in the last zone**: 34% lowest HP, 1.5 deaths. One Lay on Hands cannot keep up with a hero who drinks nothing.
+- **The Thief from level 13** in parties that kill quickly: 3 to 20% of the damage. Already noted under section 3's sneak table.
+
+Every party of the 81 has something to say at each moment that matters (`tests/banter_test.gd`); in play 26 to 37 lines a run of floor 1. The
+longest silences (up to 6 minutes) are the code player standing still while mana comes back. The Vow was broken for 1 s a run on floor 1 and
+half a minute in the Gauntlet.
+
 - **Healer.** The Cleric heals most and fastest and has Bless, Holy Light and Turn Undead. The Druid heals more for each mana but
   slowly, and can be a tank or a scout. The Paladin heals least but is a second front-liner with an aura.
 - **Bard.** Little damage; makes the other three better. Mana returns at 1 every 6 s and a song drains 1 every 3 s, so level 1's 10

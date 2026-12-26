@@ -111,9 +111,17 @@ func _high() -> void:
 			["Barbarian, long sword, always raging", "barbarian", ["long_sword", ""], [], true],
 			["Barbarian, Azure Brand, always raging", "barbarian", ["azure_brand", ""], [], true],
 			["Monk, Two hands", "monk", ["", ""], ["open_hand", "two_hands", "echo", "no_mind"], false],
-			["Monk, Iron fist", "monk", ["", ""], ["open_hand", "iron_fist", "echo", "no_mind"], false]]:
+			["Monk, Iron fist", "monk", ["", ""], ["open_hand", "iron_fist", "echo", "no_mind"], false],
+			["Druid, bear", "druid", ["", ""], ["old_growth", "thick_fur", "second_skin", "wild_heart"], false, "bear"],
+			["Druid, wolf", "druid", ["", ""], ["old_growth", "long_teeth", "second_skin", "wild_heart"], false, "wolf"],
+			["Spellsword, long sword, blade always on fire", "spellsword", ["long_sword", ""], [], true],
+			["Paladin, long sword, no Judgement", "paladin", ["long_sword", "shield"], ["zeal", "open_hands", "clear_conscience", "dawn"], false],
+			["Paladin, long sword, Judgement always, undead", "paladin", ["long_sword", "shield"], ["zeal", "open_hands", "clear_conscience", "dawn"], true]]:
 		for level in range(10, 21):
-			var m = _dress(0, row[1], level, {"hands": row[2], "armour": "" if row[1] == "monk" else "leather_armour"}, ["strength", "constitution"], true)
+			var m = _dress(0, row[1], level, {"hands": row[2], "armour": "" if row[1] == "monk" else "leather_armour"}, ["intelligence" if row[1] == "spellsword" else "strength", "constitution"], true)
+			if row.size() > 5:
+				m.shape = load("res://data/spells/%s_shape.tres" % row[5])
+				m.shape_left = 100000.0
 			for p in m.def.perks:
 				if p.id in row[3]:
 					m.perk_choices[p.level] = p.id
@@ -174,6 +182,10 @@ func _hammer(m, hand: int, kind: String, raging: bool) -> float:
 		m.raging_left = 5.0 if raging and m.def.rages else 0.0
 		if raging and m.def.class_id == "spellsword":
 			m.enchants = [{"spell": load("res://data/spells/enchant_fire.tres"), "hits": 4, "left": 20.0}]
+		if raging and m.def.keeps_vow:
+			m.judge = load("res://data/spells/judgement.tres")
+			m.judge_blows = 1
+			m.judge_left = 10.0
 		if m.hands[1] != null and m.hands[1].def.holds_ammo != null:
 			m.hands[1].loaded = 40
 		party.act(m.slot, hand)
