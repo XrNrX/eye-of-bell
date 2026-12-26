@@ -232,6 +232,34 @@ func _check_horror_grab(player: Node) -> void:
 	DungeonMap.occupied.clear()
 
 
+## The trap-shut ambush (7d.4): from its station through the door, the third step slams it; it holds until both rats are dead.
+func _check_trap_shut(player: Node) -> void:
+	var dungeon: Node = get_first_node_in_group("dungeon")
+	var party: Node = get_first_node_in_group("party")
+	var field: Node = get_first_node_in_group("ambushes")
+	var door := Vector2i(35, 37)
+	var station: Dictionary = DungeonMap.STATIONS.filter(func(s): return s.name == "Trap shut").front()
+	party.fight.in_fight = false
+	party.god_mode = true
+	player.restore(station.cell, station.facing)
+	dungeon.open_door(door)
+	await create_timer(0.9).timeout
+	for i in 3:
+		player._try_move(Vector2i(1, 0))
+		await create_timer(0.3).timeout
+	check("three steps from the Trap shut station spring it", field.pending() and player.cell == Vector2i(37, 37))
+	await create_timer(3.2).timeout
+	check("...its door slams and is sealed, with two rats inside", DungeonMap.is_sealed(door) and not DungeonMap.open_doors.has(door) and field.living("test_shut").size() == 2)
+	for n in field.living("test_shut"):
+		n.free()
+	field.look()
+	check("...and the seal goes with them", not DungeonMap.is_sealed(door))
+	party.god_mode = false
+	party.fight.in_fight = false
+	field.look()
+	DungeonMap.occupied.clear()
+
+
 ## The ambush limbs (7d.3): their room has a station at each end, a step from its trigger; the hand comes out of the wall and holds a
 ## hero, the tentacles come up round the party.
 func _check_limbs(player: Node) -> void:
@@ -1599,6 +1627,7 @@ func _check_game() -> void:
 	await _check_troll_shout(player)
 	await _check_horror_grab(player)
 	await _check_limbs(player)
+	await _check_trap_shut(player)
 	await _check_blood(player)
 	await _check_braziers(tools, player)
 	await _check_runes(tools, player)

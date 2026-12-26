@@ -54,10 +54,10 @@ const MAP := [
 	[1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1],  # 33
 	[1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1],  # 34
 	[1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 35
-	[1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 36
-	[1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 37
-	[1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 38
-	[1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 39
+	[1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1],  # 36
+	[1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 1],  # 37
+	[1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1],  # 38
+	[1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1],  # 39
 	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1],  # 40  The slime swarm: a door down from the held room.
 	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 41  The slime swarm (rows 41-49).
 	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 42
@@ -81,6 +81,7 @@ const TORCHES := [
 	Vector4i(38, 5, 3, 0),
 	Vector4i(36, 30, 1, 0),   # The limbs' room, off the pacing room.
 	Vector4i(38, 33, 3, 0),
+	Vector4i(37, 39, 2, 0),   # The trap-shut room.
 	Vector4i(4, 44, 1, 0),   # The horror's pen (south of the light room): lit, so he can be watched.
 	Vector4i(18, 44, 3, 0),
 	Vector4i(11, 48, 2, 0),
@@ -154,6 +155,7 @@ const CORRUPTION := {
 # The sealed pen (T: Sealed pen): step in and both doors seal; kill what is inside and they open, and a reliquary rises.
 const AREAS := [
 	{"id": "pen", "rect": Rect2i(30, 26, 5, 2)},
+	{"id": "shut_room", "rect": Rect2i(36, 36, 3, 4)},  # The trap-shut ambush (T: Trap shut).
 ]
 # The brazier station (T: Braziers): light both and the ward on the closet door east of them breaks.
 const BRAZIERS := [
@@ -359,6 +361,7 @@ const MONSTERS := [
 const SIGNS := [
 	{"cell": Vector2i(34, 30), "side": 3, "text": "AMBUSH
 LIMBS"},
+	{"cell": Vector2i(34, 38), "side": 3, "text": "TRAP SHUT"},
 	{"cell": Vector2i(1, 14), "side": 1, "text": "TEST ROOM
 H = HELP
 F12 = LEAVE"},
@@ -471,8 +474,13 @@ const AMBUSHES := [
 		{"cell": Vector2i(3, 24), "def": "res://data/monsters/slime.tres"},
 	]},
 	# The two ambush monsters (7d.3), a room each end: the giant hand out of the north wall, three tentacles round the party in the south.
-	{"id": "test_hand", "triggers": [Vector2i(37, 29)], "wall": Vector2i(37, 28), "text": "The wall gives way. A hand reaches out.", "monsters": [
+	{"id": "test_hand", "triggers": [Vector2i(37, 29)], "wall": Vector2i(37, 28), "lock": "grab", "text": "The wall gives way. A hand reaches out.", "monsters": [
 		{"cell": Vector2i(37, 28), "def": "res://data/monsters/giant_hand.tres"},
+	]},
+	# Trap shut (7d.4): its one door slams and takes the curse seal until both rats are dead.
+	{"id": "test_shut", "triggers": [Vector2i(37, 37)], "lock": "shut", "area": "shut_room", "text": "The door slams. Something scurries.", "monsters": [
+		{"cell": Vector2i(38, 39), "def": "res://data/monsters/plague_rat.tres"},
+		{"cell": Vector2i(38, 36), "def": "res://data/monsters/plague_rat.tres"},
 	]},
 	{"id": "test_tentacles", "triggers": [Vector2i(37, 33)], "text": "The floor heaves. Things come up.", "monsters": [
 		{"beside": "front", "def": "res://data/monsters/tentacle.tres"},
@@ -494,6 +502,7 @@ const STATIONS := [
 	{"name": "Legendary items", "cell": Vector2i(36, 10), "facing": 0},
 	{"name": "Ambush corridor", "cell": Vector2i(3, 18), "facing": 2},
 	{"name": "Giant hand", "cell": Vector2i(37, 30), "facing": 0},  # One step forward springs it.
+	{"name": "Trap shut", "cell": Vector2i(34, 37), "facing": 3},  # Open the door and go in: the third step springs it.
 	{"name": "Tentacles", "cell": Vector2i(37, 32), "facing": 2},  # One step forward springs them.
 	{"name": "Puzzle room", "cell": Vector2i(11, 18), "facing": 2},
 	{"name": "Campfire", "cell": Vector2i(21, 18), "facing": 2},

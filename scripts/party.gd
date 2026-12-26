@@ -1286,7 +1286,7 @@ func eat(slot: int, def: Resource) -> Dictionary:
 		return {"used": false, "message": "", "close": false}
 	if not m.is_alive():
 		return {"used": false, "message": "%s is dead." % m.name(), "close": false}
-	if is_seized(m):
+	if is_pinned(m):
 		return {"used": false, "message": seized_text(m), "close": false}
 	if m.shape != null:
 		return {"used": false, "message": paws_text(m), "close": false}
@@ -1314,7 +1314,7 @@ func swap_positions(a: int, b: int) -> bool:
 	if a == b or member(a) == null or member(b) == null:
 		return false
 	for pos in [a, b]:
-		if is_seized(member(pos)):
+		if is_pinned(member(pos)):
 			_say(seized_text(member(pos)))
 			return false
 	var one := member(a)
@@ -2324,7 +2324,7 @@ func act(slot: int, hand: int, throw := false) -> void:
 	var m := member(slot)
 	if m == null or not m.is_alive():
 		return
-	if is_seized(m):
+	if is_pinned(m):
 		_say(seized_text(m))
 		return
 	if m.shape == null and m.hands[hand] != null and m.hands[hand].def.holds_ammo != null:  # A quiver: say what it holds (no cooldown).
@@ -2455,7 +2455,7 @@ func _fire(m: Member, hand: int) -> void:
 
 ## Two strings: the arrow sent after the first, if the archer still can. It costs nothing (and so is never left to pick up).
 func _second_shot(m: Member, weapon: Resource) -> void:
-	if m.is_alive() and not is_seized(m) and not camping and not _stops(player.cell + player.DIRS[player.facing]):
+	if m.is_alive() and not is_pinned(m) and not camping and not _stops(player.cell + player.DIRS[player.facing]):
 		_loose(m, weapon, true)
 
 
@@ -2645,7 +2645,7 @@ func set_trap_from_cursor(cursor: Node) -> bool:
 	var why: String = traps.can_set(front)
 	var setter: Member = null
 	for m in members:
-		if m.is_alive() and m.shape == null and not is_seized(m) and (setter == null or _trap_time(m) < _trap_time(setter)):
+		if m.is_alive() and m.shape == null and not is_pinned(m) and (setter == null or _trap_time(m) < _trap_time(setter)):
 			setter = m
 	if why == "" and setter == null:
 		why = "Nobody is left to set it."
@@ -2878,7 +2878,7 @@ func cast_refusal(slot: int, hand: int) -> String:
 	var m := member(slot)
 	if m == null or not m.is_alive():
 		return ""
-	if is_seized(m):
+	if is_pinned(m):
 		return seized_text(m)
 	if m.shaken_left > 0.0 and _prays(m):
 		return "%s is too shaken to pray." % m.name()
@@ -3925,7 +3925,7 @@ func use_quick(slot: int, index: int) -> Dictionary:
 	var stack = m.quick[index]
 	if stack == null or not m.is_alive() or m.quick_cooldown[index] > 0.0:
 		return nothing
-	if is_seized(m):
+	if is_pinned(m):
 		_say(seized_text(m))
 		return nothing
 	if m.shape != null:
@@ -4250,7 +4250,7 @@ func use_item(slot: int, def: Resource) -> Dictionary:
 				else "Click a fallen hero's portrait with it."}
 	if not m.is_alive():
 		return {"used": false, "message": "%s is dead." % m.name(), "close": false}
-	if is_seized(m):
+	if is_pinned(m):
 		return {"used": false, "message": seized_text(m), "close": false}
 	if m.shape != null:
 		return {"used": false, "message": paws_text(m), "close": false}
@@ -4382,6 +4382,8 @@ func camp_refusal() -> String:
 	if player == null:
 		return ""
 	var here: Vector2i = player.cell
+	if held_fast(false) != "":
+		return "Not with that grip on the party."
 	if DungeonMap.sealed_in(here):
 		return "The doors are sealed."  # No bedroll, coal or campfire gets the party out of a sealed room.
 	for monster in get_tree().get_nodes_in_group("monsters"):
@@ -4507,7 +4509,7 @@ func revive(slot: int, def: Resource) -> Dictionary:
 ## and spend the scroll and start the slot's cooldown only if it worked.
 func revive_from_quick(slot: int, index: int, target_slot: int) -> bool:
 	var m := member(slot)
-	if m == null or not m.is_alive() or is_seized(m) or index < 0 or index >= QUICK_SLOTS:
+	if m == null or not m.is_alive() or is_pinned(m) or index < 0 or index >= QUICK_SLOTS:
 		return false
 	var stack = m.quick[index]
 	if stack == null or stack.def.revive_percent <= 0:
@@ -4736,7 +4738,7 @@ func _first_monster_ahead() -> Node:
 ## buttons use act() instead, which swings with that hand's weapon.
 func attack(slot: int) -> void:
 	var m := member(slot)
-	if m == null or not m.is_alive() or is_seized(m) or m.cooldown_left > 0.0 or not can_melee(slot):
+	if m == null or not m.is_alive() or is_pinned(m) or m.cooldown_left > 0.0 or not can_melee(slot):
 		return
 	_melee(m, -1)
 
@@ -4887,7 +4889,7 @@ func _press_point(m: Member, target: Node, crit: bool) -> void:
 
 ## The chance that a monster's landed blow finds nobody there: the class's and the perks'. A Monk held by tentacles has nowhere to go.
 func dodge_chance(m: Member) -> float:
-	if is_seized(m) or (m.def.dodge > 0.0 and is_grabbed()):
+	if is_pinned(m) or (m.def.dodge > 0.0 and is_grabbed()):
 		return 0.0
 	var chance: float = m.def.dodge + perk_value(m, "dodge")
 	return 1.0 if sure_dodge and chance > 0.0 else chance
@@ -5192,6 +5194,21 @@ func seize(monster: Node, m: Member) -> void:
 
 func is_seized(m: Member) -> bool:
 	return m != null and m.seized_by != null and is_instance_valid(m.seized_by)
+
+
+## In its fist and helpless. The last one standing still fights there: with nobody left to free them the grip would never end.
+func is_pinned(m: Member) -> bool:
+	return is_seized(m) and bodies().any(func(other): return other != m and other.is_alive())
+
+
+## Why the party cannot step (or turn, if `turning`): a living monster keeps it where it stands (MonsterBehaviour.holds: the giant hand,
+## the tentacles). "" if it can.
+func held_fast(turning: bool) -> String:
+	for m in get_tree().get_nodes_in_group("monsters"):
+		var why: String = m.behaviour.holds(turning) if not m.dying else ""
+		if why != "":
+			return why
+	return ""
 
 
 func seized_text(m: Member) -> String:

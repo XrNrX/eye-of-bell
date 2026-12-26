@@ -302,12 +302,19 @@ func _ready() -> void:
 	settled = true
 
 
-## A puzzle that seals an area with a way out that has no door cannot keep anyone in: say so when the level loads.
+## A puzzle or an ambush that seals an area with a way out that has no door cannot keep anyone in: say so when the level loads.
 func _warn_unsealable() -> void:
+	var areas := []
 	for puzzle in DungeonMap.PUZZLES:
 		for effect in puzzle.then:
-			if effect.kind == "seal_area" and (DungeonMap.area_exits(effect.area).is_empty() or not DungeonMap.area_openings(effect.area).is_empty()):
-				push_warning("area '%s': a seal cannot close it (open ways out: %s)" % [effect.area, str(DungeonMap.area_openings(effect.area))])
+			if effect.kind == "seal_area":
+				areas.append(effect.area)
+	for a in DungeonMap.AMBUSHES:
+		if a.get("lock", "") == "shut":
+			areas.append(a.area)
+	for area in areas:
+		if DungeonMap.area_exits(area).is_empty() or not DungeonMap.area_openings(area).is_empty():
+			push_warning("area '%s': a seal cannot close it (open ways out: %s)" % [area, str(DungeonMap.area_openings(area))])
 
 
 # --------------------------------------------------------------------------

@@ -67,7 +67,13 @@ func can_strike() -> bool:
 
 
 func holds(_turning: bool) -> String:
-	return "You are held fast!" if prey != null else ""
+	return "You are held fast!" if prey != null or (_locks() and can_strike()) else ""
+
+
+## Is it an ambush's, with "lock": "grab"? Then the party in front of it is held for as long as it lives, even between two grabs.
+func _locks() -> bool:
+	var field := mon.get_tree().get_first_node_in_group("ambushes")
+	return field != null and mon.ambush != "" and field.entry(mon.ambush).get("lock", "") == "grab"
 
 
 func tick(delta: float) -> void:

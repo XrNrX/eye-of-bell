@@ -366,7 +366,7 @@ A monster with `MonsterDef.grab_range` above 1 (the tentacled horror, `data/mons
 
 ## Ambushes
 
-**Agreed 26 Dec 2026. Built so far: the data, the triggers and the sequence (7d.2), with the test room's corridor as its first ambush; the hand and the tentacles (7d.3), in the test room only. Still to come: the hand's hold between its grabs and the other lock-ins (7d.4), clues and the double tap (7d.5), floor 1 (7d.6).** The dungeon fights back, twice on floor 1: build-up, silence, burst, then a fight the party cannot walk away from.
+**Agreed 26 Dec 2026. Built so far: the data, the triggers and the sequence (7d.2), with the test room's corridor as its first ambush; the hand and the tentacles (7d.3), in the test room only; the lock-ins (7d.4). Still to come: clues and the double tap (7d.5), floor 1 (7d.6).** The dungeon fights back, twice on floor 1: build-up, silence, burst, then a fight the party cannot walk away from.
 
 - **An ambush is data:** an id, what arms it (nothing, or picking up an item), its trigger tiles, its monsters, its lock-in, its clues and its timings. Its state is one run flag, `ambush.<id>`: `armed`, `sprung` or `done`. It fires once, and pays 60 XP when its last monster dies.
 - **The sequence.** Build-up, 1.8 s: input is ignored, the party's light and the sconces within 3 tiles sink to 30%, the music fades, something scrapes. Burst: the wall breaks, with a sting, a shake and a flash. Snap: the party is turned to face it in 0.15 s. Then the fight.
@@ -383,7 +383,7 @@ A monster with `MonsterDef.grab_range` above 1 (the tentacled horror, `data/mons
 
 - **The giant hand** lives in a wall tile, never moves, and is immune to every status, flinch and shock. Hold Monster on it costs nothing and says why. It grabs one living front-row hero, who cannot act. After 10 damage since the grab it lets go, and grabs again 2 s later, another hero if it can.
 - **The grab's limit.** A hero who had half their HP or more when grabbed cannot be squeezed below 1 HP. One grabbed below half can die. A squeeze is not a blow, so it cannot be dodged or missed.
-- **While it holds a hero** they cannot swing, throw, cast, sing, use an item, dodge or change places, and the party can neither step nor turn. A Barbarian who flies into a rage in its fist tears free. If the whole front row has fallen it takes whoever is left. Whom it holds is not saved: a loaded hand grabs again.
+- **While it holds a hero** they cannot swing, throw, cast, sing, use an item, dodge or change places, and the party can neither step nor turn. A Barbarian who flies into a rage in its fist tears free. If the whole front row has fallen it takes whoever is left. The last one left standing can still fight in its fist. Whom it holds is not saved: a loaded hand grabs again.
 - **Reaching a wall monster:** shots, throws and spells aimed at its wall from in front hit it, and what was thrown or shot falls on the party's side.
 - **Tentacles** are ordinary monsters that cannot move. Three come up on free tiles beside the party: in front, left and right. Each hits the side it stands on, and the party must turn to kill it. They can be held.
 - **Fighting back** needs no new rule: after the snap the hand is the tile in front.
@@ -392,7 +392,7 @@ A monster with `MonsterDef.grab_range` above 1 (the tentacled horror, `data/mons
 
 - **Grab hold** (the hand): until it is dead the party can neither step nor turn ("You are held fast!"), even while it is between grabs. No other monster is ever placed near it, because the party cannot turn to face one.
 - **Rooted** (tentacles): the party can turn, but not step while a living tentacle that is not held stands beside it.
-- **Trap shut** (a room): every way out closes and holds until the ambush's monsters are dead. It uses the curse seal that exists (`Dungeon.seal_area`). No camp, bedroll or Hearth Coal while shut in. The inventory, the map and the loot pop-up still open.
+- **Trap shut** (a room): every way out closes and holds until the ambush's monsters are dead. If the party was in the doorway and steps out, the seal comes off and goes back on when they return. It uses the curse seal that exists (`Dungeon.seal_area`). No camp, bedroll or Hearth Coal while shut in. The inventory, the map and the loot pop-up still open.
 
 **Being fair**
 

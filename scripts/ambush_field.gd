@@ -8,7 +8,11 @@ extends Node3D
 ##              "right") instead of a cell (the tentacles) comes up on that side of the party, or on another free side, or not at all.
 ##   wall       optional Vector2i: this wall bursts. A cracked wall (tile 6) breaks open for good; any other wall only throws stones.
 ##   armed_by   optional {"cell": Vector2i, "item": ItemDef path}: asleep until that item is taken off that tile. Without it, armed at once.
-##   lock       optional "grab" or "shut", with "area" for the second: how the party is kept in (7d.4; nothing reads it yet)
+##   lock       optional: how the party is kept in until the monsters are dead.
+##              "grab": in front of a giant hand it can neither step nor turn, even between two grabs (hand.gd `holds`).
+##              "shut", with "area" (an id in the level's AREAS): every way out of the area shuts and takes the curse seal
+##              (Dungeon.seal_area, never saved: `sync_locks` works it out from the living monsters and where the party stands).
+##              Tentacles need none: they root the party by themselves.
 ##   text       optional: a line in the log at the burst
 ##   build_up   optional seconds, instead of the shared 1.8. 0: no build-up and no warning (the second half of a double tap).
 ##   snap       optional false: the party is not turned to face it
@@ -178,6 +182,7 @@ func _burst() -> void:
 		var monster: Node = get_parent().spawn_monster(def, at)
 		monster.ambush = a.id
 		monster.rise_from_puddle()  # It reaches out, or comes up through the floor, if it has the frames for it.
+	sync_locks()
 	get_tree().call_group("audio", "play", "ambush_sting")
 	get_tree().call_group("combat_feel", "shake_by", cfg.shake, cfg.shake_seconds)
 	get_tree().call_group("ambush_overlay", "flash", cfg.flash_seconds)
@@ -270,11 +275,30 @@ func look() -> void:
 			Events.send(get_tree(), "ambush_survived", [a.id])
 		else:
 			fighting = true
+	sync_locks()
 	var in_fight := _in_fight()
 	_set_quiet((fighting and (in_fight or _since < QUIET_AT_MOST)) or (_ending and in_fight))
 	if _ending and not fighting and not in_fight:
 		_ending = false
 		get_tree().call_group("banter", "event", "ambush_over", {})
+
+
+## Shut and seal the room of every "shut" ambush whose monsters live while the party is in it (or in one of its doorways), and take our
+## seal off all others. A party that slipped out through the doorway it was sprung in can open the door again and go back.
+func sync_locks() -> void:
+	for a in DungeonMap.AMBUSHES:
+		if a.get("lock", "") != "shut":
+			continue
+		var owner_id: String = "ambush." + a.id
+		var here := DungeonMap.player_cell
+		var shut: bool = DungeonMap.ambush_state(a) == "sprung" and not living(a.id).is_empty() \
+				and (DungeonMap.area_has(a.area, here) or here in DungeonMap.area_exits(a.area))
+		if shut == DungeonMap.seals.get(a.area, {}).has(owner_id):
+			continue
+		if shut:
+			get_parent().seal_area(a.area, owner_id, false)
+		else:
+			get_parent().unseal_area(a.area, owner_id)
 
 
 func _set_quiet(on: bool) -> void:

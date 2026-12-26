@@ -241,5 +241,6 @@ static func apply(tree: SceneTree, data: Dictionary) -> String:
 	if cursor:
 		cursor.load_state(data.cursor)
 	tree.call_group("curse_zones", "sync_silently")  # Standing in a curse zone after loading is not news.
+	dungeon.ambushes.sync_locks()  # A room an ambush had shut is shut again before anybody can try its doors.
 	dungeon.settled = true
 	return ""

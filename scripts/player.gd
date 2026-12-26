@@ -440,17 +440,17 @@ var _fire_msg_at := -10000   # When "The fire is in the way." was last said.
 var _web_msg_at := -10000   # When "stuck in the web" was last said (so held keys do not fill the log).
 
 
-## Does a monster keep the party where it stands (MonsterBehaviour.holds: the giant hand, the tentacles)? Says so if it does.
+## Does a monster keep the party where it stands (Party.held_fast)? Says so if it does.
 func _held_fast(turning: bool) -> bool:
-	for m in get_tree().get_nodes_in_group("monsters"):
-		var why: String = m.behaviour.holds(turning) if not m.dying else ""
-		if why != "":
-			_cue("bump")
-			if Time.get_ticks_msec() - _web_msg_at > 1500:
-				_web_msg_at = Time.get_ticks_msec()
-				_say(why)
-			return true
-	return false
+	var party := get_tree().get_first_node_in_group("party")
+	var why: String = party.held_fast(turning) if party != null else ""
+	if why == "":
+		return false
+	_cue("bump")
+	if Time.get_ticks_msec() - _web_msg_at > 1500:
+		_web_msg_at = Time.get_ticks_msec()
+		_say(why)
+	return true
 
 
 ## Step one tile in grid direction `dir`, unless a wall is in the way.

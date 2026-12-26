@@ -2881,6 +2881,33 @@ func _check_limbs() -> void:
 	way.tick(0.01)
 	way.tick(1.0)
 	check("hand: it takes the other front-row hero next", way.prey != null and way.prey != held)
+	var before_alone: Array = party.members.map(func(m): return m.hp)
+	for m in party.members:
+		if m != way.prey:
+			m.hp = 0
+	check("hand: the last one standing can still fight in its fist", party.is_seized(way.prey) and not party.is_pinned(way.prey))
+	for i in party.members.size():
+		party.members[i].hp = before_alone[i]
+	check("hand: ...but not while another lives", party.is_pinned(way.prey))
+
+	# "Grab hold" (7d.4): an ambush's hand keeps the party there even with nobody in its fist.
+	var true_ambushes: Array = DungeonMap.AMBUSHES
+	DungeonMap.AMBUSHES = [{"id": "grip", "triggers": [], "lock": "grab", "monsters": []}]
+	hand.ambush = "grip"
+	way._open("broken")
+	player._try_move(Vector2i(1, 0))
+	player._turn(1)
+	check("lock: grab hold: no step and no turn between two grabs either", way.prey == null and player.cell == SPOT and player.facing == 2 and party.held_fast(true) == "You are held fast!")
+	var fighting: bool = party.fight.in_fight
+	party.fight.in_fight = false
+	check("lock: ...and no camp, by bedroll, coal or fire (%s)" % party.camp_refusal(), party.camp_refusal() == "Not with that grip on the party."
+			and preload("res://scripts/camp_zone.gd").refusal(self) == party.camp_refusal())
+	party.fight.in_fight = fighting
+	hand.ambush = ""
+	DungeonMap.AMBUSHES = true_ambushes
+	hand.attack_cooldown = 0.0
+	way.tick(0.01)
+	way.tick(1.0)
 
 	held = way.prey
 	for i in 30:
@@ -3967,6 +3994,50 @@ func _check_seals() -> void:
 	check("puzzle conditions: an area with a monster in it is not clear", not Puzzles.met(dungeon, cleared))
 	dungeon.clear_monsters()
 	check("puzzle conditions: and is once it is dead", Puzzles.met(dungeon, cleared))
+
+	# "Trap shut" (7d.4): an ambush's room, shut and sealed while its monsters live, worked out again after a load.
+	dungeon.clear_monsters()
+	DungeonMap.PUZZLES = []
+	DungeonMap.AMBUSHES = [{"id": "trap", "triggers": [inside], "build_up": 0.0, "snap": false, "lock": "shut", "area": "smoke_room", "monsters": [{"cell": by_gate, "def": "res://data/monsters/goblin.tres"}]}]
+	await _rebuild()
+	party.god_mode = true
+	player.restore(inside, 0)
+	dungeon.open_door(door)
+	dungeon.pull_lever(Vector2i(LEVER.x, LEVER.y), LEVER.z)
+	await wait.call()
+	check("lock: an armed ambush shuts nothing", DungeonMap.open_doors.has(door) and DungeonMap.open_doors.has(gate))
+	dungeon.ambushes.spring("trap")
+	await wait.call()
+	var shut_in := func(): return DungeonMap.is_sealed(door) and DungeonMap.is_sealed(gate) and not DungeonMap.open_doors.has(door) and not DungeonMap.open_doors.has(gate)
+	check("lock: trap shut: sprung, its door slams, its portcullis drops, both sealed", shut_in.call() and dungeon.ambushes.living("trap").size() == 1)
+	party.fight.in_fight = false
+	check("lock: ...no camp in there, by bedroll, coal or fire", party.camp_refusal() == "The doors are sealed." and preload("res://scripts/camp_zone.gd").refusal(self) == "The doors are sealed.")
+	var pack: Node = get_first_node_in_group("inventory")
+	pack.show_screen(0)
+	var pack_open: bool = pack.visible
+	pack.hide_screen()
+	check("lock: ...the inventory still opens", pack_open and not paused)
+	check("lock: ...and it can be saved", SaveGame.save(self) == "")
+	var trap_save := SaveGame.read_file()
+	check("lock: the seal itself is not in the save", trap_save.dungeon.get("seals", []).is_empty())
+	await _rebuild()
+	check("lock: a fresh level is open", not DungeonMap.is_sealed(door))
+	check("lock: loading inside...", SaveGame.apply(self, trap_save) == "")
+	check("lock: ...the seals are back at once, from the living monster", DungeonMap.is_sealed(door) and DungeonMap.is_sealed(gate) and dungeon.ambushes.living("trap").size() == 1)
+	await wait.call()
+	dungeon.open_door(door)
+	check("lock: ...the doors are shut and stay so, lever or no lever, with no second scare", shut_in.call() and not dungeon.ambushes.pending() and get_nodes_in_group("monsters").size() == 1)
+	player.restore(outside, 0)
+	await create_timer(0.5).timeout
+	check("lock: a party that got out is not kept out", not DungeonMap.is_sealed(door))
+	player.restore(inside, 0)
+	await create_timer(0.5).timeout
+	check("lock: ...and is shut in again if it goes back", DungeonMap.is_sealed(door))
+	dungeon.ambushes.living("trap")[0].take_hit({"hit": true, "damage": 999, "chance": 100, "crit": false, "by": 0})
+	await wait.call()
+	check("lock: its monsters dead, the seals go: the switch door opens again, the plain door by hand", not DungeonMap.is_sealed(door) and DungeonMap.open_doors.has(gate) and not DungeonMap.open_doors.has(door))
+	party.god_mode = false
+	DungeonMap.AMBUSHES = []
 
 	# A room that seals on the way in, saved and loaded while sealed.
 	DungeonMap.PUZZLES = [{"id": "smoke_seal", "when": [{"kind": "party_in", "area": "smoke_room"}], "then": [
