@@ -157,6 +157,11 @@ class Member:
 	var poultice_thorns := 0    # Thornskin (a perk): what a blow on them costs the striker...
 	var poultice_by := -1       # ...in the name of this hero.
 	var cure_left := 0.0        # Bitter root (a perk): seconds in which nothing makes them sick. Saved.
+	var vow_broken := false     # A Paladin (CharacterDef.keeps_vow): he left one alive (Party "The Vow, Judgement and the aura"). Saved...
+	var vow_mends_in := 0.0     # ...with the seconds until it mends by itself (Make amends; 0: only a fight won will do).
+	var judge: Resource = null  # Judgement is ready: the SpellDef...
+	var judge_blows := 0        # ...for this many landed blows...
+	var judge_left := 0.0       # ...in this many seconds. Saved.
 	var calm_heal := 0.0    # Quiet breath (a perk): HP owed, given in whole points.
 	var song_heal := 0.0    # Hearty supper (a perk): HP owed to this hero by somebody's song, given in whole points.
 	var sour_used := false  # Sour note (a perk): once a fight. Not saved.
@@ -237,6 +242,8 @@ func _ready() -> void:
 		bus.fight_started.connect(_on_fight_started_perks)
 		bus.monster_killed.connect(_on_kill_perks)
 		bus.camp_made.connect(_on_camp_perks)
+		bus.fight_ended.connect(_judge_vow)
+		bus.level_completed.connect(_judge_stairs)
 		bus.camp_ended.connect(func(_interrupted: bool): dismiss_minions())  # The party wakes.
 	fight = FightTracker.new()
 	fight.name = "FightTracker"
@@ -325,6 +332,7 @@ func _process(delta: float) -> void:
 		_tick_calm(delta)
 		_tick_enchants(delta)
 		_tick_shapes(delta)
+		_tick_vow(delta)
 	_tick_tracking()
 	_tick_minions(delta)
 	if at_campfire():
@@ -352,6 +360,8 @@ func hurt(m: Member, amount: int, source := "", can_kill := true) -> int:
 		_say.call_deferred("%s will not go down." % m.name())
 	if m.raging_left > 0.0 and perk_value(m, "rage_undying") > 0.0:
 		can_kill = false  # Too angry to die.
+	if can_kill and amount >= m.hp and not m.is_minion() and _dies_for(m, amount, source):
+		return 0  # In your place: somebody else took it.
 	var lost := mini(amount, m.hp if can_kill else m.hp - 1)
 	if lost <= 0:
 		return 0
@@ -367,6 +377,7 @@ func hurt(m: Member, amount: int, source := "", can_kill := true) -> int:
 		m.rage = 0.0
 		m.raging_left = 0.0
 		m.enchants.clear()
+		m.judge = null
 		_end_poultice(m)
 		_own_shape(m)
 		stop_songs(m)
@@ -852,6 +863,191 @@ func _reclaim(m: Member, spell: Resource) -> bool:
 	return true
 
 
+# --------------------------------------------------------------------------
+# The Vow, Judgement and the aura (the Paladin, C.15; docs/combat_design.md "The Paladin")
+# --------------------------------------------------------------------------
+
+const JUDGEMENT_BURNS_MINION := 3  # What the holy flash does to every minion in the party.
+const DAWN_REACH := 2              # Dawn: tiles round the party (diagonals count one).
+
+
+## The defence every hero has from a living Paladin whose Vow holds (Beacon adds to it).
+func aura() -> int:
+	var best := 0
+	for m in members:
+		if m.def.aura_defence > 0 and m.is_alive() and not m.vow_broken:
+			best = maxi(best, m.def.aura_defence + int(perk_value(m, "aura_more")))
+	return best
+
+
+## A fight is over: every monster that struck or was struck in it dead, and his Vow holds (again); one left alive, and it is broken.
+## A fight in which nobody was struck is neither.
+func _judge_vow() -> void:
+	if fight.foes == 0:
+		return
+	for m in members:
+		if not m.def.keeps_vow or not m.is_alive():
+			continue
+		if fight.left_alive > 0:
+			_break_vow(m)
+		elif m.vow_broken:
+			_mend_vow(m, "The fight is won. %s's Vow holds again.")
+
+
+## The stairs, with a fight unfinished, are walking away from it.
+func _judge_stairs() -> void:
+	if fight.in_fight and fight.still_alive() > 0:
+		for m in members:
+			if m.def.keeps_vow and m.is_alive():
+				_break_vow(m)
+
+
+func _break_vow(m: Member) -> void:
+	m.vow_mends_in = perk_value(m, "vow_mends")  # Make amends (counted again from the last one he left).
+	if m.vow_broken:
+		return
+	m.vow_broken = true
+	_cue("vow_broken")
+	_say("An enemy was left alive. %s's Vow is broken." % m.name())
+	_banter("vow_broken", m)
+
+
+func _mend_vow(m: Member, words: String) -> void:
+	m.vow_broken = false
+	m.vow_mends_in = 0.0
+	_cue("vow_restored")
+	_say(words % m.name())
+	_banter("vow_restored", m)
+
+
+func _tick_vow(delta: float) -> void:
+	for m in members:
+		if m.judge != null:
+			m.judge_left -= delta
+			if m.judge_left <= 0.0:
+				m.judge = null
+				_say("%s's Judgement passes." % m.name())
+		if m.vow_broken and m.vow_mends_in > 0.0 and m.is_alive():
+			m.vow_mends_in -= delta
+			if m.vow_mends_in <= 0.0:
+				_mend_vow(m, "%s has made amends. The Vow holds again.")
+
+
+## Would Judgement go into the ground just now: a corrupted wall in front, or cursed air with no monster in front?
+func _judges_ground() -> bool:
+	if player == null:
+		return false
+	var front: Vector2i = player.cell + player.DIRS[player.facing]
+	return DungeonMap.is_corrupted(front) or (_monster_in_reach(1) == null and DungeonMap.curse_zone_near(player.cell, 1) != "")
+
+
+func _call_judgement(m: Member, spell: Resource) -> bool:
+	if camping:
+		_say("Not while the party rests.")
+		return false
+	var ground := _judges_ground()
+	var blows := 1 + int(perk_value(m, "judgement_blows"))  # Zeal: two.
+	if not ground and m.judge != null and m.judge_blows >= blows:
+		_say("%s is ready to strike already." % m.name())  # Nothing is spent.
+		return false
+	if not can_afford(m.slot, spell):
+		_say("Not enough mana.")
+		Events.send(get_tree(), "mana_low", [m.hero_index])
+		return false
+	var text := "%s calls down Judgement." % m.name()
+	if ground and DungeonMap.is_corrupted(player.cell + player.DIRS[player.facing]):
+		var done := _bless_corruption(m)
+		if done == "":
+			return false  # (It is already on its way out.)
+		text += done
+	elif ground:
+		get_tree().call_group("curse_zones", "open_pocket", player.cell, spell.pocket_seconds)
+		text += " The air steadies."
+	else:
+		text += " The next %s will burn." % ("blow" if blows == 1 else "blows")
+	_spend_mana(m, spell)
+	_start_cooldown(m, 1.0 - perk_value(m, "cast_faster"))
+	if ground:
+		get_tree().call_group("spell_effects", "holy_pulse")
+	else:
+		m.judge = spell
+		m.judge_blows = blows
+		m.judge_left = spell.judgement_seconds
+	_cue(spell.sound)
+	_say(text)
+	if not ground:
+		_banter("judgement", m)
+	return true
+
+
+## What Judgement adds against this monster: more for the undead and the cursed, and +1 every second level.
+func judgement_bonus(m: Member, spell: Resource, monster: Node) -> int:
+	var foul: bool = monster.def.undead or monster.def.cursed
+	return CombatRules.roll_damage(spell.judgement.x if foul else spell.judgement_plain.x, spell.judgement.y if foul else spell.judgement_plain.y) + m.level / 2
+
+
+## A landed melee blow with Judgement ready: its bonus goes in with the blow. Returns whether it did (_judged does the rest, after it).
+func _judge_blow(m: Member, target: Node, result: Dictionary) -> bool:
+	if m.judge == null or not result.hit:
+		return false
+	result.damage = maxi(1, result.damage + judgement_bonus(m, m.judge, target))
+	return true
+
+
+## The holy flash: it burns every minion in the party too, and with Dawn the undead and the cursed all round.
+func _judged(m: Member, target: Node) -> void:
+	var spell: Resource = m.judge
+	m.judge_blows -= 1
+	if m.judge_blows <= 0:
+		m.judge = null
+	_cue("judgement_hit")
+	get_tree().call_group("spell_effects", "judgement", target.cell)
+	if perk_value(m, "judgement_burst") > 0.0:
+		_dawn(m, spell, target)
+	for minion in minions.duplicate():
+		if hurt(minion, JUDGEMENT_BURNS_MINION, "light") > 0:
+			_say("The flash burns %s for %d." % [minion.name(), JUDGEMENT_BURNS_MINION])
+			_banter("minion_smitten", m, null, {"minion": minion.name()})
+
+
+## Dawn (a perk): every other undead or cursed monster the party can see within DAWN_REACH takes the bonus alone.
+func _dawn(m: Member, spell: Resource, target: Node) -> void:
+	var seen := {}  # (A monster stepping between tiles holds both.)
+	for monster in DungeonMap.occupied.values():
+		if not is_instance_valid(monster) or monster == target or monster.dying or seen.has(monster) or not (monster.def.undead or monster.def.cursed):
+			continue
+		var d: Vector2i = (monster.cell - player.cell).abs()
+		if maxi(d.x, d.y) <= DAWN_REACH and DungeonMap.has_line_of_sight(player.cell, monster.cell):
+			seen[monster] = true
+	for monster in seen:
+		get_tree().call_group("spell_effects", "judgement", monster.cell)
+		monster.take_hit({"hit": true, "damage": judgement_bonus(m, spell, monster), "chance": 100, "crit": false, "by": m.hero_index})
+	if not seen.is_empty():
+		_say("The light burns %d more." % seen.size())
+
+
+## Stand between (a perk): who takes half of a blow meant for this hero, when they are under a quarter of their HP. Null: nobody.
+func _guard_for(m: Member) -> Member:
+	if m.is_minion() or m.hp * 4 >= stats(m).max_hp:
+		return null
+	for other in members:
+		if other != m and other.is_alive() and perk_value(other, "guard_weak") > 0.0:
+			return other
+	return null
+
+
+## In your place (a perk): once between camps, a blow that would kill another hero lands on him instead, all of it.
+func _dies_for(m: Member, amount: int, source: String) -> bool:
+	for other in members:
+		var used := "perk.in_your_place.%d" % other.hero_index
+		if other != m and other.is_alive() and perk_value(other, "take_death") > 0.0 and not DungeonMap.flag(used, false):
+			DungeonMap.set_flag(used, true)
+			_say.call_deferred("%s takes the blow meant for %s." % [other.name(), m.name()])
+			hurt(other, amount, source)
+			return true
+	return false
+
+
 ## The melee weapon in this hero's hands (what an enchantment goes on), or null: no fists, no torch, no bow.
 func blade_of(m: Member) -> Resource:
 	for hand in HAND_SLOTS:
@@ -1001,7 +1197,9 @@ func _on_camp_perks() -> void:  # The once-between-camps perks come back.
 		m.rage = 0.0  # A rest empties the rage bar.
 		m.raging_left = 0.0
 		m.enchants.clear()  # Nor does an enchantment last the night.
+		m.judge = null  # (A rest does not mend a broken Vow.)
 		_own_shape(m)  # A rest gives her back her own shape.
+		DungeonMap.flags.erase("perk.in_your_place.%d" % m.hero_index)
 		DungeonMap.flags.erase("perk.unbroken.%d" % m.hero_index)
 		DungeonMap.flags.erase("perk.miracle.%d" % m.hero_index)
 		for spell in m.def.abilities:
@@ -1347,7 +1545,7 @@ func save_state() -> Dictionary:
 			"hands": m.hands.map(SaveData.stack_to_data), "armour": SaveData.stack_to_data(m.armour),
 			"backpack": m.backpack.map(SaveData.stack_to_data), "quick": m.quick.map(SaveData.stack_to_data),
 			"enchants": m.enchants.map(func(e): return {"spell": e.spell.resource_path, "hits": e.hits, "left": e.left}), "shape": m.shape.resource_path if m.shape != null else "", "shape_left": m.shape_left,
-			"poultice": {"left": m.poultice_left, "rate": m.poultice_rate, "thorns": m.poultice_thorns, "by": m.poultice_by, "cure": m.cure_left}, "songs": m.songs.map(func(s): return {"spell": s.spell.resource_path, "played": s.played}), "buffs": buffs, "base": m.base.to_data(), "start": m.start.duplicate(), "name": m.own_name, "look": m.look, "level": m.level, "points": m.points, "scores": Levelling.SCORES_VERSION, "perk_choices": _choices_data(m),
+			"vow": {"broken": int(m.vow_broken), "mends": m.vow_mends_in}, "judgement": {"spell": m.judge.resource_path, "blows": m.judge_blows, "left": m.judge_left} if m.judge != null else {}, "poultice": {"left": m.poultice_left, "rate": m.poultice_rate, "thorns": m.poultice_thorns, "by": m.poultice_by, "cure": m.cure_left}, "songs": m.songs.map(func(s): return {"spell": s.spell.resource_path, "played": s.played}), "buffs": buffs, "base": m.base.to_data(), "start": m.start.duplicate(), "name": m.own_name, "look": m.look, "level": m.level, "points": m.points, "scores": Levelling.SCORES_VERSION, "perk_choices": _choices_data(m),
 		})
 	var raised := minions.filter(func(m): return m.is_alive()).map(func(m): return {"kind": m.was.resource_path, "name": m.name(), "hp": m.hp,
 			"max_hp": m.base.max_hp, "left": m.minion_left, "slot": m.slot, "again": m.risen_again})
@@ -1412,6 +1610,15 @@ static func validate_state(d, count := -1) -> String:
 			problem = SaveData.maybe(h, "shape_left", "number", "saved hero")
 		if problem == "":
 			problem = SaveData.maybe(h, "poultice", "dict", "saved hero")
+		if problem == "":
+			problem = SaveData.maybe(h, "vow", "dict", "saved hero")
+		if problem == "" and h.has("vow"):
+			problem = SaveData.each(h.vow.values(), func(v): return "" if SaveData.is_number(v) else "The saved Vow is damaged.")
+		if problem == "":
+			problem = SaveData.maybe(h, "judgement", "dict", "saved hero")
+		if problem == "" and not h.get("judgement", {}).is_empty() and not (h.judgement.get("spell") is String \
+				and SaveData.is_number(h.judgement.get("blows")) and SaveData.is_number(h.judgement.get("left"))):
+			problem = "The saved Judgement is damaged."
 		if problem == "" and h.has("poultice"):
 			problem = SaveData.each(h.poultice.values(), func(v): return "" if SaveData.is_number(v) else "The saved poultice is damaged.")
 		if problem == "" and h.has("food"):
@@ -1516,6 +1723,15 @@ func load_state(d: Dictionary) -> void:
 		m.sick_rate = maxf(0.0, float(food.get("sick_rate", 0.0)))
 		m.food_acc = 0.0
 		m.sick_acc = 0.0
+		m.vow_broken = m.def.keeps_vow and int(h.get("vow", {}).get("broken", 0)) != 0
+		m.vow_mends_in = maxf(0.0, float(h.get("vow", {}).get("mends", 0.0))) if m.vow_broken else 0.0
+		m.judge = null
+		var judged: Dictionary = h.get("judgement", {}) if alive else {}
+		for spell in m.def.abilities:
+			if spell.judgement != Vector2i.ZERO and spell.resource_path == str(judged.get("spell", "")) and float(judged.left) > 0.0 and int(judged.blows) > 0:
+				m.judge = spell
+				m.judge_blows = int(judged.blows)
+				m.judge_left = float(judged.left)
 		var poultice: Dictionary = h.get("poultice", {}) if alive else {}
 		m.poultice_left = maxf(0.0, float(poultice.get("left", 0.0)))
 		m.poultice_rate = maxf(0.0, float(poultice.get("rate", 0.0)))
@@ -1909,6 +2125,8 @@ func stats(m: Member, hand := -1, with_buffs := true, extra := {}) -> HeroStats:
 			s.defence += shells[group]
 		if not m.enchants.is_empty():
 			s.defence += int(perk_value(m, "enchant_defence"))  # Old drill.
+		if not m.is_minion():
+			s.defence += aura()  # The Paladin's, on every hero.
 	s.helpless_crit += int(perk_value(m, "helpless_crit"))  # Assassin.
 	s.spell_crit += int(perk_value(m, "spell_crit"))  # Sharp mind.
 	if m.hp * 2 < s.max_hp and m.hp > 0:
@@ -2543,7 +2761,12 @@ func spells_in(slot: int, hand: int) -> Array:
 
 ## How often this hero may still use an ability before the next camp (SpellDef.uses_per_rest); -1 when it is not counted.
 func uses_left(m: Member, spell: Resource) -> int:
-	return maxi(0, spell.uses_per_rest - int(DungeonMap.flag(_uses_flag(m, spell), 0))) if spell.uses_per_rest > 0 else -1
+	return maxi(0, _uses(m, spell) - int(DungeonMap.flag(_uses_flag(m, spell), 0))) if spell.uses_per_rest > 0 else -1
+
+
+## Steadfast (a perk): Lay on Hands once more.
+func _uses(m: Member, spell: Resource) -> int:
+	return spell.uses_per_rest + (int(perk_value(m, "lay_more")) if spell.heal_per_level > 0 else 0)
 
 
 ## The run flag (saved) that counts them. Cleared at a camp (_on_camp_perks).
@@ -2582,6 +2805,8 @@ func spell_cost(m: Member, spell: Resource) -> int:
 	if m.free_spell:
 		return 0
 	var cost: int = spell.mana_cost
+	if spell.judgement_ground_cost > 0 and _judges_ground():
+		cost = spell.judgement_ground_cost  # Judgement on a corrupted wall or the cursed air: the price of a Bless.
 	if spell.resource_path.get_file().get_basename() == "magic_missile":
 		cost -= int(perk_value(m, "cheap_missile"))
 	if spell.raises_dead:
@@ -2643,6 +2868,8 @@ func _cast(slot: int, hand: int, spell: Resource, target_slot: int) -> bool:
 		return _enchant(m, spell)
 	if spell.shape != "":
 		return _change_shape(m, spell)
+	if spell.judgement != Vector2i.ZERO:
+		return _call_judgement(m, spell)
 	if spell.poultice_heal > 0:
 		return _poultice(m, spell, member(target_slot))
 	if spell.purifies_corruption and not spell.holy:
@@ -2782,10 +3009,13 @@ func _cast(slot: int, hand: int, spell: Resource, target_slot: int) -> bool:
 				if t.hp >= stats(t).max_hp:
 					_say("%s is already healthy." % t.name())
 					return false
-				var amount: int = maxi(1, CombatRules.roll_damage(spell.heal_min, spell.heal_max) + stats(m).heal_bonus)  # Wisdom
+				var amount: int = maxi(1, CombatRules.roll_damage(spell.heal_min, spell.heal_max) + spell.heal_per_level * (m.level - 1) + stats(m).heal_bonus)  # Wisdom
 				amount = ceili(amount * (1.0 + perk_value(m, "heal_more")) - 0.001)  # Firm hand: half as much again.
 				var healed := heal(t, amount, "spell")
 				text = "%s casts %s on %s (+%d HP)." % [who, spell.display_name, t.name(), healed]
+				if spell.heal_per_level > 0:
+					text = "%s lays hands on %s (+%d HP)." % [who, "the wound" if t == m else t.name(), healed]
+					_banter.call_deferred("lay_on_hands", m, null, {"target": t.class_id(), "on_self": t == m})
 				var share := perk_value(m, "heal_share")  # Shared grace: everyone else gets a little of it.
 				if share > 0.0:
 					var others := 0
@@ -2826,7 +3056,7 @@ func _cast(slot: int, hand: int, spell: Resource, target_slot: int) -> bool:
 	text += _turn_undead(m)
 	if spell.sound != "":
 		_cue(spell.sound)
-	if spell.effect in ["heal", "bless", "shield", "bone_armour"]:  # Played over the portraits that got it (party_hud), not out in the dungeon where it looks aimed at the monster.
+	if spell.effect in ["heal", "bless", "shield", "bone_armour", "lay_on_hands"]:  # Played over the portraits that got it (party_hud), not out in the dungeon where it looks aimed at the monster.
 		var slots := []
 		if spell.target == SpellDef.Target.HERO:
 			slots.append(target_slot)
@@ -3707,7 +3937,7 @@ func _attack_mods(m: Member, target: Node, weapon: Resource, helpless: bool, ran
 	if perk_value(m, "backstab") > 0.0 and int(target.get("blows_struck")) == 0:
 		crit = 100  # (Only a landed blow can crit: the hit roll is untouched.)
 	var mult := minf(CombatRules.CRIT_MULT + perk_value(m, "crit_mult"), CombatRules.CRIT_MULT_CAP)
-	var hit := stats(m).hit_bonus - dark_penalty(m) + (int(perk_value(m, "ranged_hit")) if ranged else 0) + _chorus_hit()
+	var hit := stats(m).hit_bonus - dark_penalty(m) + (int(perk_value(m, "ranged_hit")) if ranged else 0) + _chorus_hit() + (int(perk_value(m, "vow_hit")) if not m.vow_broken else 0)  # Clear conscience.
 	return {"crit": crit, "mult": mult, "hit": hit}
 
 
@@ -4339,6 +4569,7 @@ func _melee(m: Member, hand: int) -> void:
 		fire = CombatRules.rng().randi_range(weapon.fire_damage_min, weapon.fire_damage_max)
 		result.damage += fire
 	var enchanted := _enchant_blow(m, weapon, result)
+	var judging := _judge_blow(m, target, result)
 	var oil_fire := 0  # A weapon with oil on it: its next landed hits burn.
 	if result.hit and m.oiled_hits > 0 and weapon != null and not weapon.is_light() and not "fire" in enchanted:  # (Oil and a fire enchantment do not add up: the oil keeps.)
 		oil_fire = int(LightConfig.get_config().oiled_bonus)
@@ -4373,6 +4604,8 @@ func _melee(m: Member, hand: int) -> void:
 	if recoiled:
 		_say("The %s recoils from the flame." % target.def.display_name.to_lower())
 	_enchant_bites(m, enchanted, target, result)
+	if judging:
+		_judged(m, target)
 	if m.shape != null and result.hit and perk_value(m, "shape_drain") > 0.0:  # Wild heart.
 		var fed := heal(m, ceili(mini(int(result.damage), hp_before) * perk_value(m, "shape_drain") - 0.001), "shape")
 		if fed > 0:
@@ -4526,7 +4759,7 @@ func take_hit_from(monster: Node) -> void:
 		return
 	var side := side_of(monster.cell)
 	last_hit_side = side
-	fight.blow()
+	fight.blow(monster)
 	var m: Member = _pick_target(targets)
 	# The hero's effective stats, so Shield (and later armour) counts.
 	var result := CombatRules.resolve_attack(monster.scaled(), stats(m), monster.def.crit_chance, CombatRules.MONSTER_CRIT_MULT)
@@ -4553,6 +4786,11 @@ func take_hit_from(monster: Node) -> void:
 			if shielded > 0:
 				m.mana -= shielded
 				result.damage -= shielded
+		var guard := _guard_for(m)  # Stand between: he takes half of a blow on a hero nearly down.
+		var guarded := 0
+		if guard != null:
+			guarded = int(result.damage * perk_value(guard, "guard_weak"))
+			result.damage -= guarded
 		hurt(m, result.damage, "monster")
 		var bitten_sick := false
 		if m.hp > 0 and monster.def.sick_chance > 0.0 and CombatRules.rng().randf() < monster.def.sick_chance and not m.is_minion() and perk_value(m, "no_sickness") <= 0.0 and m.cure_left <= 0.0:
@@ -4573,6 +4811,10 @@ func take_hit_from(monster: Node) -> void:
 			_say("The bite festers: %s feels sick." % m.name())
 		if shielded > 0:
 			_say("%s's mana takes %d of it." % [m.name(), shielded])
+		if guarded > 0:
+			_say("%s steps between and takes %d of it." % [guard.name(), guarded])
+			hurt(guard, guarded, "monster")
+			hero_hit.emit(guard.slot, guarded)
 	elif dodged:
 		_cue_from("whiff", side)
 		_say("%s sways aside." % m.name() if m.def.dodge > 0.0 else "%s slips the %s's blow." % [m.name(), monster.def.display_name.to_lower()], "miss")
@@ -4707,7 +4949,7 @@ func grab_party(monster: Node, to_cell: Vector2i) -> bool:
 	if tiles > 0:
 		get_tree().call_group("player", "drag_to", to_cell, float(d.grab_pull_seconds))
 	get_tree().call_group("grab_overlay", "show_web", grabbed_left)
-	get_tree().call_group("fight_tracker", "blow")
+	get_tree().call_group("fight_tracker", "blow", monster)
 	if d.grab_damage_max > 0:
 		var front := bodies().filter(func(m): return m.slot < 2 and m.hp > 0)  # (for m in members: if front row and alive: keep it)
 		if not front.is_empty():

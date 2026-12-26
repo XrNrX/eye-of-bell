@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/zeal.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "zeal"
+display_name = "Zeal"
+level = 5
+text = "Judgement lasts for two landed blows."
+placeholder = false
+quote = "Once was not enough. Forgive me."
+effects = {"judgement_blows": 1}
+icon = ExtResource("2_icon")

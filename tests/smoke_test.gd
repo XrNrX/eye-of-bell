@@ -135,6 +135,7 @@ func _init() -> void:
 	await _check_monk()
 	await _check_spellsword()
 	await _check_druid()
+	await _check_paladin()
 	_check_quiver()
 	_check_shield()
 	await _check_holy_light()
@@ -5155,6 +5156,307 @@ func _check_druid() -> void:
 	party.load_state(before)
 	LevellingScript.monster_level = monster_level
 	CombatRules.rng().state = dice_state
+
+
+func _check_paladin() -> void:
+	var dice_state: int = CombatRules.rng().state
+	_rest_everyone()
+	dungeon.clear_monsters()
+	player.restore(SPOT, EAST)
+	party.fight._end()
+	var before: Dictionary = party.save_state()
+	var LevellingScript: GDScript = load("res://scripts/levelling.gd")
+	var monster_level: int = LevellingScript.monster_level
+	var m = party.members.filter(func(o): return o.class_id() == "cleric")[0]
+	if m.slot != 0:
+		party.swap_positions(m.slot, 0)
+	var other = party.member(1)
+	m.def = load("res://data/party/paladin.tres")
+	m.start = LevellingScript.class_scores(m.def)
+	for o in party.members:
+		o.hands = [null, null]
+		o.buffs.clear()
+	party._set_level(m, 1)
+	m.hp = party.stats(m).max_hp
+	_check_ladder_shape(m)
+	party.end_holy_light(true)
+	party.set_process(false)  # (The clock is moved by hand.)
+	party.fight.set_process(false)
+	var hud: Node = get_first_node_in_group("hud")
+	var lay: Resource = load("res://data/spells/lay_on_hands.tres")
+	var judgement: Resource = load("res://data/spells/judgement.tres")
+	var put := func(spell: Resource, on := 0, mana := 30.0) -> bool:
+		m.mana = mana
+		m.cooldown_left = 0.0
+		return party.cast(m.slot, party.ABILITY_HAND, spell, on)
+	var fresh := func() -> void:
+		DungeonMap.flags.erase(party._uses_flag(m, lay))
+
+	# Lay on Hands.
+	check("paladin: his two abilities, and no holy symbol", party.spells_in(m.slot, party.ABILITY_HAND) == [lay, judgement] and not party.can_equip(m, load("res://data/items/holy_symbol.tres")))
+	other.hp = party.stats(other).max_hp
+	check("paladin: no hands on the healthy, no use spent", not put.call(lay, other.slot) and party.uses_left(m, lay) == 1)
+	other.hp = 1
+	check("paladin: Lay on Hands, 12 HP for no mana: %s" % hud.last_message, put.call(lay, other.slot, 0.0) and other.hp == 13 and m.mana == 0.0)
+	other.hp = 1
+	check("paladin: once between camps: %s" % hud.last_message, party.uses_left(m, lay) == 0 and not put.call(lay, other.slot) and other.hp == 1)
+	party._on_camp_perks()
+	party._set_level(m, 4)
+	m.hp = 1
+	var gives: int = 12 + 6 + party.stats(m).heal_bonus
+	check("paladin: back after a rest, +2 a level, on himself too (%d)" % (m.hp - 1), put.call(lay, m.slot) and m.hp == mini(1 + gives, party.stats(m).max_hp))
+	var was: Resource = other.def
+	other.def = load("res://data/party/necromancer.tres")
+	other.hp = 1
+	fresh.call()
+	var laid: bool = put.call(lay, other.slot)
+	check("paladin: refused on the Necromancer, no use spent (level 4: Steadfast has two)", not laid and other.hp == 1 and party.uses_left(m, lay) == 2)
+	other.def = was
+	other.hp = party.stats(other).max_hp
+	party._set_level(m, 1)
+
+	# The aura and the Vow.
+	var plain: int = party.stats(other, -1, false).defence
+	check("paladin: the aura is +1 defence on everybody", party.aura() == 1 and party.stats(other).defence == plain + 1 and party.stats(m).defence == party.stats(m, -1, false).defence + 1)
+	party._add_buff(other, load("res://data/spells/shield.tres"))
+	check("paladin: ...on top of Shield", party.stats(other).defence == plain + 1 + load("res://data/spells/shield.tres").buff_defence)
+	other.buffs.clear()
+	var foe: Node = _monster("skeleton", AHEAD_1)
+	foe.set_process(false)
+	var kill := func(mon: Node) -> void:
+		mon.take_hit({"hit": true, "damage": 9999, "chance": 100, "crit": false, "by": 1})
+	party.fight.noticed(foe)
+	party.fight._end()
+	check("paladin: a monster only seen is no broken Vow", not m.vow_broken)
+	foe.take_hit({"hit": false, "damage": 0, "chance": 0, "crit": false, "by": 1})
+	party.fight._end()
+	check("paladin: one that was swung at and left alive breaks it: %s" % hud.last_message, m.vow_broken and party.aura() == 0 and party.stats(other).defence == plain
+			and hud.lines.any(func(l): return "left alive" in str(l)))
+	party._on_camp_perks()
+	check("paladin: a rest does not mend it", m.vow_broken)
+	party.fight.noticed(foe)
+	party.fight._end()
+	check("paladin: nor does a fight with no blow in it", m.vow_broken)
+	kill.call(foe)
+	party.fight._end()
+	check("paladin: a fight won does", not m.vow_broken and party.aura() == 1)
+	foe = _monster("goblin", AHEAD_1)
+	foe.set_process(false)
+	party.take_hit_from(foe)
+	party.fight._end()
+	check("paladin: a monster that only struck counts", m.vow_broken)
+	kill.call(foe)
+	party.fight._end()
+	m.hp = 0
+	foe = _monster("goblin", AHEAD_1)
+	foe.set_process(false)
+	party.take_hit_from(foe)
+	check("paladin: dead, no aura", party.aura() == 0)
+	party.fight._end()
+	check("paladin: ...and nobody's Vow to break", not m.vow_broken)
+	m.hp = party.stats(m).max_hp
+	party.take_hit_from(foe)
+	party._judge_stairs()
+	check("paladin: the stairs with a fight unfinished break it", m.vow_broken)
+	kill.call(foe)
+	party.fight._end()
+	var a: Node = _monster("swarm_slime", AHEAD_1)
+	var b: Node = _monster("swarm_slime", AHEAD_1 + Vector2i(1, 0))
+	a.set_process(false)
+	b.set_process(false)
+	party.fight.blow(a)
+	party.fight.merged([a, b], b)
+	dungeon.clear_monsters()
+	party.fight._end()
+	check("paladin: monsters taken off the level are not left alive", not m.vow_broken)
+
+	# Judgement.
+	foe = _monster("skeleton", AHEAD_1)
+	foe.set_process(false)
+	foe.max_hp_override = 1000000
+	foe.hp = 1000000
+	m.base.crit_base = -100
+	m.base.damage_min = 1
+	m.base.damage_max = 1
+	var fist: int = party.stats(m).damage_min
+	check("paladin: Judgement, 2 mana, 10 s: %s" % hud.last_message, put.call(judgement) and m.mana == 28.0 and m.judge == judgement and is_equal_approx(m.judge_left, 10.0))
+	check("paladin: not twice over, nothing spent", not put.call(judgement) and m.mana == 30.0)
+	var strikes := func(kind: String, times: int, level: int) -> Dictionary:
+		dungeon.clear_monsters()
+		party._set_level(m, level)
+		m.base.crit_base = -100
+		var it: Node = _monster(kind, AHEAD_1)
+		it.set_process(false)
+		it.max_hp_override = 1000000
+		var s = party.stats(m)
+		var out := {"least": 999, "most": 0}
+		for i in times:
+			m.judge = null
+			put.call(judgement)
+			m.cooldown_left = 0.0
+			it.hp = 1000000
+			party.act(m.slot, 0)
+			if it.hp == 1000000:
+				if m.judge == null:
+					out.lost = true
+				continue
+			if m.judge != null:
+				out.kept = true
+			out.least = mini(out.least, 1000000 - it.hp - s.damage_min)
+			out.most = maxi(out.most, 1000000 - it.hp - s.damage_max)
+		return out
+	var undead: Dictionary = strikes.call("skeleton", 300, 1)
+	check("paladin: +4 to 8 on the undead, spent on a hit, kept on a miss %s" % undead, undead == {"least": 4, "most": 8})
+	check("paladin: ...the same on the cursed", strikes.call("slime", 300, 1) == {"least": 4, "most": 8})
+	var living: Dictionary = strikes.call("goblin", 300, 1)
+	check("paladin: +1 to 2 on anything else %s" % living, living == {"least": 1, "most": 2})
+	var grown: Dictionary = strikes.call("skeleton", 300, 6)
+	check("paladin: +3 at level 6 %s" % grown, grown == {"least": 7, "most": 11})
+	party._set_level(m, 1)
+	put.call(judgement)
+	party._tick_vow(10.1)
+	check("paladin: gone after 10 s: %s" % hud.last_message, m.judge == null)
+	put.call(judgement)
+	party._on_camp_perks()
+	check("paladin: gone after a rest", m.judge == null)
+	var minion = party.raise_minion(load("res://data/monsters/skeleton.tres"), 1.0, 60.0)
+	minion = party.minions[0]
+	var had: int = minion.hp
+	put.call(judgement)
+	party._judged(m, party._monster_in_reach(1))
+	check("paladin: the flash burns a minion for 3: %s" % hud.last_message, minion.hp == had - 3)
+	minion.hp = 1
+	check("paladin: no hands on a minion", not put.call(lay, minion.slot))
+	party.dismiss_minions(true)
+	if m.slot != 0:
+		party.swap_positions(m.slot, 0)
+	other = party.member(1)
+
+	# Judgement on the ground.
+	dungeon.clear_monsters()
+	var zones_were: Array = DungeonMap.CURSE_ZONES
+	dungeon.curse.pocket_left = 0.0
+	DungeonMap.CURSE_ZONES = [{"id": "paladin_zone", "tiles": [SPOT]}]
+	check("paladin: Judgement in cursed air opens a pocket for 5 mana", party.spell_cost(m, judgement) == 5 and not put.call(judgement, 0, 4.0) and put.call(judgement) and m.mana == 25.0 and m.judge == null
+			and not dungeon.flame_blocked(SPOT) and is_equal_approx(dungeon.curse.pocket_left, 20.0))
+	foe = _monster("skeleton", AHEAD_1)
+	foe.set_process(false)
+	check("paladin: ...but with a monster in front it is for the monster", party.spell_cost(m, judgement) == 2 and put.call(judgement) and m.judge == judgement)
+	m.judge = null
+	dungeon.clear_monsters()
+	DungeonMap.CURSE_ZONES = zones_were
+	dungeon.curse.pocket_left = 0.0
+	var thin := Vector2i(7, 9)
+	var stage: int = DungeonMap.corrupted_left.get(thin, 1)
+	DungeonMap.corrupted_left[thin] = 2  # (A thick one, so the level stays as it is.)
+	player.restore(thin + Vector2i(-1, 0), EAST)
+	check("paladin: on a corrupted wall it is a Bless, 5 mana", put.call(judgement) and m.mana == 25.0 and m.judge == null and DungeonMap.corrupted_left[thin] == 1)
+	DungeonMap.corrupted_left[thin] = stage
+	player.restore(SPOT, EAST)
+
+	# The perks.
+	_only_perks(m, ["steadfast", "beacon", "stand_between", "clear_conscience", "in_your_place"])
+	fresh.call()
+	check("paladin: Steadfast, two uses; Beacon, +2", party.uses_left(m, lay) == 2 and party.aura() == 2)
+	foe = _monster("goblin", AHEAD_1)
+	foe.set_process(false)
+	var with_vow: int = party._attack_mods(m, foe, null, false, false).hit
+	m.vow_broken = true
+	check("paladin: Clear conscience, +10 to hit while it holds", with_vow == party._attack_mods(m, foe, null, false, false).hit + 10)
+	m.vow_broken = false
+	var most: int = party.stats(other).max_hp
+	var shares := {}
+	DungeonMap.set_flag("perk.in_your_place.%d" % m.hero_index, true)
+	for i in 400:
+		m.hp = 500
+		other.hp = most / 4 - 1 if i % 2 == 0 else most
+		var had_other: int = other.hp
+		party.take_hit_from(foe)
+		if other.hp < had_other:
+			var lost: int = had_other - other.hp
+			if i % 2 == 0:
+				shares["weak"] = shares.get("weak", true) and (500 - m.hp == lost or 500 - m.hp == lost - 1 or other.hp == 0)
+			else:
+				shares["well"] = shares.get("well", true) and m.hp == 500
+	check("paladin: Stand between halves a blow on a hero nearly down, no other %s" % shares, shares == {"weak": true, "well": true})
+	DungeonMap.flags.erase("perk.in_your_place.%d" % m.hero_index)
+	m.hp = 30
+	other.hp = 5
+	party.hurt(other, 7, "monster")
+	check("paladin: In your place, all of it on him", other.hp == 5 and m.hp == 23)
+	party.hurt(other, 7, "monster")
+	check("paladin: ...once between camps", other.hp == 0 and m.hp == 23)
+	party._on_camp_perks()
+	check("paladin: ...and back after a rest", not DungeonMap.flag("perk.in_your_place.%d" % m.hero_index, false))
+	other.hp = most
+	_only_perks(m, ["steadfast", "zeal", "open_hands", "make_amends", "dawn"])
+	m.hp = party.stats(m).max_hp
+	fresh.call()
+	other.hp = 1
+	var amount: int = 12 + 2 * (m.level - 1) + party.stats(m).heal_bonus
+	put.call(lay, other.slot)
+	check("paladin: Open hands, half as much again (%d)" % (other.hp - 1), other.hp == mini(party.stats(other).max_hp, 1 + ceili(amount * 1.5)))
+	put.call(judgement)
+	check("paladin: Zeal, two blows", m.judge_blows == 2)
+	dungeon.clear_monsters()
+	foe = _monster("skeleton", AHEAD_1)
+	var near: Node = _monster("slime", AHEAD_1 + Vector2i(1, 0))
+	var goblin: Node = _monster("goblin", SPOT + Vector2i(-1, 0))
+	for mon in [foe, near, goblin]:
+		mon.set_process(false)
+		mon.max_hp_override = 1000
+		mon.hp = 1000
+	party._judged(m, foe)
+	check("paladin: Dawn burns the cursed two tiles off, not the goblin (%d)" % (1000 - near.hp), near.hp < 1000 and goblin.hp == 1000 and foe.hp == 1000 and m.judge_blows == 1)
+	party.fight._end()
+	check("paladin: Make amends counts 60 s", m.vow_broken and is_equal_approx(m.vow_mends_in, 60.0))
+	party._tick_vow(30.0)
+	check("paladin: ...not before", m.vow_broken)
+
+	# Saved.
+	var stored = JSON.parse_string(JSON.stringify(party.save_state()))
+	m.vow_broken = false
+	m.judge = null
+	party.load_state(stored)
+	check("paladin: a broken Vow and a ready Judgement saved and loaded", false if m.judge != null else m.vow_broken and is_equal_approx(m.vow_mends_in, 30.0))
+	put.call(judgement)
+	m.judge_left = 4.5
+	stored = JSON.parse_string(JSON.stringify(party.save_state()))
+	m.judge = null
+	party.load_state(stored)
+	check("paladin: ...the Judgement too", m.judge == judgement and m.judge_blows == 2 and is_equal_approx(m.judge_left, 4.5))
+	party._tick_vow(30.1)
+	check("paladin: ...and it mends: %s" % hud.last_message, not m.vow_broken and party.aura() == 1)
+	var bad = stored.duplicate(true)
+	bad.heroes[0].vow = {"broken": "x"}
+	var worse = stored.duplicate(true)
+	worse.heroes[0].judgement = {"spell": 4}
+	var old = stored.duplicate(true)
+	for h in old.heroes:
+		h.erase("vow")
+		h.erase("judgement")
+	check("paladin: damaged ones refused, an older save fine", party.validate_state(bad) != "" and party.validate_state(worse) != "" and party.validate_state(old) == "")
+
+	# On the party panel.
+	put.call(judgement)
+	party.hp_changed.emit(m.slot)
+	await process_frame
+	await process_frame
+	var panel: Dictionary = get_first_node_in_group("party_hud").panels[m.slot]
+	check("paladin: the panel shows his Vow and the ready Judgement", panel.vow_mark.visible and panel.vow_mark.modulate == Color.WHITE and panel.hands[0].has_meta("judge") and panel.hands[0].get_meta("judge").glow.visible)
+	m.vow_broken = true
+	m.judge = null
+	await process_frame
+	await process_frame
+	check("paladin: ...the gold gone when it is broken", panel.vow_mark.modulate != Color.WHITE and not panel.hands[0].get_meta("judge").glow.visible)
+	party.set_process(true)
+	party.fight.set_process(true)
+	dungeon.clear_monsters()
+	party.fight._end()
+	party.load_state(before)
+	LevellingScript.monster_level = monster_level
+	CombatRules.rng().state = dice_state
+
 
 
 func _check_spellsword() -> void:

@@ -382,6 +382,7 @@ func _merge_now(group: Array) -> Node:
 	merged.holds_ground = total.holds
 	_show_merge(merged, cell)
 	last_merged = merged
+	get_tree().call_group("fight_tracker", "merged", group, merged)
 	merges.append({"from": total.kinds, "into": into, "count": total.count, "size": total.size, "hp": total.hp, "cell": cell})
 	get_tree().call_group("audio", "play", "slime_gloop", 0.0, 0.7)
 	get_tree().call_group("hud", "show_message", "%d slimes merge into %s %s." % [total.count, _article(into.display_name),

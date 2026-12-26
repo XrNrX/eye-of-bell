@@ -1,0 +1,443 @@
+{
+ "frames": [
+  {
+   "filename": "paladin-lay-on-hands 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5476190476190477
+   },
+   "duration": 71
+  },
+  {
+   "filename": "paladin-lay-on-hands 1.png",
+   "frame": {
+    "x": 76,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5476190476190477
+   },
+   "duration": 71
+  },
+  {
+   "filename": "paladin-lay-on-hands 2.png",
+   "frame": {
+    "x": 152,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5476190476190477
+   },
+   "duration": 71
+  },
+  {
+   "filename": "paladin-lay-on-hands 3.png",
+   "frame": {
+    "x": 228,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5476190476190477
+   },
+   "duration": 71
+  },
+  {
+   "filename": "paladin-lay-on-hands 4.png",
+   "frame": {
+    "x": 0,
+    "y": 84,
+    "w": 76,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5476190476190477
+   },
+   "duration": 71
+  },
+  {
+   "filename": "paladin-lay-on-hands 5.png",
+   "frame": {
+    "x": 76,
+    "y": 84,
+    "w": 76,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5476190476190477
+   },
+   "duration": 71
+  },
+  {
+   "filename": "paladin-lay-on-hands 6.png",
+   "frame": {
+    "x": 152,
+    "y": 84,
+    "w": 76,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5476190476190477
+   },
+   "duration": 71
+  },
+  {
+   "filename": "paladin-lay-on-hands 7.png",
+   "frame": {
+    "x": 228,
+    "y": 84,
+    "w": 76,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5476190476190477
+   },
+   "duration": 71
+  },
+  {
+   "filename": "paladin-lay-on-hands 8.png",
+   "frame": {
+    "x": 0,
+    "y": 168,
+    "w": 76,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5476190476190477
+   },
+   "duration": 71
+  },
+  {
+   "filename": "paladin-lay-on-hands 9.png",
+   "frame": {
+    "x": 76,
+    "y": 168,
+    "w": 76,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5476190476190477
+   },
+   "duration": 71
+  },
+  {
+   "filename": "paladin-lay-on-hands 10.png",
+   "frame": {
+    "x": 152,
+    "y": 168,
+    "w": 76,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5476190476190477
+   },
+   "duration": 71
+  },
+  {
+   "filename": "paladin-lay-on-hands 11.png",
+   "frame": {
+    "x": 228,
+    "y": 168,
+    "w": 76,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5476190476190477
+   },
+   "duration": 71
+  },
+  {
+   "filename": "paladin-lay-on-hands 12.png",
+   "frame": {
+    "x": 0,
+    "y": 252,
+    "w": 76,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5476190476190477
+   },
+   "duration": 71
+  },
+  {
+   "filename": "paladin-lay-on-hands 13.png",
+   "frame": {
+    "x": 76,
+    "y": 252,
+    "w": 76,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5476190476190477
+   },
+   "duration": 71
+  },
+  {
+   "filename": "paladin-lay-on-hands 14.png",
+   "frame": {
+    "x": 152,
+    "y": 252,
+    "w": 76,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5476190476190477
+   },
+   "duration": 71
+  },
+  {
+   "filename": "paladin-lay-on-hands 15.png",
+   "frame": {
+    "x": 228,
+    "y": 252,
+    "w": 76,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5476190476190477
+   },
+   "duration": 71
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "paladin-lay-on-hands.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 304,
+   "h": 336
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 38,
+   "y": 46
+  },
+  "frameTags": [
+   {
+    "name": "paladin-lay-on-hands",
+    "from": 0,
+    "to": 15,
+    "direction": "forward"
+   }
+  ]
+ }
+}

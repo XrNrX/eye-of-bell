@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/in_your_place.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "in_your_place"
+display_name = "In your place"
+level = 17
+text = "Once between camps, takes a killing blow for another."
+placeholder = false
+quote = "Let it be me. I mean that."
+effects = {"take_death": 1}
+icon = ExtResource("2_icon")

@@ -72,6 +72,12 @@ extends Resource
 ##   wolf_crit       crit added as a wolf (_attack_mods)                  thorns         damage to whoever strikes a hero wearing her poultice
 ##   free_shape      changing shape costs no mana and starts no wait                     (+1 for every fourth level above the perk's)
 ##   poultice_second a poultice also goes on the most hurt other hero     shape_drain    share of the damage dealt in a shape that heals her
+##   (the Paladin's, C.15; docs/combat_design.md "The Paladin". heal_more also works on Lay on Hands)
+##   lay_more        extra uses of Lay on Hands between camps             aura_more      defence added to his aura
+##   judgement_blows extra landed blows one Judgement lasts for           guard_weak     share he takes of a blow on a hero under a quarter HP
+##   vow_hit         to hit while his Vow holds (_attack_mods)            vow_mends      seconds after which a broken Vow mends itself
+##   take_death      once between camps, a killing blow on another        judgement_burst  1: Judgement's bonus also strikes every undead or
+##                   hero lands on him instead (Party.hurt)                               cursed monster within 2 tiles
 
 @export var id := ""
 @export var display_name := ""

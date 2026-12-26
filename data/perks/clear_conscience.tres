@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/clear_conscience.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "clear_conscience"
+display_name = "Clear conscience"
+level = 13
+text = "While the Vow holds, +10% to hit."
+placeholder = false
+quote = "I slept well. It helps the aim."
+effects = {"vow_hit": 10}
+icon = ExtResource("2_icon")

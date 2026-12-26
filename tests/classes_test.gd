@@ -120,13 +120,16 @@ func _check_screen() -> void:
 	for hero in 4:
 		while screen.defs[hero].class_id != NEW[0][hero]:
 			screen.step_class(hero, 1)
-	screen.step_class(1, 1)  # The Paladin, the one still to be built.
+	var last: Resource = load("res://data/party/paladin.tres")  # (Every class is built now: one plays the unfinished for a moment.)
+	last.unfinished = true
+	screen.step_class(1, 1)
 	check("an unfinished class is greyed and says so", screen.cards[1].get_children().any(func(c): return c is TextureRect and c.modulate == PartyScreen.UNFINISHED)
 			and screen.cards[1].get_children().any(func(c): return c is Label and c.text.begins_with("Not finished yet")))
 	check("nobody can start with one", screen.play_button.disabled)
 	screen._play()
 	await _settle()
 	check("not even with a stray press", current_scene == screen)
+	last.unfinished = false
 	screen.step_class(1, 1)
 	check("back to a finished class, PLAY lights again", screen.defs[1].class_id == "cleric" and not screen.play_button.disabled)
 	screen.swap(0, 1)

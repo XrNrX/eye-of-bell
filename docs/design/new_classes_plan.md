@@ -247,6 +247,13 @@ speed in the party. On floor 1, 20 runs each: in the Cleric's place in the front
 58%, 2 deaths, 17% of the party's damage (the Cleric: 136 s, 32 s, 57%, 2 deaths, 10%). In the back row with poultices only: lowest HP 63%, nobody
 lost (the Cleric there: 61%, 1 death). The code player does not scout as a wolf.
 
+**The Paladin, measured in C.15** (the same bench, points in Strength, then Constitution, Judgement not counted): 56 / 1.4, 96 / 6.2,
+362 / 11.3 (the Fighter: 66 / 1.6, 120 / 6.9, 460 / 12.5). On floor 1, 20 runs each: in the front row in the Cleric's place 132 s fighting,
+15 s waiting, lowest HP 67%, nobody lost, 16% of the party's damage (the Cleric the same day: 132 s, 16 s, 60%, nobody, 11%). In the back
+row he does no damage and the party waits longer for its HP: 171 s waiting, lowest HP 61%, 2 deaths. With the Necromancer: 50 s waiting, 61%,
+nobody lost. With the Barbarian, the thinnest healing there is: 217 s waiting, 55%, nobody lost. **To watch in C.16:** on floor 1 he is a
+little safer than the Cleric, because the aura works in every fight and the code player always finishes a fight.
+
 - **Healer.** The Cleric heals most and fastest and has Bless, Holy Light and Turn Undead. The Druid heals more for each mana but
   slowly, and can be a tank or a scout. The Paladin heals least but is a second front-liner with an aura.
 - **Bard.** Little damage; makes the other three better. Mana returns at 1 every 6 s and a song drains 1 every 3 s, so level 1's 10

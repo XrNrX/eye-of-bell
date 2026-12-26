@@ -776,7 +776,7 @@ func _bolt_lands() -> void:
 func take_hit(result: Dictionary) -> void:
 	if dying:
 		return
-	get_tree().call_group("fight_tracker", "blow")  # A hit or a miss, by a weapon, a missile or a spell: a fight is on.
+	get_tree().call_group("fight_tracker", "blow", self)  # A hit or a miss, by a weapon, a missile or a spell: a fight is on.
 	if not result.hit:
 		if result.get("fail", false) and feel_cfg.fail_text_enabled:
 			_float_text("CRITICAL\nFAIL!", feel_cfg.fail_colour, 0.62, feel_cfg.fail_text_size)  # Two lines, so the end does not run under the corner map, and high enough to clear the health bar.

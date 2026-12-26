@@ -45,7 +45,7 @@ func _init() -> void:
 	var levels := [[1, "skeleton"], [5, "skeleton_guard"], [20, "skeleton_guard"]]
 	print("\n| Front line | Level 1, skeleton | Level 5, guard | Level 20, guard |\n|---|---|---|---|")
 	var swords := ["", "long_sword", "long_sword"]
-	for row in [["fighter", false], ["barbarian", false], ["barbarian", true], ["monk", false], ["spellsword", false], ["spellsword", true], ["druid", false], ["druid", true]]:
+	for row in [["fighter", false], ["barbarian", false], ["barbarian", true], ["monk", false], ["spellsword", false], ["spellsword", true], ["druid", false], ["druid", true], ["paladin", false]]:
 		var text := "| %s%s |" % [row[0], "" if not row[1] else " raging" if row[0] == "barbarian" else ", bear (then wolf, damage only)" if row[0] == "druid" else ", blade always on fire (no cost counted)"]
 		for i in 3:
 			for with_perks in [false, true]:

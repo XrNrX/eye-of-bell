@@ -453,6 +453,37 @@ def reclaim():
     return finish(mix(*creaks, grit, hum), 0.6)
 
 
+def _bell(freq, seconds=1.2, tau=0.4):
+    """A small old bell: a few partials, each dying at its own rate."""
+    return mix(*[gain(decay(osc(freq * r, seconds, "sine"), tau * k), g) for r, k, g in ((1.0, 1.0, 0.5), (2.01, 0.6, 0.25), (2.74, 0.4, 0.16), (5.1, 0.15, 0.08))])
+
+
+def lay_on_hands():
+    """PLACEHOLDER: two warm notes swelling together, a breath over them."""
+    warm = mix(gain(swell(osc(262, 1.0, "sine"), 0.25, 0.5), 0.5), (gain(swell(osc(392, 0.85, "sine"), 0.2, 0.5), 0.4), 0.15))
+    return finish(mix(warm, gain(swell(bandpass(noise(0.8, 171), 600, 2200), 0.3, 0.4), 0.15)), 0.55)
+
+
+def judgement():
+    """PLACEHOLDER: a bell struck once, low, and a rising hum: it is ready."""
+    return finish(mix(_bell(294, 1.1), (gain(swell(osc(glide(147, 220, 0.7), 0.7, "sine"), 0.4, 0.25), 0.3), 0.05)), 0.6)
+
+
+def judgement_hit():
+    """PLACEHOLDER: the bell again, high and hard, with a crack of light over it."""
+    return finish(mix(_bell(587, 0.9, 0.25), gain(decay(bandpass(noise(0.25, 172), 1200, 6000), 0.06), 0.6), gain(decay(osc(glide(160, 70, 0.25), 0.25, "sine"), 0.1), 0.6)), 0.75)
+
+
+def vow_broken():
+    """PLACEHOLDER: two bell notes going down, the second a little flat."""
+    return finish(mix(_bell(294, 1.0), (_bell(205, 1.4), 0.4)), 0.55)
+
+
+def vow_restored():
+    """PLACEHOLDER: the same two, going up and true."""
+    return finish(mix(_bell(220, 1.0), (_bell(294, 1.4), 0.3)), 0.5)
+
+
 def slime_gloop():
     """Slimes about to merge (and merging, played lower): three wet blips sliding down over a low squelch."""
     squelch = gain(decay(lowpass(noise(0.55, 95), 320), 0.2), 0.9)
@@ -609,7 +640,7 @@ SOUNDS = {
     "turn": (turn, None), "bump": (bump, None),
     "door_open": (door_open, None), "door_close": (door_close, None), "door_locked": (door_locked, None),
     "unlock": (unlock, None), "lever": (lever, None), "plate": (plate, None),
-    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "troll_roar": (troll_roar, None), "rage": (rage, None), "song_marching": (song_marching, None), "song_supper": (song_supper, None), "song_patience": (song_patience, None), "song_stop": (song_stop, None), "raise_dead": (raise_dead, None), "life_drain": (life_drain, None), "bone_armour": (bone_armour, None), "enchant_fire": (enchant_fire, None), "enchant_frost": (enchant_frost, None), "enchant_shock": (enchant_shock, None), "shape_bear": (shape_bear, None), "shape_wolf": (shape_wolf, None), "change_back": (change_back, None), "poultice": (poultice, None), "reclaim": (reclaim, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
+    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "troll_roar": (troll_roar, None), "rage": (rage, None), "song_marching": (song_marching, None), "song_supper": (song_supper, None), "song_patience": (song_patience, None), "song_stop": (song_stop, None), "raise_dead": (raise_dead, None), "life_drain": (life_drain, None), "bone_armour": (bone_armour, None), "enchant_fire": (enchant_fire, None), "enchant_frost": (enchant_frost, None), "enchant_shock": (enchant_shock, None), "shape_bear": (shape_bear, None), "shape_wolf": (shape_wolf, None), "change_back": (change_back, None), "poultice": (poultice, None), "reclaim": (reclaim, None), "lay_on_hands": (lay_on_hands, None), "judgement": (judgement, None), "judgement_hit": (judgement_hit, None), "vow_broken": (vow_broken, None), "vow_restored": (vow_restored, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
     "pickup": (pickup, None), "drop": (drop, None),
     "swing": (swing, None), "whiff": (whiff, None), "hit": (hit, None), "throw": (throw, None),
     "crit_hit": (crit_hit, None), "crit_hurt": (crit_hurt, None), "fumble": (fumble, None),

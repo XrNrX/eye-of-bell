@@ -1,0 +1,287 @@
+{
+ "frames": [
+  {
+   "filename": "paladin-judgement-hit 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5681818181818182
+   },
+   "duration": 67
+  },
+  {
+   "filename": "paladin-judgement-hit 1.png",
+   "frame": {
+    "x": 80,
+    "y": 0,
+    "w": 80,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5681818181818182
+   },
+   "duration": 67
+  },
+  {
+   "filename": "paladin-judgement-hit 2.png",
+   "frame": {
+    "x": 160,
+    "y": 0,
+    "w": 80,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5681818181818182
+   },
+   "duration": 67
+  },
+  {
+   "filename": "paladin-judgement-hit 3.png",
+   "frame": {
+    "x": 240,
+    "y": 0,
+    "w": 80,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5681818181818182
+   },
+   "duration": 67
+  },
+  {
+   "filename": "paladin-judgement-hit 4.png",
+   "frame": {
+    "x": 0,
+    "y": 88,
+    "w": 80,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5681818181818182
+   },
+   "duration": 67
+  },
+  {
+   "filename": "paladin-judgement-hit 5.png",
+   "frame": {
+    "x": 80,
+    "y": 88,
+    "w": 80,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5681818181818182
+   },
+   "duration": 67
+  },
+  {
+   "filename": "paladin-judgement-hit 6.png",
+   "frame": {
+    "x": 160,
+    "y": 88,
+    "w": 80,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5681818181818182
+   },
+   "duration": 67
+  },
+  {
+   "filename": "paladin-judgement-hit 7.png",
+   "frame": {
+    "x": 240,
+    "y": 88,
+    "w": 80,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5681818181818182
+   },
+   "duration": 67
+  },
+  {
+   "filename": "paladin-judgement-hit 8.png",
+   "frame": {
+    "x": 0,
+    "y": 176,
+    "w": 80,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5681818181818182
+   },
+   "duration": 67
+  },
+  {
+   "filename": "paladin-judgement-hit 9.png",
+   "frame": {
+    "x": 80,
+    "y": 176,
+    "w": 80,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5681818181818182
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "paladin-judgement-hit.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 320,
+   "h": 264
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 40,
+   "y": 50
+  },
+  "frameTags": [
+   {
+    "name": "paladin-judgement-hit",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ]
+ }
+}

@@ -1465,6 +1465,17 @@ func _check_game() -> void:
 	check("End goes through a Spellsword's enchantments to a bare blade %s" % [blades], blades == ["fire", "frost", "shock", ""])
 	party.load_state(stood)
 	press.call(KEY_DELETE)
+	tools._judgement_or_vow()
+	check("F1 with no Paladin says so", "No Paladin" in str(get_first_node_in_group("hud").last_message))
+	tools.change_class(load("res://data/party/paladin.tres"))
+	var aldric = party.members.filter(func(m): return m.class_id() == "paladin")[0]
+	tools._judgement_or_vow()
+	var was_ready: bool = aldric.judge != null
+	tools._judgement_or_vow()
+	var broke: bool = aldric.vow_broken
+	tools._judgement_or_vow()
+	check("F1 readies a Paladin's Judgement, then breaks and mends his Vow", was_ready and broke and not aldric.vow_broken)
+	tools._next_shape()
 	check("Delete with no Druid says so", "No Druid" in str(get_first_node_in_group("hud").last_message))
 	tools.change_class(load("res://data/party/druid.tres"))
 	var morwen = party.members.filter(func(m): return m.class_id() == "druid")[0]

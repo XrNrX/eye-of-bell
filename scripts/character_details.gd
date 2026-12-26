@@ -137,6 +137,10 @@ func refresh(a_party: Node, slot: int) -> void:
 		lines.append("Eating: %ds left" % ceili(m.food_left))
 	if m.shape != null:
 		lines.append("%s: %ds left" % [str(m.shape.shape).capitalize(), ceili(m.shape_left)])
+	if m.def.keeps_vow and m.is_alive():
+		lines.append("Vow holds: +%d def" % party.aura() if not m.vow_broken else ("Vow broken" if m.vow_mends_in <= 0.0 else "Vow broken: %ds" % ceili(m.vow_mends_in)))
+	if m.judge != null:
+		lines.append("Judgement: %ds left" % ceili(m.judge_left))
 	if m.poultice_left > 0.0:
 		lines.append("Poultice: %ds left" % ceili(m.poultice_left))
 	if m.sick_left > 0.0:
@@ -146,7 +150,7 @@ func refresh(a_party: Node, slot: int) -> void:
 	if lines.is_empty():
 		lines.append("Well")
 	condition_label.text = "\n".join(lines)
-	condition_label.add_theme_color_override("font_color", WORSE if not m.is_alive() or m.sick_left > 0.0 or m.shaken_left > 0.0 else TEXT)
+	condition_label.add_theme_color_override("font_color", WORSE if not m.is_alive() or m.sick_left > 0.0 or m.shaken_left > 0.0 or m.vow_broken else TEXT)
 
 	var perks: Array = party.perks_of(m) if party.has_method("perks_of") else []
 	perks_label.text = "None yet"

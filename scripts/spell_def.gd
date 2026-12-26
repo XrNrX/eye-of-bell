@@ -60,5 +60,13 @@ enum Target { AHEAD, HERO, PARTY }  # First monster ahead / one hero you pick / 
 ## HERO: this much HP over poultice_seconds, on its own track beside a meal.
 @export var poultice_heal := 0
 @export var poultice_seconds := 0.0
+## The Paladin's (Party "The Vow, Judgement and the aura"): HERO: +this many HP for every level of the caster's above the first (Lay on Hands).
+@export var heal_per_level := 0
+## His next landed melee blow within judgement_seconds: this much more against the undead and the cursed, judgement_plain against
+## anything else. A corrupted wall in front, or a curse zone and no monster in front: that instead, for judgement_ground_cost mana.
+@export var judgement := Vector2i.ZERO
+@export var judgement_plain := Vector2i.ZERO
+@export var judgement_seconds := 0.0
+@export var judgement_ground_cost := 0
 ## The Spellsword's (Party "The enchanted blade"): what it puts on the weapon in hand: "fire", "frost" or "shock".
 @export var enchantment := ""

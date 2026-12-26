@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/perk_def.gd" id="1_perk"]
+[ext_resource type="Texture2D" path="res://art/ui/perks/beacon.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_perk")
+id = "beacon"
+display_name = "Beacon"
+level = 5
+text = "The aura gives +2 defence, not +1."
+placeholder = false
+quote = "Stand by me. All of you."
+effects = {"aura_more": 1}
+icon = ExtResource("2_icon")

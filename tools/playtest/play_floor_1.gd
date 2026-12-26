@@ -398,6 +398,8 @@ func _one_action() -> bool:
 				did = _drain(m, ahead)
 			"spellsword":
 				did = _spellsword(m, ahead)
+			"paladin":
+				did = _paladin(m, ahead)
 			"druid":
 				did = _druid(m, ahead)
 		if did or _use_hands(m, ahead):
@@ -457,6 +459,14 @@ func _druid(m, ahead) -> bool:
 	return party.can_afford(m.slot, bear) and party.cast(m.slot, party.ABILITY_HAND, bear)
 
 
+## Judgement before a blow at the undead or the cursed; the rest is not worth his mana.
+func _paladin(m, ahead) -> bool:
+	if ahead == null or _dist(ahead.cell) > 1 or not party.can_melee(m.slot) or m.judge != null or not (ahead.def.undead or ahead.def.cursed):
+		return false
+	var spell := _ability(m, "judgement")
+	return party.can_afford(m.slot, spell) and party.cast(m.slot, party.ABILITY_HAND, spell)
+
+
 func _ability(m, id: String) -> Resource:
 	for s in party.abilities_of(m):
 		if s.resource_path.get_file().get_basename() == id:
@@ -490,6 +500,8 @@ func _healer():
 		if m.is_alive() and m.def.role == "healer":
 			if m.def.of_the_land:
 				return {"m": m, "hand": party.ABILITY_HAND, "spell": load("res://data/spells/poultice.tres")}
+			if m.def.keeps_vow:
+				return {"m": m, "hand": party.ABILITY_HAND, "spell": load("res://data/spells/lay_on_hands.tres")}
 			for hand in 2:
 				for s in party.spells_in(m.slot, hand):
 					if s.resource_path.ends_with("/heal.tres"):
@@ -500,7 +512,7 @@ func _healer():
 ## The healer heals whoever is worst off, if they are below this share.
 func _heal(below: float) -> bool:
 	var h = _healer()
-	if h == null or h.m.cooldown_left > 0.0 or not party.can_afford(h.m.slot, h.spell):
+	if h == null or h.m.cooldown_left > 0.0 or not party.can_afford(h.m.slot, h.spell) or party.uses_left(h.m, h.spell) == 0:
 		return false
 	var worst = null
 	if h.spell.poultice_heal > 0:
@@ -749,7 +761,7 @@ func _bless_open(stand: Vector2i, side: int) -> void:
 		var h = _healer()
 		if h == null:
 			return
-		var bless: Resource = load("res://data/spells/%s.tres" % ("reclaim" if h.hand == party.ABILITY_HAND else "bless"))
+		var bless: Resource = load("res://data/spells/%s.tres" % ("judgement" if h.m.def.keeps_vow else "reclaim" if h.hand == party.ABILITY_HAND else "bless"))
 		if h.m.shape != null:
 			party._change_back(h.m)
 		if not party.can_afford(h.m.slot, bless):

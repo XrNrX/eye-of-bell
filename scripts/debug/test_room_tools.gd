@@ -196,6 +196,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_sure_dodge()
 		KEY_END:
 			_next_enchantment()
+		KEY_F1:
+			_judgement_or_vow()
 		KEY_DELETE:
 			_next_shape()
 		KEY_HOME:
@@ -387,6 +389,9 @@ func change_class(def: Resource) -> void:
 		m.enchants.clear()
 		m.shape = null
 		m.poultice_left = 0.0
+		m.vow_broken = false
+		m.vow_mends_in = 0.0
+		m.judge = null
 		m.raging_left = 0.0
 		for h in 2:  # What the class starts with, in its hands.
 			var item = def.start_hands[h] if h < def.start_hands.size() else null
@@ -397,6 +402,32 @@ func change_class(def: Resource) -> void:
 		party.hp_changed.emit(m.slot)
 		_say("%s the %s steps in." % [m.name(), def.display_name])
 		return
+
+
+## F1: the Paladin's Judgement ready, Lay on Hands back and a skeleton in front; with it ready already, his Vow breaks (or mends).
+func _judgement_or_vow() -> void:
+	var party := _party()
+	var player := get_tree().get_first_node_in_group("player")
+	for m in party.members:
+		if not m.def.keeps_vow or not m.is_alive():
+			continue
+		if m.judge != null:
+			if m.vow_broken:
+				party._mend_vow(m, "%s's Vow holds again.")
+			else:
+				party._break_vow(m)
+			return
+		m.mana = float(party.stats(m).max_mana)
+		m.cooldown_left = 0.0
+		for spell in m.def.abilities:
+			DungeonMap.flags.erase(party._uses_flag(m, spell))
+			if spell.judgement != Vector2i.ZERO:
+				party.cast(m.slot, party.ABILITY_HAND, spell)
+		var cell: Vector2i = player.cell + player.DIRS[player.facing]
+		if not DungeonMap.is_blocked(cell) and not DungeonMap.occupied.has(cell):
+			get_tree().get_first_node_in_group("dungeon").spawn_monster(load(PACK_MONSTER), cell).holds_ground = true
+		return
+	_say("No Paladin here. F3 changes a class.")
 
 
 ## Delete: the Druid's next shape at once, with full mana: bear, wolf, her own.
@@ -903,6 +934,7 @@ func _refresh_help() -> void:
 		"PGDN SURE DODGE   %s" % _on(_party().sure_dodge),
 		"HOME NEXT SONG, FULL MANA (A BARD'S)",
 		"END NEXT ENCHANTMENT, FULL MANA (A SPELLSWORD'S)",
+		"F1  JUDGEMENT READY, THEN BREAK OR MEND THE VOW",
 		"DELETE NEXT SHAPE, FULL MANA (A DRUID'S)",
 		"V   SPAWN MONSTER AHEAD",
 		"T   TELEPORT TO STATION",

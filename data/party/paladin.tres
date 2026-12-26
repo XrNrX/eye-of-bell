@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=8 format=3]
+[gd_resource type="Resource" load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/character_def.gd" id="def"]
 [ext_resource type="Texture2D" path="res://art/ui/hand_sword_small.png" id="hand"]
@@ -7,13 +7,23 @@
 [ext_resource type="Texture2D" path="res://art/portraits/paladin/portrait_dead.png" id="face_dead"]
 [ext_resource type="Resource" path="res://data/items/torch.tres" id="torch"]
 [ext_resource type="Resource" path="res://data/items/candle.tres" id="candle"]
+[ext_resource type="Resource" path="res://data/spells/lay_on_hands.tres" id="lay_on_hands"]
+[ext_resource type="Resource" path="res://data/spells/judgement.tres" id="judgement"]
+[ext_resource type="Resource" path="res://data/perks/steadfast.tres" id="steadfast"]
+[ext_resource type="Resource" path="res://data/perks/beacon.tres" id="beacon"]
+[ext_resource type="Resource" path="res://data/perks/zeal.tres" id="zeal"]
+[ext_resource type="Resource" path="res://data/perks/stand_between.tres" id="stand_between"]
+[ext_resource type="Resource" path="res://data/perks/open_hands.tres" id="open_hands"]
+[ext_resource type="Resource" path="res://data/perks/clear_conscience.tres" id="clear_conscience"]
+[ext_resource type="Resource" path="res://data/perks/make_amends.tres" id="make_amends"]
+[ext_resource type="Resource" path="res://data/perks/in_your_place.tres" id="in_your_place"]
+[ext_resource type="Resource" path="res://data/perks/dawn.tres" id="dawn"]
 
 [resource]
 script = ExtResource("def")
 display_name = "Paladin"
 class_id = "paladin"
 role = "healer"
-unfinished = true
 hero_name = "Ser Aldric"
 random_names = PackedStringArray("Ser Roland", "Ser Elowen", "Ser Gawen", "Ser Maren", "Ser Perrin", "Ser Ysmay", "Ser Godfrey", "Ser Blanche")
 summary = "Heals a little. Guards everyone. Keeps a vow."
@@ -47,3 +57,7 @@ gains_second = {"attack": 1}
 gains_fourth = {"defence": 1}
 key_scores = PackedStringArray("strength", "wisdom")
 odd_scores = PackedStringArray("intelligence")
+aura_defence = 1
+keeps_vow = true
+abilities = Array[Resource]([ExtResource("lay_on_hands"), ExtResource("judgement")])
+perks = Array[Resource]([ExtResource("steadfast"), ExtResource("beacon"), ExtResource("zeal"), ExtResource("stand_between"), ExtResource("open_hands"), ExtResource("clear_conscience"), ExtResource("make_amends"), ExtResource("in_your_place"), ExtResource("dawn")])

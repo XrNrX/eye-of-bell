@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/spell_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Judgement"
+sound = "judgement"
+mana_cost = 2
+target = 2
+judgement = Vector2i(4, 8)
+judgement_plain = Vector2i(1, 2)
+judgement_seconds = 10.0
+judgement_ground_cost = 5
+pocket_seconds = 20.0

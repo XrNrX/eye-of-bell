@@ -18,7 +18,7 @@ FRAME_MARGIN = 10   # The part of spell_frame.png that never stretches: the iron
 SPELLS = ["magic_missile", "fireball", "heal", "shield", "bless", "hold_monster", "chain_lightning",
           "marching_song", "supper_song", "patience_song", "raise_dead", "life_drain", "bone_armour",
           "enchant_fire", "enchant_frost", "enchant_shock",
-          "poultice", "reclaim", "bear_shape", "wolf_shape", "change_back"]  # (The class abilities' are 32x32, shown at 16 units: 1:1 at 1280x720.)
+          "poultice", "reclaim", "bear_shape", "wolf_shape", "change_back", "lay_on_hands", "judgement"]  # (The class abilities' are 32x32, shown at 16 units: 1:1 at 1280x720.)
 
 
 def _snap(path):
@@ -97,7 +97,7 @@ GREENS = {
 }
 GREENS["leaf"] = {}  # Real leaves keep their moss green (their pieces hold no curse green).
 LEAF = {"poultice", "reclaim", "bear_shape", "wolf_shape", "change_back"}
-WARM = {"fireball", "heal", "bless"}
+WARM = {"fireball", "heal", "bless", "lay_on_hands", "judgement"}
 
 
 def recolour(img, table):

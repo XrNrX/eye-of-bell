@@ -1,5 +1,7 @@
 {
 	"odd_score": {"chance": 1.0, "cooldown": 0, "lines": [
+			{"speaker": "paladin", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "I shall try to be cleverer. Promise."},
+			{"speaker": "paladin", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "I read a page. I agreed with all of it."},
 			{"speaker": "druid", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "Books are dead trees. I was polite."},
 			{"speaker": "druid", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "Cleverer. The moss is not impressed."},
 			{"speaker": "monk", "about": "self", "urgent": true, "if": {"score": "intelligence"}, "text": "More to know. Less to say."},
@@ -19,6 +21,7 @@
 		"chance": 0.15,
 		"cooldown": 20,
 		"lines": [
+			{"speaker": "paladin", "about": "self", "text": "A fair blow."},
 			{"speaker": "monk", "about": "self", "text": "Ah. There it is."},
 			{"speaker": "ranger", "about": "self", "text": "Clean."},
 			{"speaker": "bard", "text": "Mark that. That's going in."},
@@ -36,6 +39,7 @@
 		"chance": 1.0,
 		"cooldown": 0,
 		"lines": [
+			{"speaker": "paladin", "about": "self", "text": "My fault entirely. Sorry."},
 			{"speaker": "bard", "text": "We'll call that a feint."},
 			{"speaker": "barbarian", "about": "self", "text": "My hand slipped. Something will pay."},
 			{"speaker": "cleric", "about": "other", "text": "I knew you were useless."},
@@ -120,6 +124,7 @@
 		"chance": 1.0,
 		"cooldown": 6,
 		"lines": [
+			{"speaker": "paladin", "about": "other", "text": "{target} fell bravely. I'll say so."},
 			{"speaker": "druid", "about": "other", "text": "Back to the soil, {target}? Not yet."},
 			{"speaker": "monk", "about": "other", "text": "{target} has gone ahead of us."},
 			{"speaker": "necromancer", "about": "other", "text": "I could help {target}. No? Fine."},
@@ -147,6 +152,7 @@
 		"chance": 1.0,
 		"cooldown": 4,
 		"lines": [
+			{"speaker": "paladin", "about": "self", "text": "Thank you. Truly. I owe you."},
 			{"speaker": "druid", "about": "self", "text": "I was good soil. Put me back."},
 			{"speaker": "monk", "about": "self", "text": "I was nearly at peace. Thank you."},
 			{"speaker": "necromancer", "about": "self", "text": "Was I gone? How rude of me."},
@@ -180,6 +186,7 @@
 		"chance": 1.0,
 		"cooldown": 15,
 		"lines": [
+			{"speaker": "paladin", "about": "other", "text": "No shame in it, {target}. Rest soon."},
 			{"speaker": "druid", "about": "self", "text": "The land's given all it has."},
 			{"speaker": "monk", "about": "other", "text": "Then rest. The well refills."},
 			{"speaker": "necromancer", "about": "self", "text": "Forgive me. I'm quite used up."},
@@ -200,6 +207,7 @@
 		"chance": 0.2,
 		"cooldown": 40,
 		"lines": [
+			{"speaker": "paladin", "text": "We should ask whose that was."},
 			{"speaker": "monk", "text": "Each thing you carry carries you."},
 			{"speaker": "monk", "with": ["thief"], "in_fight": false, "text": "Possessions own you.", "reply": [{"speaker": "thief", "text": "Good. Let them."}]},
 			{"speaker": "necromancer", "if": {"food": true}, "text": "Is that a finger? May I keep it?"},
@@ -219,6 +227,7 @@
 		"chance": 1.0,
 		"cooldown": 10,
 		"lines": [
+			{"speaker": "paladin", "text": "Well reasoned, all of you."},
 			{"speaker": "druid", "text": "The moss knew. Nobody asked it."},
 			{"speaker": "bard", "text": "Our hero solves it. That's me."},
 			{"speaker": "cleric", "with": ["bard"], "in_fight": false, "text": "The Light showed the way. Through me.", "reply": [{"speaker": "bard", "text": "Noted. I'm cutting the \"me\"."}]},
@@ -250,6 +259,7 @@
 		"chance": 0.5,
 		"cooldown": 30,
 		"lines": [
+			{"speaker": "paladin", "text": "Stand fast. We do this honestly."},
 			{"speaker": "druid", "text": "Something here needs composting."},
 			{"speaker": "monk", "text": "Breathe. It will pass."},
 			{"speaker": "necromancer", "text": "Try not to break them. I need them."},
@@ -383,6 +393,7 @@
 		"chance": 0.6,
 		"cooldown": 20,
 		"lines": [
+			{"speaker": "paladin", "if": {"held": true}, "text": "A trap. Is that fair? I suppose."},
 			{"speaker": "ranger", "if": {"held": true}, "text": "Good snare. I'd eat what's in it."},
 			{"speaker": "bard", "if": {"held": true}, "text": "Cunning. I'll take the credit."},
 			{"speaker": "fighter", "if": {"held": true}, "text": "Ha. Stay."},
@@ -421,6 +432,7 @@
 		"chance": 1.0,
 		"cooldown": 0,
 		"lines": [
+			{"speaker": "paladin", "text": "Yield, and you'll be treated fairly."},
 			{"speaker": "monk", "text": "He is only a storm. Storms pass."},
 			{"speaker": "necromancer", "text": "What a frame. I'd love to keep him."},
 			{"speaker": "ranger", "text": "Big. Slow. Aim for the joints."},
@@ -514,6 +526,7 @@
 		"chance": 1.0,
 		"cooldown": 10,
 		"lines": [
+			{"speaker": "paladin", "with": ["necromancer"], "text": "Please put that back.", "reply": [{"speaker": "necromancer", "text": "{minion} is staying, thank you."}]},
 			{"speaker": "necromancer", "text": "This is {minion}. {minion} was a {was}."},
 			{"speaker": "necromancer", "text": "Up you get, {minion}. There's a dear."}
 		]
@@ -530,6 +543,8 @@
 		"chance": 1.0,
 		"cooldown": 15,
 		"lines": [
+			{"speaker": "paladin", "about": "self", "text": "I can't. I'm sorry. I truly am."},
+			{"speaker": "necromancer", "about": "target", "actor": "paladin", "with": ["paladin"], "priority": 1, "text": "Just a little? A plaster?", "reply": [{"speaker": "paladin", "text": "I can't. It isn't personal."}]},
 			{"speaker": "necromancer", "about": "target", "text": "I'm not offended. I'm used to it."}
 		]
 	},
@@ -560,6 +575,43 @@
 		"cooldown": 60,
 		"lines": [
 			{"speaker": "druid", "about": "self", "text": "Fur in my mouth. Every time."}
+		]
+	},
+	"lay_on_hands": {
+		"chance": 1.0,
+		"cooldown": 15,
+		"lines": [
+			{"speaker": "paladin", "about": "self", "if": {"on_self": false}, "text": "Be well, {target}. I mean it."}
+		]
+	},
+	"judgement": {
+		"chance": 0.5,
+		"cooldown": 30,
+		"lines": [
+			{"speaker": "paladin", "about": "self", "text": "In the Light's name."}
+		]
+	},
+	"vow_broken": {
+		"chance": 1.0,
+		"cooldown": 0,
+		"lines": [
+			{"speaker": "paladin", "about": "self", "urgent": true, "text": "We left one alive. I'll carry that."},
+			{"speaker": "necromancer", "about": "other", "with": ["paladin"], "urgent": true, "text": "I could raise the one that ran.", "reply": [{"speaker": "paladin", "text": "No."}]}
+		]
+	},
+	"vow_restored": {
+		"chance": 1.0,
+		"cooldown": 0,
+		"lines": [
+			{"speaker": "paladin", "about": "self", "urgent": true, "text": "There. That's put right."}
+		]
+	},
+	"minion_smitten": {
+		"chance": 1.0,
+		"cooldown": 20,
+		"lines": [
+			{"speaker": "paladin", "about": "self", "with": ["necromancer"], "text": "Sorry. The Light did that.", "reply": [{"speaker": "necromancer", "text": "That was {minion}'s good arm."}]},
+			{"speaker": "necromancer", "about": "other", "with": ["paladin"], "text": "You've singed {minion}.", "reply": [{"speaker": "paladin", "text": "It was trying to hug me."}]}
 		]
 	},
 	"poultice": {
@@ -669,6 +721,8 @@
 		]
 	},
 	"hero_levelled": {"chance": 1.0, "cooldown": 4, "lines": [
+			{"speaker": "paladin", "about": "self", "text": "Thank you. I'll try to deserve it."},
+			{"speaker": "paladin", "about": "self", "text": "Stronger. So I can carry more for you."},
 			{"speaker": "druid", "about": "self", "text": "Deeper roots. Stand back."},
 			{"speaker": "druid", "about": "self", "text": "Grown. Things do, if you let them."},
 			{"speaker": "monk", "about": "self", "text": "Lighter. Somehow there is more of me."},

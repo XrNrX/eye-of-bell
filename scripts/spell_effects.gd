@@ -463,6 +463,11 @@ func enchant_hit(kind: String, cell: Vector2i) -> void:
 	_on_tile(kind + "_hit", cell, 1.0, 0.8, "enchant", ENCHANT_TINTS[kind], true)
 
 
+## The Paladin's Judgement lands (PixelLab VFX, art/spells/judgement/hit_sheet): a gold burst on the tile, with its own short light.
+func judgement(cell: Vector2i) -> void:
+	_on_tile("hit", cell, 1.1, 0.9, "judgement", Color(1, 1, 1) * (0.6 if Settings.reduce_flashing else 1.0), true)
+
+
 ## One of the Necromancer's one-shots standing on a tile, a little toward the party; drawn normally, not added.
 func _on_tile(sheet_name: String, cell: Vector2i, scale_by: float, height: float, folder := "necromancer", tint := Color(1, 1, 1), additive := false) -> void:
 	var sheet := _sheet(folder, sheet_name)

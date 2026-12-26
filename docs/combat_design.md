@@ -255,12 +255,35 @@ When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does
 | 17 | Overgrowth | A poultice also goes on the most hurt other hero. |
 | 17 | Wild heart | In a shape, a quarter of the damage she deals heals her, rounded up. |
 
+## The Paladin (C.15)
+
+- A healer in the Cleric's place who belongs in the front row. No Heal, no Bless, no holy symbol; he can carry a shield.
+- **Lay on Hands** (no mana, one hero, himself too): heals 12, +2 for each level above 1, plus Wisdom's healing. **Once between camps.** Refused on the healthy, on the Necromancer and on minions, and then the use is kept.
+- **The aura:** while he lives and his Vow holds, every hero has +1 defence. It adds to Shield. Minions get none.
+- **Judgement** (2 mana): his next landed melee blow within 10 s does +4 to 8 against the undead and the cursed, +1 to 2 against anything else, and +1 for every second level. A miss does not use it up. Refused at no cost while one is ready.
+- **The holy flash** of that blow also burns every minion in the party for 3.
+- **On the ground** Judgement costs 5 mana, a Bless's price: on a corrupted wall in front it does what a Bless does; in or beside a curse zone, with no monster in front, it opens the 20 s pocket in which flames burn.
+- **The Vow** breaks when a fight ends with a monster that struck or was struck in it still alive, or when the party takes the stairs in such a fight. He loses the aura until a fight is won: one that ends with all of them dead. A monster that was only seen does not count; a held or trapped one that was struck does. A rest does not mend it. The mark on his portrait loses its gold while it is broken.
+- A rest ends a ready Judgement and gives Lay on Hands back. The Vow and Judgement are saved.
+
+| Level | Perk | Rule |
+|---|---|---|
+| 3 | Steadfast | Lay on Hands twice between camps. |
+| 5 | Beacon | The aura is +2. |
+| 5 | Zeal | Judgement lasts for two landed blows. |
+| 9 | Stand between | He takes half (rounded down) of any monster's blow on a hero under a quarter of their HP. |
+| 9 | Open hands | Lay on Hands heals half as much again. |
+| 13 | Clear conscience | +10% to hit while the Vow holds. |
+| 13 | Make amends | A broken Vow mends itself after 60 s. |
+| 17 | In your place | Once between camps, a blow that would kill another hero lands on him instead, all of it. |
+| 17 | Dawn | Judgement's bonus also strikes every other undead or cursed monster in sight within 2 tiles, each its own roll. |
+
 ## Corpses (C.4)
 
 - A slain skeleton, skeleton guard, zombie, goblin, halberdier, red shaman, horned knight, bone spider or plague rat leaves a corpse on its tile (`MonsterDef.leaves_corpse`) for **45 seconds**. Slimes, the slug, the horror and minions leave none. **Tier 3 and above crumble at once.**
 - It blocks nothing, is on no map and is not saved. Several can lie on one tile; the newest is used first. A whole rest clears them, a rest cut short does not.
 - The Necromancer uses them up (Raise Dead, Bone Armour).
-- `MonsterDef.cursed` marks what the curse made (slimes, the slug, the horror, the Warden), as `undead` marks the skeletons and the zombie. The Paladin's Judgement will read both.
+- `MonsterDef.cursed` marks what the curse made (slimes, the slug, the horror, the Warden), as `undead` marks the skeletons and the zombie. The Paladin's Judgement reads both.
 
 ## Minions and the third row (C.5)
 

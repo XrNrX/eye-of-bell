@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/spell_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Lay on Hands"
+effect = "lay_on_hands"
+sound = "lay_on_hands"
+mana_cost = 0
+target = 1
+heal_min = 12
+heal_max = 12
+heal_per_level = 2
+holy = true
+uses_per_rest = 1

@@ -204,6 +204,8 @@ func _process(_delta: float) -> void:
 		if m.shape != null:
 			p.shape_label.text = str(ceili(m.shape_left))
 			p.shape_label.modulate = HP_FILL.lightened(0.3) if m.shape_left < SHAPE_WARNS else Color.WHITE
+		p.vow_mark.visible = m.def.keeps_vow and m.is_alive()
+		p.vow_mark.modulate = VOW_BROKEN if m.vow_broken else Color.WHITE
 		if p.buff_ring.visible:
 			if m.raging_left > 0.0 or (m.shape != null and m.shape_left < SHAPE_WARNS):
 				p.ring_style.border_color = HP_FILL if _pulse_bright() else RAGE_FILL
@@ -356,6 +358,7 @@ func _show_hand(m, i: int, hand: TextureButton) -> void:
 		hand.texture_normal = tex
 	hand.get_child(0).set_count(stack.shown_count() if stack else 0)
 	_show_light(m, stack, hand)
+	_show_judgement(m, i, hand)
 	if m.enchants.is_empty() or stack != null:
 		_show_enchants(m, stack, hand)
 	match party.action_for(m.slot, i):
@@ -430,7 +433,7 @@ const ENCHANT_LOOK := {  # The glow's tint (greys tinted cold; the palette has n
 	"shock": {"tint": Color(0.85, 0.95, 1.4), "scale": 1.0, "pip": Color("c9c0a4")},
 }
 const PIP := Vector2(3, 2)
-var enchant_frames := {}  # kind -> {"frames": Array[Texture2D], "fps": float, "size": Vector2}
+var enchant_frames := {}  # sheet path -> {"frames": Array[Texture2D], "fps": float, "size": Vector2}
 
 
 ## Up to two glows on the hand that holds the enchanted weapon, and a row of pips along its foot for each: the blows left. They blink
@@ -482,10 +485,60 @@ func _show_enchants(m, stack, hand: TextureButton) -> void:
 			row.pips.get_child(n).color = look.pip
 
 
+# --------------------------------------------------------------------------
+# The Paladin: Judgement ready round the hand he will strike with, and the mark of his Vow on his portrait
+# --------------------------------------------------------------------------
+
+const JUDGE_SHEET := "res://art/spells/judgement/ready_sheet"
+const VOW_MARK := "res://art/ui/vow_mark.png"  # 32x32, shown at 16 units.
+const VOW_BROKEN := Color(0.32, 0.32, 0.36)     # The mark with the gold gone out of it.
+
+
+## A gold ring turning on each hand that swings, and a pip for each blow it will last. The pips blink in its last 3 seconds.
+func _show_judgement(m, i: int, hand: TextureButton) -> void:
+	var on: bool = m.judge != null and m.is_alive() and party.action_for(m.slot, i) == party.Act.MELEE
+	if not hand.has_meta("judge"):
+		if not on:
+			return
+		var glow := TextureRect.new()
+		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		hand.add_child(glow)
+		var pips := Control.new()
+		pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for n in 2:
+			var pip := ColorRect.new()
+			pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			pip.size = PIP
+			pip.color = BUFF_EDGE_DIM
+			pip.position = Vector2(2 + n * (PIP.x + 1), 2)
+			pips.add_child(pip)
+		hand.add_child(pips)
+		hand.set_meta("judge", {"glow": glow, "pips": pips})
+	var shown: Dictionary = hand.get_meta("judge")
+	shown.glow.visible = on
+	shown.pips.visible = on
+	if not on:
+		return
+	var t := Time.get_ticks_msec() / 1000.0
+	var art := _sheet_art(JUDGE_SHEET)
+	if not art.is_empty():
+		shown.glow.texture = art.frames[0 if Settings.reduce_flashing else int(t * art.fps) % art.frames.size()]
+		shown.glow.size = art.size
+		shown.glow.position = ((HAND_SIZE - art.size) / 2.0).floor()
+	for n in 2:
+		shown.pips.get_child(n).visible = n < m.judge_blows and (m.judge_left > 3.0 or Settings.reduce_flashing or int(t * 4.0) % 2 == 0)
+
+
 func _enchant_art(kind: String) -> Dictionary:
-	if not enchant_frames.has(kind):
-		enchant_frames[kind] = {}
-		var base := ENCHANT_SHEET % kind
+	return _sheet_art(ENCHANT_SHEET % kind)
+
+
+## The frames of a flipbook sheet (path without its ending), cut once: {"frames", "fps", "size"}, or {} if it is missing.
+func _sheet_art(base: String) -> Dictionary:
+	if not enchant_frames.has(base):
+		enchant_frames[base] = {}
 		if ResourceLoader.exists(base + ".png") and FileAccess.file_exists(base + ".json"):
 			var info = JSON.parse_string(FileAccess.get_file_as_string(base + ".json"))
 			var size := Vector2(int(info.frame_w), int(info.frame_h))
@@ -495,8 +548,8 @@ func _enchant_art(kind: String) -> Dictionary:
 				atlas.atlas = load(base + ".png")
 				atlas.region = Rect2(Vector2(i * size.x, 0), size)
 				frames.append(atlas)
-			enchant_frames[kind] = {"frames": frames, "fps": float(info.fps), "size": size}
-	return enchant_frames[kind]
+			enchant_frames[base] = {"frames": frames, "fps": float(info.fps), "size": size}
+	return enchant_frames[base]
 
 
 ## A flame sputtering in a curse zone bends this way and that, gutters (drops out now and then) and a wisp of murky fog curls up round it,
@@ -1466,6 +1519,16 @@ func _make_panel(m) -> Dictionary:
 	portrait.add_child(shaken)
 	portrait.add_child(shape_label)
 
+	var vow_mark := TextureRect.new()  # A Paladin: the mark of his Vow, top right; the gold is gone from it while it is broken.
+	vow_mark.texture = load(VOW_MARK)
+	vow_mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	vow_mark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	vow_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vow_mark.size = Vector2(16, 16)
+	vow_mark.position = Vector2(PORTRAIT_SIZE.x - 17, 1)
+	vow_mark.visible = false
+	portrait.add_child(vow_mark)
+
 	# Two quick slots (consumables; see quick_slot.gd): made here, added under the bars below.
 	var quick_row := HBoxContainer.new()
 	quick_row.add_theme_constant_override("separation", 0)
@@ -1577,7 +1640,7 @@ func _make_panel(m) -> Dictionary:
 	time_label.visible = false
 	body.add_child(time_label)
 
-	return {"song_row": song_row, "hands_row": hands_row, "quick_row": quick_row, "time_label": time_label, "root": root, "box": box, "name_label": name_label, "scroll_button": scroll_button, "ability_button": ability_button, "portrait": portrait, "buff_ring": buff_ring, "ring_style": ring, "shaken": shaken, "shape_label": shape_label, "food_mark": food_mark, "hands": hands,
+	return {"song_row": song_row, "hands_row": hands_row, "quick_row": quick_row, "time_label": time_label, "root": root, "box": box, "name_label": name_label, "scroll_button": scroll_button, "ability_button": ability_button, "portrait": portrait, "buff_ring": buff_ring, "ring_style": ring, "shaken": shaken, "shape_label": shape_label, "vow_mark": vow_mark, "food_mark": food_mark, "hands": hands,
 		"equip_hint": equip_hint, "level_mark": level_mark, "points_mark": points_mark, "hp_bar": hp_bar, "mana_bar": mana_bar, "mana_fill": mana_bar.get_theme_stylebox("fill"), "quick": quick_slots}
 
 
@@ -1590,7 +1653,7 @@ func _dress_panel(p: Dictionary, m) -> void:
 	p.portrait.tooltip_text = "Raised from the dead: a %s" % m.def.display_name.to_lower() if minion else PORTRAIT_TIP
 	p.name_label.tooltip_text = p.portrait.tooltip_text if minion else "Character sheet (C)"
 	if minion:  # (A hero's are set every frame.)
-		for key in ["song_row", "scroll_button", "ability_button", "equip_hint", "level_mark", "points_mark", "buff_ring", "shaken", "shape_label", "food_mark"]:
+		for key in ["song_row", "scroll_button", "ability_button", "equip_hint", "level_mark", "points_mark", "buff_ring", "shaken", "shape_label", "vow_mark", "food_mark"]:
 			p[key].visible = false
 		p.portrait.self_modulate = Color.WHITE
 

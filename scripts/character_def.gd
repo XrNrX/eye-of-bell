@@ -40,6 +40,8 @@ extends Resource
 @export var iron_stomach := false  # Raw and mouldy food never makes them sick (a bite still can).
 @export var no_holy_healing := false  # The Necromancer: a holy spell (SpellDef.holy) neither heals nor blesses them. A resurrection still works.
 @export var of_the_land := false # The Druid: divine magic that is not the Light's: no holy symbol, no praying, no Turn Undead, never shaken.
+@export var aura_defence := 0     # The Paladin: while he lives and his Vow holds, every hero has this much more defence...
+@export var keeps_vow := false   # ...and the Vow breaks when a fight ends with a monster that fought in it still alive (Party._judge_vow).
 @export var counters := false    # The Monk: strikes back at once at the monster in front whose blow he dodged (Party._counter).
 @export var pack_size := 12      # Backpack slots. Under 12 (the Monk: 4) is a light pack: Take all passes them by, and nothing is stowed on them while others have room.
 @export var dodge := 0.0         # Chance (0 to 1) that a monster's landed blow finds nobody there. The dodge perks add to it.
