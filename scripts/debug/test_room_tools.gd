@@ -288,8 +288,8 @@ func _stock_backpacks() -> int:
 	var placed := 0
 	for f in names:
 		var def: Resource = load("%s/%s" % [ITEM_DIR, f.trim_suffix(".remap")])
-		if def == null:
-			continue
+		if def == null or (not def.gives.is_empty() and not party.members.any(func(m): return party.can_equip(m, def))):
+			continue  # (A class item for nobody here: F3 brings it with its class.)
 		var stack: RefCounted = ItemStack.of(def, maxi(1, def.max_stack))
 		var order := range(party.members.size())
 		order.sort_custom(func(a, b):

@@ -1257,8 +1257,10 @@ func _check_game() -> void:
 			if st != null:
 				in_packs[st.def.resource_path.get_file()] = true
 	var all_items := Array(DirAccess.open("res://data/items").get_files()).filter(func(f): return f.ends_with(".tres"))
-	var missing := all_items.filter(func(f): return not in_packs.has(f))
-	check("every item is in the backpacks on arrival (%d items, missing: %s)" % [all_items.size(), missing], missing.is_empty())
+	var missing := all_items.filter(func(f):
+		var def: Resource = load("res://data/items/" + f)
+		return not in_packs.has(f) and (def.gives.is_empty() or party_can_use(def)))  # (F3 brings another class's own item with the class.)
+	check("every item is in the backpacks on arrival, but for the class items nobody here can use (%d items, missing: %s)" % [all_items.size(), missing], missing.is_empty())
 	var signs := 0
 	for n in dungeon.get_children():
 		if n.name.begins_with("Sign_"):
@@ -1877,7 +1879,8 @@ func party_can_use(def: Resource) -> bool:
 func _check_class_items() -> void:
 	var dungeon = get_first_node_in_group("dungeon")
 	var laid := range(29, 34).map(func(x): return dungeon.item_at(Vector2i(x, 3)))
-	check("class items: five of them lie at the station, with a sign and a T entry", laid.all(func(s): return s != null and s.def.does != "")
+	laid.append_array(range(26, 34).map(func(x): return dungeon.item_at(Vector2i(x, 5))))
+	check("class items: all thirteen lie at the station, with a sign and a T entry", laid.all(func(s): return s != null and s.def.does != "")
 			and DungeonMap.STATIONS.any(func(s): return s.name == "Class items") and DungeonMap.SIGNS.any(func(s): return s.text.begins_with("CLASS ITEMS")))
 	var party = get_first_node_in_group("party")
 	var tools = root.find_children("*", "", true, false).filter(func(n): return n.get_script() != null and str(n.get_script().resource_path).ends_with("test_room_tools.gd"))[0]

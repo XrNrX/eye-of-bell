@@ -1,0 +1,21 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/item_def.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://art/items/captains_shield.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://art/items/captains_shield_floor.png" id="3_floor"]
+[ext_resource type="Texture2D" path="res://art/items/captains_shield_hud.png" id="90_hud"]
+
+[resource]
+script = ExtResource("1_def")
+display_name = "Captain's Shield"
+type = 10
+icon = ExtResource("2_icon")
+floor_icon = ExtResource("3_floor")
+hud_icon = ExtResource("90_hud")
+icon_pixel_size = 0.01
+worn_word = "Rusted"
+cant_use = PackedStringArray("barbarian", "paladin", "cleric", "druid", "monk", "thief", "ranger", "bard", "mage", "necromancer", "spellsword")
+defence_bonus = 3
+weight = 2
+gives = {"block": 0.15}
+does = "+3 defence. Stops one landed blow in seven outright."

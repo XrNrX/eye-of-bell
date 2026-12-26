@@ -317,6 +317,12 @@ def trap_snap():
     return finish(mix(clack, thud(140, 60, 0.06, 0.25, 47, 0.8, 800)), 0.85)
 
 
+def shield_block():
+    """A blow stopped dead on a steel shield: a dull clang and the thud behind it."""
+    clang = mix(decay(bandpass(noise(0.06, 91), 700, 3000), 0.015), gain(decay(osc(392, 0.35), 0.09), 0.5), gain(decay(osc(933, 0.35), 0.05), 0.35))
+    return finish(mix(clang, thud(110, 55, 0.08, 0.3, 92, 0.6, 600)), 0.8)
+
+
 def sizzle():
     """Food on the fire: a rising hiss of noise with a handful of small pops and spits over it."""
     hiss = gain(swell(bandpass(noise(0.9, 61), 2500, 8500), 0.08, 0.55), 0.55)
@@ -664,7 +670,7 @@ SOUNDS = {
     "door_open": (door_open, None), "door_close": (door_close, None), "door_locked": (door_locked, None),
     "unlock": (unlock, None), "lever": (lever, None), "plate": (plate, None),
     "ambush_scrape": (ambush_scrape, None), "ambush_sting": (ambush_sting, None),
-    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "troll_roar": (troll_roar, None), "rage": (rage, None), "song_marching": (song_marching, None), "song_supper": (song_supper, None), "song_patience": (song_patience, None), "song_stop": (song_stop, None), "strum": (strum, None), "raise_dead": (raise_dead, None), "life_drain": (life_drain, None), "bone_armour": (bone_armour, None), "enchant_fire": (enchant_fire, None), "enchant_frost": (enchant_frost, None), "enchant_shock": (enchant_shock, None), "shape_bear": (shape_bear, None), "shape_wolf": (shape_wolf, None), "change_back": (change_back, None), "poultice": (poultice, None), "reclaim": (reclaim, None), "lay_on_hands": (lay_on_hands, None), "judgement": (judgement, None), "judgement_hit": (judgement_hit, None), "vow_broken": (vow_broken, None), "vow_restored": (vow_restored, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
+    "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "troll_roar": (troll_roar, None), "rage": (rage, None), "song_marching": (song_marching, None), "song_supper": (song_supper, None), "song_patience": (song_patience, None), "song_stop": (song_stop, None), "strum": (strum, None), "shield_block": (shield_block, None), "raise_dead": (raise_dead, None), "life_drain": (life_drain, None), "bone_armour": (bone_armour, None), "enchant_fire": (enchant_fire, None), "enchant_frost": (enchant_frost, None), "enchant_shock": (enchant_shock, None), "shape_bear": (shape_bear, None), "shape_wolf": (shape_wolf, None), "change_back": (change_back, None), "poultice": (poultice, None), "reclaim": (reclaim, None), "lay_on_hands": (lay_on_hands, None), "judgement": (judgement, None), "judgement_hit": (judgement_hit, None), "vow_broken": (vow_broken, None), "vow_restored": (vow_restored, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
     "pickup": (pickup, None), "drop": (drop, None),
     "swing": (swing, None), "whiff": (whiff, None), "hit": (hit, None), "throw": (throw, None),
     "crit_hit": (crit_hit, None), "crit_hurt": (crit_hurt, None), "fumble": (fumble, None),

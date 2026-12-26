@@ -708,8 +708,8 @@ func _change_shape(m: Member, spell: Resource) -> bool:
 		for stack in m.hands:
 			if stack != null and stack.def.is_light():
 				light = stack.def
+		m.shape_left = spell.shape_seconds * (1.0 + perk_value(m, "shape_longer"))  # Old growth, the Antler Staff (asked while she still holds it).
 		m.shape = spell
-		m.shape_left = spell.shape_seconds * (1.0 + perk_value(m, "shape_longer"))  # Old growth.
 		_cue(spell.sound)
 		_say("Fur closes over %s. A %s looks up." % [m.name(), spell.shape])
 		if light != null:
@@ -993,7 +993,8 @@ func _call_judgement(m: Member, spell: Resource) -> bool:
 ## What Judgement adds against this monster: more for the undead and the cursed, and +1 every second level.
 func judgement_bonus(m: Member, spell: Resource, monster: Node) -> int:
 	var foul: bool = monster.def.undead or monster.def.cursed
-	return CombatRules.roll_damage(spell.judgement.x if foul else spell.judgement_plain.x, spell.judgement.y if foul else spell.judgement_plain.y) + m.level / 2
+	var oath := 0 if m.vow_broken else int(perk_value(m, "vow_judgement"))  # The Oathblade.
+	return CombatRules.roll_damage(spell.judgement.x if foul else spell.judgement_plain.x, spell.judgement.y if foul else spell.judgement_plain.y) + m.level / 2 + oath
 
 
 ## A landed melee blow with Judgement ready: its bonus goes in with the blow. Returns whether it did (_judged does the rest, after it).
@@ -2313,7 +2314,7 @@ func action_for(slot: int, hand: int) -> int:
 	if m == null or not m.is_alive() or m.is_minion() or hand < 0 or hand >= HAND_SLOTS:
 		return Act.NOTHING  # (A minion strikes by itself.)
 	var stack = m.hands[hand] if m.shape == null else null  # (Paws.)
-	if stack == null or stack.def.type == ItemDef.Type.CHARM:  # (A charm is no weapon: the hand that holds it still strikes.)
+	if stack == null or stack.def.type in [ItemDef.Type.CHARM, ItemDef.Type.TALISMAN]:  # (A charm is no weapon: the hand that holds it still strikes.)
 		return Act.MELEE if can_melee(slot) else Act.CANT_REACH
 	var def: Resource = stack.def
 	if def.type == ItemDef.Type.FOCUS:
@@ -2385,17 +2386,22 @@ func strum_damage(m: Member, instrument: Resource) -> Vector2i:
 ## A lute strummed at the monster on the tile in front, from either row: it never misses, costs no mana, stops no song, and goes past
 ## armour as a spell does (its result has no `blood`: Monster.armour is for weapons). With nobody there nothing happens.
 func _strum(m: Member, instrument: Resource) -> void:
-	var target = _monster_in_reach(1)
+	var target = _monster_in_reach(instrument.strum_reach)
 	if target == null:
 		_say("There is nothing to target.")
 		return
 	_start_cooldown(m)
-	_cue("strum")
-	get_tree().call_group("spell_effects", "strum", target.cell)
+	var bolt: bool = instrument.strum_reach > 1
+	if bolt:
+		_cue("zap")
+		_fx("missile", target.cell)
+	else:
+		_cue("strum")
+		get_tree().call_group("spell_effects", "strum", target.cell)
 	var power := strum_damage(m, instrument)
 	var result := {"hit": true, "damage": maxi(1, CombatRules.roll_damage(power.x, power.y)), "chance": 100, "crit": false, "by": m.hero_index}
 	target.take_hit(result)
-	_say("%s strums: it hits the %s for %d.%s" % [m.name(), target.def.display_name, result.damage, " It dies!" if target.hp <= 0 else ""])
+	_say("%s %s: it hits the %s for %d.%s" % [m.name(), "sends a spark" if bolt else "strums", target.def.display_name, result.damage, " It dies!" if target.hp <= 0 else ""])
 
 
 ## A potion, food or scroll held in a hand is used by clicking the hand: one is spent only if it worked, and
@@ -2479,7 +2485,7 @@ func _fire(m: Member, hand: int) -> void:
 	if _stops(player.cell + dir):
 		_say("There's no room to shoot.")
 		return
-	_start_cooldown(m, 1.0 - perk_value(m, "ranged_faster"))  # Quick hands.
+	_start_cooldown(m, (1.0 - perk_value(m, "ranged_faster")) * (1.0 + weapon.wait_more))  # Quick hands; a long bow is slow.
 	m.shots += 1
 	var every := int(perk_value(m, "free_shot"))
 	var free := every > 0 and m.shots % every == 0  # Volley.
@@ -3152,7 +3158,8 @@ func _cast(slot: int, hand: int, spell: Resource, target_slot: int) -> bool:
 			else:
 				var more: int = stats(m).spell_damage_bonus  # Intelligence
 				var power := Quality.scale(spell.damage_min + more, spell.damage_max + more, _casting_from)  # The book, or a charm.
-				var damage := maxi(1, CombatRules.roll_damage(power.x, power.y))
+				var stronger := 1.0 + perk_value(m, "spell_more")  # The Wizard's Staff.
+				var damage := maxi(1, CombatRules.roll_damage(roundi(power.x * stronger), roundi(power.y * stronger)))
 				var crit := CombatRules.roll_crit(stats(m).spell_crit + (Quality.KEEN_CRIT if _casting_from != null and _casting_from.effect == "keen" else 0))
 				var dealt := CombatRules.crit_damage(damage, CombatRules.SPELL_CRIT_MULT) if crit else damage
 				var struck: Vector2i = monster.cell
@@ -3217,6 +3224,15 @@ func _cast(slot: int, hand: int, spell: Resource, target_slot: int) -> bool:
 				if spell.heal_per_level > 0:
 					text = "%s lays hands on %s (+%d HP)." % [who, "the wound" if t == m else t.name(), healed]
 					_banter.call_deferred("lay_on_hands", m, null, {"target": t.class_id(), "on_self": t == m})
+				var second := perk_value(m, "heal_second")
+				if second > 0.0 and spell.holy:  # The Blessed Censer: the most hurt of the others.
+					var also: Member = null
+					for other in members:
+						if other != t and other.is_alive() and not other.def.no_holy_healing and other.hp < stats(other).max_hp:
+							if also == null or float(other.hp) / stats(other).max_hp < float(also.hp) / stats(also).max_hp:
+								also = other
+					if also != null:
+						text += " The smoke finds %s (+%d)." % [also.name(), heal(also, ceili(amount * second - 0.001), "spell")]
 				var share := perk_value(m, "heal_share")  # Shared grace: everyone else gets a little of it.
 				if share > 0.0:
 					var others := 0
@@ -3655,7 +3671,7 @@ func class_refusal(m: Member, def: Resource) -> String:
 
 ## Armour, weapons, books, symbols and charms can be equipped straight from the cursor (keys and the rest cannot).
 func is_equippable(def: Resource) -> bool:
-	return def.type in [ItemDef.Type.ARMOUR, ItemDef.Type.WEAPON, ItemDef.Type.FOCUS, ItemDef.Type.CHARM, ItemDef.Type.INSTRUMENT]
+	return def.type in [ItemDef.Type.ARMOUR, ItemDef.Type.WEAPON, ItemDef.Type.FOCUS, ItemDef.Type.CHARM, ItemDef.Type.INSTRUMENT, ItemDef.Type.TALISMAN]
 
 
 ## What equipping `def` would change for this hero: {"kind": "defence" or "damage", "delta": whole for defence, in halves for damage,
@@ -3712,6 +3728,8 @@ func _average_with(m: Member, def: Resource, beside: Resource = null) -> float:
 			high = s.damage_max + harder
 		if def != null and def.type != kind.type:
 			def = null  # (What is there now does nothing for this.)
+	elif def != null and def.type in [ItemDef.Type.TALISMAN, ItemDef.Type.SHIELD]:
+		return 0.0  # (It does no damage: what it gives is in its tooltip.)
 	elif kind != null and kind.type == ItemDef.Type.INSTRUMENT:
 		var strum := strum_damage(m, def) if def != null and def.type == kind.type else Vector2i.ZERO
 		return (strum.x + strum.y) / 2.0
@@ -5048,6 +5066,13 @@ func take_hit_from(monster: Node, only: Member = null, share_of := 1.0) -> void:
 		result.hit = false  # A light-footed class, or Nimble: the blow finds nobody there.
 		result.crit = false
 		dodged = true
+	var block := perk_value(m, "block") if not is_pinned(m) else 0.0
+	var blocked: bool = result.hit and block > 0.0 and CombatRules.rng().randf() < block
+	if blocked:  # The Captain's Shield takes it whole.
+		result.hit = false
+		result.crit = false
+	if not result.hit:
+		result.damage = 0  # (Dodged or blocked: no number and no flash on the panel.)
 	var shielded := 0
 	if result.hit:
 		if result.crit:
@@ -5098,6 +5123,9 @@ func take_hit_from(monster: Node, only: Member = null, share_of := 1.0) -> void:
 		_cue_from("whiff", side)
 		_say("%s sways aside." % m.name() if m.def.dodge > 0.0 else "%s slips the %s's blow." % [m.name(), monster.def.display_name.to_lower()], "miss")
 		_counter.call_deferred(m, monster)  # (Once the monster's own blow is over.)
+	elif blocked:
+		_cue_from("shield_block", side)
+		_say("%s's shield stops the %s cold." % [m.name(), monster.def.display_name.to_lower()], "miss")
 	else:
 		_cue_from("whiff", side)
 		_say("The %s misses %s." % [monster.def.display_name, m.name()], "miss")
@@ -5146,8 +5174,10 @@ func _pick_target(targets: Array) -> Member:
 			if draw > 0.0 and perk_value(targets[1 - i], "draw_blows") <= 0.0:
 				return targets[i] if CombatRules.rng().randf() < draw else targets[1 - i]
 		var gap: int = stats(targets[1]).charm - stats(targets[0]).charm
-		if gap != 0:
+		var hid := [perk_value(targets[0], "unseen"), perk_value(targets[1], "unseen")]  # The Shadow Cloak.
+		if gap != 0 or hid[0] != hid[1]:
 			var first := clampf(0.5 + 0.01 * gap, 0.2, 0.8)
+			first = 1.0 - (1.0 - first) * (1.0 - hid[1]) if hid[1] > hid[0] else first * (1.0 - hid[0])
 			return targets[0] if CombatRules.rng().randf() < first else targets[1]
 	return targets[CombatRules.rng().randi_range(0, targets.size() - 1)]
 

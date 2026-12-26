@@ -1,0 +1,26 @@
+[gd_resource type="Resource" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/item_def.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://art/items/long_bow.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://art/items/long_bow_floor.png" id="3_floor"]
+[ext_resource type="Texture2D" path="res://art/items/long_bow_hud.png" id="90_hud"]
+[ext_resource type="Resource" path="res://data/items/arrow.tres" id="4_arrow"]
+
+[resource]
+script = ExtResource("1_def")
+display_name = "Long Bow"
+type = 0
+icon = ExtResource("2_icon")
+floor_icon = ExtResource("3_floor")
+hud_icon = ExtResource("90_hud")
+icon_pixel_size = 0.01
+worn_word = "Worn"
+cant_use = PackedStringArray("fighter", "barbarian", "paladin", "cleric", "druid", "monk", "thief", "bard", "mage", "necromancer", "spellsword")
+attack_bonus = 1
+melee = false
+ammo = ExtResource("4_arrow")
+shot_damage_min = 5
+shot_damage_max = 12
+wait_more = 0.25
+gives = {"shot_range": 2}
+does = "Shoots two tiles further, and a quarter slower."

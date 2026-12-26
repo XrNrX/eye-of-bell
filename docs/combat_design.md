@@ -280,7 +280,7 @@ When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does
 
 ## Class items
 
-Strong finds, one kind for each class; nobody else can use them (`cant_use`). First-try numbers. What one gives is `ItemDef.gives`: the same keys as a perk's effects, added to the hero's perks while it is held or worn (`Party.gear_value`, inside `perk_value`). Two of the same count once. So far four of the twelve, in the test room only; the Bard's plain lute is starting gear.
+Strong finds, one kind for each class; nobody else can use them (`cant_use`). First-try numbers. What one gives is `ItemDef.gives`: the same keys as a perk's effects, added to the hero's perks while it is held or worn (`Party.gear_value`, inside `perk_value`). Two of the same count once. All twelve exist, in the test room only so far; the Bard's plain lute is starting gear.
 
 | Item | For | What it does |
 |---|---|---|
@@ -289,9 +289,21 @@ Strong finds, one kind for each class; nobody else can use them (`cant_use`). Fi
 | Bone Sceptre (a charm) | Necromancer | Minions stand 135 s, not 90, and hit a quarter harder; Life Drain heals him for three quarters of what it takes, not half |
 | Bearskin (armour) | Barbarian | +3 defence; everything that fills the rage bar fills it 30% more |
 | Hand Wraps (a charm) | Monk | Fists hit for 1 more; counters do a quarter more |
+| Captain's Shield | Fighter | +3 defence (the plain Shield has 2); 15% of the blows that land are stopped whole |
+| Blessed Censer (a talisman) | Cleric | A Heal also gives a third of itself to the most hurt of the other heroes |
+| Antler Staff (a charm) | Druid | Poultices heal a quarter more; shapes last half as long again |
+| Oathblade (4-9, +1 attack) | Paladin | Judgement does 3 more while the Vow holds |
+| Shadow Cloak (armour) | Thief | +2 defence; a monster with two heroes to choose from picks its wearer half as often |
+| Long Bow (5-12, +1 attack) | Ranger | Shoots two tiles further (6), with a quarter longer wait after a shot |
+| Wizard's Staff | Mage | Spells do a fifth more damage; its spark does 1-3 to the first monster within 4 tiles, for no mana |
+| Runed Blade (4-9, +1 attack) | Spellsword | Enchantments last 6 blows and 30 s, not 4 and 20 |
 
 - **A strum** (`ItemDef.Type.INSTRUMENT`, `strum_min/max`, `Party._strum`) hurts the monster on the tile in front, from either row. It never misses and never crits, costs no mana, takes the usual wait and stops no song. Armour does not turn it (it is sound, not a blow). It grows by 1 every fourth level, then by the strength of the player's songs. Nobody in front: nothing happens and nothing is spent. The songs themselves need no lute.
-- The two charms can be Fine or Enchanted like any charm; the finer of two held is the one whose quality counts. Lutes and the Bearskin have no quality.
+- **The shield's block** is rolled after a dodge, on blows from monsters only (not acid, gas or the giant hand's squeeze), and not by a hero in the hand's fist.
+- **The Wizard's Staff** takes the hand a dagger or torch would. The spark follows a strum's rules, only further.
+- A **talisman** is held only for what it gives: the hand still strikes, and it has no quality.
+- **The Antler Staff** counts when she changes: what she holds gives nothing in a shape, but the shape already has its time.
+- The three charms, the two swords and the Long Bow or Enchanted like any other; the finer of two charms held is the one whose quality counts. The rest have no quality.
 
 ## Corpses (C.4)
 

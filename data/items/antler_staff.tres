@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/item_def.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://art/items/antler_staff.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://art/items/antler_staff_floor.png" id="3_floor"]
+[ext_resource type="Texture2D" path="res://art/items/antler_staff_hud.png" id="90_hud"]
+
+[resource]
+script = ExtResource("1_def")
+display_name = "Antler Staff"
+type = 11
+icon = ExtResource("2_icon")
+floor_icon = ExtResource("3_floor")
+hud_icon = ExtResource("90_hud")
+icon_pixel_size = 0.01
+worn_word = "Worn"
+cant_use = PackedStringArray("fighter", "barbarian", "paladin", "cleric", "monk", "thief", "ranger", "bard", "mage", "necromancer", "spellsword")
+gives = {"heal_more": 0.25, "shape_longer": 0.5}
+does = "Poultices heal a quarter more. Shapes last half as long again."

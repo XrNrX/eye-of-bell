@@ -6017,7 +6017,8 @@ func _check_class_items() -> void:
 		m.cooldown_left = 0.0
 
 	# Who may have which.
-	var owners := {"lute": "bard", "magic_lute": "bard", "bone_sceptre": "necromancer", "bearskin": "barbarian", "hand_wraps": "monk"}
+	var owners := {"lute": "bard", "magic_lute": "bard", "bone_sceptre": "necromancer", "bearskin": "barbarian", "hand_wraps": "monk", "captains_shield": "fighter", "blessed_censer": "cleric",
+			"antler_staff": "druid", "oathblade": "paladin", "shadow_cloak": "thief", "long_bow": "ranger", "wizards_staff": "mage", "runed_blade": "spellsword"}
 	var m = party.member(0)
 	var wrong := []
 	for def in load("res://data/classes.tres").classes:
@@ -6100,6 +6101,132 @@ func _check_class_items() -> void:
 	back.mana = 10.0
 	check("bone sceptre: one raised with it stands 135 s, not 90", party.cast(2, party.ABILITY_HAND, back.def.abilities[0]) and party.minions.size() == 1 and is_equal_approx(party.minions[0].minion_left, 135.0))
 	party.dismiss_minions(true)
+	dungeon.corpses.clear()
+
+	# Step 2: the other eight. The Captain's Shield.
+	var other = party.member(1)
+	foe = dungeon.spawn_monster(load("res://data/monsters/goblin.tres"), SPOT + Vector2i(1, 0))
+	foe.set_process(false)
+	become.call(m, "fighter")
+	become.call(other, "thief")
+	var struck := func(who, times: int) -> int:  # How many of these certain blows landed on this hero.
+		var landed := 0
+		for i in times:
+			who.hp = party.stats(who).max_hp
+			party.take_hit_from(foe, who)
+			landed += 1 if who.hp < party.stats(who).max_hp else 0
+		return landed
+	var defence: int = party.stats(m).defence
+	var open: int = struck.call(m, 600)
+	m.hands[1] = stack.call("captains_shield")
+	check("captain's shield: +3 defence", party.stats(m).defence == defence + 3)
+	m.base.defence -= 3  # (The same odds as before, so only the block differs.)
+	var shut: int = struck.call(m, 600)
+	check("captain's shield: about one landed blow in seven stopped (%d landed without, %d with)" % [open, shut], shut < open * 0.93 and shut > open * 0.77)
+	check("captain's shield: the log says so", hud.lines.slice(-60).any(func(l): return str(l.text).contains("shield stops the goblin cold.")))
+	m.base.defence += 3
+
+	# The Shadow Cloak.
+	var picked := func() -> int:
+		var n := 0
+		for i in 1000:
+			n += 1 if party._pick_target([m, other]) == other else 0
+		return n
+	other.armour = stack.call("shadow_cloak")
+	var hidden: int = picked.call()
+	other.armour = null
+	var seen: int = picked.call()
+	check("shadow cloak: picked half as often of two (%d in 1000, %d without)" % [hidden, seen], hidden > 200 and hidden < 300 and seen > 440 and seen < 560)
+	check("shadow cloak: alone in reach, no use", party._pick_target([other]) == other)
+	dungeon.clear_monsters()
+
+	# The Oathblade.
+	become.call(m, "paladin")
+	foe = dungeon.spawn_monster(load("res://data/monsters/skullslug.tres"), SPOT + Vector2i(1, 0))
+	foe.set_process(false)
+	var verdict: Resource = load("res://data/spells/judgement.tres")
+	var most := func() -> int: return range(60).map(func(_i): return party.judgement_bonus(m, verdict, foe)).max()
+	var plain: int = most.call()
+	m.hands[0] = stack.call("oathblade")
+	var sworn: int = most.call()
+	m.vow_broken = true
+	check("oathblade: Judgement does 3 more, but not with the Vow broken", sworn == plain + 3 and most.call() == plain)
+	m.vow_broken = false
+
+	# The Wizard's Staff.
+	become.call(back, "mage")
+	back.hands = [stack.call("spellbook"), stack.call("wizards_staff")]
+	mana = back.mana
+	dungeon.clear_monsters()
+	foe = dungeon.spawn_monster(load("res://data/monsters/skullslug.tres"), SPOT + Vector2i(3, 0))
+	foe.set_process(false)
+	dealt = []
+	for i in 40:
+		var hp: int = foe.hp
+		back.cooldown_left = 0.0
+		party.act(2, 1)
+		dealt.append(hp - foe.hp)
+		foe.hp = foe.max_hp()
+	check("wizard's staff: a spark three tiles off, 1 to 3, no mana", dealt.min() == 1 and dealt.max() == 3 and back.mana == mana)
+	back.base.spell_crit = -100
+	dealt = []
+	for i in 80:
+		var hp: int = foe.hp
+		back.cooldown_left = 0.0
+		back.mana = 10.0
+		party.cast(2, 0, load("res://data/spells/magic_missile.tres"))
+		dealt.append(hp - foe.hp)
+		foe.hp = foe.max_hp()
+	check("wizard's staff: Magic Missile 2 to 7, not 2 to 6 (%d to %d)" % [dealt.min(), dealt.max()], dealt.min() == 2 and dealt.max() == 7)
+	dungeon.clear_monsters()
+
+	# The Blessed Censer.
+	become.call(back, "cleric")
+	back.hands = [stack.call("holy_symbol"), stack.call("blessed_censer")]
+	party.swap_positions(0, 2)
+	check("blessed censer: the hand that holds it still strikes", party.action_for(0, 1) == party.Act.MELEE)
+	party.swap_positions(0, 2)
+	become.call(m, "fighter")
+	m.hp = 1
+	other.hp = 1
+	back.mana = 10.0
+	back.cooldown_left = 0.0
+	party.cast(2, 0, load("res://data/spells/heal.tres"), 0)
+	var gained: int = m.hp - 1
+	check("blessed censer: a Heal gives a third to the most hurt other too (%d and %d)" % [gained, other.hp - 1], gained > 0 and other.hp - 1 == ceili(gained * 0.33 - 0.001))
+
+	# The Antler Staff.
+	become.call(back, "druid")
+	back.hands[0] = stack.call("antler_staff")
+	check("antler staff: poultices a quarter stronger", is_equal_approx(party.perk_value(back, "heal_more"), 0.25))
+	var bear: Resource = load("res://data/spells/bear_shape.tres")
+	back.mana = 10.0
+	check("antler staff: a shape lasts half as long again", party.cast(2, party.ABILITY_HAND, bear) and is_equal_approx(back.shape_left, bear.shape_seconds * 1.5))
+	party._own_shape(back)
+
+	# The Long Bow.
+	become.call(back, "ranger")
+	back.hands = [stack.call("bow"), ItemStack.of(item.call("quiver"), 1)]
+	back.hands[1].loaded = 20
+	var aim := func() -> float:
+		back.cooldown_left = 0.0
+		party.act(2, 0)
+		return back.cooldown_left
+	foe = dungeon.spawn_monster(load("res://data/monsters/skullslug.tres"), SPOT + Vector2i(1, 0))
+	foe.set_process(false)
+	var short_range: Vector2i = party.shot_damage(back, item.call("bow"))
+	var quick: float = aim.call()
+	back.hands[0] = stack.call("long_bow")
+	check("long bow: a quarter slower, two harder at least and three at most, two tiles further", is_equal_approx(aim.call(), quick * 1.25)
+			and party.shot_damage(back, item.call("long_bow")) == short_range + Vector2i(2, 3) and party.perk_value(back, "shot_range") == 2.0)
+	dungeon.clear_monsters()
+
+	# The Runed Blade.
+	become.call(back, "spellsword")
+	back.hands[0] = stack.call("runed_blade")
+	back.mana = 10.0
+	party.cast(2, party.ABILITY_HAND, back.def.abilities[0])
+	check("runed blade: an enchantment lasts 6 blows and 30 s, not 4 and 20", back.enchants.size() == 1 and back.enchants[0].hits == 6 and is_equal_approx(back.enchants[0].left, 30.0))
 
 	party.load_state(before)
 	party.set_process(true)

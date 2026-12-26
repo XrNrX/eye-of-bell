@@ -301,6 +301,15 @@ const ITEMS := [
 	{"cell": Vector2i(31, 3), "def": "res://data/items/bone_sceptre.tres"},
 	{"cell": Vector2i(32, 3), "def": "res://data/items/bearskin.tres"},
 	{"cell": Vector2i(33, 3), "def": "res://data/items/hand_wraps.tres"},
+	# ...and the other eight, behind the station (turn round).
+	{"cell": Vector2i(26, 5), "def": "res://data/items/captains_shield.tres"},
+	{"cell": Vector2i(27, 5), "def": "res://data/items/blessed_censer.tres"},
+	{"cell": Vector2i(28, 5), "def": "res://data/items/antler_staff.tres"},
+	{"cell": Vector2i(29, 5), "def": "res://data/items/oathblade.tres"},
+	{"cell": Vector2i(30, 5), "def": "res://data/items/shadow_cloak.tres"},
+	{"cell": Vector2i(31, 5), "def": "res://data/items/long_bow.tres"},
+	{"cell": Vector2i(32, 5), "def": "res://data/items/wizards_staff.tres"},
+	{"cell": Vector2i(33, 5), "def": "res://data/items/runed_blade.tres"},
 	# Weapon quality (T: Weapon quality): Rusted, Plain and Fine nearest, then the four enchantments, the three curses, and what casters and the Monk hold.
 	{"cell": Vector2i(35, 6), "def": "res://data/items/mace.tres", "quality": "rusted"},
 	{"cell": Vector2i(36, 6), "def": "res://data/items/mace.tres"},
@@ -430,7 +439,8 @@ ONE OF EACH
 RIGHT-CLICK: WHO TAKES IT"},
 	{"cell": Vector2i(31, 2), "side": 0, "text": "CLASS ITEMS
 F3: A CLASS WITH
-ITS OWN IN THE PACK"},
+ITS OWN IN THE PACK.
+MORE BEHIND YOU"},
 	{"cell": Vector2i(36, 2), "side": 0, "text": "WEAPON QUALITY
 PICK ONE UP AND
 HOVER TO READ IT"},

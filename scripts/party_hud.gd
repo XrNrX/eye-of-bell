@@ -366,7 +366,7 @@ func _show_hand(m, i: int, hand: TextureButton) -> void:
 		party.Act.MELEE: hand.tooltip_text = "Attack"
 		party.Act.THROW: hand.tooltip_text = "Throw"
 		party.Act.FIRE: hand.tooltip_text = "Fire"
-		party.Act.STRUM: hand.tooltip_text = "Strum (%d-%d, never misses)" % [party.strum_damage(m, stack.def).x, party.strum_damage(m, stack.def).y]
+		party.Act.STRUM: hand.tooltip_text = "%s (%d-%d, never misses)" % ["Spark" if stack.def.strum_reach > 1 else "Strum", party.strum_damage(m, stack.def).x, party.strum_damage(m, stack.def).y]
 		party.Act.SPELLS: hand.tooltip_text = "Cast"
 		party.Act.CANT_REACH: hand.tooltip_text = "Can't reach"
 		party.Act.USE: hand.tooltip_text = "Use (right-click to take it out)"

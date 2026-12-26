@@ -14,7 +14,7 @@ extends Resource
 ## for a hero whose CharacterDef.magic matches.
 
 # New values go at the end: .tres files store the number.
-enum Type { WEAPON, ARMOUR, CONSUMABLE, KEY, FOCUS, AMMO, TRAP, LIGHT, OFFERING, QUIVER, SHIELD, CHARM, INSTRUMENT }  # New values go at the end (stored as numbers).
+enum Type { WEAPON, ARMOUR, CONSUMABLE, KEY, FOCUS, AMMO, TRAP, LIGHT, OFFERING, QUIVER, SHIELD, CHARM, INSTRUMENT, TALISMAN }  # New values go at the end (stored as numbers).
 enum Magic { NONE, ARCANE, DIVINE, SONG }  # SONG: the Bard. No FOCUS item has it.
 
 const Quality := preload("res://scripts/quality.gd")
@@ -89,13 +89,19 @@ var base_def: Resource        # The shared item this is a copy of (null on the s
 
 @export_group("Class items")
 ## What it gives whoever holds or wears it, if their class may (cant_use): the same effect keys as a perk's (scripts/perk_def.gd), added
-## to theirs by Party.perk_value, plus "fist_damage" (whole points on a bare-handed blow). Two of the same item count once.
+## to theirs by Party.perk_value, plus a few only gear has: "fist_damage" (points on a bare-handed blow), "block" (chance that a blow which
+## landed is stopped whole), "unseen" (share off the chance that a monster with two heroes to choose from picks this one), "heal_second"
+## (share of a Heal the most hurt other hero gets too), "vow_judgement" (points on Judgement while the Vow holds) and "spell_more" (share
+## added to a spell's damage). Two of the same item count once. A TALISMAN is held only for what it gives: the hand still strikes.
 @export var gives := {}
 @export var does := ""  # The same in words, for its tooltip.
 ## An INSTRUMENT (the Bard's lutes): strumming it hurts the monster in front, from either row, for this much, never missing and for no
-## mana (Party._strum): grown by the player's level and the strength of their songs.
+## mana (Party._strum): grown by the player's level and the strength of their songs. With `strum_reach` above 1 it is a wizard's staff: a
+## bolt at the first monster within that many tiles.
 @export var strum_min := 0
 @export var strum_max := 0
+@export var strum_reach := 1
+@export var wait_more := 0.0  # A slow launcher (the long bow): share added to the wait after its shot.
 
 @export_group("Behaviour and legend")
 ## Foundations step 11: an optional script (extends item_behaviour.gd) with on_equip / on_unequip / on_hit / on_kill / on_tick / on_stowed
@@ -173,7 +179,7 @@ var base_def: Resource        # The shared item this is a copy of (null on the s
 ## Which item types a hand slot / the armour slot will accept (see inventory_slot.gd).
 ## A backpack slot takes anything, so it has no such check.
 static func allowed_in_hand(item_type: Type) -> bool:
-	return item_type in [Type.WEAPON, Type.CONSUMABLE, Type.FOCUS, Type.TRAP, Type.LIGHT, Type.QUIVER, Type.SHIELD, Type.CHARM, Type.INSTRUMENT]
+	return item_type in [Type.WEAPON, Type.CONSUMABLE, Type.FOCUS, Type.TRAP, Type.LIGHT, Type.QUIVER, Type.SHIELD, Type.CHARM, Type.INSTRUMENT, Type.TALISMAN]
 
 
 ## The icon for the party panel's hand and quick slots (with the item's glow tint, if it has one).
