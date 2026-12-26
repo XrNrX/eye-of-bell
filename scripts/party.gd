@@ -99,7 +99,7 @@ var god_mode := false  # Debug (the test room's G key): monsters' blows land on 
 
 
 ## Backpack size and hand-slot count, shared by every member (see inventory_screen.gd).
-const BACKPACK_SIZE := 12
+const BACKPACK_SIZE := 24
 const HAND_SLOTS := 2
 const ABILITY_HAND := -1  # The "hand" a class ability is cast from (cast, spells_in, cast_refusal): CharacterDef.abilities, no item needed.
 ## The classes of a save made before there was a choice, by hero_index.
@@ -129,6 +129,7 @@ class Member:
 	var hands: Array = [null, null]
 	var armour: RefCounted = null
 	var head: RefCounted = null  # A helmet or a hood.
+	var worn := {"legs": null, "boots": null, "gloves": null, "cloak": null, "neck": null, "ring_0": null, "ring_1": null}  # The rest of the body.
 	var backpack: Array = []
 
 	# Quick slots (ItemStack or null): consumables ready to use with one click or a number key. Stored
@@ -366,6 +367,8 @@ func _process(delta: float) -> void:
 func hurt(m: Member, amount: int, source := "", can_kill := true) -> int:
 	if m == null or not m.is_alive() or amount <= 0:
 		return 0
+	if source in ["fire", "acid", "gas"]:  # A cloak keeps some of it off.
+		amount = maxi(1, ceili(amount * (1.0 - minf(0.75, gear_value(m, "burn_soak")))))
 	if can_kill and amount >= m.hp and perk_value(m, "unbroken") > 0.0 and not DungeonMap.flag("perk.unbroken.%d" % m.hero_index, false):
 		can_kill = false  # Unbroken: once between camps, the killing blow leaves 1 HP.
 		DungeonMap.set_flag("perk.unbroken.%d" % m.hero_index, true)
@@ -1575,6 +1578,7 @@ func save_state() -> Dictionary:
 			"hero": m.hero_index, "class": m.class_id(), "hp": m.hp, "mana": m.mana, "shaken": m.shaken_left, "oiled": m.oiled_hits, "rage": m.rage, "raging": m.raging_left,
 			"food": {"left": m.food_left, "rate": m.food_rate, "sick_left": m.sick_left, "sick_rate": m.sick_rate},
 			"hands": m.hands.map(SaveData.stack_to_data), "armour": SaveData.stack_to_data(m.armour), "head": SaveData.stack_to_data(m.head),
+			"worn": m.worn.keys().reduce(func(d, k): d[k] = SaveData.stack_to_data(m.worn[k]); return d, {}),
 			"backpack": m.backpack.map(SaveData.stack_to_data), "quick": m.quick.map(SaveData.stack_to_data),
 			"enchants": m.enchants.map(func(e): return {"spell": e.spell.resource_path, "hits": e.hits, "left": e.left}), "shape": m.shape.resource_path if m.shape != null else "", "shape_left": m.shape_left,
 			"vow": {"broken": int(m.vow_broken), "mends": m.vow_mends_in}, "judgement": {"spell": m.judge.resource_path, "blows": m.judge_blows, "left": m.judge_left} if m.judge != null else {}, "poultice": {"left": m.poultice_left, "rate": m.poultice_rate, "thorns": m.poultice_thorns, "by": m.poultice_by, "cure": m.cure_left}, "songs": m.songs.map(func(s): return {"spell": s.spell.resource_path, "played": s.played}), "buffs": buffs, "base": m.base.to_data(), "start": m.start.duplicate(), "name": m.own_name, "look": m.look, "level": m.level, "points": m.points, "scores": Levelling.SCORES_VERSION, "perk_choices": _choices_data(m),
@@ -1622,6 +1626,10 @@ static func validate_state(d, count := -1) -> String:
 		problem = SaveData.need(h, "armour", "stack", "saved hero")
 		if problem == "":
 			problem = SaveData.maybe(h, "head", "stack", "saved hero")  # (An older save has none.)
+		if problem == "":
+			problem = SaveData.maybe(h, "worn", "dict", "saved hero")
+		if problem == "":
+			problem = SaveData.each(h.get("worn", {}).values(), func(e): return SaveData.kind_error(e, "stack", "saved gear"))
 		if problem == "":
 			for key in ["hands", "backpack", "quick"]:
 				problem = SaveData.each(h[key], func(e): return SaveData.kind_error(e, "stack", "saved " + key))
@@ -1784,6 +1792,8 @@ func load_state(d: Dictionary) -> void:
 			m.hands[i] = SaveData.data_to_stack(h.hands[i]) if i < h.hands.size() else null
 		m.armour = SaveData.data_to_stack(h.armour)
 		m.head = SaveData.data_to_stack(h.get("head"))
+		for place in m.worn:
+			m.worn[place] = SaveData.data_to_stack(h.get("worn", {}).get(place))
 		m.backpack.resize(BACKPACK_SIZE)  # (Cut down to the class's own below, once every hero has theirs.)
 		for i in m.backpack.size():
 			m.backpack[i] = SaveData.data_to_stack(h.backpack[i]) if i < h.backpack.size() else null
@@ -1944,7 +1954,7 @@ func gear_value(m: Member, key: String) -> float:
 		return 0.0
 	var total := 0.0
 	var counted := []
-	for stack in [m.hands[0], m.hands[1], m.armour, m.head]:
+	for stack in m.hands + body_gear(m):
 		if stack == null or not stack.def.gives.has(key) or m.class_id() in stack.def.cant_use or stack.def.source_path() in counted:
 			continue
 		counted.append(stack.def.source_path())
@@ -2168,10 +2178,10 @@ func stats(m: Member, hand := -1, with_buffs := true, extra := {}) -> HeroStats:
 		s.damage_max = range_now.y
 	if holds_curse(m, "baleful"):
 		s.defence -= Quality.BALEFUL_DEFENCE
-	if m.armour != null and m.shape == null:
-		s.defence += m.armour.def.defence_bonus
-	if m.head != null and m.shape == null:
-		s.defence += m.head.def.defence_bonus
+	if m.shape == null:
+		for stack in body_gear(m):
+			if stack != null:
+				s.defence += stack.def.defence_bonus
 	for h in m.held():  # A shield held in a hand (the Fighter's): its defence counts as long as it is held.
 		if h != null and h.def.type == ItemDef.Type.SHIELD:
 			s.defence += h.def.defence_bonus
@@ -2344,7 +2354,10 @@ func grip_refusal(m: Member, hand: int, def: Resource) -> String:
 func burden(m: Member) -> float:
 	if m.shape != null:
 		return 1.0
-	var more: float = m.armour.def.wait_more if m.armour != null else 0.0
+	var more := 0.0
+	for stack in body_gear(m):
+		if stack != null:
+			more += stack.def.wait_more
 	for stack in m.hands:
 		if stack != null and stack.def.type == ItemDef.Type.SHIELD:
 			more += stack.def.wait_more
@@ -3728,14 +3741,14 @@ func hand_refusal(stack: RefCounted) -> String:
 ## A spellbook or holy symbol (a FOCUS) only goes in the hand of a hero who casts that kind of magic (CharacterDef.magic): the Fighter
 ## and the Thief can carry one in a backpack, never hold it.
 func can_equip(m: Member, def: Resource) -> bool:
-	if m.shape != null and def.type in [ItemDef.Type.WEAPON, ItemDef.Type.ARMOUR, ItemDef.Type.SHIELD, ItemDef.Type.HELMET]:
+	if m.shape != null and (is_worn(def) or def.type in [ItemDef.Type.WEAPON, ItemDef.Type.SHIELD]):
 		return false
 	if def.type == ItemDef.Type.FOCUS and def.magic != m.def.magic:
 		return false
 	if m.def.no_weapons and def.type == ItemDef.Type.WEAPON:
 		return false
-	if m.def.no_armour and (def.type in [ItemDef.Type.ARMOUR, ItemDef.Type.SHIELD] or (def.type == ItemDef.Type.HELMET and def.defence_bonus > 0)):
-		return false  # (A hood is only cloth.)
+	if m.def.no_armour and (def.type in [ItemDef.Type.ARMOUR, ItemDef.Type.SHIELD] or (is_worn(def) and def.defence_bonus > 0)):
+		return false  # (A hood is only cloth, a ring only a ring.)
 	return not (m.class_id() in def.cant_use)
 
 
@@ -3757,24 +3770,43 @@ func class_refusal(m: Member, def: Resource) -> String:
 
 ## Worn on the body or the head, not held.
 func is_worn(def: Resource) -> bool:
-	return def.type in [ItemDef.Type.ARMOUR, ItemDef.Type.HELMET]
+	return ItemDef.body_place(def.type) != ""
 
 
-## What this hero wears where `def` would go (the head for a helmet, else the body), or null.
+## Everything this hero wears, empty places too: armour, head, then the rest. Anything that walks what a hero wears must use this.
+func body_gear(m: Member) -> Array:
+	return [m.armour, m.head] + m.worn.values()
+
+
+## The place on this hero `def` would go: a ring goes on the first bare finger, else the first.
+func worn_place(m: Member, def: Resource) -> String:
+	var place := ItemDef.body_place(def.type)
+	return ("ring_1" if m.worn.ring_0 != null and m.worn.ring_1 == null else "ring_0") if place == "ring" else place
+
+
+func worn_at(m: Member, place: String) -> RefCounted:
+	return m.armour if place == "armour" else m.head if place == "head" else m.worn[place]
+
+
+func wear_at(m: Member, place: String, stack: RefCounted) -> void:
+	match place:
+		"armour": m.armour = stack
+		"head": m.head = stack
+		_: m.worn[place] = stack
+
+
+## What this hero wears where `def` would go, or null.
 func worn_there(m: Member, def: Resource) -> RefCounted:
-	return m.head if def.type == ItemDef.Type.HELMET else m.armour
+	return worn_at(m, worn_place(m, def))
 
 
 func _wear(m: Member, def: Resource, stack: RefCounted) -> void:
-	if def.type == ItemDef.Type.HELMET:
-		m.head = stack
-	else:
-		m.armour = stack
+	wear_at(m, worn_place(m, def), stack)
 
 
 ## Armour, weapons, books, symbols and charms can be equipped straight from the cursor (keys and the rest cannot).
 func is_equippable(def: Resource) -> bool:
-	return def.type in [ItemDef.Type.ARMOUR, ItemDef.Type.HELMET, ItemDef.Type.WEAPON, ItemDef.Type.FOCUS, ItemDef.Type.CHARM, ItemDef.Type.INSTRUMENT, ItemDef.Type.TALISMAN]
+	return is_worn(def) or def.type in [ItemDef.Type.WEAPON, ItemDef.Type.FOCUS, ItemDef.Type.CHARM, ItemDef.Type.INSTRUMENT, ItemDef.Type.TALISMAN]
 
 
 ## What equipping `def` would change for this hero: {"kind": "defence" or "damage", "delta": whole for defence, in halves for damage,
@@ -3914,7 +3946,7 @@ func equip_from_cursor(slot: int, cursor: Node) -> Dictionary:
 			_cue("pickup")
 			return {"done": true, "message": "%s takes up the %s." % [name, item]}
 		m.hands[hand] = cursor.release()
-	var text := "%s straps on the %s." % [name, item] if is_worn(held.def) else "%s takes up the %s." % [name, item]
+	var text := "%s %s the %s." % [name, "puts on" if held.def.type in [ItemDef.Type.CLOAK, ItemDef.Type.AMULET, ItemDef.Type.RING] else "straps on", item] if is_worn(held.def) else "%s takes up the %s." % [name, item]
 	if old != null:
 		cursor.hold(old)
 		text += " The %s goes onto the cursor." % old.def.display_name.to_lower()
@@ -4520,7 +4552,7 @@ func _item_kill(m: Member, stack, target: Node) -> void:
 func _tick_items(delta: float) -> void:
 	var seen := {}
 	for m in members:
-		for stack in m.hands + [m.armour, m.head]:
+		for stack in m.hands + body_gear(m):
 			if stack != null and stack.def.behaviour != null:
 				seen[stack] = {"where": "worn" if m.is_alive() else "dead", "member": m}
 		for stack in m.backpack:
@@ -4554,7 +4586,7 @@ func _tick_items(delta: float) -> void:
 ## which pays XP. Hands, armour, quick slots and backpacks all count; the cursor and the floor do not.
 func _note_legendaries() -> void:
 	for m in members:
-		for stack in m.hands + [m.armour, m.head] + m.quick + m.backpack:
+		for stack in m.hands + body_gear(m) + m.quick + m.backpack:
 			if stack == null or not stack.def.legendary:
 				continue
 			var key := "legendary.found.%s" % stack.def.resource_path
@@ -5358,7 +5390,7 @@ func is_webbed() -> bool:
 func web_party(monster: Node, seconds := -1.0) -> void:
 	if webbed_left > 0.0 or camping:
 		return
-	webbed_left = seconds if seconds >= 0.0 else float(monster.def.web_seconds)
+	webbed_left = (seconds if seconds >= 0.0 else float(monster.def.web_seconds)) * (1.0 - party_perk_value("web_free"))
 	_say("Webbing pins the party in place.")
 	_cue("web_stick")
 	get_tree().call_group("web_overlay", "show_web", webbed_left)

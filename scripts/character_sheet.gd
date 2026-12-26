@@ -278,7 +278,7 @@ func refresh(a_party: Node, slot: int) -> void:
 	buff_label.visible = not parts.is_empty()
 
 	var legends := []  # The legendary items this hero holds, anywhere: worn, ready or packed.
-	for stack in m.hands + [m.armour, m.head] + m.quick + m.backpack:
+	for stack in m.hands + party.body_gear(m) + m.quick + m.backpack:
 		if stack != null and stack.def.legendary:
 			legends.append(stack.def)
 	legend_label.text = "\n".join(legends.map(func(d): return d.display_name.to_upper()))

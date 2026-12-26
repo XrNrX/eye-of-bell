@@ -2106,7 +2106,9 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Shields and places, step 6 and last of the gear plan: the Buckler +1 and the Tower Shield +3 (10% slower), all the new gear on floor 1 and the Demo Level with each hero's class item kept for whoever is in the party, and floor 1 played 60 times by the code player before and after (docs/design/new\_classes\_plan.md section 3)
 - [x] Skull arches as real hollows in the wall, some of them secret doors that sink into the floor (2259bed; test room; `scripts/skull_arch.gd`)
 - [x] Skulls that give: a jewel to enchant a weapon with, a lamp that never burns out, and one that blows up (b82ec61; test room; `scripts/skull_arch.gd`)
-- [x] Wall torches as solid torches in niches cut into the wall, on every level (`scripts/torch_niche.gd`)
+- [x] Wall torches as solid torches in niches cut into the wall, on every level (`scripts/torch_niche.gd`) (`d067dfe`)
+- [ ] The inventory upgrade: (1) a paper-doll screen, seven more places to wear things, a 24-slot pack, six first items in the test room and the
+  Fighter's figure (built 26 Dec 2026); (2) figures for the other eleven classes; (3) about eight more items; (4) placing them on floor 1 and the Demo Level.
 
 ## Ideas inbox
 

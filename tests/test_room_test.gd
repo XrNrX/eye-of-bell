@@ -1751,7 +1751,7 @@ func _check_game() -> void:
 	party.load_state(stood)
 	tools.change_class(load("res://data/party/monk.tres"))
 	var tam = party.members.filter(func(m): return m.class_id() == "monk")[0]
-	check("F3 to a Monk leaves him 4 things to carry", tam.backpack.size() == 4)
+	check("F3 to a Monk leaves him 8 things to carry", tam.backpack.size() == 8)
 	press.call(KEY_PAGEDOWN)
 	check("Page Down: every dodge is sure, and there is something to dodge", party.sure_dodge and party.dodge_chance(tam) == 1.0 and DungeonMap.occupied.get(player.cell + player.DIRS[player.facing]) != null)
 	press.call(KEY_PAGEDOWN)
@@ -2075,6 +2075,9 @@ func _check_armour_station() -> void:
 	check("armour: studded leather, chainmail, plate and warded robes at the station", row.all(func(s): return s != null and s.def.type == 1)
 			and row.map(func(s): return s.def.defence_bonus) == [4, 5, 6, 2] and DungeonMap.STATIONS.any(func(s): return s.name == "Armour"))
 	check("armour: a cap, a helm and a hood behind it", [31, 32, 33].all(func(x): return dungeon.item_at(Vector2i(x, 7)) != null and dungeon.item_at(Vector2i(x, 7)).def.type == 14))
+	var pile: Array = dungeon.items[Vector2i(31, 10)].pile
+	check("worn gear: one thing for every other place on the body, in a pile at its station", ["legs", "boots", "gloves", "cloak", "neck", "ring"].all(func(p): return pile.any(func(s): return ItemDef.body_place(s.def.type) == p))
+			and DungeonMap.STATIONS.any(func(s): return s.name == "Worn gear"))
 
 
 ## The class items: a station on the item table, and F3's class finds its own in the pack.

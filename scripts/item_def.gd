@@ -14,7 +14,7 @@ extends Resource
 ## for a hero whose CharacterDef.magic matches.
 
 # New values go at the end: .tres files store the number.
-enum Type { WEAPON, ARMOUR, CONSUMABLE, KEY, FOCUS, AMMO, TRAP, LIGHT, OFFERING, QUIVER, SHIELD, CHARM, INSTRUMENT, TALISMAN, HELMET }  # New values go at the end (stored as numbers).
+enum Type { WEAPON, ARMOUR, CONSUMABLE, KEY, FOCUS, AMMO, TRAP, LIGHT, OFFERING, QUIVER, SHIELD, CHARM, INSTRUMENT, TALISMAN, HELMET, LEGS, BOOTS, GLOVES, CLOAK, AMULET, RING }  # New values go at the end (stored as numbers).
 enum Magic { NONE, ARCANE, DIVINE, SONG }  # SONG: the Bard. No FOCUS item has it.
 
 const Quality := preload("res://scripts/quality.gd")
@@ -96,7 +96,8 @@ var base_def: Resource        # The shared item this is a copy of (null on the s
 ## to theirs by Party.perk_value, plus a few only gear has: "fist_damage" (points on a bare-handed blow), "block" (chance that a blow which
 ## landed is stopped whole), "unseen" (share off the chance that a monster with two heroes to choose from picks this one), "heal_second"
 ## (share of a Heal the most hurt other hero gets too), "vow_judgement" (points on Judgement while the Vow holds) "spell_more" (share
-## added to a spell's damage) and "dark_aim" (points off the penalty for fighting in the dark). Two of the same item count once. A TALISMAN is held only for what it gives: the hand still strikes.
+## added to a spell's damage), "dark_aim" (points off the penalty for fighting in the dark), "web_free" (share off a web's hold on the party)
+## and "burn_soak" (share off fire, acid and gas). Two of the same item count once. A TALISMAN is held only for what it gives: the hand still strikes.
 @export var gives := {}
 @export var does := ""  # The same in words, for its tooltip.
 ## An INSTRUMENT (the Bard's lutes): strumming it hurts the monster in front, from either row, for this much, never missing and for no
@@ -290,6 +291,11 @@ func is_light() -> bool:
 
 func can_throw() -> bool:
 	return throw_damage_max > 0 or is_oil
+
+
+## Where on the body a worn thing goes: "" for what is not worn. A ring has two places, "ring_0" and "ring_1" (Party.worn_place).
+static func body_place(item_type: Type) -> String:
+	return {Type.ARMOUR: "armour", Type.HELMET: "head", Type.LEGS: "legs", Type.BOOTS: "boots", Type.GLOVES: "gloves", Type.CLOAK: "cloak", Type.AMULET: "neck", Type.RING: "ring"}.get(item_type, "")
 
 
 static func allowed_in_armour(item_type: Type) -> bool:

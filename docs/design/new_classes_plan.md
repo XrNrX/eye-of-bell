@@ -517,7 +517,7 @@ a light is not a weapon, and a Monk who cannot hold a light leaves the party in 
 attacker is in front of the party and he is in the front row, he strikes back at once for his fists' damage, a
 normal hit roll. A dodge never happens while he is grabbed.
 
-**Refuses the takings.** His backpack holds 4 things, not 12, and Take all passes him by. The loot pop-up still lists
+**Refuses the takings.** His backpack holds 8 things, not 24 (4 of 12 until 26 Dec 2026), and Take all passes him by. The loot pop-up still lists
 him ("LIGHT PACK"), and a single item can still go to him; the banter carries the refusal.
 
 **How he meets the systems**

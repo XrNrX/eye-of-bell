@@ -1,8 +1,8 @@
 extends CanvasLayer
 ## The inventory screen: opened by clicking a character portrait (on the main party
 ## HUD, or the character strip inside here) via the "inventory" group's show_screen.
-## Shows one "focused" member's two hand slots, their armour slot, their two quick slots and a backpack
-## grid, plus a strip of every member's portrait.
+## A paper doll: one "focused" member's figure (art/figures/<class>.png; their portrait until the class has one) with everything they
+## wear and hold round it, their two quick slots, what lies on the tile in front (FLOOR), the backpack under it, and every member's portrait.
 ##
 ## Eye-of-the-Beholder click-to-click, one system: the cursor (cursor_item.gd) is the
 ## hand. Click a slot to pick its item up, click a slot to put it down (swapping if
@@ -14,22 +14,27 @@ extends CanvasLayer
 ## DISCARD (under the backpack): click it with an item on the cursor to drop that item on the floor in front of the party (the same as clicking
 ## outside the window), so a full pack is never a trap and nothing is lost: it can be picked up again.
 ##
-## Pure data for now: what's equipped doesn't affect combat yet, the same way
-## MonsterDef/ItemDef's stat fields existed before anything read them.
-
 const InventorySlotScript := preload("res://scripts/inventory_slot.gd")
 const PartyScript := preload("res://scripts/party.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
 const CharacterSheet := preload("res://scripts/character_sheet.gd")
 const CharacterDetails := preload("res://scripts/character_details.gd")
 const ItemMenu := preload("res://scripts/item_menu.gd")
-const NAME_MAX_WIDTH := 150.0  # The header name wraps beyond this many units (see refresh).
+const Events := preload("res://scripts/game_events.gd")
+const NAME_MAX_WIDTH := 114.0  # A header name wider than this at 16 px is shown at 8 (see refresh).
+const FIGURE := "res://art/figures/%s.png"
+const FIGURE_BOX := Rect2(36, 1, 102, 140)  # In the doll; a figure stands on its foot, two of its pixels to a unit.
+const PITCH := 36.0  # From one slot to the next.
+## Where each slot stands round the figure, in pitches from the doll's top left (the columns: beside the figure, then two to its right).
+const DOLL_COLUMNS := [0.0, 140.0, 176.0, 252.0]
+const WORN_AT := {"head": Vector2i(0, 0), "armour": Vector2i(0, 1), "legs": Vector2i(0, 2), "boots": Vector2i(0, 3),
+		"neck": Vector2i(1, 0), "cloak": Vector2i(1, 1), "gloves": Vector2i(1, 2), "ring_0": Vector2i(1, 3), "ring_1": Vector2i(2, 3)}
 
 @onready var backdrop: ColorRect = %Backdrop
 @onready var name_label: Label = %NameLabel
 @onready var hp_label: Label = %HpLabel
 @onready var strip_box: HBoxContainer = %Strip
-@onready var hands_box: HBoxContainer = %Hands
+@onready var doll: Control = %Doll
 @onready var backpack_grid: GridContainer = %Backpack
 @onready var close_button: Button = %CloseButton
 @onready var status_label: Label = %StatusLabel
@@ -44,6 +49,10 @@ var strip_slots := []     # CHARACTER-kind InventorySlot, one per party member.
 var hand_slots := []      # HAND-kind InventorySlot, re-pointed to whoever's focused.
 var armour_slot: Panel
 var head_slot: Panel
+var worn_slots := []      # WORN-kind InventorySlot: the rest of the body, in InventorySlot.WORN_PLACES order.
+var floor_slot: Panel      # What lies on the tile in front, the top of the pile.
+var floor_label: Label
+var figure: TextureRect
 var quick_slots := []     # QUICK-kind InventorySlot: the member's two quick slots (the ones under their portrait on the party panel).
 var backpack_slots := []  # BACKPACK-kind InventorySlot, likewise re-pointed.
 var sheet: PanelContainer  # The character sheet beside the window (character_sheet.gd).
@@ -188,16 +197,23 @@ func _build_slots() -> void:
 	var Kind = InventorySlotScript.Kind
 	for i in party.members.size():
 		strip_slots.append(_add_slot(strip_box, i, Kind.CHARACTER))
+	figure = TextureRect.new()
+	figure.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	figure.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	doll.add_child(figure)
 	for i in PartyScript.HAND_SLOTS:
-		hand_slots.append(_add_slot(hands_box, focused_slot, Kind.HAND, i))
-	armour_slot = _add_slot(hands_box, focused_slot, Kind.ARMOUR)  # Beside the hands.
-	head_slot = _add_slot(hands_box, focused_slot, Kind.HEAD)
-	var gap := Control.new()  # Set the quick slots apart from the equipment.
-	gap.custom_minimum_size = Vector2(8, 0)  # (With the row's 2 between slots it is exactly as wide as the pack under it: there is no more room beside the sheets.)
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hands_box.add_child(gap)
+		hand_slots.append(_doll_slot(Vector2i(2, i), Kind.HAND, i))
+	armour_slot = _doll_slot(WORN_AT.armour, Kind.ARMOUR)
+	head_slot = _doll_slot(WORN_AT.head, Kind.HEAD)
+	for i in InventorySlotScript.WORN_PLACES.size():
+		worn_slots.append(_doll_slot(WORN_AT[InventorySlotScript.WORN_PLACES[i]], Kind.WORN, i))
+	# The right-hand column: the quick slots, and the floor in front.
+	_doll_label("QUICK", 0.0)
 	for i in PartyScript.QUICK_SLOTS:
-		quick_slots.append(_add_slot(hands_box, focused_slot, Kind.QUICK, i))
+		quick_slots.append(_doll_slot(Vector2i(3, 0), Kind.QUICK, i))
+		quick_slots[i].position.y = 10.0 + i * PITCH
+	floor_label = _doll_label("FLOOR", 98.0)
+	floor_slot = _doll_slot(Vector2i(3, 3), Kind.FLOOR)
 	for i in PartyScript.BACKPACK_SIZE:
 		backpack_slots.append(_add_slot(backpack_grid, focused_slot, Kind.BACKPACK, i))
 	discard_button = Button.new()
@@ -206,15 +222,44 @@ func _build_slots() -> void:
 	discard_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS  # Acts on the press, like every other click here.
 	discard_button.add_theme_font_size_override("font_size", 8)
 	discard_button.custom_minimum_size = Vector2(0, 20)
+	discard_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	discard_button.tooltip_text = "Click with an item on the cursor to drop it on the floor in front"
 	discard_button.pressed.connect(discard_held)
-	var box := backpack_grid.get_parent()
-	box.add_child(discard_button)
-	box.move_child(discard_button, backpack_grid.get_index() + 1)
+	%Foot.add_child(discard_button)
+	%Foot.move_child(discard_button, 0)
 	refresh()
 
 
-func _add_slot(parent: Container, member_slot: int, slot_kind: int, slot_index: int = 0) -> Panel:
+func _doll_slot(at: Vector2i, slot_kind: int, slot_index: int = 0) -> Panel:
+	var s := _add_slot(doll, focused_slot, slot_kind, slot_index)
+	s.size = InventorySlotScript.ITEM_SLOT
+	s.position = Vector2(DOLL_COLUMNS[at.x], at.y * PITCH)
+	return s
+
+
+func _doll_label(text: String, y: float) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 8)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	doll.add_child(l)
+	l.position = Vector2(DOLL_COLUMNS[3] + InventorySlotScript.ITEM_SLOT.x - 64.0, y)
+	l.set_deferred("size", Vector2(64, 8))  # (Before it has its font it asks for more.)
+	return l
+
+
+## The focused hero, full length: the class's figure at half its pixels (1:1 on a 2x screen), or their portrait. A shape shows its own face.
+func _show_figure(m) -> void:
+	var path := FIGURE % m.class_id()
+	var full: bool = m.shape == null and ResourceLoader.exists(path)
+	figure.texture = load(path) if full else m.portrait()
+	var size: Vector2 = figure.texture.get_size() / 2.0 if full else Vector2(64, 64)
+	figure.size = size
+	figure.position = Vector2(FIGURE_BOX.position.x + floorf((FIGURE_BOX.size.x - size.x) / 2.0), FIGURE_BOX.end.y - size.y if full else 39.0)
+	figure.modulate = Color(1, 1, 1) if m.is_alive() else Color(0.4, 0.4, 0.45)
+
+
+func _add_slot(parent: Control, member_slot: int, slot_kind: int, slot_index: int = 0) -> Panel:
 	var s: Panel = InventorySlotScript.new()
 	s.setup(self, member_slot, slot_kind, slot_index)
 	parent.add_child(s)
@@ -228,10 +273,10 @@ func refresh() -> void:
 		return  # Not built yet.
 	var m = party.member(focused_slot)
 	name_label.text = m.name()
-	# A long name ("Brother Felix" at 16 px) would make the window wider than its pack grid and push it under the sheet: it wraps instead.
+	# A long name ("Brother Felix" at 16 px) would make the window wider than its pack grid and push it under the sheet.
 	var wide: bool = name_label.get_theme_font("font").get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > NAME_MAX_WIDTH
-	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
-	name_label.custom_minimum_size.x = NAME_MAX_WIDTH if wide else 0.0
+	name_label.add_theme_font_size_override("font_size", 8 if wide else 16)
+	_show_figure(m)
 	hp_label.text = "%d/%d HP" % [m.hp, party.stats(m).max_hp]
 	for i in hand_slots.size():
 		hand_slots[i].setup(self, focused_slot, InventorySlotScript.Kind.HAND, i)
@@ -240,13 +285,19 @@ func refresh() -> void:
 	armour_slot.refresh()
 	head_slot.setup(self, focused_slot, InventorySlotScript.Kind.HEAD)
 	head_slot.refresh()
+	for i in worn_slots.size():
+		worn_slots[i].setup(self, focused_slot, InventorySlotScript.Kind.WORN, i)
+		worn_slots[i].refresh()
+	floor_slot.refresh()
+	var lying: int = dungeon.items[_front_cell()].pile.size() if floor_item() != null else 0
+	floor_label.text = "FLOOR" if lying < 2 else "FLOOR %d" % lying
 	for i in quick_slots.size():
 		quick_slots[i].setup(self, focused_slot, InventorySlotScript.Kind.QUICK, i)
 		quick_slots[i].refresh()
 	for i in backpack_slots.size():
 		backpack_slots[i].setup(self, focused_slot, InventorySlotScript.Kind.BACKPACK, i)
 		backpack_slots[i].refresh()
-		var there: bool = i < m.backpack.size()  # A light pack (the Monk's 4): the rest of the grid is blank, so the window keeps its size.
+		var there: bool = i < m.backpack.size()  # A light pack (the Monk's 8): the rest of the grid is blank, so the window keeps its size.
 		backpack_slots[i].modulate.a = 1.0 if there else 0.0
 		backpack_slots[i].mouse_filter = Control.MOUSE_FILTER_STOP if there else Control.MOUSE_FILTER_IGNORE
 	for i in strip_slots.size():
@@ -308,6 +359,25 @@ func _front_cell() -> Vector2i:
 func can_drop_on_floor() -> bool:
 	var front := _front_cell()
 	return not (DungeonMap.is_blocked(front) or DungeonMap.is_occupied(front) or DungeonMap.is_altar(front))
+
+
+## The top of what lies in front, if the party could pick it up from here (the same rule as a click on the world), or null.
+func floor_item() -> RefCounted:
+	var front := _front_cell()
+	return dungeon.item_at(front) if can_drop_on_floor() and not dungeon.reliquary_rising(front) else null
+
+
+## Take that whole stack onto the cursor. Returns it, or null.
+func take_from_floor() -> RefCounted:
+	var stack := floor_item()
+	if stack == null:
+		return null
+	dungeon.take_item(_front_cell())
+	stack.origin = {}
+	cursor.hold(stack)
+	Events.send(get_tree(), "item_picked_up", [stack.def, stack.count])
+	refresh()
+	return stack
 
 
 func drop_on_floor(item) -> void:

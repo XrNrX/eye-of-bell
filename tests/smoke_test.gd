@@ -139,6 +139,7 @@ func _init() -> void:
 	_check_class_items()
 	_check_armour()
 	await _check_head()
+	await _check_worn()
 	await _check_shared_weapons()
 	_check_placed_gear()
 	await _check_ranger()
@@ -5454,9 +5455,9 @@ func _check_monk() -> void:
 	m.hands = [null, null]
 	m.armour = null
 	m.backpack = []
-	m.backpack.resize(12)
-	for i in 6:
-		m.backpack[i * 2] = ItemStack.of(load("res://data/items/%s.tres" % ["long_sword", "mace", "dagger", "war_hammer", "bow", "shield"][i]), 1)
+	m.backpack.resize(24)
+	for i in 10:
+		m.backpack[i * 2] = ItemStack.of(load("res://data/items/%s.tres" % ["long_sword", "mace", "dagger", "war_hammer", "bow", "shield", "mace", "dagger", "bow", "mace"][i]), 1)
 	for o in others:
 		o.backpack.fill(null)
 	party._set_level(m, 1)
@@ -5469,24 +5470,24 @@ func _check_monk() -> void:
 	# The light pack.
 	party.fit_pack(m)
 	var passed_on: int = others.reduce(func(sum, o): return sum + o.backpack.filter(func(s): return s != null).size(), 0)
-	check("monk: carries 4 things, the rest goes to the others", m.backpack.size() == 4 and not m.backpack.has(null) and passed_on == 2)
+	check("monk: carries 8 things, the rest goes to the others", m.backpack.size() == 8 and not m.backpack.has(null) and passed_on == 2)
 	m.backpack.fill(null)
 	var key := ItemStack.of(load("res://data/items/key.tres"), 1)
 	party.stow_in_backpack(key)
-	check("monk: a key goes to somebody else: %s" % log_line.call(), m.backpack.count(null) == 4 and others.any(func(o): return o.backpack.any(func(s): return s != null and s.def.type == ItemDef.Type.KEY)))
+	check("monk: a key goes to somebody else: %s" % log_line.call(), m.backpack.count(null) == 8 and others.any(func(o): return o.backpack.any(func(s): return s != null and s.def.type == ItemDef.Type.KEY)))
 	var pile := [ItemStack.of(load("res://data/items/mace.tres"), 1), ItemStack.of(load("res://data/items/stale_bread.tres"), 2)]
 	var report: String = party.share_out(pile)
-	check("monk: Take all passes him by: %s" % report, m.backpack.count(null) == 4 and not "Tam" in report and pile.all(func(s): return s.count == 0))
-	check("monk: ...but one thing can be sent to him", party.pack_room_text(m, ItemStack.of(load("res://data/items/key.tres"), 1)) == "4 FREE" and party.pack_into(m, ItemStack.of(load("res://data/items/stale_bread.tres"), 1)) == 1)
+	check("monk: Take all passes him by: %s" % report, m.backpack.count(null) == 8 and not "Tam" in report and pile.all(func(s): return s.count == 0))
+	check("monk: ...but one thing can be sent to him", party.pack_room_text(m, ItemStack.of(load("res://data/items/key.tres"), 1)) == "8 FREE" and party.pack_into(m, ItemStack.of(load("res://data/items/stale_bread.tres"), 1)) == 1)
 	var stored: Dictionary = party.save_state()
 	party.load_state(JSON.parse_string(JSON.stringify(stored)))
-	check("monk: saved and loaded with his 4 slots, the others with 12", m.backpack.size() == 4 and m.backpack.count(null) == 3 and others.all(func(o): return o.backpack.size() == 12))
+	check("monk: saved and loaded with his 8 slots, the others with 24", m.backpack.size() == 8 and m.backpack.count(null) == 7 and others.all(func(o): return o.backpack.size() == 24))
 	m.backpack.fill(null)
 	var screen: Node = get_first_node_in_group("inventory")
 	screen.show_screen(m.slot, true)
-	check("monk: the inventory shows 4 pack slots and a fist in his hands", screen.backpack_slots.filter(func(s): return s.modulate.a > 0.0).size() == 4 and screen.hand_slots[0].icon.texture.resource_path.ends_with("slot_fist.png") and screen.armour_slot.icon.texture == null)
+	check("monk: the inventory shows 8 pack slots and a fist in his hands", screen.backpack_slots.filter(func(s): return s.modulate.a > 0.0).size() == 8 and screen.hand_slots[0].icon.texture.resource_path.ends_with("slot_fist.png") and screen.armour_slot.icon.texture == null)
 	screen.show_screen(others[0].slot, true)
-	check("monk: ...and 12 for the next hero", screen.backpack_slots.filter(func(s): return s.modulate.a > 0.0).size() == 12)
+	check("monk: ...and 24 for the next hero", screen.backpack_slots.filter(func(s): return s.modulate.a > 0.0).size() == 24)
 	screen.hide_screen()
 
 	# Dodge and counter. (The blow is taken straight from the monster; his answer comes at the end of the frame.)
@@ -5607,7 +5608,7 @@ func _check_monk() -> void:
 		party.hp_changed.emit(o.slot)
 	party.fight._end()
 	_rest_everyone()
-	check("monk: (the Fighter is back)", m.class_id() == "fighter" and m.level == 1 and m.backpack.size() == 12)
+	check("monk: (the Fighter is back)", m.class_id() == "fighter" and m.level == 1 and m.backpack.size() == 24)
 	CombatRules.rng().state = dice_state
 
 
@@ -6373,6 +6374,87 @@ func _check_head() -> void:
 	# From the floor: to whoever it helps.
 	var floor_cap: RefCounted = ItemStack.of(cap, 1)
 	check("head: Shift+click on a cap on the floor puts it on a bare head", party.equip_best(floor_cap) != "" and party.members.filter(func(o): return o.head != null and o.head.def == cap).size() == 1)
+	party.load_state(before)
+	_rest_everyone()
+
+
+## The rest of the body (Party.body_gear): legs, boots, gloves, cloak, neck and two rings; and the paper doll that shows them.
+func _check_worn() -> void:
+	_rest_everyone()
+	dungeon.clear_monsters()
+	var before: Dictionary = party.save_state()
+	var screen = get_first_node_in_group("inventory")
+	var cursor = get_first_node_in_group("cursor")
+	var m = party.member(0)
+	m.def = load("res://data/party/fighter.tres")
+	for place in m.worn:
+		m.worn[place] = null
+	var item := func(n: String) -> RefCounted: return ItemStack.of(load("res://data/items/%s.tres" % n), 1)
+	var bare: int = party.stats(m).defence
+	var names := {"legs": "leather_leggings", "boots": "leather_boots", "gloves": "leather_gloves", "cloak": "travel_cloak", "neck": "tooth_necklace"}
+	for place in names:
+		cursor.hold(item.call(names[place]))
+		party.equip_from_cursor(0, cursor)
+	check("worn: Shift+click puts each thing where it goes", names.keys().all(func(k): return m.worn[k] != null and m.worn[k].def == item.call(names[k]).def) and not cursor.is_holding())
+	check("worn: only the leggings are armour (+1)", party.stats(m).defence == bare + 1)
+	var rings := [item.call("iron_ring"), item.call("iron_ring"), item.call("iron_ring")]
+	for r in rings:
+		cursor.hold(r)
+		party.equip_from_cursor(0, cursor)
+	check("worn: a ring on each finger, the third takes the first's place", m.worn.ring_0 == rings[2] and m.worn.ring_1 == rings[1] and cursor.held == rings[0])
+	cursor.release()
+	check("worn: two of the same ring count once (5% dodge)", is_equal_approx(party.perk_value(m, "dodge"), 0.05))
+	check("worn: gloves aim, the necklace feeds", party.perk_value(m, "ranged_hit") == 5.0 and is_equal_approx(party.perk_value(m, "food_faster"), 0.25))
+	m.hp = 20
+	check("cloak: fire, acid and gas hurt half as much, a blow does not", party.hurt(m, 6, "fire") == 3 and party.hurt(m, 1, "gas") == 1 and party.hurt(m, 3, "acid") == 2 and party.hurt(m, 4, "monster") == 4)
+	party.webbed_left = 0.0
+	party.web_party(null, 4.0)
+	check("boots: a web holds the party half as long", is_equal_approx(party.webbed_left, 2.0))
+	party.webbed_left = 0.0
+	get_first_node_in_group("web_overlay").show_web(0.0)
+
+	# The screen.
+	screen.show_screen(0, true)
+	await process_frame
+	await process_frame
+	check("doll: a slot for everything, 24 in the pack", screen.worn_slots.size() == 7 and screen.backpack_slots.size() == 24 and range(7).all(func(i): return screen.worn_slots[i].get_item() == m.worn.values()[i]))
+	check("doll: each slot takes its own kind", screen.worn_slots[0].refusal(item.call("leather_boots")) != "" and screen.worn_slots[1].refusal(item.call("leather_boots")) == "" and screen.worn_slots[6].refusal(rings[0]) == ""
+			and screen.armour_slot.refusal(item.call("travel_cloak")) != "")
+	check("doll: the Fighter stands there full length", screen.figure.texture.resource_path.ends_with("figures/fighter.png"))
+	var doll: Rect2 = screen.window.get_global_rect()
+	var all: Array = screen.worn_slots + screen.hand_slots + screen.quick_slots + [screen.armour_slot, screen.head_slot, screen.floor_slot, screen.figure]
+	check("doll: nothing overlaps, all inside the window (%s)" % doll, all.all(func(a): return doll.encloses(a.get_global_rect()) and all.all(func(b): return a == b or not a.get_global_rect().intersects(b.get_global_rect()))))
+	check("doll: the window is on the screen, clear of both sheets", Rect2(0, 0, 640, 360).encloses(doll) and not doll.intersects(screen.sheet.get_global_rect()) and not doll.intersects(screen.details.get_global_rect()))
+	screen.worn_slots[1]._click_slot()
+	check("doll: a click takes the boots off", m.worn.boots == null and cursor.held != null and cursor.held.def == item.call("leather_boots").def)
+
+	# The floor in front.
+	var front: Vector2i = player.cell + player.DIRS[player.facing]
+	if screen.can_drop_on_floor():
+		var lay: Array = dungeon.items[front].pile.duplicate() if dungeon.item_at(front) != null else []
+		screen.floor_slot._click_floor()
+		check("floor: a click puts the boots down in front", not cursor.is_holding() and dungeon.item_at(front).def == item.call("leather_boots").def and screen.floor_slot.get_item() == dungeon.item_at(front))
+		screen.floor_slot._click_floor()
+		check("floor: ...and another picks them up", cursor.is_holding() and cursor.held.def == item.call("leather_boots").def and (dungeon.items[front].pile.size() if dungeon.item_at(front) != null else 0) == lay.size())
+	else:
+		check("floor: nothing to reach for here", screen.floor_item() == null)
+	cursor.release()
+	screen.hide_screen()
+
+	# Saved; an older save has nothing there; a damaged one is refused.
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(party.save_state()))
+	for place in m.worn:
+		m.worn[place] = null
+	party.load_state(saved)
+	check("worn: saved and loaded", party.member(0).worn.cloak != null and party.member(0).worn.ring_1 != null and party.member(0).worn.boots == null)
+	saved.heroes[0].worn.cloak = 7
+	check("worn: a damaged save is refused", party.validate_state(saved, party.members.size()) != "")
+	for h in saved.heroes:
+		h.erase("worn")
+		h.backpack.resize(12)
+	check("worn: an older save still loads", party.validate_state(saved, party.members.size()) == "")
+	party.load_state(saved)
+	check("worn: ... with nothing on and a bigger pack", party.member(0).worn.values().all(func(s): return s == null) and party.member(0).backpack.size() == 24)
 	party.load_state(before)
 	_rest_everyone()
 

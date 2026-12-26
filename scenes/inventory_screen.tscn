@@ -43,63 +43,67 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_window")
 
 [node name="Box" type="VBoxContainer" parent="Center/Window"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 5
 
 [node name="Header" type="HBoxContainer" parent="Center/Window/Box"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 6
 
-[node name="NameLabel" type="Label" parent="Center/Window/Box/Header"]
+[node name="Who" type="VBoxContainer" parent="Center/Window/Box/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 2
+
+[node name="NameLabel" type="Label" parent="Center/Window/Box/Header/Who"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
 theme_override_font_sizes/font_size = 16
 text = "Fighter"
 
-[node name="HpLabel" type="Label" parent="Center/Window/Box/Header"]
+[node name="HpLabel" type="Label" parent="Center/Window/Box/Header/Who"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 8
 text = "30/30 HP"
 
-[node name="CloseButton" type="Button" parent="Center/Window/Box/Header"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 8
-text = "Close"
-
-[node name="Strip" type="HBoxContainer" parent="Center/Window/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="HandsLabel" type="Label" parent="Center/Window/Box"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 8
-text = "Hands / Armour / Head / Quick slots"
-
-[node name="Hands" type="HBoxContainer" parent="Center/Window/Box"]
+[node name="Strip" type="HBoxContainer" parent="Center/Window/Box/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 2
 
-[node name="BackpackLabel" type="Label" parent="Center/Window/Box"]
+[node name="CloseButton" type="Button" parent="Center/Window/Box/Header"]
+unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 0
 theme_override_font_sizes/font_size = 8
-text = "Backpack"
+text = "X"
+
+[node name="Doll" type="Control" parent="Center/Window/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(286, 142)
+layout_mode = 2
+mouse_filter = 2
 
 [node name="Backpack" type="GridContainer" parent="Center/Window/Box"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/h_separation = 4
-theme_override_constants/v_separation = 4
-columns = 6
+theme_override_constants/h_separation = 2
+theme_override_constants/v_separation = 2
+columns = 8
 
-[node name="StatusLabel" type="Label" parent="Center/Window/Box"]
+[node name="Foot" type="HBoxContainer" parent="Center/Window/Box"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 0)
+custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="StatusLabel" type="Label" parent="Center/Window/Box/Foot"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.85, 0.51, 0.26, 1)
+theme_override_constants/line_spacing = 1
 theme_override_font_sizes/font_size = 8
 autowrap_mode = 3

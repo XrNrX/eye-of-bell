@@ -590,3 +590,9 @@ A giant pit slug with a horned dinosaur skull for a head, made on request; in th
 `create_image_pixflux`, 1 generation each, pieces in `tools/art/pieces/skull_arch/`; `tools/art/gen_skull_gifts.py` puts them on the palette and writes the icon, floor and hand pictures in `art/items/`. The jewels' hand icons are the middle of the big ones.
 - `blood_stone.png` seed 7571, `ember_stone.png` seed 7572, `pale_stone.png` seed 7573, `skull_lamp.png` seed 7574 (48x48), `skull_lamp_32.png` seed 7575 (32x32).
 - `art/sprites/arch_skull_cracked.png` is the arch's skull with cracks drawn on by the same script. The blast is the Fireball's; the rattle, hiss and click are borrowed sounds (`skull_drop`, `sizzle`, `unlock`).
+
+## The paper doll and the first worn gear (26 Dec 2026, 19 generations)
+
+Pieces in `tools/art/pieces/figures/` and `pieces/worn/`; `tools/art/gen_worn.py` puts them on the palette and writes `art/figures/`, the item pictures and the empty slots' silhouettes (`art/ui/slot_*.png`, drawn from the items).
+- `figures/fighter.png`: `create_image_pro_from_style`, 256x256, 10 generations, seed 7602, the style picture the Fighter's own portrait centred on 256, job 5a789973-09d0-4cf2-bff5-2a78d3d943d9. (A `create_image_pixflux` try, seed 7601, looked modern: not used.)
+- `create_image_pixflux`, 48x48, 1 generation each: `leather_leggings.png` seed 7621, `leather_boots.png` 7612, `leather_gloves.png` 7613, `travel_cloak.png` 7614, `tooth_necklace.png` 7622, `iron_ring.png` 7616. Not used: seeds 7611 (leggings that were boots) and 7615 (an amulet with a face).

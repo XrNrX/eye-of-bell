@@ -28,18 +28,22 @@ const LegendaryMark := preload("res://scripts/legendary_mark.gd")
 const ItemDef := preload("res://scripts/item_def.gd")
 const StackCount := preload("res://scripts/stack_count.gd")
 
-enum Kind { HAND, ARMOUR, BACKPACK, CHARACTER, QUICK, HEAD }
+## WORN is one of the other places on the body (`index` into WORN_PLACES). FLOOR is the top of what lies on the tile in front: a click
+## takes the whole stack, or puts down what is on the cursor.
+enum Kind { HAND, ARMOUR, BACKPACK, CHARACTER, QUICK, HEAD, WORN, FLOOR }
 
-const ITEM_SLOT := Vector2(48, 48)      # Holds a 48x48 item icon (24x24 logical, drawn at 2x) at its native size.
+const WORN_PLACES := ["legs", "boots", "gloves", "cloak", "neck", "ring_0", "ring_1"]
+const WORN_TIPS := {"legs": "Legs", "boots": "Feet: boots", "gloves": "Hands: gloves", "cloak": "Back: a cloak", "neck": "Neck: an amulet", "ring": "A ring"}
+
+const ITEM_SLOT := Vector2(34, 34)      # Holds an item's 32x32 hand icon at its native size, as the party panel does.
 const PORTRAIT_SLOT := Vector2(32, 32)  # A 64x64 portrait scaled to exactly half.
 const EMPTY_BG := Color(0.078, 0.075, 0.106, 0.6)  # Palette stone_900, translucent.
 const FILLED_BG := Color(0.122, 0.118, 0.157)        # Palette stone_800.
 const EDGE := Color(0.486, 0.267, 0.149)            # Palette rust_500: the same rusted iron as the window's lip.
 ## What an empty hand or armour slot shows, faintly: a sword and a chestplate (art/ui/slot_*.png, made by
-## gen_ui.slot_placeholder), so it is clear what goes where.
+## tools/art/gen_worn.py), so it is clear what goes where.
 const HAND_PLACEHOLDER := preload("res://art/ui/slot_hand.png")
-const ARMOUR_PLACEHOLDER := preload("res://art/ui/slot_armour.png")
-const HEAD_PLACEHOLDER := preload("res://art/ui/slot_head.png")
+const PLACEHOLDER := "res://art/ui/slot_%s.png"
 const FIST_PLACEHOLDER := preload("res://art/ui/slot_fist.png")  # A class that takes no weapons (the Monk).
 const PLACEHOLDER_TINT := Color(1, 1, 1, 0.3)
 
@@ -76,6 +80,11 @@ func setup(a_screen: Node, a_member_slot: int, a_kind: Kind, a_index: int = 0) -
 	_apply_kind()
 
 
+## Where on the body this slot is (Party.worn_at), or "".
+func place() -> String:
+	return {Kind.ARMOUR: "armour", Kind.HEAD: "head"}.get(kind, WORN_PLACES[index] if kind == Kind.WORN else "")
+
+
 ## Item slots show their icon at native size, centred; a portrait slot scales it.
 func _apply_kind() -> void:
 	custom_minimum_size = PORTRAIT_SLOT if kind == Kind.CHARACTER else ITEM_SLOT
@@ -89,8 +98,8 @@ func get_item() -> RefCounted:
 	var m = screen.party.member(member_slot)
 	match kind:
 		Kind.HAND: return m.hands[index]
-		Kind.ARMOUR: return m.armour
-		Kind.HEAD: return m.head
+		Kind.ARMOUR, Kind.HEAD, Kind.WORN: return screen.party.worn_at(m, place())
+		Kind.FLOOR: return screen.floor_item()
 		Kind.BACKPACK: return m.backpack[index] if index < m.backpack.size() else null  # (A light pack is shorter.)
 		Kind.QUICK: return m.quick[index]
 	return null
@@ -100,8 +109,7 @@ func set_item(stack: RefCounted) -> void:
 	var m = screen.party.member(member_slot)
 	match kind:
 		Kind.HAND: m.hands[index] = stack
-		Kind.ARMOUR: m.armour = stack
-		Kind.HEAD: m.head = stack
+		Kind.ARMOUR, Kind.HEAD, Kind.WORN: screen.party.wear_at(m, place(), stack)
 		Kind.BACKPACK: m.backpack[index] = stack
 		Kind.QUICK: screen.party.set_quick(member_slot, index, stack)  # Emits quick_changed: the party panel redraws.
 
@@ -114,6 +122,7 @@ func refusal(stack: RefCounted) -> String:
 		Kind.HAND: allowed = ItemDef.allowed_in_hand(stack.def.type)
 		Kind.ARMOUR: allowed = ItemDef.allowed_in_armour(stack.def.type)
 		Kind.HEAD: allowed = ItemDef.allowed_on_head(stack.def.type)
+		Kind.WORN: allowed = ItemDef.body_place(stack.def.type) == place().get_slice("_", 0)
 	if kind == Kind.QUICK and screen != null and screen.party != null:
 		var qm = screen.party.member(member_slot)
 		if qm != null and not qm.is_alive():
@@ -122,7 +131,7 @@ func refusal(stack: RefCounted) -> String:
 			return "The %s can't go in a quick slot." % stack.def.display_name
 	if not allowed:
 		return "The %s doesn't go there." % stack.def.display_name
-	if kind in [Kind.HAND, Kind.ARMOUR, Kind.HEAD] and screen != null and screen.party != null:
+	if kind in [Kind.HAND, Kind.ARMOUR, Kind.HEAD, Kind.WORN] and screen != null and screen.party != null:
 		var m = screen.party.member(member_slot)
 		if m != null and not screen.party.can_equip(m, stack.def):  # The same class rule as clicking a portrait (a FOCUS: casters only).
 			return screen.party.class_refusal(m, stack.def)
@@ -148,11 +157,11 @@ func refresh() -> void:
 		tooltip_text = m.name()
 	else:
 		var stack := get_item()
-		icon.texture = stack.def.shown_icon(stack.count) if stack else null
+		icon.texture = stack.def.hud_texture(stack.count) if stack else null
 		icon.modulate = Color.WHITE
 		icon.flip_h = false
-		if stack == null and kind in [Kind.HAND, Kind.ARMOUR, Kind.HEAD]:
-			icon.texture = {Kind.HAND: HAND_PLACEHOLDER, Kind.ARMOUR: ARMOUR_PLACEHOLDER, Kind.HEAD: HEAD_PLACEHOLDER}[kind]
+		if stack == null and kind in [Kind.HAND, Kind.ARMOUR, Kind.HEAD, Kind.WORN]:
+			icon.texture = HAND_PLACEHOLDER if kind == Kind.HAND else load(PLACEHOLDER % place().get_slice("_", 0))
 			var who = screen.party.member(member_slot)
 			if kind == Kind.HAND and who.def.no_weapons:
 				icon.texture = FIST_PLACEHOLDER
@@ -169,12 +178,17 @@ func refresh() -> void:
 			tooltip_text = "Wears no armour" if screen.party.member(member_slot).def.no_armour else "Armour"
 		elif stack == null and kind == Kind.HEAD:
 			tooltip_text = "Head: a hood, nothing harder" if screen.party.member(member_slot).def.no_armour else "Head: a helmet or a hood"
+		elif stack == null and kind == Kind.WORN:
+			tooltip_text = WORN_TIPS[place().get_slice("_", 0)]
+		elif stack == null and kind == Kind.FLOOR:
+			tooltip_text = "The floor in front: click with an item to put it down"
 		elif stack == null and kind == Kind.QUICK:
 			tooltip_text = "Quick slot (key %d): a potion, food, a scroll, a trap, a light or something to throw" % (member_slot * 2 + index + 1)
 		if stack:
-			tooltip_text = stack.label() + "
-Double-click: drop or combine"
-			if stack.count > 1:
+			tooltip_text = stack.label() + ("\nOn the floor in front. Click to pick up" if kind == Kind.FLOOR else "\nDouble-click: drop or combine")
+			if kind == Kind.FLOOR:
+				pass
+			elif stack.count > 1:
 				tooltip_text += "\nRight-click to take one"
 				if stack.def.type == ItemDef.Type.CONSUMABLE:
 					tooltip_text += "\nShift+right-click to use one"
@@ -200,13 +214,15 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		if kind == Kind.CHARACTER:
 			_click_portrait()
+		elif kind == Kind.FLOOR:
+			_click_floor()
 		elif event.double_click and _open_menu():
 			return
 		else:
 			_click_slot()
 	elif event.button_index == MOUSE_BUTTON_RIGHT:
 		accept_event()
-		if kind != Kind.CHARACTER:
+		if not kind in [Kind.CHARACTER, Kind.FLOOR]:
 			_right_click(event.shift_pressed)
 
 
@@ -267,6 +283,17 @@ func _open_menu() -> bool:
 		return false
 	screen.open_item_menu(self)
 	return true
+
+
+## The floor: take the top stack, or put down what is held (it joins a matching one, or goes on top).
+func _click_floor() -> void:
+	if screen.cursor.is_holding():
+		screen.discard_held()
+		return
+	var taken: RefCounted = screen.take_from_floor()
+	if taken != null:
+		get_tree().call_group("audio", "play", "pickup")
+		screen.say("")
 
 
 ## Pick up (the whole stack), put down, merge into a matching stack, or swap.

@@ -34,6 +34,18 @@ See the "Critical hits and fails" and "Hits from behind and the sides" sections.
 
 - **Shields** are held in a hand: the Buckler +1 (Thief, Ranger, Bard), the Shield +2 (Fighter, Paladin) and the Tower Shield +3 (the same two; everything they do takes 10% longer, on top of any plate).
 - **Where the gear lies** (gear plan step 6). Floor 1 and the Demo Level have the shared arms, armour and helmets lying in the open; Plate Armour and the Great Axe are on the Demo Level only. Some tiles depend on the party (`"suits"` on a level's `ITEMS` entry, `Party.suited_gear`), so nobody finds a big weapon no one can lift. Each level also keeps **one class item for each of the four heroes**: on floor 1 behind the cracked wall (front), the thick corrupted wall (healer), the locked closet (sneak) and the back of the cave (caster); on the Demo Level in the four locked vault rooms.
+- **Worn gear.** Besides armour and head a hero has legs, feet, gloves, cloak, neck and two rings. **Only leggings are armour** (a point of defence is 5% off every monster's hit chance); the rest give one small thing each. A ring goes on the first bare finger, else in the first ring's place; two of the same ring count once. The classes that refuse armour (Monk, Mage, Necromancer) may wear all but the leggings; a Druid's shape puts nothing on. The first six, in the test room only:
+
+  | Item | Place | Gives |
+  |---|---|---|
+  | Leather Leggings | legs | +1 defence (not Monk, Mage, Necromancer) |
+  | Leather Boots | feet | a web holds the party half as long (best of the living, never added up) |
+  | Leather Gloves | hands | +5% to hit with throws and shots |
+  | Travel Cloak | back | fire, acid and gas hurt half as much, at least 1 (never more than 75% off) |
+  | Tooth Necklace | neck | food works a quarter faster |
+  | Iron Ring | ring | one blow in twenty misses |
+
+- **The backpack** holds 24 things; the Monk's 8.
 - **The head** (its own slot): Leather Cap +1 (whoever may wear leather), Iron Helm +2 (Fighter, Barbarian, Paladin) and the Hood, +0, for anyone, the Monk too: fighting in the dark costs its wearer 5 points of aim, not 10 (`dark_aim`).
 - Shift-click on armour on the floor leaves alone anyone who wears a class item (Bearskin, Shadow Cloak) or Warded Robes.
 - **Only a caster holds a spellbook or holy symbol.** A FOCUS goes in a hand only if its `magic` matches the hero's `CharacterDef.magic` (the spellbook the Mage, the holy symbol the Cleric; `Party.can_equip`). The Fighter and the Thief can carry one in a backpack but not hold it: "Brannoc can't make use of the spellbook." The inventory hands, the party panel's hands and the loot pop-up ("can't use") all follow it.
@@ -214,7 +226,7 @@ When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does
 - **Bare hands only** (`no_weapons`, `no_armour`): no weapon, shield, armour or robes. He may hold a torch or candle. His fists rise with his level: 2-7 at level 1, 3-9 at 5, 7-17 at 20. Fists draw no blood.
 - **Dodge:** 15% of the blows that would have landed on him miss ("Tam sways aside."). **Never while tentacles hold the party.**
 - **Counter** (`CharacterDef.counters`): from the front row, when the monster whose blow he dodged stands on the tile in front, he strikes back at once: his fists' damage, a normal hit roll, crits as usual. It costs none of his wait and is never fumbled. Not from the middle row, not at a caster or a halberdier two tiles off, not at what is behind or beside him.
-- **A light pack** (`CharacterDef.pack_size` 4): four backpack slots, not twelve. Take all passes him by, and keys and stowed things go to him only when nobody else has room. The loot pop-up lists him as "LIGHT PACK": one thing can still be sent to him.
+- **A light pack** (`CharacterDef.pack_size` 8): eight backpack slots, not twenty-four. Take all passes him by, and keys and stowed things go to him only when nobody else has room. The loot pop-up lists him as "LIGHT PACK": one thing can still be sent to him.
 
 | Level | Perk | Rule |
 |---|---|---|
