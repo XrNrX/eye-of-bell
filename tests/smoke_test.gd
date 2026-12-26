@@ -2162,14 +2162,14 @@ func _check_azure_brand() -> void:
 	var cleric = party.members.filter(func(m): return m.class_id() == "cleric")[0]
 	var mage = party.members.filter(func(m): return m.class_id() == "mage")[0]
 	var behaviour = party.behaviour_of(def)
-	check("azure brand: a legendary long sword (+2 attack, 5-11, never slips) with its text, for a fighter or a thief only",
-			def.legendary and behaviour != null and def.type == ItemDef.Type.WEAPON and def.attack_bonus == 2 and def.damage_min == 5 and def.damage_max == 11 and def.never_slips
+	check("azure brand: a legendary long sword (4-9 a fifth stronger: 5-11, never slips) with its text, for a fighter or a thief only",
+			def.legendary and behaviour != null and def.type == ItemDef.Type.WEAPON and def.attack_bonus == 1 and load("res://scripts/quality.gd").scale(def.damage_min, def.damage_max, def) == Vector2i(5, 11) and def.never_slips
 			and def.legend_text().contains("Power:") and def.legend_text().contains("Price:") and party.can_equip(fighter, def) and party.can_equip(thief, def)
 			and not party.can_equip(cleric, def) and not party.can_equip(mage, def))
 	check("azure brand: its art is there, in steel greys only: no blue (that glow is a run-time tint) and never curse green",
 			def.icon != null and def.hud_icon != null and def.floor_icon != null and _azure_colours_ok(def.icon) and _azure_colours_ok(def.hud_icon))
 
-	# The flame on a landed blow: 2-5 more, fire, a recoil for fire-fearers; a miss is untouched.
+	# The flame on a landed blow: a tenth more, at least 1, fire, a recoil for fire-fearers; a miss is untouched.
 	var lo := 99
 	var hi := 0
 	var fire_flag := true
@@ -2177,14 +2177,14 @@ func _check_azure_brand() -> void:
 	fighter.hands = [ItemStack.of(def, 1), null]
 	var tgt: Node = _monster("slime", AHEAD_1, 40)
 	for i in 200:
-		var r := {"hit": true, "damage": 5}
+		var r := {"hit": true, "damage": 5 if i % 2 == 0 else 20}
 		party._item_hit(fighter, def, 0, tgt, r)
 		lo = mini(lo, r.damage)
 		hi = maxi(hi, r.damage)
 		fire_flag = fire_flag and r.get("fire", false)
 		recoil_flag = recoil_flag and r.get("recoil", false)
 	dungeon.clear_monsters()
-	check("azure brand: a landed blow burns for 2 to 5 more (damage 7 to 10 from a 5), counts as fire and asks for the recoil (%d to %d)" % [lo, hi], lo == 7 and hi == 10 and fire_flag and recoil_flag)
+	check("azure brand: a landed blow burns for a tenth more, at least 1 (6 from a 5, 22 from a 20), counts as fire and asks for the recoil (%d to %d)" % [lo, hi], lo == 6 and hi == 22 and fire_flag and recoil_flag)
 	var miss := {"hit": false, "damage": 0}
 	var slime0: Node = _monster("slime", AHEAD_1, 40)
 	party._item_hit(fighter, def, 0, slime0, miss)
@@ -2212,8 +2212,8 @@ func _check_azure_brand() -> void:
 		fighter.cooldown_left = 0.0
 		party.act(fighter.slot, 0)
 		hit = slime.hp < 40
-	check("azure brand: a real swing does at least 7 (5 plus the flame) and the slime recoils from the flame (%d swings)" % tries,
-			hit and 40 - slime.hp >= 7 and slime.attack_cooldown >= LightConfig.get_config().recoil_delay)
+	check("azure brand: a real swing does at least 6 (5 plus the flame) and the slime recoils from the flame (%d swings)" % tries,
+			hit and 40 - slime.hp >= 6 and slime.attack_cooldown >= LightConfig.get_config().recoil_delay)
 	# A doused monster hit by the blade takes the fire bonus and burns.
 	hit = false
 	tries = 0
@@ -2228,7 +2228,7 @@ func _check_azure_brand() -> void:
 		fighter.cooldown_left = 0.0
 		party.act(fighter.slot, 0)
 		hit = doused.hp < 99
-	check("azure brand: a doused monster struck by it takes the +6 and catches light (%d swings)" % tries, hit and doused.has_status("burning") and not doused.has_status("doused") and 99 - doused.hp >= 13)
+	check("azure brand: a doused monster struck by it takes the +6 and catches light (%d swings)" % tries, hit and doused.has_status("burning") and not doused.has_status("doused") and 99 - doused.hp >= 12)
 	dungeon.clear_monsters()
 
 	# The price: a kill singes the wielder for 1, and never takes them to 0.
