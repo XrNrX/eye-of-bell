@@ -443,6 +443,7 @@ Called quality because monsters already have tiers. It belongs to the one item, 
 - **Drawbacks**, always in the tooltip; a cursed thing can be put down at any time. Baleful: -2 defence while it is in the hand. Grasping: a kill costs the holder a twentieth of full HP, never the last point. Stifling: healing on the holder is a quarter less, except a rest and being raised.
 - **Casters and the Monk.** A spellbook's quality counts for Magic Missile, Fireball and Chain Lightning, a holy symbol's for Heal; an enchanted one is Thrifty (one cast in five costs no mana). The **Charm** is held by the Monk (fists and counters), the Druid (poultices, and the bear's and wolf's blows: the one held thing that counts in a shape) and the Necromancer (Life Drain and his minions' blows). It is only ever Fine or better, and Keen when enchanted. A hand that holds one still strikes.
 - Darts, arrows and stones have no quality.
+- **Where.** Floor 1, by hand: 3 Rusted, 3 Plain, 2 Fine, 1 Enchanted (a Burning Flail), none cursed; and in the north-east room one Fine book, symbol or charm, for the caster or Monk whose own is poorest (nothing if the party has none). Starting gear is Plain. Later floors (not built): Rusted / Plain / Fine / Enchanted 20/40/30/10 on floor 2, 10/35/35/20 on 3, 5/25/40/30 on 4, 0/15/45/40 on 5; cursed 1 in 10, 7, 5 and 5. The Demo Level is all Plain.
 - The equip arrows (Shift with the item on the cursor) count quality, scores and level, in halves, and judge a bow by its shot.
 
 ## Pressure plates

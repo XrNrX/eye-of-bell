@@ -5367,6 +5367,16 @@ func _check_quality() -> void:
 	m.def = load("res://data/party/fighter.tres")
 	hold.call(null)
 
+	# What lies on floor 1.
+	var level: Dictionary = load("res://levels/floor_1.gd").get_script_constant_map()
+	var count := {"rusted": 0, "": 0, "fine": 0, "enchanted": 0}
+	var cursed := 0
+	for e in level.ITEMS:
+		var d: Resource = Q.from_data(e)
+		if d.type == Q.WEAPON and d.max_stack <= 1:
+			count[d.quality] += 1
+		cursed += 1 if d.curse != "" else 0
+	check("quality: floor 1 has 3 Rusted, 3 Plain, 2 Fine, 1 Enchanted and nothing cursed %s" % count, count == {"rusted": 3, "": 3, "fine": 2, "enchanted": 1} and cursed == 0)
 	mage.hands = [ItemStack.of(load("res://data/items/spellbook.tres"), 1), null]
 	check("quality: the class item is for the caster or Monk with the poorest one", party.suited_item() in [load("res://data/items/spellbook.tres"), load("res://data/items/holy_symbol.tres")])
 	mage.hands[0] = ItemStack.of(item.call("spellbook", "fine"), 1)

@@ -180,16 +180,20 @@ const LEVERS := [
 
 # Items lying on the floor at the start: the cell and an ItemDef resource (see
 # scripts/item_def.gd). dungeon_builder.gd owns their sprites and run-time state
-# (picked up / dropped); this is just the starting layout. Optional "count": a stack.
+# (picked up / dropped); this is just the starting layout. Optional "count": a stack. A weapon, book, symbol or charm may have a
+# "quality" ("rusted", "fine", "enchanted"; none is Plain), an "effect" (enchanted: "burning", "keen", "chilling", "thirsty"; a book or
+# symbol "thrifty"; a charm "keen") and a "curse" ("baleful", "grasping", "stifling"): scripts/quality.gd. "suits": true swaps the "def" for
+# the book, symbol or charm this party has most use for, or leaves nothing (Party.suited_item).
+# This floor's nine weapons: three Rusted, three Plain, two Fine, one Enchanted, none cursed; and one Fine thing for a caster or the Monk.
 const ITEMS := [
-	{"cell": Vector2i(6, 10), "def": "res://data/items/short_sword.tres"},  # In front of the start.
+	{"cell": Vector2i(6, 10), "def": "res://data/items/short_sword.tres", "quality": "rusted"},  # In front of the start.
 	{"cell": Vector2i(6, 11), "def": "res://data/items/leather_armour.tres"},
 	{"cell": Vector2i(6, 8), "def": "res://data/items/healing_potion.tres"},
 	{"cell": Vector2i(11, 13), "def": "res://data/items/hearth_coal.tres"},  # The level's one Hearth Coal (a trip to the safe campfire zone), in the long corridor south of room 5.
 	{"cell": Vector2i(4, 7), "def": "res://data/items/darts.tres", "count": 4},
 	{"cell": Vector2i(10, 10), "def": "res://data/items/key.tres"},  # Room 5: key one (opens the way to the stairs).
 	{"cell": Vector2i(9, 11), "def": "res://data/items/threadbare_robes.tres"},  # Room 5: the Mage's armour (Leather Armour is not for him): dull wool robes, +1 defence, casters only.
-	{"cell": Vector2i(8, 11), "def": "res://data/items/dagger.tres"},
+	{"cell": Vector2i(8, 11), "def": "res://data/items/dagger.tres", "quality": "rusted"},
 	{"cell": Vector2i(12, 11), "def": "res://data/items/mace.tres"},  # Room 3.
 	{"cell": Vector2i(14, 7), "def": "res://data/items/scroll.tres"},
 	{"cell": Vector2i(12, 7), "def": "res://data/items/darts.tres", "count": 3},
@@ -203,21 +207,22 @@ const ITEMS := [
 	{"cell": Vector2i(13, 19), "def": "res://data/items/key.tres"},  # Room 4: key three (opens the locked closet).
 	{"cell": Vector2i(14, 17), "def": "res://data/items/healing_potion.tres"},
 	{"cell": Vector2i(16, 21), "def": "res://data/items/darts.tres", "count": 5},  # Room 6.
-	{"cell": Vector2i(17, 21), "def": "res://data/items/dagger.tres"},
-	{"cell": Vector2i(9, 16), "def": "res://data/items/slingshot.tres"},  # The cave: a ranged weapon that spends stones...
+	{"cell": Vector2i(17, 21), "def": "res://data/items/dagger.tres", "quality": "fine"},
+	{"cell": Vector2i(9, 16), "def": "res://data/items/slingshot.tres", "quality": "rusted"},  # The cave: a ranged weapon that spends stones...
 	{"cell": Vector2i(10, 16), "def": "res://data/items/stone.tres", "count": 10},
 	{"cell": Vector2i(6, 7), "def": "res://data/items/stone.tres", "count": 6},  # ...and more stones near the start and in room 3.
 	{"cell": Vector2i(14, 9), "def": "res://data/items/stone.tres", "count": 8},
-	{"cell": Vector2i(19, 9), "def": "res://data/items/bow.tres"},  # Room 2: a better launcher than the slingshot, with its arrows.
+	{"cell": Vector2i(19, 9), "def": "res://data/items/bow.tres", "quality": "fine"},  # Room 2: a better launcher than the slingshot, with its arrows.
 	{"cell": Vector2i(19, 9), "def": "res://data/items/quiver.tres"},  # Room 2: a quiver beside the bow (empty: fill it with the arrows next to it).
 	{"cell": Vector2i(18, 9), "def": "res://data/items/arrow.tres", "count": 8},
 	{"cell": Vector2i(13, 7), "def": "res://data/items/arrow.tres", "count": 6},  # Room 3.
 	{"cell": Vector2i(18, 19), "def": "res://data/items/arrow.tres", "count": 6},  # The corridor to the far stairs.
-	{"cell": Vector2i(15, 19), "def": "res://data/items/flail.tres"},  # The passage into room 6: a wild, heavy weapon.
+	{"cell": Vector2i(15, 19), "def": "res://data/items/flail.tres", "quality": "enchanted", "effect": "burning"},  # The passage into room 6: a wild, heavy weapon.
 	{"cell": Vector2i(7, 17), "def": "res://data/items/scroll.tres"},  # The cave.
 	{"cell": Vector2i(7, 18), "def": "res://data/items/healing_potion.tres"},
 	{"cell": Vector2i(8, 15), "def": "res://data/items/leather_armour.tres"},
 	{"cell": Vector2i(20, 19), "def": "res://data/items/healing_potion.tres"},  # The corridor to the far stairs.
+	{"cell": Vector2i(20, 5), "def": "res://data/items/charm.tres", "quality": "fine", "suits": true},  # The north-east room: for the Monk or a caster.
 	{"cell": Vector2i(15, 9), "def": "res://data/items/long_sword.tres"},  # Room 3: a better sword than the short one, with the mace and hammer.
 	{"cell": Vector2i(13, 10), "def": "res://data/items/shield.tres"},  # Room 3, among the weapons: a spare shield (Fighter only).
 	{"cell": Vector2i(14, 10), "def": "res://data/items/scroll_holy_light.tres"},  # Room 3, by the zombie: a Scroll of Holy Light (keeps the undead back for 50 s).
