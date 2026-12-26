@@ -43,15 +43,22 @@ def silhouette(im):
     return out
 
 
-def snap(im):
-    """Each pixel to the nearest palette colour, greens left out (the curse's)."""
-    allowed = [PAL[n] for n in PAL.names if not n.startswith(("curse", "moss", "slime", "bruise"))]
+def snap(im, purple=False, lift=False, steel=False):
+    """Each pixel to the nearest palette colour, greens left out (the curse's), and purple but for the Thief's hood. `lift` brightens the
+    darkest parts below the head (the Necromancer's coat was lost against the window)."""
+    allowed = [PAL[n] for n in PAL.names if not n.startswith(("curse", "moss", "slime") if purple else ("curse", "moss", "slime", "bruise"))]
     seen = {}
     out = Image.new("RGBA", im.size)
     for y in range(im.height):
         for x in range(im.width):
             r, g, b, a = im.getpixel((x, y))
             if a < 128:
+                continue
+            if lift and y > 44 and max(r, g, b) < 90:
+                r, g, b = (min(255, int(v * 1.35) + 9) for v in (r, g, b))
+            elif steel and min(r, g, b) > 130 and max(r, g, b) - min(r, g, b) < 30:  # White cloth and bright steel: by brightness only, or the bone colours make yellow streaks of them.
+                r = g = b = (r + g + b) // 3
+                out.putpixel((x, y), (*PAL["stone_300" if r < 155 else "stone_100"], 255))
                 continue
             if (r, g, b) not in seen:
                 seen[(r, g, b)] = min(allowed, key=lambda c: 2 * (c[0] - r) ** 2 + 4 * (c[1] - g) ** 2 + 3 * (c[2] - b) ** 2)
@@ -72,7 +79,7 @@ def build():
         im = Image.open(piece).convert("RGBA")
         im = im.crop(im.getchannel("A").point(lambda a: 255 if a >= 128 else 0).getbbox())
         assert im.width <= FIGURE[0] and im.height <= FIGURE[1], (piece.name, im.size)
-        written.append(save_png(snap(im), f"figures/{piece.stem}.png"))
+        written.append(save_png(snap(im, piece.stem == "thief", piece.stem == "necromancer", piece.stem in ("paladin", "spellsword")), f"figures/{piece.stem}.png"))
     return written
 
 

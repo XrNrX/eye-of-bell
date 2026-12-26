@@ -6421,6 +6421,9 @@ func _check_worn() -> void:
 	check("doll: each slot takes its own kind", screen.worn_slots[0].refusal(item.call("leather_boots")) != "" and screen.worn_slots[1].refusal(item.call("leather_boots")) == "" and screen.worn_slots[6].refusal(rings[0]) == ""
 			and screen.armour_slot.refusal(item.call("travel_cloak")) != "")
 	check("doll: the Fighter stands there full length", screen.figure.texture.resource_path.ends_with("figures/fighter.png"))
+	check("doll: every class has a figure that fits (at most 200x280)", load("res://data/classes.tres").classes.all(func(c):
+		var path := "res://art/figures/%s.png" % c.class_id
+		return ResourceLoader.exists(path) and load(path).get_width() <= 200 and load(path).get_height() <= 280))
 	var doll: Rect2 = screen.window.get_global_rect()
 	var all: Array = screen.worn_slots + screen.hand_slots + screen.quick_slots + [screen.armour_slot, screen.head_slot, screen.floor_slot, screen.figure]
 	check("doll: nothing overlaps, all inside the window (%s)" % doll, all.all(func(a): return doll.encloses(a.get_global_rect()) and all.all(func(b): return a == b or not a.get_global_rect().intersects(b.get_global_rect()))))
