@@ -27,6 +27,10 @@ const ItemDef := preload("res://scripts/item_def.gd")
 const ItemStack := preload("res://scripts/item_stack.gd")
 const Quality := preload("res://scripts/quality.gd")
 const CLASS_ITEMS := ["res://data/items/spellbook.tres", "res://data/items/holy_symbol.tres", "res://data/items/charm.tres"]  # What a caster or a Monk holds instead of a weapon (suited_item).
+const CLASS_GEAR := {  # Each class's own item (suited_gear): the reward a level keeps for whoever is in the party.
+	"fighter": "captains_shield", "barbarian": "bearskin", "monk": "hand_wraps", "cleric": "blessed_censer", "druid": "antler_staff", "paladin": "oathblade",
+	"thief": "shadow_cloak", "ranger": "long_bow", "bard": "magic_lute", "mage": "wizards_staff", "necromancer": "bone_sceptre", "spellsword": "runed_blade",
+}
 const Levelling := preload("res://scripts/levelling.gd")
 const HeroStats := preload("res://scripts/hero_stats.gd")
 const SpellDef := preload("res://scripts/spell_def.gd")
@@ -2272,6 +2276,23 @@ func _quality_bites(m: Member, weapon: Resource, target: Node, result: Dictionar
 		_grasp(m)
 
 
+## What a level's "suits" entry becomes for this party, or null for nothing: a role's name ("front", "healer", "sneak", "caster") is the
+## class item of the hero in that role, a list of item names is the first of them that anybody here can use, true is suited_item().
+func suited_gear(suits) -> Resource:
+	if suits is String:
+		for m in members:
+			if m.def.role == suits:
+				return load("res://data/items/%s.tres" % CLASS_GEAR[m.class_id()])
+		return null
+	if suits is Array:
+		for name in suits:
+			var def: Resource = load("res://data/items/%s.tres" % name)
+			if members.any(func(m): return can_equip(m, def)):
+				return def
+		return null
+	return suited_item()
+
+
 ## A book, symbol or charm for this party (a level's "suits" entry): for the caster or Monk whose own is the poorest, the first in line
 ## if several are. Null if nobody here uses one.
 func suited_item() -> Resource:
@@ -2320,7 +2341,13 @@ func grip_refusal(m: Member, hand: int, def: Resource) -> String:
 
 ## What heavy armour does to this hero's waits: 1.0, or more in mail or plate (ItemDef.wait_more). A Druid's shape wears nothing.
 func burden(m: Member) -> float:
-	return 1.0 + m.armour.def.wait_more if m.armour != null and m.shape == null else 1.0
+	if m.shape != null:
+		return 1.0
+	var more: float = m.armour.def.wait_more if m.armour != null else 0.0
+	for stack in m.hands:
+		if stack != null and stack.def.type == ItemDef.Type.SHIELD:
+			more += stack.def.wait_more
+	return 1.0 + more
 
 
 func _start_cooldown(m: Member, factor := 1.0) -> void:

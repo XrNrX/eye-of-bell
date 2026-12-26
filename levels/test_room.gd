@@ -324,6 +324,8 @@ const ITEMS := [
 	{"cell": Vector2i(29, 7), "def": "res://data/items/crossbow.tres"},
 	{"cell": Vector2i(30, 7), "def": "res://data/items/quarterstaff.tres"},
 	{"cell": Vector2i(29, 8), "def": "res://data/items/bolt.tres", "count": 20},
+	{"cell": Vector2i(26, 8), "def": "res://data/items/buckler.tres"},  # The shields: to the left of the Shared weapons station.
+	{"cell": Vector2i(25, 8), "def": "res://data/items/tower_shield.tres"},
 	# Something for the head (T: Armour, the row behind).
 	{"cell": Vector2i(31, 7), "def": "res://data/items/leather_cap.tres"},
 	{"cell": Vector2i(32, 7), "def": "res://data/items/iron_helm.tres"},

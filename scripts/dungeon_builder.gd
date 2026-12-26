@@ -284,7 +284,7 @@ func _ready() -> void:
 	if populate:
 		traps.place_level_traps()
 		for entry in DungeonMap.ITEMS:
-			if entry.get("suits", false):
+			if entry.has("suits"):
 				suited.append(entry)
 			else:
 				place_item(entry.cell, ItemStack.of(Quality.from_data(entry), entry.get("count", 1)))
@@ -464,7 +464,7 @@ func raise_reliquary(cell: Vector2i, contents: Array) -> void:
 var suited := []  # The level's ITEMS entries with "suits": what lies there depends on the party.
 
 
-## Put a book, symbol or charm for this party on each "suits" tile (Party.suited_item), in the entry's quality; nothing if nobody uses one.
+## Put what this party can use on each "suits" tile (Party.suited_gear), in the entry's quality; nothing if nobody uses one.
 ## Waits until the party is there and has been carried in from the last level (hence the second deferral).
 func place_suited(again := false) -> void:
 	if again:
@@ -474,7 +474,7 @@ func place_suited(again := false) -> void:
 	if party == null:
 		return
 	for entry in suited:
-		var def: Resource = party.suited_item()
+		var def: Resource = party.suited_gear(entry.suits)
 		if def != null:
 			place_item(entry.cell, ItemStack.of(Quality.make(def, entry.get("quality", ""), entry.get("effect", ""), entry.get("curse", ""))))
 	suited.clear()

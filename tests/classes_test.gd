@@ -25,6 +25,8 @@ const REFUSED := {
 	"spellbook": ["fighter", "barbarian", "monk", "cleric", "druid", "paladin", "thief", "ranger", "bard", "necromancer", "spellsword"],
 	"holy_symbol": ["fighter", "barbarian", "monk", "druid", "paladin", "thief", "ranger", "bard", "mage", "necromancer", "spellsword"],
 	"shield": ["barbarian", "monk", "cleric", "druid", "thief", "ranger", "bard", "mage", "necromancer", "spellsword"],
+	"buckler": ["fighter", "barbarian", "paladin", "monk", "cleric", "druid", "mage", "necromancer", "spellsword"],
+	"tower_shield": ["barbarian", "monk", "cleric", "druid", "thief", "ranger", "bard", "mage", "necromancer", "spellsword"],
 	"leather_armour": ["monk", "mage", "necromancer"],
 	"spear": ["monk", "mage", "necromancer"],
 	"greatsword": ["cleric", "druid", "monk", "thief", "ranger", "bard", "mage", "necromancer"],

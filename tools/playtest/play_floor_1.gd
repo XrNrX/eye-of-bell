@@ -102,7 +102,8 @@ func _init() -> void:
 	var out := {"party": party.members.map(func(m): return m.class_id()), "seed": int(args.get("seed", "1")), "end": over, "place": place,
 		"minutes": snappedf(clock / 60.0, 0.1), "waited": int(waited), "fought": int(fought), "level": party.members.map(func(m): return m.level).max(),
 		"xp": party.xp, "potions": potions, "rests": rests, "deaths": deaths, "dealt": dealt, "taken": taken, "low": snappedf(low, 0.01),
-		"raised": raised, "minion_seconds": int(minion_seconds), "said": spoken, "said_by": said_by, "silence": int(quietest), "vow_out": int(vow_out), "kills": kills.values().reduce(func(a, b): return a + b, 0), "fights": fight_log}
+		"raised": raised, "minion_seconds": int(minion_seconds), "said": spoken, "said_by": said_by, "silence": int(quietest), "vow_out": int(vow_out), "kills": kills.values().reduce(func(a, b): return a + b, 0), "fights": fight_log,
+		"gear": party.members.map(func(m): return (m.hands + [m.armour, m.head]).map(func(s): return s.def.display_name if s != null else "-"))}
 	print("RUN " + JSON.stringify(out))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
@@ -731,7 +732,34 @@ func _pick_up(cell: Vector2i) -> void:
 
 func _worth(m, def: Resource) -> float:
 	var blow: Vector2i = load("res://scripts/quality.gd").scale(def.damage_min, def.damage_max, def)
-	return (blow.x + blow.y) / 2.0 * (1.0 + 0.08 * def.attack_bonus)
+	return (blow.x + blow.y) / 2.0 * (1.0 + 0.08 * def.attack_bonus) / (1.0 + def.wait_more)
+
+
+## Where on this hero a helmet, a shield, a class item or a staff to poke with belongs, as [holder, index]; index -2 is the head, -1 the armour;
+## empty: it stays in the pack. One hand in the party is always left free, for the next torch.
+func _place_for(m, def: Resource) -> Array:
+	if def.type == ItemDef.Type.HELMET:
+		return [-2] if m.head == null or def.defence_bonus > m.head.def.defence_bonus else []
+	if def.type == ItemDef.Type.ARMOUR:
+		return [-1] if not def.gives.is_empty() and (m.armour == null or (m.armour.def.gives.is_empty() and def.defence_bonus >= m.armour.def.defence_bonus - 2)) else []
+	var own: bool = not def.gives.is_empty()
+	if def.type != ItemDef.Type.SHIELD and not own and not (def.reach and m.def.role == "caster"):
+		return []
+	for hand in [1, 0]:
+		var there = m.hands[hand]
+		if there == null or not there.def.gives.is_empty() or party.grip_refusal(m, hand, def) != "":
+			continue
+		var same: bool = there.def.type == def.type and (there.def.ammo != null) == (def.ammo != null)
+		if (same and (own or def.defence_bonus > there.def.defence_bonus)) or (def.type == ItemDef.Type.TALISMAN and there.def.type == ItemDef.Type.WEAPON):
+			return [hand]
+	var free := 0
+	for other in party.members:
+		if other.is_alive():
+			free += other.hands.count(null)
+	var hand: int = 1 if m.hands[1] == null else m.hands.find(null)
+	if hand < 0 or free < 2 or def.ammo != null or party.grip_refusal(m, hand, def) != "" or m.hands.any(func(s): return s != null and (s.def.type == def.type or s.def.ammo != null)):
+		return []
+	return [hand]
 
 
 ## Better armour and weapons go on, as anybody would do it with the inventory open (the game is paused then).
@@ -745,10 +773,23 @@ func _dress() -> void:
 				if stack == null or not party.can_equip(m, stack.def):
 					continue
 				var def: Resource = stack.def
-				if def.type == ItemDef.Type.ARMOUR and (m.armour == null or def.defence_bonus > m.armour.def.defence_bonus):
+				var place := _place_for(m, def)
+				if not place.is_empty():
+					match place[0]:
+						-2:
+							owner.backpack[i] = m.head
+							m.head = stack
+						-1:
+							owner.backpack[i] = m.armour
+							m.armour = stack
+						_:
+							owner.backpack[i] = m.hands[place[0]]
+							m.hands[place[0]] = stack
+					continue
+				if def.type == ItemDef.Type.ARMOUR and (m.armour == null or (m.armour.def.gives.is_empty() and def.defence_bonus > m.armour.def.defence_bonus)):
 					owner.backpack[i] = m.armour
 					m.armour = stack
-				elif def.type == ItemDef.Type.WEAPON and def.melee and def.ammo == null and m.def.role == "front":
+				elif def.type == ItemDef.Type.WEAPON and def.melee and def.ammo == null and m.def.role == "front" and party.grip_refusal(m, 0, def) == "":
 					var now: float = _worth(m, m.hands[0].def) if m.hands[0] != null else (m.def.damage_min + m.def.damage_max) / 2.0
 					if _worth(m, def) > now + 0.2:
 						owner.backpack[i] = m.hands[0]
