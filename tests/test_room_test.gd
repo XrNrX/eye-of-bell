@@ -81,7 +81,7 @@ func _check_data() -> void:
 	for a in DungeonMap.AMBUSHES:
 		amb_ok = amb_ok and a.triggers.all(func(t): return seen.has(t))
 		for m in a.monsters:
-			amb_ok = amb_ok and (seen.has(m.cell) or m.cell == a.get("wall")) and load(m.def) != null
+			amb_ok = amb_ok and (m.has("beside") or seen.has(m.cell) or m.cell == a.get("wall")) and load(m.def) != null
 	check("ambush tiles are floor, and spawns are floor or the wall that bursts", amb_ok)
 	check("an arch to test shadows against", DungeonMap.STRUCTURES.any(func(e): return e.kind == "arch" and seen.has(e.cell)))
 	check("puzzle door has a plate and a lever", DungeonMap.DOOR_IDS.values().has("puzzle_door") and DungeonMap.PLATES.size() == 1 and DungeonMap.LEVERS.size() == 1)
@@ -230,6 +230,52 @@ func _check_horror_grab(player: Node) -> void:
 	horror.free()
 	party.god_mode = false
 	DungeonMap.occupied.clear()
+
+
+## The ambush limbs (7d.3): their room has a station at each end, a step from its trigger; the hand comes out of the wall and holds a
+## hero, the tentacles come up round the party.
+func _check_limbs(player: Node) -> void:
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	await process_frame
+	DungeonMap.occupied.clear()
+	var dungeon: Node = get_first_node_in_group("dungeon")
+	var party: Node = get_first_node_in_group("party")
+	var field: Node = get_first_node_in_group("ambushes")
+	for what in [["Giant hand", "test_hand"], ["Tentacles", "test_tentacles"]]:
+		var station: Dictionary = DungeonMap.STATIONS.filter(func(s): return s.name == what[0]).front()
+		var a: Dictionary = DungeonMap.AMBUSHES.filter(func(e): return e.id == what[1]).front()
+		check("the %s station is one step from its trigger" % what[0], a.triggers.has(station.cell + player.DIRS[station.facing]) and field != null)
+	party.fight.in_fight = false
+	player.restore(Vector2i(37, 29), 0)
+	field.spring("test_hand")
+	await create_timer(3.6).timeout
+	var hand: Array = field.living("test_hand")
+	check("the hand is in the wall ahead, which still stands", hand.size() == 1 and hand[0].cell == Vector2i(37, 28) and DungeonMap.is_wall(Vector2i(37, 28)) and player.facing == 0)
+	hand[0].attack_cooldown = 0.0
+	await create_timer(0.6).timeout
+	check("...and it holds a front-row hero", party.members.any(func(m): return party.is_seized(m) and m.slot < 2))
+	hand[0].free()
+	await process_frame
+	check("...no longer when it is gone", not party.members.any(func(m): return party.is_seized(m)))
+	field.look()
+	DungeonMap.occupied.clear()
+	party.fight.in_fight = false
+	player.restore(Vector2i(37, 33), 2)
+	field.spring("test_tentacles")
+	await create_timer(3.0).timeout
+	var limbs: Array = field.living("test_tentacles")
+	check("three tentacles stand in front, left and right", limbs.map(func(l): return party.side_of(l.cell)) == ["front", "left", "right"])
+	player._try_move(Vector2i(0, -1))
+	check("...and the party cannot step", player.cell == Vector2i(37, 33))
+	for l in limbs:
+		l.free()
+	field.look()
+	party.fight.in_fight = false
+	field.look()
+	DungeonMap.occupied.clear()
+	for m in party.members:
+		m.hp = party.stats(m).max_hp
 
 
 func _check_blood(player: Node) -> void:
@@ -1552,6 +1598,7 @@ func _check_game() -> void:
 	await _check_drains(tools, player)
 	await _check_troll_shout(player)
 	await _check_horror_grab(player)
+	await _check_limbs(player)
 	await _check_blood(player)
 	await _check_braziers(tools, player)
 	await _check_runes(tools, player)

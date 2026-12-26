@@ -1,0 +1,46 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/monster_def.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://art/monsters/giant_hand/giant_hand_sheet.png" id="2_sheet"]
+[ext_resource type="Script" path="res://scripts/monster_behaviours/hand.gd" id="3_way"]
+
+[resource]
+script = ExtResource("1_def")
+behaviour = ExtResource("3_way")
+display_name = "Giant Hand"
+tier = 2
+max_hp = 36
+attack = 3
+defence = 2
+damage_min = 3
+damage_max = 3
+attack_interval = 1.5
+sight_range = 1
+wall_monster = true
+cursed = true
+hit_effect = "giant_hand"
+grab_interval = 2.0
+grab_break_damage = 10
+grab_sound = "drain_slither"
+status_overrides = {
+"held": {
+"message": "The {monster} is part of the wall. Nothing to hold."
+}
+}
+sheet = ExtResource("2_sheet")
+hframes = 39
+idle_frames = PackedInt32Array(0, 1, 2, 3, 4, 3, 2, 1)
+attack_frames = PackedInt32Array(5, 6, 7, 8, 9, 10, 11, 12)
+hurt_frames = PackedInt32Array(13, 14)
+walk_frames = PackedInt32Array()
+form_frames = PackedInt32Array(15, 16, 17, 18, 19, 20, 21, 22)
+form_fps = 14.0
+grab_frames = PackedInt32Array(23, 24, 25, 26)
+grab_hit_frame = 3
+death_frames = PackedInt32Array(27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38)
+idle_fps = 6.0
+attack_fps = 10.0
+hurt_fps = 10.0
+grab_fps = 12.0
+death_fps = 9.0
+pixel_size = 0.00945

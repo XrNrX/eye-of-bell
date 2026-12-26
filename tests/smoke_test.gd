@@ -94,6 +94,7 @@ func _init() -> void:
 	await _check_red_shaman()
 	await _check_goblin()
 	await _check_behaviours()
+	await _check_limbs()
 	await _check_ambushes()
 	await _check_corpses()
 	await _check_minions()
@@ -2756,9 +2757,11 @@ func _check_behaviours() -> void:
 	var all_walk := files.size() >= 19
 	for f in files:
 		var one: Node = dungeon.spawn_monster(load("res://data/monsters/" + f), AHEAD_2)
-		all_walk = all_walk and one.def.behaviour == null and one.behaviour.get_script() == walker and one.behaviour.mon == one
+		var own: String = {"giant_hand.tres": "hand", "tentacle.tres": "rooted"}.get(f, "")  # The ambush's two (7d.3).
+		var way: GDScript = walker if own == "" else load("res://scripts/monster_behaviours/%s.gd" % own)
+		all_walk = all_walk and (one.def.behaviour == null) == (own == "") and one.behaviour.get_script() == way and one.behaviour.mon == one
 		one.free()
-	check("behaviours: every monster in the game is a walker (%d kinds)" % files.size(), all_walk)
+	check("behaviours: every monster in the game is a walker but the giant hand and the tentacle (%d kinds)" % files.size(), all_walk)
 	var a: Node = _monster("goblin", AHEAD_2)
 	var b: Node = _monster("goblin", Vector2i(9, 13))
 	a.behaviour.held_back = 2.0
@@ -2797,6 +2800,193 @@ func _check_behaviours() -> void:
 	DungeonMap.occupied.clear()
 	player.restore(SPOT, EAST)
 	_rest_everyone()
+
+
+## The ambush's two monsters (7d.3): the giant hand's grab, its limit and its letting go, and tentacles that root the party.
+func _check_limbs() -> void:
+	_rest_everyone()
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	party.fight.in_fight = false
+	player.restore(SPOT, 2)
+	await create_timer(0.25).timeout
+	var bus: Node = root.get_node("GameEvents")
+	var news := []
+	var on_seized := func(hero: int, _m: Node): news.append(hero)
+	var on_let_go := func(_hero: int, reason: String): news.append(reason)
+	bus.hero_seized.connect(on_seized)
+	bus.hero_let_go.connect(on_let_go)
+	var in_wall := SPOT + Vector2i(0, 1)
+	var hand: Node = dungeon.spawn_monster(load("res://data/monsters/giant_hand.tres"), in_wall)
+	var way = hand.behaviour
+	check("hand: in its wall, facing the party, 36 HP, nothing in its fist yet", DungeonMap.occupied.get(in_wall) == hand and hand.max_hp() == 36
+			and way.out == Vector2i(0, -1) and way.prey == null and hand.position.z < DungeonMap.cell_to_world(in_wall).z - 1.0)
+	hand.set_process(false)  # (Its clock is run by hand from here.)
+	hand.attack_cooldown = 0.01
+	way.tick(0.02)
+	check("hand: it closes first", way.prey == null and way.closing > 0.0)
+	way.tick(1.0)
+	var held = way.prey
+	check("hand: ...on one living front-row hero, squeezed at once for 3", held != null and held.slot < 2 and party.is_seized(held) and news == [held.hero_index]
+			and held.hp == party.stats(held).max_hp - 3 and party.fight.in_fight and is_equal_approx(hand.attack_cooldown, 1.5))
+	var other = party.members[1 - held.slot]
+	held.cooldown_left = 0.0
+	held.hands[1] = null
+	party.act(held.slot, 1)
+	check("hand: who is held cannot swing, cast, use a potion, eat or change places", held.cooldown_left == 0.0 and party.cast_refusal(held.slot, party.ABILITY_HAND) != ""
+			and not party.use_item(held.slot, load("res://data/items/healing_potion.tres")).used and not party.eat(held.slot, load("res://data/items/stale_bread.tres")).used
+			and not party.swap_positions(held.slot, 2) and party.dodge_chance(held) == 0.0)
+	await process_frame
+	await process_frame
+	check("hand: ...and the fist lies over that portrait alone", _party_hud().panels[held.slot].seized.visible and not _party_hud().panels[other.slot].seized.visible)
+	player._try_move(Vector2i(1, 0))
+	player._turn(1)
+	check("hand: the party can neither step nor turn while it holds somebody", player.cell == SPOT and player.facing == 2)
+	for i in 60:
+		if hand.hp < 36:
+			break
+		other.cooldown_left = 0.0
+		party.act(other.slot, 0)
+	check("hand: another hero reaches it with a sword", hand.hp < 36)
+	var mage = party.members.filter(func(m): return m.class_id() == "mage")[0]
+	var book: int = 0 if mage.hands[0] != null and mage.hands[0].def.spells.size() > 0 else 1
+	mage.mana = 20.0
+	mage.cooldown_left = 0.0
+	var before: int = hand.hp
+	check("hand: Hold Monster on it costs nothing and says why", not party.cast(mage.slot, book, load("res://data/spells/hold_monster.tres")) and mage.mana >= 20.0
+			and mage.cooldown_left == 0.0 and not hand.has_status("held") and hud_text("part of the wall"))
+	check("hand: ...a missile does reach it", party.cast(mage.slot, book, load("res://data/spells/magic_missile.tres")) and (hand.hp < before or not party.is_seized(held)))
+	check("hand: no flinch, no shock, no trap, no oil", not hand.flinch(SPOT) and not hand.lose_blow() and hand.try_status(load("res://data/statuses/doused.tres"), 5.0).outcome == "immune")
+
+	hand.hp = 36
+	if way.prey == null:
+		hand.attack_cooldown = 0.0
+		way.tick(0.01)
+		way.tick(1.0)
+	held = way.prey
+	way.grip_damage = 0
+	hand.take_hit({"hit": true, "damage": 9, "chance": 100, "crit": false, "by": 0})
+	check("hand: 9 damage since the grab and it holds on", way.prey == held and party.is_seized(held))
+	news.clear()
+	hand.take_hit({"hit": true, "damage": 1, "chance": 100, "crit": false, "by": 0})
+	check("hand: ...the tenth makes it let go, for 2 seconds", way.prey == null and not party.is_seized(held) and news == ["broken"] and is_equal_approx(hand.attack_cooldown, 2.0))
+	player._try_move(Vector2i(1, 0))
+	check("hand: ...and the party may step again", player.cell == SPOT + Vector2i(1, 0))
+	hand.attack_cooldown = 0.0
+	way.tick(0.1)
+	check("hand: it reaches only the tile in front of its wall", way.prey == null and way.closing < 0.0)
+	await create_timer(0.25).timeout
+	player.restore(SPOT, 2)
+	hand.attack_cooldown = 0.0
+	way.tick(0.01)
+	way.tick(1.0)
+	check("hand: it takes the other front-row hero next", way.prey != null and way.prey != held)
+
+	held = way.prey
+	for i in 30:
+		way._squeeze(party, false)
+	check("hand: a hero with half their HP or more when it closed is never squeezed below 1", held.hp == 1 and held.is_alive())
+	way._open("broken")
+	for m in party.members:
+		m.hp = maxi(1, party.stats(m).max_hp / 2 - 1)
+	hand.attack_cooldown = 0.0
+	way.tick(0.01)
+	way.tick(1.0)
+	held = way.prey
+	news.clear()
+	for i in 30:
+		if held.is_alive():
+			way._squeeze(party, false)
+	way.tick(0.01)
+	check("hand: ...one grabbed below half can die in it, and then it opens", not held.is_alive() and way.prey == null and held.seized_by == null and news == ["gone"])
+	_rest_everyone()
+	held.hp = party.stats(held).max_hp
+	hand.attack_cooldown = 0.0
+	way.tick(0.01)
+	way.tick(1.0)
+	held = way.prey
+	news.clear()
+	party._ignite(held)
+	check("hand: a hero who flies into a rage tears free", not party.is_seized(held) and news == ["rage"])
+	way.tick(0.01)
+	held.raging_left = 0.0
+	hand.attack_cooldown = 0.0
+	way.tick(0.01)
+	way.tick(1.0)
+	held = way.prey
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(hand.save_state()))
+	news.clear()
+	hand.take_hit({"hit": true, "damage": 99, "chance": 100, "crit": false, "by": 0})
+	check("hand: its death lets go, and its wall tile is a plain wall again", hand.dying and not party.is_seized(held) and news == ["dead"] and not DungeonMap.occupied.has(in_wall))
+	dungeon.clear_monsters()
+	hand = dungeon.spawn_monster(load(saved.def), Vector2i(int(saved.cell[0]), int(saved.cell[1])), int(saved.hp), float(saved.attack_cooldown))
+	hand.load_state(saved)
+	check("hand: a save made in its grip loads with the hand in its wall and nobody held", hand.cell == in_wall and hand.behaviour.prey == null and hand.behaviour.out == Vector2i(0, -1))
+	hand.behaviour.prey = party.members[0]
+	party.members[0].seized_by = hand
+	dungeon.clear_monsters()
+	await process_frame
+	check("hand: cleared away, it holds nobody", not party.is_seized(party.members[0]) and party.members[0].seized_by == null)
+	bus.hero_seized.disconnect(on_seized)
+	bus.hero_let_go.disconnect(on_let_go)
+
+	# The tentacles, come up by an ambush with no wall and no tiles of its own.
+	var open := Vector2i(-1, -1)
+	for z in DungeonMap.MAP.size():
+		for x in DungeonMap.MAP[z].size():
+			var c := Vector2i(x, z)
+			if open.x < 0 and [Vector2i.ZERO, Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -2)].all(func(d): return not DungeonMap.is_blocked(c + d) and not DungeonMap.is_door(c + d) and not DungeonMap.is_stairs(c + d)):
+				open = c
+	DungeonMap.occupied.clear()
+	var real: Array = DungeonMap.AMBUSHES
+	var t := "res://data/monsters/tentacle.tres"
+	DungeonMap.AMBUSHES = [{"id": "limbs", "triggers": [open], "build_up": 0.0, "snap": false, "monsters": [{"beside": "front", "def": t}, {"beside": "left", "def": t}, {"beside": "right", "def": t}]}]
+	player.restore(open, EAST)
+	party.fight.in_fight = false
+	dungeon.ambushes.spring("limbs")
+	var limbs: Array = dungeon.ambushes.living("limbs")
+	var stand: Array = limbs.map(func(l): return party.side_of(l.cell))
+	check("tentacles: three come up, in front, left and right of the party", stand == ["front", "left", "right"] and limbs.all(func(l): return l.max_hp() == 12 and l.def.tier == 1))
+	for l in limbs:
+		l.set_process(false)
+	player._try_move(Vector2i(-1, 0))
+	check("tentacles: the party cannot step away", player.cell == open)
+	player._turn(1)
+	player._turn(-1)
+	check("tentacles: ...but it can turn", player.facing == EAST and player.cell == open)
+	var home: Array = limbs.map(func(l): return l.cell)
+	for i in 5:
+		for l in limbs:
+			l._on_tick()
+			l.flinch(open)
+	check("tentacles: nothing moves them, not even a flinch", limbs.map(func(l): return l.cell) == home)
+	for l in limbs:
+		l.add_status(load("res://data/statuses/held.tres"), 5.0, -1, true)
+	player._try_move(Vector2i(-1, 0))
+	check("tentacles: with all three held the party can step", player.cell == open + Vector2i(-1, 0))
+	await create_timer(0.25).timeout
+	player.restore(open, EAST)
+	limbs[0].remove_status("held", false)
+	player._try_move(Vector2i(-1, 0))
+	var one_holds: bool = player.cell == open
+	limbs[0].take_hit({"hit": true, "damage": 99, "chance": 100, "crit": false, "by": 0})
+	player._try_move(Vector2i(-1, 0))
+	check("tentacles: one free one is enough to root the party, until it is dead", one_holds and player.cell == open + Vector2i(-1, 0))
+	await create_timer(0.25).timeout
+	DungeonMap.AMBUSHES = real
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	party.fight.in_fight = false
+	player.restore(SPOT, EAST)
+	_rest_everyone()
+
+
+func _party_hud() -> Node:
+	return get_first_node_in_group("party_hud")
+
+
+func hud_text(part: String) -> bool:
+	return get_first_node_in_group("hud").lines.any(func(l): return str(l).contains(part))
 
 
 ## Blood on hits: a cut (ItemDef.blood) on a monster that bleeds (MonsterDef.bleeds) marks the floor and the nearest wall, bigger with a

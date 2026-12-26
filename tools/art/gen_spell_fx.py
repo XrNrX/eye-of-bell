@@ -62,8 +62,24 @@ RECOLOUR = {"enchant": {"curse_300": "bone_300", "curse_500": "bone_500", "curse
                          "moss_500": "stone_300", "moss_700": "stone_500"}}  # Greys and bone only (tinted cold blue in the game).
 
 
+# Of these only the blood is kept: the VFX tool's fingers are plain tubes over a hand the monster's own frames draw far better.
+BLOOD_ONLY = {("hit_fx", "giant_hand")}
+
+
+def blood_only(frames):
+    out = []
+    for f in frames:
+        f = f.copy()
+        f.putdata([p if p[3] and p[0] > 45 and p[0] > 1.6 * max(p[1], p[2]) else (0, 0, 0, 0) for p in f.convert("RGBA").getdata()])
+        if out or f.getbbox():  # (It starts with the first drop.)
+            out.append(f)
+    return out
+
+
 def build_sheet(spell, name):
     frames, fps = slice_atlas(spell, name)
+    if (spell, name) in BLOOD_ONLY:
+        frames = blood_only(frames)
     w, h = frames[0].size
     sheet = Image.new("RGBA", (w * len(frames), h), (0, 0, 0, 0))
     for i, f in enumerate(frames):
@@ -132,7 +148,7 @@ def build(scale=None):
     # hit_fx: what a monster's landed blow leaves across the view (MonsterDef.hit_effect; hit_overlay.gd), drawn normally.
     for spell in ("gas", "fireball", "magic_missile", "heal", "bless", "shield", "resurrection", "hold_monster", "bear_trap", "hit_fx", "light", "curse", "oil", "cooking", "shaman", "web", "lightning", "slime_merge", "necromancer", "bone_armour", "enchant", "druid_fur", "druid_leaves", "lay_on_hands", "judgement"):
         for name in ("cast", "projectile", "impact", "burst", "ring", "flash", "column", "portrait", "portrait_large",
-                     "bind", "held", "shatter", "snap", "skeleton_claws", "guard_axe", "slime_splat", "acid_splat", "rat_bite", "horror_lash", "shaman_bolt", "bolt", "flame", "haze", "flames", "fog", "wisp", "cloud", "sizzle", "merge", "raise", "shards",
+                     "bind", "held", "shatter", "snap", "skeleton_claws", "guard_axe", "slime_splat", "acid_splat", "rat_bite", "horror_lash", "giant_hand", "shaman_bolt", "bolt", "flame", "haze", "flames", "fog", "wisp", "cloud", "sizzle", "merge", "raise", "shards",
                      "fire", "frost", "shock", "fire_hit", "frost_hit", "shock_hit", "ready", "hit"):
             if (PIECES / spell / f"{name}.png").exists():
                 (ART_DIR / "spells" / spell).mkdir(parents=True, exist_ok=True)

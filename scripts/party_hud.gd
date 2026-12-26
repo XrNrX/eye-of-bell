@@ -204,6 +204,7 @@ func _process(_delta: float) -> void:
 		if m.shape != null:
 			p.shape_label.text = str(ceili(m.shape_left))
 			p.shape_label.modulate = HP_FILL.lightened(0.3) if m.shape_left < SHAPE_WARNS else Color.WHITE
+		p.seized.visible = party.is_seized(m)
 		p.vow_mark.visible = m.def.keeps_vow and m.is_alive()
 		p.vow_mark.modulate = VOW_BROKEN if m.vow_broken else Color.WHITE
 		if p.buff_ring.visible:
@@ -490,6 +491,7 @@ func _show_enchants(m, stack, hand: TextureButton) -> void:
 # --------------------------------------------------------------------------
 
 const JUDGE_SHEET := "res://art/spells/judgement/ready_sheet"
+const SEIZED := "res://art/ui/seized.png"  # The giant hand's fist, shown at half its size.
 const VOW_MARK := "res://art/ui/vow_mark.png"  # 32x32, shown at 16 units.
 const VOW_BROKEN := Color(0.32, 0.32, 0.36)     # The mark with the gold gone out of it.
 
@@ -1520,6 +1522,15 @@ func _make_panel(m) -> Dictionary:
 	portrait.add_child(shaken)
 	portrait.add_child(shape_label)
 
+	var seized := TextureRect.new()  # In the giant hand's fist (Party.seize): it lies over the foot of the portrait.
+	seized.texture = load(SEIZED)
+	seized.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	seized.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	seized.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seized.size = seized.texture.get_size() / 2.0
+	seized.position = Vector2(0, PORTRAIT_SIZE.y - seized.size.y)
+	seized.visible = false
+	portrait.add_child(seized)
 	var vow_mark := TextureRect.new()  # A Paladin: the mark of his Vow, top right; the gold is gone from it while it is broken.
 	vow_mark.texture = load(VOW_MARK)
 	vow_mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1641,7 +1652,7 @@ func _make_panel(m) -> Dictionary:
 	time_label.visible = false
 	body.add_child(time_label)
 
-	return {"song_row": song_row, "hands_row": hands_row, "quick_row": quick_row, "time_label": time_label, "root": root, "box": box, "name_label": name_label, "scroll_button": scroll_button, "ability_button": ability_button, "portrait": portrait, "buff_ring": buff_ring, "ring_style": ring, "shaken": shaken, "shape_label": shape_label, "vow_mark": vow_mark, "food_mark": food_mark, "hands": hands,
+	return {"song_row": song_row, "hands_row": hands_row, "quick_row": quick_row, "time_label": time_label, "root": root, "box": box, "name_label": name_label, "scroll_button": scroll_button, "ability_button": ability_button, "portrait": portrait, "buff_ring": buff_ring, "ring_style": ring, "shaken": shaken, "shape_label": shape_label, "vow_mark": vow_mark, "seized": seized, "food_mark": food_mark, "hands": hands,
 		"equip_hint": equip_hint, "level_mark": level_mark, "points_mark": points_mark, "hp_bar": hp_bar, "mana_bar": mana_bar, "mana_fill": mana_bar.get_theme_stylebox("fill"), "quick": quick_slots}
 
 
@@ -1654,7 +1665,7 @@ func _dress_panel(p: Dictionary, m) -> void:
 	p.portrait.tooltip_text = "Raised from the dead: a %s" % m.def.display_name.to_lower() if minion else PORTRAIT_TIP
 	p.name_label.tooltip_text = p.portrait.tooltip_text if minion else "Character sheet (C)"
 	if minion:  # (A hero's are set every frame.)
-		for key in ["song_row", "scroll_button", "ability_button", "equip_hint", "level_mark", "points_mark", "buff_ring", "shaken", "shape_label", "vow_mark", "food_mark"]:
+		for key in ["song_row", "scroll_button", "ability_button", "equip_hint", "level_mark", "points_mark", "buff_ring", "shaken", "shape_label", "vow_mark", "seized", "food_mark"]:
 			p[key].visible = false
 		p.portrait.self_modulate = Color.WHITE
 

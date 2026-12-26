@@ -39,6 +39,8 @@ SPECS = {
               "shout_order": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 11, 9, 7, 3, 1], "shout_hit_frame": 4, "shout_roar_frames": 13},
     "horror": {"world_height": 1.8, "fps": {"idle_fps": 4.0, "attack_fps": 8.0, "hurt_fps": 10.0, "walk_fps": 7.0, "grab_fps": 8.0, "death_fps": 10.0}, "grab_hit_frame": 3},  # The tentacled horror (floor 2 boss candidate): squat and wide.
     "slug": {"world_height": 1.5, "fps": {"idle_fps": 4.0, "attack_fps": 9.0, "hurt_fps": 10.0, "walk_fps": 6.0, "death_fps": 10.0}},  # The giant slug (the slime level): long and low, its head reared up.
+    "giant_hand": {"world_height": 1.0, "fps": {"idle_fps": 6.0, "attack_fps": 10.0, "hurt_fps": 10.0, "grab_fps": 12.0, "death_fps": 9.0}, "grab_hit_frame": 3, "form_fps": 14.0},  # 7d.3: out of a wall, an arm's length from the camera (gen_ambush_limbs.py).
+    "tentacle": {"world_height": 1.35, "fps": {"idle_fps": 5.0, "attack_fps": 11.0, "hurt_fps": 10.0, "death_fps": 11.0}, "form_fps": 12.0},
     "goblin": {"world_height": 1.1, "fps": {"idle_fps": 5.0, "attack_fps": 12.0, "hurt_fps": 12.0, "walk_fps": 14.0}},
     "red_shaman": {"world_height": 1.25, "fps": {"idle_fps": 4.0, "attack_fps": 10.0, "hurt_fps": 12.0, "walk_fps": 12.0}},
     "warden": {"world_height": 1.9, "fps": {"idle_fps": 4.0, "attack_fps": 9.0, "hurt_fps": 12.0, "walk_fps": 10.0}},

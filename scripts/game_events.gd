@@ -25,6 +25,8 @@ signal party_webbed(monster: Node)   # Sent by Party.web_party: a spider's web h
 signal web_ended                       # ...and it has torn loose.
 signal party_grabbed(monster: Node)  # Sent by Party.grab_party: a monster's tentacles have dragged the party in and hold it.
 signal grab_ended(reason: String)    # ...and let go ("time", "broken", "dead", "slack": Party.release_grab).
+signal hero_seized(hero: int, monster: Node)    # The giant hand has closed on this hero, who cannot act (Party.seize; -1: a minion).
+signal hero_let_go(hero: int, reason: String)  # ...and opened again ("broken", "dead", "rage", "gone": Party.let_go).
 ## A hero's light burned out in their hand (Party._tick_lights): hero is their hero_index.
 signal light_out(hero: int)
 ## The party's light changed: a light was taken up, put away or burned out (Party.light_level: 0 is dark, else the brightest held

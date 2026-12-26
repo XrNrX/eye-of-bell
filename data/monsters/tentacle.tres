@@ -1,0 +1,35 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/monster_def.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://art/monsters/tentacle/tentacle_sheet.png" id="2_sheet"]
+[ext_resource type="Script" path="res://scripts/monster_behaviours/rooted.gd" id="3_way"]
+
+[resource]
+script = ExtResource("1_def")
+behaviour = ExtResource("3_way")
+display_name = "Tentacle"
+tier = 1
+max_hp = 12
+attack = 3
+defence = 1
+damage_min = 1
+damage_max = 4
+attack_interval = 2.0
+sight_range = 1
+attack_hit_frame = 3
+cursed = true
+hit_effect = "horror_lash"
+sheet = ExtResource("2_sheet")
+hframes = 35
+idle_frames = PackedInt32Array(0, 1, 2, 3, 4, 3, 2, 1)
+attack_frames = PackedInt32Array(5, 6, 7, 8, 9, 10, 11, 12)
+hurt_frames = PackedInt32Array(13, 14)
+walk_frames = PackedInt32Array()
+form_frames = PackedInt32Array(15, 16, 17, 18, 19, 20, 21, 22)
+form_fps = 12.0
+death_frames = PackedInt32Array(23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34)
+idle_fps = 5.0
+attack_fps = 11.0
+hurt_fps = 10.0
+death_fps = 11.0
+pixel_size = 0.01138

@@ -127,6 +127,7 @@ func _ready() -> void:
 		cubes.set_script(VoxelMonsterView)
 		add_child(cubes)
 		cubes.setup(sprite, def)
+	behaviour.entered()
 
 
 func _exit_tree() -> void:
@@ -411,6 +412,8 @@ func _animate(delta: float) -> void:
 ## Show a frame, with its lowest opaque pixel on the floor.
 func _set_frame(i: int) -> void:
 	sprite.frame = i
+	if def.wall_monster:
+		return  # (It hangs on a wall: its picture stays where it is, whatever the frame.)
 	var gaps := _foot_gaps()
 	sprite.offset.y = -float(gaps[i]) if i < gaps.size() else 0.0
 
@@ -445,7 +448,7 @@ func _frame(i: int) -> int:
 	return clampi(i, 0, maxi(0, def.hframes - 1))
 
 
-## A merged swarm slime appearing: its PixelLab forming clip (MonsterDef.form_frames, a puddle rising into the slime) plays, and it
+## A monster with a forming clip appearing (an ambush's hand reaching out of the wall, its tentacles coming up; a merged swarm slime): its PixelLab forming clip (MonsterDef.form_frames, a puddle rising into the slime) plays, and it
 ## neither moves nor strikes until it has risen.
 func rise_from_puddle() -> void:
 	if def.form_frames.is_empty():
@@ -557,7 +560,7 @@ func flinch(from_cell: Vector2i) -> bool:
 ## A shock (the Spellsword's): the blow it was working up to is lost and its wait starts again. Nothing on a monster that is not swinging
 ## at all (held). Returns whether it lost one.
 func lose_blow() -> bool:
-	if dying or _status_flag("stops_attacking"):
+	if dying or def.wall_monster or _status_flag("stops_attacking"):
 		return false
 	_swinging = false
 	attack_cooldown = def.attack_interval
@@ -572,7 +575,7 @@ func _back_off(from_cell: Vector2i) -> bool:
 	_swinging = false
 	attack_cooldown = maxf(attack_cooldown, def.attack_interval * def.wind_up) + c.recoil_delay
 	var away := cell - from_cell
-	if not c.recoil_steps_back or _walking or _status_flag("stops_moving") or absi(away.x) + absi(away.y) != 1:
+	if not c.recoil_steps_back or not behaviour.moves() or _walking or _status_flag("stops_moving") or absi(away.x) + absi(away.y) != 1:
 		return false
 	if not _can_enter(cell + away):
 		return false
@@ -615,6 +618,10 @@ func _die(big := false, killer := -1) -> void:
 		tween.tween_interval(feel_cfg.crit_death_hold)
 	else:
 		tween.tween_interval(0.3)  # Let the hurt flash play first.
+	if def.wall_monster:  # It drops off its wall, out of sight below the view.
+		tween.tween_property(sprite, "position:y", sprite.position.y - 1.8, 0.4).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tween.tween_callback(queue_free)
+		return
 	tween.tween_property(sprite, "scale:y", 0.0, 0.3).set_ease(Tween.EASE_IN)
 	tween.parallel().tween_property(sprite, "position:y", 0.0, 0.3).set_ease(Tween.EASE_IN)
 	tween.tween_callback(queue_free)

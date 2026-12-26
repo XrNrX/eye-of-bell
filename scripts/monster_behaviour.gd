@@ -11,7 +11,8 @@ extends RefCounted
 ## A monster that lives in a wall (7d.3) fits like this: spawn it on the WALL tile. `cell` is then that tile and `DungeonMap.occupied` holds
 ## it there, so a blow or a missile at the wall finds it and no floor tile is taken; `stand_at` puts its picture on the wall's face and
 ## `floor_cell` says where its drops fall. It never calls `_step`. It holds the party the way the horror and the spider do: through Party
-## (`grab_party`, `web_party`, `release_grab`), letting go in `struck` and `died`.
+## (`grab_party`, `web_party`, `release_grab`, or `seize` and `let_go` for one hero), letting go in `struck` and `died`, or with `holds`.
+## `monster_behaviours/hand.gd` (the giant hand) is one; `rooted.gd` (the tentacle) is a walker that cannot move.
 
 const Map := preload("res://scripts/dungeon_map.gd")
 
@@ -30,6 +31,21 @@ func tick(_delta: float) -> void:
 ## One turn, on whatever clock `tick` keeps (a walker's: a step). Never called on a dying monster.
 func turn() -> void:
 	pass
+
+
+## It has just come into the level, its body and sprite ready.
+func entered() -> void:
+	pass
+
+
+## Can anything move it? False for one that is part of a wall or rooted: it never flinches back a tile.
+func moves() -> bool:
+	return true
+
+
+## Why the party cannot step (or turn, if `turning`) while this one lives, as the line the player reads; "" if it can.
+func holds(_turning: bool) -> String:
+	return ""
 
 
 ## Can it hurt the party from where it is?

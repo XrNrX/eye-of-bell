@@ -440,6 +440,19 @@ var _fire_msg_at := -10000   # When "The fire is in the way." was last said.
 var _web_msg_at := -10000   # When "stuck in the web" was last said (so held keys do not fill the log).
 
 
+## Does a monster keep the party where it stands (MonsterBehaviour.holds: the giant hand, the tentacles)? Says so if it does.
+func _held_fast(turning: bool) -> bool:
+	for m in get_tree().get_nodes_in_group("monsters"):
+		var why: String = m.behaviour.holds(turning) if not m.dying else ""
+		if why != "":
+			_cue("bump")
+			if Time.get_ticks_msec() - _web_msg_at > 1500:
+				_web_msg_at = Time.get_ticks_msec()
+				_say(why)
+			return true
+	return false
+
+
 ## Step one tile in grid direction `dir`, unless a wall is in the way.
 func _try_move(dir: Vector2i) -> void:
 	var party_node := get_tree().get_first_node_in_group("party")
@@ -454,6 +467,8 @@ func _try_move(dir: Vector2i) -> void:
 		if Time.get_ticks_msec() - _web_msg_at > 1500:
 			_web_msg_at = Time.get_ticks_msec()
 			_say("The tentacles hold you fast.")
+		return
+	if _held_fast(false):
 		return
 	var target := cell + dir
 	if DungeonMap.is_blocked(target) or DungeonMap.is_occupied(target):  # Walls, closed doors, monsters.
@@ -644,6 +659,8 @@ func face_cell(target: Vector2i, seconds: float) -> void:
 
 
 func _turn(direction: int) -> void:
+	if _held_fast(true):
+		return
 	_cue("turn")
 	facing = posmod(facing + direction, 4)
 	DungeonMap.mark_seen(cell, facing)

@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "giant-hand-closes 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 116
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "giant-hand-closes 1.png",
+   "frame": {
+    "x": 208,
+    "y": 0,
+    "w": 208,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 116
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "giant-hand-closes 2.png",
+   "frame": {
+    "x": 416,
+    "y": 0,
+    "w": 208,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 116
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "giant-hand-closes 3.png",
+   "frame": {
+    "x": 624,
+    "y": 0,
+    "w": 208,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 116
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "giant-hand-closes 4.png",
+   "frame": {
+    "x": 0,
+    "y": 116,
+    "w": 208,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 116
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "giant-hand-closes 5.png",
+   "frame": {
+    "x": 208,
+    "y": 116,
+    "w": 208,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 116
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "giant-hand-closes 6.png",
+   "frame": {
+    "x": 416,
+    "y": 116,
+    "w": 208,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 116
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "giant-hand-closes 7.png",
+   "frame": {
+    "x": 624,
+    "y": 116,
+    "w": 208,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 116
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "giant-hand-closes 8.png",
+   "frame": {
+    "x": 0,
+    "y": 232,
+    "w": 208,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 116
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "giant-hand-closes 9.png",
+   "frame": {
+    "x": 208,
+    "y": 232,
+    "w": 208,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 116
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "giant-hand-closes 10.png",
+   "frame": {
+    "x": 416,
+    "y": 232,
+    "w": 208,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 116
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "giant-hand-closes 11.png",
+   "frame": {
+    "x": 624,
+    "y": 232,
+    "w": 208,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 116
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "giant-hand-closes.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 832,
+   "h": 348
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 104,
+   "y": 58
+  },
+  "frameTags": [
+   {
+    "name": "giant-hand-closes",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}

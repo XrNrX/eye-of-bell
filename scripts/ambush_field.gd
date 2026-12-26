@@ -4,6 +4,8 @@ extends Node3D
 ##   id         String, unique in the level
 ##   triggers   [Vector2i, ...]: a step onto one of these springs it, once armed
 ##   monsters   [{"cell": Vector2i, "def": MonsterDef path}, ...]: they appear at the burst (on the nearest free tile if theirs is taken)
+##              A monster that lives in a wall (the giant hand) has its WALL tile as its cell. One with "beside" ("front", "left" or
+##              "right") instead of a cell (the tentacles) comes up on that side of the party, or on another free side, or not at all.
 ##   wall       optional Vector2i: this wall bursts. A cracked wall (tile 6) breaks open for good; any other wall only throws stones.
 ##   armed_by   optional {"cell": Vector2i, "item": ItemDef path}: asleep until that item is taken off that tile. Without it, armed at once.
 ##   lock       optional "grab" or "shut", with "area" for the second: how the party is kept in (7d.4; nothing reads it yet)
@@ -27,6 +29,7 @@ const Settings := preload("res://scripts/settings.gd")
 const Events := preload("res://scripts/game_events.gd")
 const WallDebris := preload("res://scripts/wall_debris.gd")
 
+const NOWHERE := Vector2i(-1, -1)
 const LOOK_EVERY := 0.2
 const QUIET_AT_MOST := 12.0   # If the fight never starts, or the party walks away from it, banter does not stay quiet for ever.
 
@@ -168,8 +171,13 @@ func _burst() -> void:
 	if a.has("wall") and not get_parent().break_wall(a.wall):  # (A cracked wall breaks as it would for a hammer.)
 		_throw_stones(a.wall)
 	for m in a.monsters:
-		var monster: Node = get_parent().spawn_monster(load(m.def), _free_tile(m.cell))
+		var def: Resource = load(m.def)
+		var at: Vector2i = _beside(m.beside) if m.has("beside") else (m.cell if def.wall_monster else _free_tile(m.cell))
+		if at == NOWHERE:
+			continue
+		var monster: Node = get_parent().spawn_monster(def, at)
 		monster.ambush = a.id
+		monster.rise_from_puddle()  # It reaches out, or comes up through the floor, if it has the frames for it.
 	get_tree().call_group("audio", "play", "ambush_sting")
 	get_tree().call_group("combat_feel", "shake_by", cfg.shake, cfg.shake_seconds)
 	get_tree().call_group("ambush_overlay", "flash", cfg.flash_seconds)
@@ -197,7 +205,27 @@ func _release() -> void:
 
 ## What the party is turned to: the wall that burst, else the first monster.
 func _look_at(a: Dictionary) -> Vector2i:
-	return a.wall if a.has("wall") else (a.monsters[0].cell if not a.monsters.is_empty() else DungeonMap.player_cell)
+	if a.has("wall"):
+		return a.wall
+	for m in a.monsters:
+		return m.cell if m.has("cell") else DungeonMap.player_cell + _side("front")
+	return DungeonMap.player_cell
+
+
+## The way to the party's front, left or right as it stands now.
+func _side(side: String) -> Vector2i:
+	var player := get_tree().get_first_node_in_group("player")
+	return player.DIRS[(player.facing + {"front": 0, "left": 1, "behind": 2, "right": 3}[side]) % 4]
+
+
+## The free tile on that side of the party, else on any other side, else NOWHERE.
+func _beside(side: String) -> Vector2i:
+	for s in [side, "front", "left", "right", "behind"]:
+		var c: Vector2i = DungeonMap.player_cell + _side(s)
+		if not (DungeonMap.is_blocked(c) or DungeonMap.is_occupied(c) or DungeonMap.is_brazier(c) or DungeonMap.is_altar(c) or DungeonMap.is_campfire(c) \
+				or DungeonMap.is_door(c) or DungeonMap.is_stairs(c)):
+			return c
+	return NOWHERE
 
 
 ## The cracked wall's flying cubes, from a wall that stays where it is.

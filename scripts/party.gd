@@ -171,6 +171,7 @@ class Member:
 	var stifled := 0.0      # Healing a Stifling curse has taken and not yet taken off (parts of a point).
 	var oiled_hits := 0     # Oil on the weapon: this many more landed melee hits do +2 fire (a flask used on it: LightConfig "Oil").
 	var shaken_left := 0.0  # A resurrected Cleric: seconds until their faith steadies (no mana, no prayer until then).
+	var seized_by = null    # The monster whose fist they are in (Party.seize): they cannot act. Not saved.
 	var had_light := false  # Held a lit light last frame (banter when one is taken up; see _tick_lights).
 
 	func is_alive() -> bool:
@@ -497,6 +498,8 @@ func _ignite(m: Member) -> void:
 	Events.send(get_tree(), "rage_full", [m.hero_index])
 	if is_grabbed():
 		release_grab("broken")
+	if is_seized(m):
+		let_go(m.seized_by, m, "rage")
 	if perk_value(m, "rage_flinch") > 0.0:  # Roar.
 		_flinch_beside("roar")
 
@@ -1283,6 +1286,8 @@ func eat(slot: int, def: Resource) -> Dictionary:
 		return {"used": false, "message": "", "close": false}
 	if not m.is_alive():
 		return {"used": false, "message": "%s is dead." % m.name(), "close": false}
+	if is_seized(m):
+		return {"used": false, "message": seized_text(m), "close": false}
 	if m.shape != null:
 		return {"used": false, "message": paws_text(m), "close": false}
 	if m.hp >= stats(m).max_hp:
@@ -1308,6 +1313,10 @@ func eat(slot: int, def: Resource) -> Dictionary:
 func swap_positions(a: int, b: int) -> bool:
 	if a == b or member(a) == null or member(b) == null:
 		return false
+	for pos in [a, b]:
+		if is_seized(member(pos)):
+			_say(seized_text(member(pos)))
+			return false
 	var one := member(a)
 	var other := member(b)
 	one.slot = b
@@ -2315,6 +2324,9 @@ func act(slot: int, hand: int, throw := false) -> void:
 	var m := member(slot)
 	if m == null or not m.is_alive():
 		return
+	if is_seized(m):
+		_say(seized_text(m))
+		return
 	if m.shape == null and m.hands[hand] != null and m.hands[hand].def.holds_ammo != null:  # A quiver: say what it holds (no cooldown).
 		_say(quiver_text(m, m.hands[hand]))
 		return
@@ -2417,7 +2429,7 @@ func _fire(m: Member, hand: int) -> void:
 		_say("%s has no %s for the %s." % [m.name(), weapon.ammo.display_name.to_lower(), weapon.display_name.to_lower()])
 		return
 	var dir: Vector2i = player.DIRS[player.facing]
-	if DungeonMap.is_blocked(player.cell + dir):
+	if _stops(player.cell + dir):
 		_say("There's no room to shoot.")
 		return
 	_start_cooldown(m, 1.0 - perk_value(m, "ranged_faster"))  # Quick hands.
@@ -2443,7 +2455,7 @@ func _fire(m: Member, hand: int) -> void:
 
 ## Two strings: the arrow sent after the first, if the archer still can. It costs nothing (and so is never left to pick up).
 func _second_shot(m: Member, weapon: Resource) -> void:
-	if m.is_alive() and not camping and not DungeonMap.is_blocked(player.cell + player.DIRS[player.facing]):
+	if m.is_alive() and not is_seized(m) and not camping and not _stops(player.cell + player.DIRS[player.facing]):
 		_loose(m, weapon, true)
 
 
@@ -2475,7 +2487,7 @@ func _loose(m: Member, weapon: Resource, free: bool) -> void:
 	var target = null
 	for i in range(1, MISSILE_RANGE + int(perk_value(m, "shot_range")) + 1):  # Long eye.
 		var cell: Vector2i = player.cell + dir * i
-		if DungeonMap.is_blocked(cell):
+		if _stops(cell):
 			break
 		land = cell
 		var monster = DungeonMap.occupied.get(cell)
@@ -2487,6 +2499,7 @@ func _loose(m: Member, weapon: Resource, free: bool) -> void:
 	var dungeon = get_tree().get_first_node_in_group("dungeon")
 	if dungeon:
 		dungeon.show_throw(player.cell, land, weapon.ammo)
+	land = _falls_at(target, land)
 	var left_text := "%d left" % left if left > 0 else "that was the last"
 	if target == null:
 		_say("%s shoots a %s (%s)." % [m.name(), weapon.ammo.display_name.to_lower(), left_text])
@@ -2632,7 +2645,7 @@ func set_trap_from_cursor(cursor: Node) -> bool:
 	var why: String = traps.can_set(front)
 	var setter: Member = null
 	for m in members:
-		if m.is_alive() and m.shape == null and (setter == null or _trap_time(m) < _trap_time(setter)):
+		if m.is_alive() and m.shape == null and not is_seized(m) and (setter == null or _trap_time(m) < _trap_time(setter)):
 			setter = m
 	if why == "" and setter == null:
 		why = "Nobody is left to set it."
@@ -2682,14 +2695,14 @@ func _throw_oil(m: Member, source: Dictionary) -> bool:
 		return false
 	var dir: Vector2i = player.DIRS[player.facing]
 	var front: Vector2i = player.cell + dir
-	if DungeonMap.is_blocked(front):
+	if _stops(front):
 		_say("There's no room to throw.")
 		return false
 	var land: Vector2i = front
 	var target = null
 	for i in range(1, MISSILE_RANGE + 1):
 		var cell: Vector2i = player.cell + dir * i
-		if DungeonMap.is_blocked(cell):
+		if _stops(cell):
 			break
 		var monster = DungeonMap.occupied.get(cell)
 		if monster != null and is_instance_valid(monster) and not monster.dying:
@@ -2769,14 +2782,14 @@ func _do_throw(m: Member, source: Dictionary) -> bool:
 	if def.is_oil:
 		return _throw_oil(m, source)
 	var dir: Vector2i = player.DIRS[player.facing]
-	if DungeonMap.is_blocked(player.cell + dir):
+	if _stops(player.cell + dir):
 		_say("There's no room to throw.")
 		return false
 	var land: Vector2i = player.cell
 	var target = null
 	for i in range(1, MISSILE_RANGE + 1):
 		var cell: Vector2i = player.cell + dir * i
-		if DungeonMap.is_blocked(cell):
+		if _stops(cell):
 			break
 		land = cell
 		var monster = DungeonMap.occupied.get(cell)
@@ -2800,10 +2813,11 @@ func _do_throw(m: Member, source: Dictionary) -> bool:
 	var dungeon = get_tree().get_first_node_in_group("dungeon")
 	_cue("throw")
 	if dungeon:
+		dungeon.show_throw(player.cell, land, def)
+		land = _falls_at(target, land)
 		dungeon.place_item(land, piece)
 		if piece.burning and dungeon.get("lights") != null:
 			dungeon.lights.drop(land, piece)  # (A curse zone, or its reach, puts it out at once.)
-		dungeon.show_throw(player.cell, land, def)
 	if target == null:
 		_say("%s throws the %s." % [m.name(), def.display_name])
 		return true
@@ -2864,6 +2878,8 @@ func cast_refusal(slot: int, hand: int) -> String:
 	var m := member(slot)
 	if m == null or not m.is_alive():
 		return ""
+	if is_seized(m):
+		return seized_text(m)
 	if m.shaken_left > 0.0 and _prays(m):
 		return "%s is too shaken to pray." % m.name()
 	if hand == ABILITY_HAND:
@@ -3226,8 +3242,9 @@ func _cast_status(m: Member, spell: Resource) -> String:
 		_say("There is nothing to target.")
 		return ""
 	var monster_name: String = str(target.def.display_name).to_lower()
-	if MonsterTiers.get_config().odds(status.id, target.def).immune:
-		_say(status.immune_message.replace("{monster}", monster_name))
+	var odds: Dictionary = MonsterTiers.get_config().odds(status.id, target.def)
+	if odds.immune:
+		_say((odds.message if odds.message != "" else status.immune_message).replace("{monster}", monster_name))
 		return ""
 	fight.blow()
 	var opener := "%s casts %s. " % [m.name(), spell.display_name]
@@ -3286,7 +3303,7 @@ func _monster_in_reach(reach: int) -> Node:
 	var dir: Vector2i = player.DIRS[player.facing]
 	for i in range(1, reach + 1):
 		var cell: Vector2i = player.cell + dir * i
-		if DungeonMap.is_blocked(cell):
+		if _stops(cell):
 			return null
 		var monster = DungeonMap.occupied.get(cell)
 		if monster != null and is_instance_valid(monster) and not monster.dying:
@@ -3908,6 +3925,9 @@ func use_quick(slot: int, index: int) -> Dictionary:
 	var stack = m.quick[index]
 	if stack == null or not m.is_alive() or m.quick_cooldown[index] > 0.0:
 		return nothing
+	if is_seized(m):
+		_say(seized_text(m))
+		return nothing
 	if m.shape != null:
 		_say(paws_text(m))
 		return nothing
@@ -4230,6 +4250,8 @@ func use_item(slot: int, def: Resource) -> Dictionary:
 				else "Click a fallen hero's portrait with it."}
 	if not m.is_alive():
 		return {"used": false, "message": "%s is dead." % m.name(), "close": false}
+	if is_seized(m):
+		return {"used": false, "message": seized_text(m), "close": false}
 	if m.shape != null:
 		return {"used": false, "message": paws_text(m), "close": false}
 	if def.use_kind() in m.def.refuses:
@@ -4485,7 +4507,7 @@ func revive(slot: int, def: Resource) -> Dictionary:
 ## and spend the scroll and start the slot's cooldown only if it worked.
 func revive_from_quick(slot: int, index: int, target_slot: int) -> bool:
 	var m := member(slot)
-	if m == null or not m.is_alive() or index < 0 or index >= QUICK_SLOTS:
+	if m == null or not m.is_alive() or is_seized(m) or index < 0 or index >= QUICK_SLOTS:
 		return false
 	var stack = m.quick[index]
 	if stack == null or stack.def.revive_percent <= 0:
@@ -4701,7 +4723,7 @@ func _first_monster_ahead() -> Node:
 	var dir: Vector2i = player.DIRS[player.facing]
 	for i in range(1, MISSILE_RANGE + 1):
 		var cell: Vector2i = player.cell + dir * i
-		if DungeonMap.is_blocked(cell):
+		if _stops(cell):
 			return null
 		var monster = DungeonMap.occupied.get(cell)
 		if monster != null and is_instance_valid(monster) and not monster.dying:
@@ -4714,7 +4736,7 @@ func _first_monster_ahead() -> Node:
 ## buttons use act() instead, which swings with that hand's weapon.
 func attack(slot: int) -> void:
 	var m := member(slot)
-	if m == null or not m.is_alive() or m.cooldown_left > 0.0 or not can_melee(slot):
+	if m == null or not m.is_alive() or is_seized(m) or m.cooldown_left > 0.0 or not can_melee(slot):
 		return
 	_melee(m, -1)
 
@@ -4865,7 +4887,7 @@ func _press_point(m: Member, target: Node, crit: bool) -> void:
 
 ## The chance that a monster's landed blow finds nobody there: the class's and the perks'. A Monk held by tentacles has nowhere to go.
 func dodge_chance(m: Member) -> float:
-	if m.def.dodge > 0.0 and is_grabbed():
+	if is_seized(m) or (m.def.dodge > 0.0 and is_grabbed()):
 		return 0.0
 	var chance: float = m.def.dodge + perk_value(m, "dodge")
 	return 1.0 if sure_dodge and chance > 0.0 else chance
@@ -5158,6 +5180,64 @@ func grab_party(monster: Node, to_cell: Vector2i) -> bool:
 			hurt(hero, CombatRules.roll_damage(int(d.grab_damage_min), int(d.grab_damage_max)), "monster")
 	Events.send(get_tree(), "party_grabbed", [monster])
 	return true
+
+
+## The giant hand closes on one hero (scripts/monster_behaviours/hand.gd): until let_go they cannot act, change places or dodge.
+func seize(monster: Node, m: Member) -> void:
+	m.seized_by = monster
+	stop_songs(m)
+	_say("The hand closes on %s." % m.name(), "hurt")
+	Events.send(get_tree(), "hero_seized", [m.hero_index, monster])
+
+
+func is_seized(m: Member) -> bool:
+	return m != null and m.seized_by != null and is_instance_valid(m.seized_by)
+
+
+func seized_text(m: Member) -> String:
+	return "%s can't move in that grip." % m.name()
+
+
+## ...and squeezes. It is no blow: nothing is rolled, nobody dodges it or steps between. can_kill false leaves the last HP. The fingers
+## close over the view (MonsterDef.hit_effect) only the first time, so the squeezes after it do not hide the fight.
+func squeeze(monster: Node, m: Member, amount: int, can_kill: bool, first: bool) -> void:
+	if god_mode:
+		return
+	var side := side_of(monster.cell)
+	last_hit_side = side
+	fight.blow(monster)
+	var lost := hurt(m, amount, "monster", can_kill)
+	_cue_from("hero_die" if m.hp == 0 else "hero_hurt", side)
+	if lost > 0:
+		_say("The hand squeezes %s for %d." % [m.name(), lost])
+	hero_hit.emit(m.slot, lost)
+	hit_from.emit(side, m.slot, lost)
+	if first:
+		monster_struck.emit(monster, side, lost, false)
+
+
+## The fist opens: "broken" (hurt enough), "dead" (it died), "rage" (the hero tore free), "gone" (the hero died in it, or was carried off).
+func let_go(monster: Node, m: Member, reason: String) -> void:
+	if m == null or m.seized_by != monster:
+		return
+	m.seized_by = null
+	if m.is_alive():
+		_say("%s tears free of the hand." % m.name() if reason == "rage" else "The hand lets go of %s." % m.name())
+	Events.send(get_tree(), "hero_let_go", [m.hero_index, reason])
+
+
+## Does this tile stop a shot, a throw or a spell? A wall or a shut door does, unless what lives in that wall faces the party.
+func _stops(cell: Vector2i) -> bool:
+	if not DungeonMap.is_blocked(cell):
+		return false
+	var there = DungeonMap.occupied.get(cell)
+	return not (there != null and is_instance_valid(there) and not there.dying and there.def.wall_monster \
+			and there.behaviour.floor_cell() == cell - player.DIRS[player.facing])
+
+
+## Where something thrown or shot at this monster comes to rest: `land`, or the floor in front of the wall it lives in.
+func _falls_at(target, land: Vector2i) -> Vector2i:
+	return target.behaviour.floor_cell() if target != null and target.def.wall_monster else land
 
 
 ## The tentacles let go: "time" (the hold ran out, or the monster was cleared away), "broken" (the party hurt it enough), "dead" (it died),

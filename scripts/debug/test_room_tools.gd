@@ -561,11 +561,14 @@ func _spawn(path: String) -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	var dungeon := get_tree().get_first_node_in_group("dungeon")
 	var cell: Vector2i = player.cell + player.DIRS[player.facing]
-	if DungeonMap.is_blocked(cell) or DungeonMap.is_occupied(cell) or DungeonMap.is_stairs(cell):
+	var def: Resource = load(path)
+	if def.wall_monster and (not DungeonMap.is_wall(cell) or DungeonMap.is_occupied(cell)):  # (The giant hand comes out of one.)
+		_say("Face a wall for that one.")
+		return
+	if not def.wall_monster and (DungeonMap.is_blocked(cell) or DungeonMap.is_occupied(cell) or DungeonMap.is_stairs(cell)):
 		_say("No room in front of the party.")
 		return
-	var def: Resource = load(path)
-	dungeon.spawn_monster(def, cell)
+	dungeon.spawn_monster(def, cell).rise_from_puddle()
 	_say("A %s appears." % def.display_name)
 
 
