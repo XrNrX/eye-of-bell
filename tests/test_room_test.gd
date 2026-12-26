@@ -1277,6 +1277,7 @@ func _check_game() -> void:
 			elif m.class_id() in st.def.cant_use and party_can_use(st.def):  # (A charm is for classes the ready-made four are not.)
 				every_usable = false
 	_check_quality_station()
+	_check_class_items()
 	check("every hero has a stocked pack (%s stacks) of items they can use" % str(packs), packs.min() >= 6 and packs.max() - packs.min() <= 3 and every_usable)
 	# DISCARD in the inventory: a full pack is never a trap. The item is dropped on the floor in front, and can be picked up again.
 	var inv := get_first_node_in_group("inventory")
@@ -1870,6 +1871,28 @@ func _check_abilities(target: Node) -> void:
 ## Can anyone in the party hold or wear it?
 func party_can_use(def: Resource) -> bool:
 	return get_first_node_in_group("party").members.any(func(m): return not m.class_id() in def.cant_use)
+
+
+## The class items: a station on the item table, and F3's class finds its own in the pack.
+func _check_class_items() -> void:
+	var dungeon = get_first_node_in_group("dungeon")
+	var laid := range(29, 34).map(func(x): return dungeon.item_at(Vector2i(x, 3)))
+	check("class items: five of them lie at the station, with a sign and a T entry", laid.all(func(s): return s != null and s.def.does != "")
+			and DungeonMap.STATIONS.any(func(s): return s.name == "Class items") and DungeonMap.SIGNS.any(func(s): return s.text.begins_with("CLASS ITEMS")))
+	var party = get_first_node_in_group("party")
+	var tools = root.find_children("*", "", true, false).filter(func(n): return n.get_script() != null and str(n.get_script().resource_path).ends_with("test_room_tools.gd"))[0]
+	var before: Dictionary = party.save_state()
+	tools.change_class(load("res://data/party/bard.tres"))
+	var m = party.members.filter(func(o): return o.class_id() == "bard")[0]
+	var lute: Resource = load("res://data/items/magic_lute.tres")
+	check("class items: F3's Bard holds his lute and has the magic one in the pack", m.hands[1] != null and m.hands[1].def == load("res://data/items/lute.tres")
+			and m.backpack.any(func(s): return s != null and s.def == lute))
+	var f = party.members.filter(func(o): return o.class_id() == "fighter")[0]
+	for i in f.backpack.size():
+		f.backpack[i] = load("res://scripts/item_stack.gd").of(load("res://data/items/mace.tres"), 1)
+	tools.change_class(load("res://data/party/barbarian.tres"))
+	check("class items: ...and it finds room in a full pack", f.backpack[-1].def == load("res://data/items/bearskin.tres"))
+	party.load_state(before)
 
 
 ## The weapon quality station: one of each quality, enchantment and curse on the floor by the legendaries, as quality items (scripts/quality.gd).

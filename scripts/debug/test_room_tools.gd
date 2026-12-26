@@ -402,6 +402,11 @@ func change_class(def: Resource) -> void:
 		for h in 2:  # What the class starts with, in its hands.
 			var item = def.start_hands[h] if h < def.start_hands.size() else null
 			m.hands[h] = ItemStack.of_kit(item, def.start_hand_counts[h] if h < def.start_hand_counts.size() else 1) if item != null else null
+		for f in Array(DirAccess.get_files_at(ITEM_DIR)):  # ...and its class item (ItemDef.gives) in the pack, to try.
+			var own: Resource = load("%s/%s" % [ITEM_DIR, f.trim_suffix(".remap")]) if f.trim_suffix(".remap").ends_with(".tres") else null
+			if own != null and not own.gives.is_empty() and party.can_equip(m, own) and not m.backpack.any(func(st): return st != null and st.def == own):
+				if not party.add_to_backpack(m.slot, ItemStack.of(own, 1)):
+					m.backpack[-1] = ItemStack.of(own, 1)  # (A full pack: in place of the last thing in it.)
 		party._set_level(m, level)
 		m.hp = party.stats(m).max_hp
 		m.mana = party.stats(m).max_mana

@@ -2098,6 +2098,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Demo v0.39: a Windows build of everything up to C.13, on GitHub and the website, with the demo README brought up to date (built from `426250e`)
 - [x] Rolling one score at a time: a roll and one more for each, the second stands, then 5 points to add (none above 18); RESET can be taken back and nothing gives new rolls
 - [x] The Skull Slug (test room only): a tier 3 slug with a horned dinosaur skull that waits in a hole and bursts out, bites, sweeps the front row with its tail and roars; its skull turns weapons that do not crush
+- [x] Class items, step 1 of the gear plan (test room only until step 6): the Magic Lute and the Bard's plain starting lute with its strum, the Bone Sceptre, the Bearskin and the Hand Wraps. Still to come: 2. the other eight classes' items (Captain's Shield, blessed censer, antler staff, Oathblade, shadow cloak, long bow, wizard's staff, runed blade); 3. more armour; 4. helmets and a head slot; 5. shared weapons; 6. shields, placing it all on the levels and a balance check
 
 ## Ideas inbox
 

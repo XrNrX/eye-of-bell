@@ -443,6 +443,8 @@ func _use_hands(m, ahead) -> bool:
 		var ok := false
 		if act == party.Act.MELEE:
 			ok = _dist(ahead.cell) == 1 and not (hand == 0 and m.hands[0] == null and m.hands[1] != null and party.action_for(m.slot, 1) == party.Act.MELEE)
+		elif act == party.Act.STRUM:
+			ok = _dist(ahead.cell) == 1
 		elif act == party.Act.FIRE:
 			ok = party.ammo_left(m, m.hands[hand].def.ammo) > 0
 		elif act == party.Act.THROW:

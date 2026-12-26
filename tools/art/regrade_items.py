@@ -65,7 +65,17 @@ ROBES = {"mustard_500": "wood_500", "torch_300": "wood_500", "torch_500": "wood_
 CHARM_BONE = {"torch_300": "bone_300", "torch_500": "bone_500", "mustard_500": "bone_500", "rust_300": "bone_700", "curse_300": "bone_300",
               "bruise_500": "stone_300", "bruise_700": "stone_700"}
 
+# The class items: bone, linen and claws that snapped to curse green are bone again; the plain lute's bright torch-gold belly is dull wood (warm
+# colours are for torchlight), and the Magic Lute keeps only a tarnished gold rim on black lacquer.
+CLEAN_BONE = {"curse_300": "bone_300", "curse_500": "bone_500", "curse_700": "bone_700", "torch_300": "bone_300", "torch_500": "bone_500", "torch_700": "bone_700",
+              "mustard_500": "bone_500", "bruise_500": "leather_400", "bruise_700": "wood_500", "bruise_900": "soil_900", "slime_300": "bone_500"}
+LUTE_WOOD = {"curse_300": "bone_500", "curse_500": "bone_700", "curse_700": "wood_500", "torch_300": "leather_400", "torch_500": "wood_500", "torch_700": "wood_700",
+             "mustard_500": "leather_400", "bone_300": "bone_500", "bruise_500": "wood_500", "bruise_700": "wood_700", "bruise_900": "soil_900"}
+MAGIC_LUTE = {"curse_300": "bone_300", "curse_500": "bone_500", "curse_700": "bone_700", "torch_300": "torch_500", "torch_500": "torch_700",
+              "bruise_500": "stone_500", "bruise_700": "stone_700", "bruise_900": "stone_900"}
+
 REMAPS = {
+    "lute": LUTE_WOOD, "magic_lute": MAGIC_LUTE, "bone_sceptre": CLEAN_BONE, "bearskin": CLEAN_BONE, "hand_wraps": {**CLEAN_BONE, "blood_700": "soil_900"},
     "charm": CHARM_BONE,
     "threadbare_robes": ROBES,
     "azure_brand": AZURE_STEEL,
@@ -79,7 +89,7 @@ REMAPS = {
 # double it. (The skeletons used to be listed here; their untouched copies in pieces/regrade_src/monsters are gone.)
 MONSTERS = {}
 # Hand and quick-slot icons made natively at 32x32 (tools/art/pieces/items32/): already outlined and steel-grey, so left alone.
-NATIVE32 = {"short_sword", "long_sword", "flail", "slingshot", "stone", "bow", "arrow", "war_hammer", "mace", "dagger", "darts", "darts_single", "bear_trap", "torch", "candle", "oil_flask", "mana_potion", "bedroll", "threadbare_robes", "cooked_rat_meat", "toasted_bread", "azure_brand", "hearth_coal", "charm"}
+NATIVE32 = {"short_sword", "long_sword", "flail", "slingshot", "stone", "bow", "arrow", "war_hammer", "mace", "dagger", "darts", "darts_single", "bear_trap", "torch", "candle", "oil_flask", "mana_potion", "bedroll", "threadbare_robes", "cooked_rat_meat", "toasted_bread", "azure_brand", "hearth_coal", "charm", "lute", "magic_lute", "bone_sceptre", "bearskin", "hand_wraps"}
 
 
 def source(rel):

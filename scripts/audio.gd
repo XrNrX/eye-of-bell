@@ -47,6 +47,7 @@ const CUES := {
 	"song_supper": {"db": -5.0, "pitch": 0.0},
 	"song_patience": {"db": -5.0, "pitch": 0.0},
 	"song_stop": {"db": -5.0, "pitch": 0.0},
+	"strum": {"db": -4.0, "pitch": 0.0},
 	"raise_dead": {"db": -3.0, "pitch": 0.03},
 	"life_drain": {"db": -3.0, "pitch": 0.05},
 	"bone_armour": {"db": -3.0, "pitch": 0.05},

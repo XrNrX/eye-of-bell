@@ -278,6 +278,21 @@ When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does
 | 17 | In your place | Once between camps, a blow that would kill another hero lands on him instead, all of it. |
 | 17 | Dawn | Judgement's bonus also strikes every other undead or cursed monster in sight within 2 tiles, each its own roll. |
 
+## Class items
+
+Strong finds, one kind for each class; nobody else can use them (`cant_use`). First-try numbers. What one gives is `ItemDef.gives`: the same keys as a perk's effects, added to the hero's perks while it is held or worn (`Party.gear_value`, inside `perk_value`). Two of the same count once. So far four of the twelve, in the test room only; the Bard's plain lute is starting gear.
+
+| Item | For | What it does |
+|---|---|---|
+| Lute | Bard (starts with it, in the second hand) | Strum: 1-3 |
+| Magic Lute | Bard | Strum: 2-4 (3-5 with its own lift to his songs). Songs a quarter stronger, and a quarter less mana to keep up |
+| Bone Sceptre (a charm) | Necromancer | Minions stand 135 s, not 90, and hit a quarter harder; Life Drain heals him for three quarters of what it takes, not half |
+| Bearskin (armour) | Barbarian | +3 defence; everything that fills the rage bar fills it 30% more |
+| Hand Wraps (a charm) | Monk | Fists hit for 1 more; counters do a quarter more |
+
+- **A strum** (`ItemDef.Type.INSTRUMENT`, `strum_min/max`, `Party._strum`) hurts the monster on the tile in front, from either row. It never misses and never crits, costs no mana, takes the usual wait and stops no song. Armour does not turn it (it is sound, not a blow). It grows by 1 every fourth level, then by the strength of the player's songs. Nobody in front: nothing happens and nothing is spent. The songs themselves need no lute.
+- The two charms can be Fine or Enchanted like any charm; the finer of two held is the one whose quality counts. Lutes and the Bearskin have no quality.
+
 ## Corpses (C.4)
 
 - A slain skeleton, skeleton guard, zombie, goblin, halberdier, red shaman, horned knight, bone spider or plague rat leaves a corpse on its tile (`MonsterDef.leaves_corpse`) for **45 seconds**. Slimes, the slug, the horror, the skull slug and minions leave none. **Tier 3 and above crumble at once.**

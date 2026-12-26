@@ -135,6 +135,7 @@ func _init() -> void:
 	await _check_perk_ladder()
 	await _check_barbarian()
 	await _check_bard()
+	_check_class_items()
 	await _check_ranger()
 	await _check_necromancer()
 	await _check_monk()
@@ -5988,6 +5989,120 @@ func _check_quality() -> void:
 	party.load_state(before)
 	party.set_process(true)
 	party.fight.set_process(true)
+	_rest_everyone()
+	CombatRules.rng().state = dice_state
+
+
+## The class items (ItemDef.gives; docs/combat_design.md "Class items"): the lutes, the Bone Sceptre, the Bearskin and the Hand Wraps.
+func _check_class_items() -> void:
+	var dice_state: int = CombatRules.rng().state
+	_rest_everyone()
+	dungeon.clear_monsters()
+	player.restore(SPOT, EAST)
+	party.fight._end()
+	party.set_process(false)
+	var before: Dictionary = party.save_state()
+	var Quality: GDScript = load("res://scripts/quality.gd")
+	var hud: Node = get_first_node_in_group("hud")
+	var item := func(name: String) -> Resource: return load("res://data/items/%s.tres" % name)
+	var stack := func(name: String): return ItemStack.of(item.call(name), 1)
+	var become := func(m, id: String) -> void:
+		m.def = load("res://data/party/%s.tres" % id)
+		m.start = load("res://scripts/levelling.gd").class_scores(m.def)
+		m.hands = [null, null]
+		m.armour = null
+		party._set_level(m, 1)
+		m.hp = party.stats(m).max_hp
+		m.mana = float(party.stats(m).max_mana)
+		m.cooldown_left = 0.0
+
+	# Who may have which.
+	var owners := {"lute": "bard", "magic_lute": "bard", "bone_sceptre": "necromancer", "bearskin": "barbarian", "hand_wraps": "monk"}
+	var m = party.member(0)
+	var wrong := []
+	for def in load("res://data/classes.tres").classes:
+		m.def = def
+		for name in owners:
+			if party.can_equip(m, item.call(name)) != (owners[name] == def.class_id):
+				wrong.append([def.class_id, name])
+	check("class items: each is for its one class %s" % [wrong], wrong.is_empty())
+	check("class items: the Bard starts with a dagger and a plain lute", load("res://data/party/bard.tres").start_hands == [item.call("dagger"), item.call("lute")])
+	check("class items: the tooltip says what one does, and its quality too", item.call("bearskin").extra_text() == item.call("bearskin").does
+			and Quality.make(item.call("hand_wraps"), "fine").extra_text().split("\n").size() == 2 and Quality.make(item.call("magic_lute"), "fine") == item.call("magic_lute"))
+
+	# The lutes, from the middle row.
+	var back = party.member(2)
+	become.call(back, "bard")
+	back.hands = [null, stack.call("lute")]
+	check("lute: it is strummed, from the middle row too", party.action_for(2, 1) == party.Act.STRUM and party.action_for(2, 0) == party.Act.CANT_REACH and party.strum_damage(back, item.call("lute")) == Vector2i(1, 3))
+	party.act(2, 1)
+	check("lute: nobody in front costs nothing", back.cooldown_left == 0.0 and str(hud.lines[-1].text) == "There is nothing to target.")
+	var foe = dungeon.spawn_monster(load("res://data/monsters/skullslug.tres"), SPOT + Vector2i(1, 0))
+	foe.set_process(false)
+	var mana: float = back.mana
+	var dealt := []
+	for i in 40:
+		var hp: int = foe.hp
+		back.cooldown_left = 0.0
+		party.act(2, 1)
+		dealt.append(hp - foe.hp)
+		foe.hp = foe.max_hp()
+	check("lute: 1 to 3, never a miss, past the Skull Slug's armour, for no mana (%d to %d)" % [dealt.min(), dealt.max()], dealt.min() == 1 and dealt.max() == 3 and back.mana == mana and back.cooldown_left > 0.0)
+	var power: float = party.song_power(back)
+	back.hands[1] = stack.call("magic_lute")
+	check("magic lute: songs a quarter stronger, and a harder strum", is_equal_approx(party.song_power(back), power + 0.25) and party.strum_damage(back, item.call("magic_lute")) == Vector2i(3, 5))
+	back.cooldown_left = 0.0
+	party.cast(2, party.ABILITY_HAND, back.def.abilities[0])
+	mana = back.mana
+	party._tick_songs(4.0)
+	check("magic lute: a song drains 1 mana every 4 s, not 3, and a strum does not stop it", is_equal_approx(back.mana, mana - 1.0))
+	back.cooldown_left = 0.0
+	party.act(2, 1)
+	check("magic lute: ...the song plays on", back.songs.size() == 1)
+	back.hands[0] = stack.call("magic_lute")
+	check("class items: two of the same count once", is_equal_approx(party.song_power(back), power + 0.25))
+	foe.hp = 1
+	back.cooldown_left = 0.0
+	party.act(2, 1)
+	check("lute: it can kill", foe.dying or not is_instance_valid(foe))
+	dungeon.clear_monsters()
+	party.stop_songs(back)
+
+	# The Bearskin.
+	become.call(m, "barbarian")
+	var bare: int = party.stats(m).defence
+	party._add_rage(m, 10.0)
+	check("bearskin: 10 rage is 10 without it", is_equal_approx(m.rage, 10.0))
+	m.rage = 0.0
+	m.armour = stack.call("bearskin")
+	party._add_rage(m, 10.0)
+	check("bearskin: 13 with it, and +3 defence", is_equal_approx(m.rage, 13.0) and party.stats(m).defence == bare + 3)
+
+	# The Hand Wraps.
+	become.call(m, "monk")
+	var fists = party.stats(m)
+	m.hands[0] = stack.call("hand_wraps")
+	var wrapped = party.stats(m)
+	check("hand wraps: fists hit for 1 more, whichever hand strikes, and the hand still strikes", wrapped.damage_min == fists.damage_min + 1 and wrapped.damage_max == fists.damage_max + 1
+			and party.stats(m, 1).damage_max == wrapped.damage_max and party.action_for(0, 0) == party.Act.MELEE and is_equal_approx(party.perk_value(m, "counter_more"), 0.25))
+	check("hand wraps: Shift+click shows what they add", party.equip_change(m, item.call("hand_wraps")).delta == 0.0)
+	m.hands[0] = null
+	check("hand wraps: ...1 a blow against bare hands", is_equal_approx(party.equip_change(m, item.call("hand_wraps")).delta, 1.0))
+	m.hands = [stack.call("hand_wraps"), ItemStack.of(Quality.make(item.call("charm"), "fine"), 1)]
+	check("hand wraps: a Fine charm in the other hand still counts", party.stats(m).damage_max > wrapped.damage_max)
+
+	# The Bone Sceptre.
+	become.call(back, "necromancer")
+	check("bone sceptre: nothing without it", party.party_perk_value("minion_damage") == 0.0)
+	back.hands[0] = stack.call("bone_sceptre")
+	check("bone sceptre: minions hit a quarter harder, Life Drain gives a quarter more", is_equal_approx(party.party_perk_value("minion_damage"), 0.25) and is_equal_approx(party.perk_value(back, "drain_more"), 0.25))
+	dungeon.corpses.leave(load("res://data/monsters/skeleton.tres"), SPOT + Vector2i(1, 0))
+	back.mana = 10.0
+	check("bone sceptre: one raised with it stands 135 s, not 90", party.cast(2, party.ABILITY_HAND, back.def.abilities[0]) and party.minions.size() == 1 and is_equal_approx(party.minions[0].minion_left, 135.0))
+	party.dismiss_minions(true)
+
+	party.load_state(before)
+	party.set_process(true)
 	_rest_everyone()
 	CombatRules.rng().state = dice_state
 

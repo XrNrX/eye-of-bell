@@ -1,0 +1,22 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/item_def.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://art/items/magic_lute.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://art/items/magic_lute_floor.png" id="3_floor"]
+[ext_resource type="Texture2D" path="res://art/items/magic_lute_hud.png" id="90_hud"]
+
+[resource]
+script = ExtResource("1_def")
+display_name = "Magic Lute"
+type = 12
+icon = ExtResource("2_icon")
+floor_icon = ExtResource("3_floor")
+hud_icon = ExtResource("90_hud")
+icon_pixel_size = 0.01
+worn_word = "Worn"
+cant_use = PackedStringArray("fighter", "barbarian", "paladin", "cleric", "druid", "monk", "thief", "ranger", "mage", "necromancer", "spellsword")
+strum_min = 2
+strum_max = 4
+gives = {"song_power": 0.25, "song_cheaper": 0.25}
+does = "A strum hurts the monster in front, from either row.
+Songs are a quarter stronger and cost a quarter less mana."

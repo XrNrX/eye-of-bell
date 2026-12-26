@@ -295,6 +295,12 @@ const ITEMS := [
 	{"cell": Vector2i(12, 26), "def": "res://data/items/skull.tres"},
 	{"cell": Vector2i(23, 3), "def": "res://data/items/candle.tres"},
 	{"cell": Vector2i(26, 3), "def": "res://data/items/charm.tres"},
+	# The class items (T: Class items): each works for one class only. F3 puts that class in the party, with its item in the pack.
+	{"cell": Vector2i(29, 3), "def": "res://data/items/lute.tres"},
+	{"cell": Vector2i(30, 3), "def": "res://data/items/magic_lute.tres"},
+	{"cell": Vector2i(31, 3), "def": "res://data/items/bone_sceptre.tres"},
+	{"cell": Vector2i(32, 3), "def": "res://data/items/bearskin.tres"},
+	{"cell": Vector2i(33, 3), "def": "res://data/items/hand_wraps.tres"},
 	# Weapon quality (T: Weapon quality): Rusted, Plain and Fine nearest, then the four enchantments, the three curses, and what casters and the Monk hold.
 	{"cell": Vector2i(35, 6), "def": "res://data/items/mace.tres", "quality": "rusted"},
 	{"cell": Vector2i(36, 6), "def": "res://data/items/mace.tres"},
@@ -422,6 +428,9 @@ ONLY A BLESS"},
 	{"cell": Vector2i(28, 2), "side": 0, "text": "ITEM TABLE
 ONE OF EACH
 RIGHT-CLICK: WHO TAKES IT"},
+	{"cell": Vector2i(31, 2), "side": 0, "text": "CLASS ITEMS
+F3: A CLASS WITH
+ITS OWN IN THE PACK"},
 	{"cell": Vector2i(36, 2), "side": 0, "text": "WEAPON QUALITY
 PICK ONE UP AND
 HOVER TO READ IT"},
@@ -525,6 +534,7 @@ const STATIONS := [
 	{"name": "Blood", "cell": Vector2i(4, 10), "facing": 0},  # Facing a goblin that holds its ground: hit it with a sword (blood on the floor and wall) or the mace (red over the view); the packs hold both.
 	{"name": "Wall types", "cell": Vector2i(17, 10), "facing": 0},
 	{"name": "Item table", "cell": Vector2i(28, 10), "facing": 0},
+	{"name": "Class items", "cell": Vector2i(31, 4), "facing": 0},  # The item table's far end: the lutes, the sceptre, the bearskin and the hand wraps. F3 gives a class its own, V puts a target in front.
 	{"name": "Weapon quality", "cell": Vector2i(36, 7), "facing": 0},  # The same room, past the legendaries: one of each quality, enchantment and curse. Pick one up and hover to read it, V for a target.
 	{"name": "Legendary items", "cell": Vector2i(36, 10), "facing": 0},
 	{"name": "Ambush corridor", "cell": Vector2i(3, 18), "facing": 2},

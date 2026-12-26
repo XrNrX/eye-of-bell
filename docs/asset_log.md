@@ -6,6 +6,8 @@ Entries before 2026-11-09 were filled in afterwards from the git history and the
 
 | File | Tool | Date | Generations |
 |---|---|---|---|
+| `art/items/{lute,magic_lute,bone_sceptre,bearskin,hand_wraps}.png` + `_floor.png` (48x48; sources `tools/art/pieces/items48/`) and `_hud.png` (native 32x32; `items32/`): the class items. `add_item_art.py --steel`, then `regrade_items.py` (`LUTE_WOOD`, `MAGIC_LUTE`, `CLEAN_BONE`). Rejected: a magic lute like an electric guitar and three bearskins like teddy bears | `create_image_pixflux` (seeds 9911 and 9913 the magic lute, 9922 and 9924 the bearskin) | 2026-12-26 | 22 |
+| `art/spells/strum/strum_sheet.png` (112x96, 12 frames at 16 fps; source `tools/art/pieces/spells/strum/`): a lute strummed at a monster, gold notes and broken rings | `vfx_workbench` (own layers; "Lute strum") | 2026-12-26 | free tool |
 | `art/items/charm.png`, `charm_floor.png` (48x48; source `tools/art/pieces/items48/charm.png`; `add_item_art.py --steel`, then `regrade_items.py` `CHARM_BONE`: gold disc to bone, feathers to grey) | `create_image_pixflux` | 2026-12-26 | 1 |
 | `art/items/charm_hud.png` (native 32x32; source `tools/art/pieces/items32/charm.png`) | `create_image_pixflux` | 2026-12-26 | 1 |
 | `art/spells/fireball/cast_sheet.png` (source `tools/art/pieces/spells/fireball/cast.png`) | `vfx_workbench` (`impact_burst`, recoloured) | before 2026-11-07 | ? (free tool) |

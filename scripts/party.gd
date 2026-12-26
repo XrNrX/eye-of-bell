@@ -56,7 +56,7 @@ const LIGHT_HAND := 1         # A light taken up from a quick slot goes into the
 const MANA_REGEN_TIME := 6.0  # Seconds per point of mana regained (always). Was 2.5 until 14 Nov 2026: at that rate the Cleric out-healed every potion and meal by standing still (docs/design/expansion_design.md section 2).
 
 ## What clicking a hand does (see action_for).
-enum Act { NOTHING, MELEE, THROW, SPELLS, CANT_REACH, USE, FIRE, SET_TRAP }  # USE: a potion, food or scroll held in a hand.
+enum Act { NOTHING, MELEE, THROW, SPELLS, CANT_REACH, USE, FIRE, SET_TRAP, STRUM }  # USE: a potion, food or scroll held in a hand.
 
 signal hp_changed(slot: int)
 signal formation_changed  # The party was rearranged (see set_formation); HUDs redraw every panel.
@@ -1924,6 +1924,20 @@ func perk_value(m: Member, key: String) -> float:
 	var total := 0.0
 	for perk in perks_of(m):
 		total += float(perk.effects.get(key, 0.0))
+	return total + gear_value(m, key)
+
+
+## What the things this hero holds and wears add to a perk's effect (ItemDef.gives: the class items). Two of the same count once.
+func gear_value(m: Member, key: String) -> float:
+	if m == null or m.is_minion() or m.shape != null:
+		return 0.0
+	var total := 0.0
+	var counted := []
+	for stack in [m.hands[0], m.hands[1], m.armour]:
+		if stack == null or not stack.def.gives.has(key) or m.class_id() in stack.def.cant_use or stack.def.source_path() in counted:
+			continue
+		counted.append(stack.def.source_path())
+		total += float(stack.def.gives[key])
 	return total
 
 
@@ -2130,6 +2144,10 @@ func stats(m: Member, hand := -1, with_buffs := true, extra := {}) -> HeroStats:
 		s.attack += weapon.attack_bonus
 		s.damage_min = weapon.damage_min
 		s.damage_max = weapon.damage_max
+	elif m.shape == null:  # Hand wraps.
+		var harder := int(gear_value(m, "fist_damage"))
+		s.damage_min += harder
+		s.damage_max += harder
 	if weapon == null or weapon.melee or weapon.is_light():  # Strength: melee and fists (throws add it in _do_throw).
 		s.add_melee_bonus()
 	var kind: Resource = weapon if weapon != null else _raisers_charm() if m.is_minion() else _blow_charm(m)
@@ -2169,12 +2187,14 @@ func stats(m: Member, hand := -1, with_buffs := true, extra := {}) -> HeroStats:
 # Quality (scripts/quality.gd; docs/combat_design.md "Weapon quality")
 # --------------------------------------------------------------------------
 
-## The charm in this hero's hand, or null. The one held thing that counts in a Druid's other shapes too.
+## The charm in this hero's hand (the finer of two), or null. The one held thing that counts in a Druid's other shapes too.
 func charm_of(m: Member) -> Resource:
+	var best: Resource = null
 	for stack in m.hands:
 		if stack != null and stack.def.type == ItemDef.Type.CHARM and not m.class_id() in stack.def.cant_use:
-			return stack.def
-	return null
+			if best == null or stack.def.quality_step > best.quality_step or (stack.def.quality_step == best.quality_step and best.effect == ""):
+				best = stack.def
+	return best
 
 
 ## The charm that strengthens this hero's own blows: the Monk's fists, the Druid's shapes. (The Necromancer's is for his minions.)
@@ -2298,6 +2318,8 @@ func action_for(slot: int, hand: int) -> int:
 	var def: Resource = stack.def
 	if def.type == ItemDef.Type.FOCUS:
 		return Act.SPELLS
+	if def.type == ItemDef.Type.INSTRUMENT:  # From either row: sound carries.
+		return Act.STRUM
 	if def.is_oil:  # A flask of oil is thrown (at the floor or at a monster); using it on a weapon is the inventory's shift+right-click.
 		return Act.THROW
 	if def.type == ItemDef.Type.CONSUMABLE:
@@ -2349,6 +2371,31 @@ func act(slot: int, hand: int, throw := false) -> void:
 			_fire(m, hand)
 		Act.SET_TRAP:
 			_set_trap(m, {"where": "hand", "index": hand})
+		Act.STRUM:
+			_strum(m, m.hands[hand].def)
+
+
+## A strum of this instrument, for this player: the range, grown by a point every fourth level and by the strength of their songs.
+func strum_damage(m: Member, instrument: Resource) -> Vector2i:
+	var more: int = m.level / 4
+	var power := song_power(m)
+	return Quality.scale(maxi(1, roundi((instrument.strum_min + more) * power)), maxi(1, roundi((instrument.strum_max + more) * power)), instrument)
+
+
+## A lute strummed at the monster on the tile in front, from either row: it never misses, costs no mana, stops no song, and goes past
+## armour as a spell does (its result has no `blood`: Monster.armour is for weapons). With nobody there nothing happens.
+func _strum(m: Member, instrument: Resource) -> void:
+	var target = _monster_in_reach(1)
+	if target == null:
+		_say("There is nothing to target.")
+		return
+	_start_cooldown(m)
+	_cue("strum")
+	get_tree().call_group("spell_effects", "strum", target.cell)
+	var power := strum_damage(m, instrument)
+	var result := {"hit": true, "damage": maxi(1, CombatRules.roll_damage(power.x, power.y)), "chance": 100, "crit": false, "by": m.hero_index}
+	target.take_hit(result)
+	_say("%s strums: it hits the %s for %d.%s" % [m.name(), target.def.display_name, result.damage, " It dies!" if target.hp <= 0 else ""])
 
 
 ## A potion, food or scroll held in a hand is used by clicking the hand: one is spent only if it worked, and
@@ -3608,7 +3655,7 @@ func class_refusal(m: Member, def: Resource) -> String:
 
 ## Armour, weapons, books, symbols and charms can be equipped straight from the cursor (keys and the rest cannot).
 func is_equippable(def: Resource) -> bool:
-	return def.type in [ItemDef.Type.ARMOUR, ItemDef.Type.WEAPON, ItemDef.Type.FOCUS, ItemDef.Type.CHARM]
+	return def.type in [ItemDef.Type.ARMOUR, ItemDef.Type.WEAPON, ItemDef.Type.FOCUS, ItemDef.Type.CHARM, ItemDef.Type.INSTRUMENT]
 
 
 ## What equipping `def` would change for this hero: {"kind": "defence" or "damage", "delta": whole for defence, in halves for damage,
@@ -3660,10 +3707,14 @@ func _average_with(m: Member, def: Resource, beside: Resource = null) -> float:
 				break
 		if high == 0:  # A Monk's fists.
 			s.add_melee_bonus()
-			low = s.damage_min
-			high = s.damage_max
+			var harder := int(def.gives.get("fist_damage", 0)) if def != null else 0  # Hand wraps.
+			low = s.damage_min + harder
+			high = s.damage_max + harder
 		if def != null and def.type != kind.type:
 			def = null  # (What is there now does nothing for this.)
+	elif kind != null and kind.type == ItemDef.Type.INSTRUMENT:
+		var strum := strum_damage(m, def) if def != null and def.type == kind.type else Vector2i.ZERO
+		return (strum.x + strum.y) / 2.0
 	elif def != null and def.ammo != null:
 		var shot := shot_damage(m, def)
 		return (shot.x + shot.y) / 2.0

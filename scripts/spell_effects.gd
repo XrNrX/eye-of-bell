@@ -463,6 +463,11 @@ func enchant_hit(kind: String, cell: Vector2i) -> void:
 	_on_tile(kind + "_hit", cell, 1.0, 0.8, "enchant", ENCHANT_TINTS[kind], true)
 
 
+## A lute is strummed at a monster (Party._strum; PixelLab VFX, art/spells/strum/strum_sheet): rings and notes from its tile.
+func strum(cell: Vector2i) -> void:
+	_on_tile("strum", cell, 1.0, 0.9, "strum", Color(1, 1, 1), true)
+
+
 ## The Paladin's Judgement lands (PixelLab VFX, art/spells/judgement/hit_sheet): a gold burst on the tile, with its own short light.
 func judgement(cell: Vector2i) -> void:
 	_on_tile("hit", cell, 1.1, 0.9, "judgement", Color(1, 1, 1) * (0.6 if Settings.reduce_flashing else 1.0), true)

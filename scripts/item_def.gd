@@ -14,7 +14,7 @@ extends Resource
 ## for a hero whose CharacterDef.magic matches.
 
 # New values go at the end: .tres files store the number.
-enum Type { WEAPON, ARMOUR, CONSUMABLE, KEY, FOCUS, AMMO, TRAP, LIGHT, OFFERING, QUIVER, SHIELD, CHARM }  # New values go at the end (stored as numbers).
+enum Type { WEAPON, ARMOUR, CONSUMABLE, KEY, FOCUS, AMMO, TRAP, LIGHT, OFFERING, QUIVER, SHIELD, CHARM, INSTRUMENT }  # New values go at the end (stored as numbers).
 enum Magic { NONE, ARCANE, DIVINE, SONG }  # SONG: the Bard. No FOCUS item has it.
 
 const Quality := preload("res://scripts/quality.gd")
@@ -86,6 +86,16 @@ var base_def: Resource        # The shared item this is a copy of (null on the s
 @export var food_sick_chance := 0.0
 @export var food_sick_damage := 0
 @export var food_sick_seconds := 0.0
+
+@export_group("Class items")
+## What it gives whoever holds or wears it, if their class may (cant_use): the same effect keys as a perk's (scripts/perk_def.gd), added
+## to theirs by Party.perk_value, plus "fist_damage" (whole points on a bare-handed blow). Two of the same item count once.
+@export var gives := {}
+@export var does := ""  # The same in words, for its tooltip.
+## An INSTRUMENT (the Bard's lutes): strumming it hurts the monster in front, from either row, for this much, never missing and for no
+## mana (Party._strum): grown by the player's level and the strength of their songs.
+@export var strum_min := 0
+@export var strum_max := 0
 
 @export_group("Behaviour and legend")
 ## Foundations step 11: an optional script (extends item_behaviour.gd) with on_equip / on_unequip / on_hit / on_kill / on_tick / on_stowed
@@ -163,7 +173,7 @@ var base_def: Resource        # The shared item this is a copy of (null on the s
 ## Which item types a hand slot / the armour slot will accept (see inventory_slot.gd).
 ## A backpack slot takes anything, so it has no such check.
 static func allowed_in_hand(item_type: Type) -> bool:
-	return item_type in [Type.WEAPON, Type.CONSUMABLE, Type.FOCUS, Type.TRAP, Type.LIGHT, Type.QUIVER, Type.SHIELD, Type.CHARM]
+	return item_type in [Type.WEAPON, Type.CONSUMABLE, Type.FOCUS, Type.TRAP, Type.LIGHT, Type.QUIVER, Type.SHIELD, Type.CHARM, Type.INSTRUMENT]
 
 
 ## The icon for the party panel's hand and quick slots (with the item's glow tint, if it has one).
@@ -230,9 +240,11 @@ func legend_text() -> String:
 	return "\n".join(lines)
 
 
-## What a tooltip adds under the name: a legendary's text, or what a quality item does ("" for an ordinary one).
+## What a tooltip adds under the name: a legendary's text, or what a class item gives and a quality does ("" for an ordinary one).
 func extra_text() -> String:
-	return legend_text() if legendary else Quality.describe(self)
+	if legendary:
+		return legend_text()
+	return "\n".join([does, Quality.describe(self)].filter(func(t): return t != ""))
 
 
 ## The spells in it: always the shared item's own list, whatever its quality (the test room adds to that one).
