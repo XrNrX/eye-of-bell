@@ -78,7 +78,7 @@ signal camp_zone_left
 ## `item` is its ItemDef, `hero` the hero_index of whoever was holding it. Sent by Party._note_legendaries; Party pays XP for it.
 signal legendary_found(item: Resource, hero: int)
 signal remains_searched(kind: String, hero: int)  # Fallen adventurers (roadmap 7j) will send it: nothing does yet.
-signal ambush_survived(id: String)                # Every monster of an ambush is dead (so far only the test room's stand-in).
+signal ambush_survived(id: String)                # Every monster of an ambush is dead (ambush_field.gd).
 ## Food was cooked at a camp fire (Camp.cook_*): def is the raw ItemDef it started as, hero the hero_index who carried it (-1: the cursor's).
 signal food_cooked(def: Resource, hero: int)
 ## A hero took a level (Party.level_up: at a camp fire, or the test room's keys). `hero` is the hero_index, `level` the new level.

@@ -36,6 +36,7 @@ var quick_was_down := [false, false, false, false, false, false, false, false]  
 # call them directly) and the cursor overlay (what's currently "held"). Both are
 # optional: if either scene is removed, items just stop being interactive.
 var dungeon: Node
+var held := false  # An ambush is building up or turning the party round (ambush_field.gd): every command is ignored.
 var cursor: Node
 var party: Node  # Where keys in backpacks are looked for (see _take_key).
 
@@ -66,6 +67,8 @@ func _find_singletons() -> void:
 ## A left click on the 3D view (game_view.gd passes it on; the frame and panels never reach
 ## it). Shift+click sends a floor item to the party instead of the cursor.
 func world_click(shift := false) -> void:
+	if held:
+		return
 	var front := cell + DIRS[facing]
 	# A click (or a tap on a phone) on a lever does what F does, and before anything else, as F does: a lever and a wall sconce can share
 	# a wall face (the Demo Level has one), and the sconce must not swallow the click.
@@ -324,7 +327,7 @@ func _click_item(shift := false) -> void:
 ## Right click on the 3D view: if an item lies on the tile in front, open the loot pop-up next to the mouse (screen position `at`), to
 ## choose who carries it (loot_menu.gd). Returns the pop-up, or null if there was nothing to take.
 func world_right_click(at := Vector2(320, 140)) -> Node:
-	if dungeon == null or party == null:
+	if held or dungeon == null or party == null:
 		return null
 	if _light_sconce():
 		return null
@@ -384,10 +387,12 @@ func _process(_delta: float) -> void:
 	var loot_open := get_tree().get_first_node_in_group("loot_menu") != null or get_tree().get_first_node_in_group("campfire_menu") != null  # Their number keys choose rows instead (loot_menu.gd, campfire_menu.gd).
 	for i in 8:
 		var down := Input.is_physical_key_pressed(KEY_1 + i) and not Input.is_physical_key_pressed(KEY_SHIFT)  # (Shift+1..4 open the character sheets.)
-		if down and not quick_was_down[i] and not loot_open:
+		if down and not quick_was_down[i] and not loot_open and not held:
 			if party != null and (i >> 1) < party.members.size():
 				party.use_quick(party.members[i >> 1].slot, i & 1)  # (The heroes in order: a minion among them has no keys.)
 		quick_was_down[i] = down
+	if held:
+		return
 
 	# Busy animating: ignore input.
 	if tween and tween.is_running():
@@ -416,7 +421,7 @@ func _process(_delta: float) -> void:
 ## on-screen arrows (move_arrows.gd) both come through here.
 ## kind: forward, back, strafe_left, strafe_right, turn_left, turn_right.
 func command(kind: String) -> void:
-	if tween and tween.is_running():
+	if held or (tween and tween.is_running()):
 		return
 	var camp = get_tree().get_first_node_in_group("camp")
 	if camp != null and camp.consumes_move():  # Any step or turn ends a rest (and the key that did it goes no further).
@@ -618,6 +623,26 @@ func _say(text: String) -> void:
 
 
 ## Turn 90 degrees: +1 = left (counter-clockwise), -1 = right.
+## An ambush takes the controls away, and gives them back.
+func hold_input(on: bool) -> void:
+	held = on
+
+
+## Turned to face this tile (the nearer way of the two if it lies off a straight line), in this many seconds. The step under way goes on.
+func face_cell(target: Vector2i, seconds: float) -> void:
+	var d := target - cell
+	if d == Vector2i.ZERO:
+		return
+	var dir := Vector2i(signi(d.x), 0) if absi(d.x) >= absi(d.y) else Vector2i(0, signi(d.y))
+	var turn := posmod(DIRS.find(dir) - facing + 1, 4) - 1  # -1 right, 0, 1 left, 2 about.
+	if turn == 0:
+		return
+	facing = posmod(facing + turn, 4)
+	yaw_degrees += 90.0 * turn
+	DungeonMap.mark_seen(cell, facing)
+	create_tween().tween_property(self, "rotation_degrees:y", yaw_degrees, seconds)
+
+
 func _turn(direction: int) -> void:
 	_cue("turn")
 	facing = posmod(facing + direction, 4)

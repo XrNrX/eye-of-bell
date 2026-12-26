@@ -366,12 +366,12 @@ A monster with `MonsterDef.grab_range` above 1 (the tentacled horror, `data/mons
 
 ## Ambushes
 
-**Agreed 26 Dec 2026; built in steps 7d.2 to 7d.6.** The dungeon fights back, twice on floor 1: build-up, silence, burst, then a fight the party cannot walk away from.
+**Agreed 26 Dec 2026. Built so far: the data, the triggers and the sequence (7d.2), with the test room's corridor as its only ambush. Still to come: the hand and the tentacles (7d.3), the lock-ins (7d.4), clues and the double tap (7d.5), floor 1 (7d.6).** The dungeon fights back, twice on floor 1: build-up, silence, burst, then a fight the party cannot walk away from.
 
 - **An ambush is data:** an id, what arms it (nothing, or picking up an item), its trigger tiles, its monsters, its lock-in, its clues and its timings. Its state is one run flag, `ambush.<id>`: `armed`, `sprung` or `done`. It fires once, and pays 60 XP when its last monster dies.
 - **The sequence.** Build-up, 1.8 s: input is ignored, the party's light and the sconces within 3 tiles sink to 30%, the music fades, something scrapes. Burst: the wall breaks, with a sting, a shake and a flash. Snap: the party is turned to face it in 0.15 s. Then the fight.
 - **In the dark** there is no light to sink, so the gloom pulses green instead.
-- **Never in the middle of another fight.** If the party steps on a trigger while fighting, the ambush stays armed and waits for the next step after it.
+- **Never in the middle of another fight.** If the party steps on a trigger while fighting, the ambush stays armed, and springs the next time they step on one in peace.
 - **Budget:** a healthy party loses at most 25% of its HP to an ambush.
 
 **The two monsters** (level 1 numbers; they grow with the party like every monster)
@@ -399,6 +399,7 @@ A monster with `MonsterDef.grab_range` above 1 (the tentacled horror, `data/mons
 - **Banter:** one exchange before, silence through the burst and the fight except one battle cry, one remark after.
 - **Saving** is refused only during the build-up. A save made mid-ambush brings back its monsters and lock-in, with no second scare.
 - **Reduce flashing:** no flash and no shake; the light sinks steadily and the sound does the work.
+- **Numbers:** `data/ambush.tres`; the data format is at the top of `scripts/ambush_field.gd`. In the test room F11 springs the nearest ambush.
 
 ## Blood on hits
 
@@ -785,7 +786,7 @@ camping (.) takes it on the real screen. Committed a class at a time.
 - A level waits, shown as a small warm mark on the portrait, until the player asks for it at a camp fire (a hero's bed, the fire itself, or LEVEL UP in a campfire's pop-up). Nothing levels by itself: not at the stairs, not by resting. XP is shared and kept, so waiting loses nothing.
 - An interrupted rest keeps its levels.
 
-**In the game:** XP is earned in every level, on the same curve. A secret is a cracked or corrupted wall that the level lists in `SECRETS` (floor 1: the west closet and the nook above room 3). At a camp the levels asked for land one hero at a time, with the gains counting up on the bedroll; a click skips, and a rest cut short (stopped, walked out of, or broken by a fight) still keeps every level already asked for. The stairs apply nothing: waiting levels go with the party. Remains (7j) and real ambushes (7d) do not exist yet; the test room's stand-in ambush pays its 60. Numbers: `scripts/levelling.gd`.
+**In the game:** XP is earned in every level, on the same curve. A secret is a cracked or corrupted wall that the level lists in `SECRETS` (floor 1: the west closet and the nook above room 3). At a camp the levels asked for land one hero at a time, with the gains counting up on the bedroll; a click skips, and a rest cut short (stopped, walked out of, or broken by a fight) still keeps every level already asked for. The stairs apply nothing: waiting levels go with the party. An ambush pays its 60 when its last monster dies. Remains (7j) do not exist yet. Numbers: `scripts/levelling.gd`.
 
 ## Holy Light (the Cleric)
 

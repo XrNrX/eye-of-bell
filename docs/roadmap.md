@@ -716,7 +716,7 @@ Design rules: one or two per floor at most; always leave a clue for observant pl
 Updated 18 Nov from docs/design/expansion\_design.md (section 3 "7d" and section 5): two ambushes on floor 1, the giant hand by the key room and the double tap into room 2. Do Foundations Step 10 first.
 
 - [x] 7d.1 Ambush rules into the combat page
-- [ ] 7d.2 Trigger tiles and the scare sequence
+- [x] 7d.2 Trigger tiles and the scare sequence
 - [ ] 7d.3 The giant hand and the tentacles
 - [ ] 7d.4 Locking the party in
 - [ ] 7d.5 Clues and tuning

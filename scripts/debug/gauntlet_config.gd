@@ -54,7 +54,7 @@ func zone_xp(zone: int) -> int:
 	var total := roundi(Levelling.PUZZLE_XP * xp[zone])
 	var monsters: Array = level.MONSTERS.filter(func(e): return zone_of(e.cell) == zone)
 	for a in level.AMBUSHES:
-		if zone_of(a.trigger) == zone:
+		if zone_of(a.triggers[0]) == zone:
 			total += roundi(Levelling.AMBUSH_XP * xp[zone])
 			monsters += a.monsters
 	for e in monsters:

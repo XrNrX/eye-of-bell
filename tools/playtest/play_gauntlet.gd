@@ -170,8 +170,8 @@ func _zone(z: int) -> void:
 				await _breathe()
 		for i in DungeonMap.AMBUSHES.size():
 			var a: Dictionary = DungeonMap.AMBUSHES[i]
-			if over == "" and DungeonMap.tuning.zone_of(a.trigger) == z and not DungeonMap.has_flag("gauntlet.ambush.%d" % i):
-				await _go(a.trigger)
+			if over == "" and DungeonMap.tuning.zone_of(a.triggers[0]) == z and DungeonMap.ambush_state(a) == "armed":
+				await _go(a.triggers[0])
 				await _breathe()
 		await _wait(1.0)
 	if over == "" and not DungeonMap.has_flag("gauntlet.clear.%d" % (z + 1)):

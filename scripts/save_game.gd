@@ -57,6 +57,8 @@ static func has_save(file := "") -> bool:
 static func save(tree: SceneTree) -> String:
 	if not DungeonMap.level_saveable():
 		return "This level can't be saved."  # (The test room, or a level built from the editor.)
+	if tree.get_nodes_in_group("ambushes").any(func(a): return a.pending()):
+		return "Not now."  # An ambush's build-up: under two seconds.
 	return save_to(tree, path)
 
 

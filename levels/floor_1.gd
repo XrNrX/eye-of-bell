@@ -297,9 +297,8 @@ const SIGNS := []
 # none (its traps lie about as items to pick up); the test room's traps station sets one.
 const ARMED_TRAPS := []
 
-# Test-room only (read by scripts/debug/, never by the game): trap tiles that spawn monsters when stepped on
-# ({"trigger": Vector2i, "text": String, "monsters": [{"cell": Vector2i, "def": String}]}, re-armed when the party leaves the
-# station's rows) and the named places T teleports to ({"name": String, "cell": Vector2i, "facing": int}).
+# Ambushes: what lies in wait, one entry each (scripts/ambush_field.gd has the format: id, triggers, monsters, wall, armed_by, lock...).
+# Floor 1's come with 7d.6. STATIONS is test-room only: the named places T teleports to ({"name": String, "cell": Vector2i, "facing": int}).
 const AMBUSHES := []
 const STATIONS := []
 

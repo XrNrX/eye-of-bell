@@ -40,7 +40,7 @@ const MAP := [
 	[1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1],  # 19
 	[1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1],  # 20
 	[1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1],  # 21
-	[1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1],  # 22
+	[1, 1, 6, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1],  # 22
 	[1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 2, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1],  # 23
 	[1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1],  # 24
 	[1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1],  # 25
@@ -459,11 +459,11 @@ OR HANGS A TORCH
 = BURNS LIGHTS DOWN"},
 ]
 
-# Stand-in ambush until the real system exists: stepping on the trigger tile spawns these (re-armed when the party leaves the
-# corridor). Read by scripts/debug/test_room_tools.gd only.
+# An ambush (the format is in scripts/ambush_field.gd): the cracked wall beside the trigger bursts. The test room's tools arm it again
+# when it is beaten and the party has left the corridor, and F11 springs it.
 const AMBUSHES := [
-	{"trigger": Vector2i(3, 22), "text": "Ambush! Something steps out of the dark.", "monsters": [
-		{"cell": Vector2i(3, 20), "def": "res://data/monsters/skeleton.tres"},
+	{"id": "test_corridor", "triggers": [Vector2i(3, 22)], "wall": Vector2i(2, 22), "text": "The wall bursts. Something steps out.", "monsters": [
+		{"cell": Vector2i(2, 22), "def": "res://data/monsters/skeleton.tres"},
 		{"cell": Vector2i(3, 24), "def": "res://data/monsters/slime.tres"},
 	]},
 ]

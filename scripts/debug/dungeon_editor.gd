@@ -1781,7 +1781,7 @@ func _kept_at(cell: Vector2i) -> Array:
 		if p.get("cell") == cell:
 			out.append("PLATE")
 	for a in grid.extras.get("AMBUSHES", []):
-		if a.get("trigger") == cell:
+		if cell in a.get("triggers", []):
 			out.append("AMBUSH")
 	for t in grid.extras.get("ARMED_TRAPS", []):
 		if t.get("cell") == cell:
@@ -1829,7 +1829,7 @@ func _draw_kept() -> void:
 	for p in grid.extras.get("PLATES", []):
 		spots.append(p.get("cell"))
 	for a in grid.extras.get("AMBUSHES", []):
-		spots.append(a.get("trigger"))
+		spots.append_array(a.get("triggers", []))
 	for t in grid.extras.get("ARMED_TRAPS", []):
 		spots.append(t.get("cell"))
 	for sg in grid.extras.get("SIGNS", []):

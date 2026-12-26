@@ -94,6 +94,7 @@ func _init() -> void:
 	await _check_red_shaman()
 	await _check_goblin()
 	await _check_behaviours()
+	await _check_ambushes()
 	await _check_corpses()
 	await _check_minions()
 	await _check_knight()
@@ -1763,9 +1764,14 @@ func _check_camp() -> void:
 	check("camp: not in a fight (%s)" % party.camp_refusal(), party.camp_refusal() == "Not in the middle of a fight.")
 	party.fight.in_fight = false
 	var real_ambushes: Array = DungeonMap.AMBUSHES
-	DungeonMap.AMBUSHES = [{"trigger": Vector2i(8, 13), "text": "x", "monsters": []}]
+	DungeonMap.AMBUSHES = [{"id": "smoke_camp", "triggers": [Vector2i(14, 13), Vector2i(8, 13)], "monsters": []}]
 	check("camp: an ambush trigger within 2 tiles refuses it (%s)" % party.camp_refusal(), party.camp_refusal() == "Something waits close by.")
-	DungeonMap.AMBUSHES = [{"trigger": Vector2i(11, 13), "text": "x", "monsters": []}]
+	DungeonMap.set_flag("ambush.smoke_camp", "done")
+	check("camp: ...but not once that ambush is done", party.camp_refusal() == "")
+	DungeonMap.flags.erase("ambush.smoke_camp")
+	DungeonMap.AMBUSHES[0]["armed_by"] = {"cell": Vector2i(6, 6), "item": "res://data/items/key.tres"}
+	check("camp: ...nor while it still sleeps", party.camp_refusal() == "")
+	DungeonMap.AMBUSHES = [{"id": "smoke_camp", "triggers": [Vector2i(11, 13)], "monsters": []}]
 	check("camp: one 5 tiles away does not", party.camp_refusal() == "")
 	DungeonMap.AMBUSHES = real_ambushes
 
@@ -2600,6 +2606,145 @@ func _check_goblin() -> void:
 
 ## Foundations step 10: what a monster does is a script named by its MonsterDef. Every kind in the game is a walker, each with its own; and
 ## one that lives in a wall, takes no floor tile and holds the party fits without touching monster.gd (a stub: the real one is 7d.3).
+## 7d.2: an ambush is data and one run flag; build-up, burst, snap, fight; never in another fight; saved without a second scare.
+func _check_ambushes() -> void:
+	_rest_everyone()
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	party.fight.in_fight = false
+	var field: Node = dungeon.ambushes
+	var real: Array = DungeonMap.AMBUSHES
+	var key_cell := Vector2i(14, 13)
+	var wall := Vector2i(9, 12)
+	var key: Resource = load("res://data/items/key.tres")
+	DungeonMap.AMBUSHES = [{"id": "smoke", "triggers": [Vector2i(9, 13)], "wall": wall, "armed_by": {"cell": key_cell, "item": "res://data/items/key.tres"},
+			"text": "x", "monsters": [{"cell": Vector2i(10, 13), "def": "res://data/monsters/goblin.tres"}, {"cell": Vector2i(8, 13), "def": "res://data/monsters/goblin.tres"}]}]
+	var a: Dictionary = DungeonMap.AMBUSHES[0]
+	dungeon.place_item(key_cell, key)
+	dungeon.place_item(key_cell, load("res://data/items/stale_bread.tres"))
+	player.restore(Vector2i(8, 13), EAST)
+	await create_timer(0.1).timeout
+	player._try_move(Vector2i(1, 0))
+	check("ambush: asleep until its item is taken, a step on the trigger does nothing", DungeonMap.ambush_state(a) == "" and not field.pending())
+	dungeon.take_item(key_cell)
+	check("ambush: ...taking something else off the tile does not wake it", DungeonMap.ambush_state(a) == "")
+	dungeon.take_item(key_cell)
+	check("ambush: ...taking the key arms it", DungeonMap.ambush_state(a) == "armed")
+
+	player.restore(Vector2i(8, 13), EAST)
+	party.fight.blow()
+	player._try_move(Vector2i(1, 0))
+	check("ambush: never in the middle of another fight: it stays armed", not field.pending() and DungeonMap.ambush_state(a) == "armed")
+	party.fight.in_fight = false
+
+	# The build-up.
+	player.restore(Vector2i(8, 13), EAST)
+	var torch = load("res://data/items/torch.tres")
+	var hands: Array = party.members.map(func(m): return m.hands.duplicate())
+	for m in party.members:
+		for i in 2:
+			if m.hands[i] != null and m.hands[i].def.is_light():
+				m.hands[i] = null
+	party.members[0].hands[0] = ItemStack.of(torch, 1)
+	await create_timer(0.1).timeout
+	var light: Node = get_first_node_in_group("party_light")
+	var sconce: Node = dungeon.sconces[Vector3i(9, 13, 0)].light if dungeon.sconces.has(Vector3i(9, 13, 0)) else null
+	var banter: Node = get_first_node_in_group("banter")
+	var audio: Node = get_first_node_in_group("audio")
+	var xp: int = party.xp
+	player._try_move(Vector2i(1, 0))
+	check("ambush: the trigger starts the build-up: still armed, nothing there yet, banter quiet, a scrape", field.pending() and DungeonMap.ambush_state(a) == "armed"
+			and get_nodes_in_group("monsters").is_empty() and banter.is_quiet() and audio.played.has("ambush_scrape"))
+	check("ambush: saving is refused during it", SaveGame.save(self) == "Not now.")
+	await create_timer(1.3).timeout
+	check("ambush: the party's light has sunk to 30%% (%.2f)" % light.dim, is_equal_approx(light.dim, 0.3) and light.visible)
+	check("ambush: ...and so has a sconce close by", sconce == null or is_equal_approx(sconce.dim, 0.3))
+	player.command("back")
+	player.command("turn_left")
+	check("ambush: every command is ignored", player.cell == Vector2i(9, 13) and player.facing == EAST)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	var got := [0]
+	var catcher := Control.new()
+	catcher.set_anchors_preset(Control.PRESET_FULL_RECT)
+	catcher.gui_input.connect(func(_e): got[0] += 1)
+	var top := CanvasLayer.new()
+	top.layer = 100
+	top.add_child(catcher)
+	root.add_child(top)
+	click.position = Vector2(300, 100)
+	root.push_input(click, true)
+	check("ambush: ...and every click", got[0] == 0)
+
+	# The burst, the snap, the fight.
+	await create_timer(0.6).timeout
+	var out: Array = field.living("smoke")
+	check("ambush: the burst: sprung, its monsters out, the sting", DungeonMap.ambush_state(a) == "sprung" and out.size() == 2 and audio.played.has("ambush_sting"))
+	await create_timer(0.3).timeout
+	check("ambush: the party is turned to face the wall that burst", player.facing == 0 and is_equal_approx(fposmod(player.rotation_degrees.y, 360.0), 0.0) and player.cell == Vector2i(9, 13))
+	check("ambush: ...a plain wall is still a wall", DungeonMap.is_wall(wall))
+	root.push_input(click, true)
+	check("ambush: ...and the controls are back", not field.pending() and not player.held and got[0] == 1)
+	top.free()
+	await create_timer(0.4).timeout
+	check("ambush: the light is back", is_equal_approx(light.dim, 1.0) and (sconce == null or is_equal_approx(sconce.dim, 1.0)))
+	check("ambush: banter stays quiet through the fight", banter.is_quiet())
+
+	# Saved in the middle.
+	out[0].take_hit({"hit": true, "damage": 99, "chance": 100, "crit": false, "by": 0})
+	var data: Dictionary = JSON.parse_string(JSON.stringify(SaveGame.serialize(self)))
+	check("ambush: a save in the middle loads", SaveGame.apply(self, data) == "")
+	await create_timer(0.5).timeout
+	out = field.living("smoke")
+	check("ambush: ...with the monster still its own, and no second scare", DungeonMap.ambush_state(a) == "sprung" and out.size() == 1 and get_nodes_in_group("monsters").size() == 1 and not field.pending())
+	player._try_move(Vector2i(0, 1))
+	check("ambush: ...nor by treading on the trigger again", not field.pending())
+	check("ambush: not beaten while one lives", party.xp < xp + 60)
+	var before: int = party.xp
+	var survived := []
+	var hear := func(id): survived.append(id)
+	root.get_node("GameEvents").ambush_survived.connect(hear)
+	out[0].take_hit({"hit": true, "damage": 99, "chance": 100, "crit": false, "by": 0})
+	await create_timer(0.5).timeout
+	check("ambush: the last one dead, it is done, and pays 60 XP on top of the kill (%d)" % (party.xp - before), DungeonMap.ambush_state(a) == "done" and survived == ["smoke"] and party.xp >= before + 60)
+	party.fight._end()
+	field.look()
+	check("ambush: the fight over, banter may speak", not banter.is_quiet() and not field.quiet)
+	root.get_node("GameEvents").ambush_survived.disconnect(hear)
+	dungeon.clear_monsters()
+	player.restore(Vector2i(8, 13), EAST)
+	player._try_move(Vector2i(1, 0))
+	check("ambush: once only", not field.pending())
+
+	# In the dark the gloom pulses instead.
+	party.members[0].hands[0] = null
+	field.rearm("smoke")
+	player.restore(Vector2i(8, 13), EAST)
+	await create_timer(0.1).timeout
+	var env: Environment = dungeon.get_world_3d().environment
+	var plain: Color = env.ambient_light_color
+	player._try_move(Vector2i(1, 0))
+	var greenest := 0.0
+	for i in 12:
+		await create_timer(0.1).timeout
+		greenest = maxf(greenest, env.ambient_light_color.g)
+	check("ambush: with no light held the dark itself pulses green (%.2f from %.2f)" % [greenest, plain.g], greenest > plain.g + 0.1)
+	await create_timer(1.2).timeout
+	check("ambush: ...and goes back", env.ambient_light_color.is_equal_approx(plain))
+	dungeon.clear_monsters()
+	field.look()
+	party.fight.in_fight = false
+	field.look()
+	for i in party.members.size():
+		party.members[i].hands = hands[i]
+	DungeonMap.AMBUSHES = real
+	DungeonMap.flags.erase("ambush.smoke")
+	DungeonMap.occupied.clear()
+	player.restore(SPOT, EAST)
+	await create_timer(0.3).timeout
+
+
 func _check_behaviours() -> void:
 	_rest_everyone()
 	dungeon.clear_monsters()

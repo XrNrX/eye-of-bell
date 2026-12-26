@@ -69,6 +69,7 @@ var _one_shot := PackedInt32Array()  # Frames of an attack/hurt animation playin
 var _one_shot_time := 0.0
 var _one_shot_fps := 10.0
 var burst_done := false  # The belly burst (MonsterDef.burst_hp_percent) has happened; saved as "burst".
+var ambush := ""  # The id of the ambush it came out of (ambush_field.gd): beaten once none of them lives. Saved.
 var holds_ground := false  # It does not wander: it stands where it is until it sees the party (a level entry with "holds": true; saved).
 var _swinging := false  # The attack animation is playing and the blow lands when attack_cooldown runs out (see _begin_swing).
 
@@ -180,7 +181,7 @@ func save_state() -> Dictionary:
 	var list := []
 	for entry in statuses.values():
 		list.append({"def": entry.def.resource_path, "left": entry.left, "source": entry.source})
-	return {"def": def.resource_path, "cell": [cell.x, cell.y], "zone": zone, "hp": hp, "attack_cooldown": attack_cooldown,
+	return {"def": def.resource_path, "cell": [cell.x, cell.y], "zone": zone, "ambush": ambush, "hp": hp, "attack_cooldown": attack_cooldown,
 			"statuses": list, "boss_seen": _boss_seen, "smelled": smelled, "holds": holds_ground, "burst": burst_done, "max_hp": max_hp_override, "size": swarm_size}
 
 
@@ -189,6 +190,7 @@ func load_state(d: Dictionary) -> void:
 	max_hp_override = int(d.get("max_hp", 0))  # (A merged swarm slime's own maximum; an older save has none.)
 	swarm_size = int(d.get("size", 0))
 	zone = int(d.get("zone", zone))  # (It may have been lured out of the one it belongs to.)
+	ambush = str(d.get("ambush", ""))  # (An older save has none.)
 	burst_done = bool(d.get("burst", false))
 	holds_ground = bool(d.get("holds", false))  # (An older save has none: it wanders.)
 	smelled = bool(d.get("smelled", false))

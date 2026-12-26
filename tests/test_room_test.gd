@@ -79,10 +79,10 @@ func _check_data() -> void:
 	check("every torch hangs on a wall", torch_ok)
 	var amb_ok := true
 	for a in DungeonMap.AMBUSHES:
-		amb_ok = amb_ok and seen.has(a.trigger)
+		amb_ok = amb_ok and a.triggers.all(func(t): return seen.has(t))
 		for m in a.monsters:
-			amb_ok = amb_ok and seen.has(m.cell) and load(m.def) != null
-	check("ambush tile and spawns are floor", amb_ok)
+			amb_ok = amb_ok and (seen.has(m.cell) or m.cell == a.get("wall")) and load(m.def) != null
+	check("ambush tiles are floor, and spawns are floor or the wall that bursts", amb_ok)
 	check("an arch to test shadows against", DungeonMap.STRUCTURES.any(func(e): return e.kind == "arch" and seen.has(e.cell)))
 	check("puzzle door has a plate and a lever", DungeonMap.DOOR_IDS.values().has("puzzle_door") and DungeonMap.PLATES.size() == 1 and DungeonMap.LEVERS.size() == 1)
 
@@ -1569,15 +1569,18 @@ func _check_game() -> void:
 	var banter: Node = get_first_node_in_group("banter")
 	banter.reset_timers()
 	banter.said.clear()
-	player.restore(Vector2i(3, 17), 2)  # Within 6 tiles of the trigger: the warning.
-	await create_timer(0.2).timeout
+	player.restore(Vector2i(3, 16), 2)
+	player._try_move(Vector2i(0, 1))  # Within 6 tiles of the trigger: the warning.
+	await create_timer(0.3).timeout
 	check("the ambush gives its warning on the way in", banter.said == ["Brother Felix: I smell evil."])
 	player.restore(Vector2i(3, 21), 2)
-	await create_timer(0.1).timeout
-	player.restore(Vector2i(3, 22), 2)
-	await create_timer(0.2).timeout
-	check("the ambush tile spawns its monsters", get_nodes_in_group("monsters").size() == 2)
-	check("the ambush keeps banter quiet", banter.is_quiet() and tools.ambush_active)
+	player._try_move(Vector2i(0, 1))
+	var field: Node = get_first_node_in_group("ambushes")
+	check("the ambush tile starts the build-up", field.pending() and get_nodes_in_group("monsters").is_empty())
+	await create_timer(2.05).timeout
+	check("then the cracked wall breaks and its monsters are out", get_nodes_in_group("monsters").size() == 2 and not DungeonMap.is_wall(Vector2i(2, 22)))
+	check("...and the party faces it", player.facing == 1)
+	check("the ambush keeps banter quiet", banter.is_quiet() and field.quiet)
 	check("...but the battle cry gets through", banter.said.size() >= 2 and banter.said[1] == "Brother Felix: I did say!")
 	await create_timer(1.0).timeout
 	check("...and its answer", banter.said.has("Brannoc: Shut up, cleric!") and not banter.said.has("Brannoc: Shut up."))
@@ -1585,11 +1588,26 @@ func _check_game() -> void:
 		n.free()  # The fight is over once it has been quiet for a moment: banter may speak, and the Cleric remarks on the Fighter.
 	var said_before: int = banter.said.size()
 	var waited := 0.0
-	while tools.ambush_active and waited < 8.0:
+	while field.quiet and waited < 8.0:
 		await create_timer(0.25).timeout
 		waited += 0.25
-	check("when the ambush's fight is over banter is let speak again", not tools.ambush_active and not banter.is_quiet())
+	check("when the ambush's fight is over banter is let speak again", not field.quiet and not banter.is_quiet())
 	check("...with the Cleric's grudging remark", banter.said.size() > said_before and (str(banter.said[-1]).contains("not so bad with a sword") or str(banter.said[-1]).contains("adequate")))
+	check("beaten, it waits while the party is near, then is armed again", DungeonMap.ambush_state(DungeonMap.AMBUSHES[0]) == "done")
+	player.restore(Vector2i(20, 14), 3)
+	await create_timer(0.1).timeout
+	check("...once the party has left", DungeonMap.ambush_state(DungeonMap.AMBUSHES[0]) == "armed")
+	press.call(KEY_F11)
+	check("F11 takes the party to the nearest ambush and springs it", field.pending() and player.cell == Vector2i(3, 22))
+	await create_timer(2.1).timeout
+	check("...the same again, the wall already open", field.living("test_corridor").size() == 2)
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	field.look()
+	party.fight.in_fight = false
+	field.look()
+	player.restore(Vector2i(20, 14), 3)
+	await create_timer(0.2).timeout
 	for m in party.members:  # (Empty the stocked packs: the checks below count the stones and arrows in them.)
 		for i in m.backpack.size():
 			m.backpack[i] = null

@@ -13,6 +13,7 @@ const Settings := preload("res://scripts/settings.gd")
 
 var cfg: Resource = LightConfig.get_config()
 var time := randf() * 100.0
+var dim := 1.0  # An ambush's build-up sinks it for a moment (ambush_field.gd).
 var party: Node
 
 
@@ -37,8 +38,8 @@ func _process(delta: float) -> void:
 	light_color = def.light_color
 	omni_range = def.light_range
 	omni_attenuation = def.light_attenuation
-	var left: float = 0.0 if party.sputter_left > 0.0 else stack.seconds_left()  # Sputtering in a curse zone: the hard flicker of a dying flame.
-	light_energy = party.light_level() * flicker_factor(time, left, cfg)
+	var left: float = 0.0 if party.sputter_left > 0.0 or dim < 1.0 else stack.seconds_left()  # Sputtering in a curse zone: the hard flicker of a dying flame.
+	light_energy = party.light_level() * dim * (1.0 if dim < 1.0 and Settings.reduce_flashing else flicker_factor(time, left, cfg))
 
 
 ## How much a burning light's energy is scaled right now: a gentle flicker from two out-of-phase waves (no randomness), and in its

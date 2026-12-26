@@ -1,7 +1,7 @@
 extends Node
 ## RUNS THE GAUNTLET (levels/gauntlet.gd, a playtest level; debug builds only). game_view.gd adds one while that level is in use. It:
 ## - opens a zone's gate once nothing in the zone lives and its ambushes have sprung (run flag gauntlet.clear.<zone 1-6>, a PUZZLES entry does the rest)
-## - springs the ambushes of zone 4 (the simple stand-in the test room uses: the real ambush system is not built)
+## (The ambushes of zone 4 are the game's own, ambush_field.gd: no build-up, and they spring in the middle of a fight too.)
 ## - at a camp raises the fallen (their missed levels wait for them, XP being the whole party's) and, the first time the party walks in, saves the run
 ##   to its own file, camp_<n>.json, BEFORE any level or perk is taken: load it to try the other perk
 ## - can start a run at any camp with a party levelled and equipped to match (start_camp, set by gauntlet_menu.gd)
@@ -27,7 +27,6 @@ var party: Node
 var player: Node
 var dungeon: Node
 var report := {}
-var ambushed := []    # The monsters of each ambush still being fought.
 var look_wait := 0.0
 var running := false
 var report_file := ""  # Where the last report went.
@@ -101,12 +100,7 @@ func _process(delta: float) -> void:
 
 ## Whatever is due: an ambush beaten, a zone cleared, a camp reached.
 func look() -> void:
-	for group in ambushed.duplicate():
-		if not group.any(_lives):
-			ambushed.erase(group)
-			get_tree().call_group("banter", "set_quiet", "ambush", false)
-			get_tree().call_group("banter", "event", "ambush_over", {})
-			Events.send(get_tree(), "ambush_survived", ["gauntlet"])
+	dungeon.ambushes.look()
 	for zone in 6:
 		if not DungeonMap.has_flag("gauntlet.clear.%d" % (zone + 1)) and zone_is_clear(zone):
 			DungeonMap.set_flag("gauntlet.clear.%d" % (zone + 1))
@@ -125,17 +119,14 @@ func _lives(monster) -> bool:
 ## Nothing that belongs to the zone lives, wherever it has wandered or been lured to, and nothing is still to come.
 func zone_is_clear(zone: int) -> bool:
 	for i in DungeonMap.AMBUSHES.size():
-		if DungeonMap.tuning.zone_of(DungeonMap.AMBUSHES[i].trigger) == zone and not DungeonMap.has_flag("gauntlet.ambush.%d" % i):
+		if DungeonMap.tuning.zone_of(DungeonMap.AMBUSHES[i].triggers[0]) == zone and DungeonMap.ambush_state(DungeonMap.AMBUSHES[i]) == "armed":
 			return false
 	return not get_tree().get_nodes_in_group("monsters").any(func(m): return _lives(m) and m.zone == zone)
 
 
-# --- Ambushes ----------------------------------------------------------------------------------------------------------------------
+# --- The gates ----------------------------------------------------------------------------------------------------------------------
 
 func _on_party_moved(cell: Vector2i) -> void:
-	for i in DungeonMap.AMBUSHES.size():
-		if DungeonMap.AMBUSHES[i].trigger == cell and not DungeonMap.has_flag("gauntlet.ambush.%d" % i):
-			_spring(i)
 	_gate_hint(cell)
 
 
@@ -155,32 +146,6 @@ func _gate_hint(cell: Vector2i) -> void:
 	var way: Vector2i = left[0].cell - cell
 	var side: String = ("east" if way.x > 0 else "west") if absi(way.x) >= absi(way.y) else ("south" if way.y > 0 else "north")
 	get_tree().call_group("hud", "show_message", "The gate holds. Something lives, %s." % side)
-
-
-func _spring(i: int) -> void:
-	var group := []
-	for entry in DungeonMap.AMBUSHES[i].monsters:
-		group.append(dungeon.spawn_monster(load(entry.def), _free_tile(entry.cell)))
-	DungeonMap.set_flag("gauntlet.ambush.%d" % i)
-	ambushed.append(group)
-	get_tree().call_group("hud", "show_message", DungeonMap.AMBUSHES[i].text)
-	get_tree().call_group("banter", "set_quiet", "ambush", true)
-	get_tree().call_group("banter", "event", "ambush_started", {"warned": false})
-
-
-## This tile, or the nearest one nobody stands on.
-func _free_tile(cell: Vector2i) -> Vector2i:
-	var queue := [cell]
-	var seen := {cell: true}
-	while not queue.is_empty():
-		var c: Vector2i = queue.pop_front()
-		if not DungeonMap.is_occupied(c) and c != DungeonMap.player_cell:
-			return c
-		for d in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]:
-			if not seen.has(c + d) and not DungeonMap.is_blocked(c + d):
-				seen[c + d] = true
-				queue.append(c + d)
-	return cell
 
 
 # --- Camps -------------------------------------------------------------------------------------------------------------------------
@@ -213,8 +178,8 @@ func _begin_at(camp: int) -> void:
 		if m.zone < camp:
 			m.free()
 	for i in DungeonMap.AMBUSHES.size():
-		if DungeonMap.tuning.zone_of(DungeonMap.AMBUSHES[i].trigger) < camp:
-			DungeonMap.set_flag("gauntlet.ambush.%d" % i)
+		if DungeonMap.tuning.zone_of(DungeonMap.AMBUSHES[i].triggers[0]) < camp:
+			DungeonMap.set_flag("ambush." + DungeonMap.AMBUSHES[i].id, "done")
 	for zone in camp:
 		DungeonMap.set_flag("gauntlet.clear.%d" % (zone + 1))
 		DungeonMap.puzzles_done["gauntlet_%d" % (zone + 1)] = true

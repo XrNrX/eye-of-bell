@@ -152,7 +152,7 @@ func _process(delta: float) -> void:
 		return
 	party = get_tree().get_first_node_in_group("party")
 	player = get_tree().get_first_node_in_group("player")
-	if party == null or player == null:
+	if party == null or player == null or player.held:  # (Never over an ambush's build-up.)
 		return
 	if player.cell != last_cell:
 		last_cell = player.cell

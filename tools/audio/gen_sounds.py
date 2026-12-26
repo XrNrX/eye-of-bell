@@ -369,6 +369,24 @@ def drain_drip():
     return finish(plink, 0.3)
 
 
+def ambush_scrape():
+    """PLACEHOLDER: something big dragged along the other side of a wall: three slow rasps over a low grind, each nearer than the last."""
+    grind = gain(swell(lowpass(noise(1.75, 901), 210), 1.2, 0.2), 0.7)
+    rasps = []
+    for i in range(3):
+        rasp = tremolo(bandpass(noise(0.42, 902 + i), 700 + i * 150, 2600 + i * 500), 31 + i * 4, 0.7)
+        rasps.append((gain(swell(rasp, 0.22, 0.14), 0.35 + i * 0.2), 0.1 + i * 0.52))
+    return finish(mix(grind, *rasps), 0.6)
+
+
+def ambush_sting():
+    """PLACEHOLDER: the burst: a crack, a low slam and a sour cluster of strings that dies away."""
+    crack = decay(bandpass(noise(0.3, 911), 500, 6000), 0.06)
+    slam = decay(osc(glide(120, 34, 0.35), 0.9), 0.3)
+    strings = [decay(lowpass(osc(f, 1.1, "saw", vibrato=0.012, vib_rate=7), 2600), 0.45) for f in (185, 196, 277, 294, 392)]
+    return finish(mix(gain(crack, 0.8), gain(slam, 1.0), *[gain(s, 0.22) for s in strings]), 0.85)
+
+
 def raise_dead():
     """PLACEHOLDER: a grave giving something back: a low groan rising over grinding earth, then bones knocking into place."""
     groan = gain(swell(lowpass(osc(glide(58, 92, 1.0), 1.0, "saw", 0.03, 5), 420), 0.35, 0.4), 0.7)
@@ -640,6 +658,7 @@ SOUNDS = {
     "turn": (turn, None), "bump": (bump, None),
     "door_open": (door_open, None), "door_close": (door_close, None), "door_locked": (door_locked, None),
     "unlock": (unlock, None), "lever": (lever, None), "plate": (plate, None),
+    "ambush_scrape": (ambush_scrape, None), "ambush_sting": (ambush_sting, None),
     "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "troll_roar": (troll_roar, None), "rage": (rage, None), "song_marching": (song_marching, None), "song_supper": (song_supper, None), "song_patience": (song_patience, None), "song_stop": (song_stop, None), "raise_dead": (raise_dead, None), "life_drain": (life_drain, None), "bone_armour": (bone_armour, None), "enchant_fire": (enchant_fire, None), "enchant_frost": (enchant_frost, None), "enchant_shock": (enchant_shock, None), "shape_bear": (shape_bear, None), "shape_wolf": (shape_wolf, None), "change_back": (change_back, None), "poultice": (poultice, None), "reclaim": (reclaim, None), "lay_on_hands": (lay_on_hands, None), "judgement": (judgement, None), "judgement_hit": (judgement_hit, None), "vow_broken": (vow_broken, None), "vow_restored": (vow_restored, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
     "pickup": (pickup, None), "drop": (drop, None),
     "swing": (swing, None), "whiff": (whiff, None), "hit": (hit, None), "throw": (throw, None),

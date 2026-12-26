@@ -15,6 +15,7 @@ extends SubViewportContainer
 const UiLayout := preload("res://scripts/ui_layout.gd")
 const PaletteFilter := preload("res://scripts/palette_filter.gd")
 const Shockwave := preload("res://scripts/shockwave.gd")
+const AmbushOverlay := preload("res://scripts/ambush_overlay.gd")
 const CurseVignette := preload("res://scripts/curse_vignette.gd")
 const WebOverlay := preload("res://scripts/web_overlay.gd")
 const BloodSplash := preload("res://scripts/blood_splash.gd")
@@ -59,6 +60,7 @@ func _ready() -> void:
 	(owner if owner != null else get_tree().root).add_child.call_deferred(ScentMark.new())  # The paw at the top of the view while a tracker smells a monster.
 	(owner if owner != null else get_tree().root).add_child.call_deferred(BloodSplash.new())  # Red over the view when a crushing blow draws blood.
 	(owner if owner != null else get_tree().root).add_child.call_deferred(ShoutOverlay.new())  # Speed lines for a monster's shout.
+	(owner if owner != null else get_tree().root).add_child.call_deferred(AmbushOverlay.new())  # An ambush's flash, and its hold on the controls.
 	(owner if owner != null else get_tree().root).add_child.call_deferred(CurseVignette.new())  # The curse zone's edge glow (over the view, under the frame).
 	if LevelIntro.take(DungeonMap.level_id):  # A level just started from the menu may open with a short intro card.
 		(owner if owner != null else get_tree().root).add_child.call_deferred(LevelIntro.new())

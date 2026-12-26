@@ -533,3 +533,8 @@ Eleven `create_image_pro_from_style` calls (128x128, transparent, 10 generations
 - `necromancer.png`: candidate 2 of 4, seed 8609, job 493dc2f5-1751-4ff3-b420-e14d2b988185
 - `spellsword.png`: candidate 3 of 4, seed 8610, job 4b93901b-0bdf-4b57-8488-a8486e194f08
 - `minion.png`: candidate 1 of 4, seed 8611, job 4cc0d52e-1522-4514-98f9-546bf2bea7b1
+
+## Ambushes (7d.2, 26 Dec 2026, 0 generations)
+- **PLACEHOLDER sounds** (`tools/audio/gen_sounds.py`): ambush_scrape, ambush_sting. Synthesised, never auditioned.
+- **PLACEHOLDER flash** (`scripts/ambush_overlay.gd`): the burst's pale flash over the 3D view, a rectangle in three steps drawn in code; not a VFX-tool effect.
+- There is no tense music track: the usual music fades out for the build-up and comes back after the burst.

@@ -205,7 +205,7 @@ def main():
                 assert rows[cell[1]][cell[0]] not in "#DP", cell
                 found[MON[ch]] += 1
                 monsters.append('{"def": "res://data/monsters/%s.tres", "cell": Vector2i(%d, %d)}' % ((MON[ch],) + at(*cell)))
-            out["AMBUSHES"].append('{"trigger": Vector2i(%d, %d), "text": "Something moves behind you.", "monsters": [%s]}' % (at(*trigger) + (", ".join(monsters),)))
+            out["AMBUSHES"].append('{"id": "gauntlet_%d", "triggers": [Vector2i(%d, %d)], "text": "Something moves behind you.", "build_up": 0.0, "snap": false, "anytime": true, "monsters": [%s]}' % ((len(out["AMBUSHES"]) + 1,) + at(*trigger) + (", ".join(monsters),)))
         for cell in zone.get("traps", []):
             out["TRAPS"].append('{"cell": Vector2i(%d, %d), "def": "res://data/items/bear_trap.tres"}' % at(*cell))
         for x, y, w, h in zone.get("dark", []):

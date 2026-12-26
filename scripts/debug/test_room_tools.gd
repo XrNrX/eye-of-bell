@@ -16,7 +16,7 @@ extends CanvasLayer
 ## On arriving, every item in data/items is put in the heroes' backpacks (one of each, full stacks of stackables, shared round the
 ## party; their hands are left alone), for quick access. The item table still has one of each on the floor.
 ##
-## The ambush corridor is a stand-in: stepping on a trigger tile in DungeonMap.AMBUSHES spawns its monsters.
+## The ambush corridor is a real ambush (ambush_field.gd): beaten, it is armed again once the party is well away; F11 springs the nearest.
 
 const SlimeSwarm := preload("res://scripts/slime_swarm.gd")
 const ClassList := preload("res://scripts/class_list.gd")
@@ -29,13 +29,13 @@ const Events := preload("res://scripts/game_events.gd")
 const Settings := preload("res://scripts/settings.gd")
 const SpellEffectsConfigScript := preload("res://scripts/spell_effects_config.gd")
 const FONT := preload("res://art/fonts/PressStart2P-Regular.ttf")
-const WARN_DISTANCE := 6  # Tiles from an ambush's trigger at which the party gets its warning.
 const MONSTER_DIR := "res://data/monsters"
 const ITEM_DIR := "res://data/items"
 const ItemStack := preload("res://scripts/item_stack.gd")
 const PACING_FIELDS := [["step_interval", "STEP"], ["reaction_delay", "REACTION"], ["arrival_recovery", "RECOVERY"], ["flank_after", "FLANK DELAY"]]
 const PACING_STEP := 0.1
 const PACK_MONSTER := "res://data/monsters/skeleton.tres"
+const REARM_DISTANCE := 8  # A beaten ambush is armed again once the party is this far from its trigger.
 const HOLD_SPELL := "res://data/spells/hold_monster.tres"
 const Rewind := preload("res://scripts/debug/rewind.gd")  # PROTOTYPE: hold Backspace to turn time back.
 var rewind: Node
@@ -69,11 +69,6 @@ var help_clock := 0.0
 var banter_on := true
 var fog_on := true
 var shake_on := true
-var armed := {}          # ambush index -> true while it can spring
-var warned := {}         # ambush index -> true once its warning has been given (until the party walks away)
-var ambush_monsters := []  # The stand-in ambush's monsters, until they are all dead.
-var ambush_active := false  # An ambush has sprung and its fight is not over: banter is quiet
-var ambush_age := 0.0
 var last_cell := Vector2i(-99, -99)
 var tune_index := 0       # Which of PACING_FIELDS [ and ] change.
 var hit_fx_turn := 0      # Which monster kind's hit effect (and which side) - plays next.
@@ -87,11 +82,6 @@ func _ready() -> void:
 		return
 	fog_on = Settings.fog
 	shake_on = _feel().screen_shake_enabled
-	for i in DungeonMap.AMBUSHES.size():
-		armed[i] = true
-	var bus := get_tree().root.get_node_or_null("GameEvents")
-	if bus != null:
-		bus.fight_ended.connect(_on_fight_ended)
 	_build_help()
 	var book: Resource = load(SPELLBOOK)
 	_book_spells = book.spells
@@ -117,11 +107,6 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	if ambush_active:  # Safety: if no fight ever starts, banter does not stay quiet for ever.
-		ambush_age += delta
-		var party := _party()
-		if ambush_age > 12.0 and not (party != null and party.fight.in_fight):
-			_end_ambush(false)
 	if help != null and help.visible:  # The fight line changes by itself: redraw the overlay a few times a second.
 		help_clock -= delta
 		if help_clock <= 0.0:
@@ -130,19 +115,38 @@ func _process(delta: float) -> void:
 	if not in_room or DungeonMap.player_cell == last_cell:
 		return
 	last_cell = DungeonMap.player_cell
-	for i in DungeonMap.AMBUSHES.size():
-		var a: Dictionary = DungeonMap.AMBUSHES[i]
-		var d: Vector2i = last_cell - a.trigger
-		var distance := absi(d.x) + absi(d.y)
-		if last_cell == a.trigger and armed.get(i, false):
-			armed[i] = false
-			_spring(a, i)
-		elif distance > 8:
-			armed[i] = true
-			warned[i] = false
-		elif armed.get(i, false) and distance <= WARN_DISTANCE and not warned.get(i, false):
-			warned[i] = true  # A quick exchange before the burst (the laugh lowers the guard).
-			_banter("ambush_warning", {})
+	var field: Node = _ambushes()
+	for a in DungeonMap.AMBUSHES:
+		if field != null and DungeonMap.ambush_state(a) == "done" and _steps_from(a, last_cell) > REARM_DISTANCE:
+			field.rearm(a.id)
+
+
+func _ambushes() -> Node:
+	return get_tree().get_first_node_in_group("ambushes")
+
+
+## Tiles from here to an ambush's nearest trigger.
+func _steps_from(a: Dictionary, cell: Vector2i) -> int:
+	return a.triggers.map(func(t): return absi(t.x - cell.x) + absi(t.y - cell.y)).min()
+
+
+## F11: the party is put on the nearest ambush's trigger tile and it springs, armed or not.
+func _spring_nearest() -> void:
+	var field := _ambushes()
+	if field == null or field.pending() or DungeonMap.AMBUSHES.is_empty():
+		_say("No ambush to spring.")
+		return
+	var here: Vector2i = DungeonMap.player_cell
+	var near: Array = DungeonMap.AMBUSHES.duplicate()
+	near.sort_custom(func(x, y): return _steps_from(x, here) < _steps_from(y, here))
+	var a: Dictionary = near[0]
+	var free: Array = a.triggers.filter(func(t): return not DungeonMap.is_occupied(t))
+	if free.is_empty() or not field.living(a.id).is_empty():
+		_say("That ambush is still being fought.")
+		return
+	field.rearm(a.id)
+	get_tree().get_first_node_in_group("player").restore(free[0], get_tree().get_first_node_in_group("player").facing)
+	field.spring(a.id)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -247,6 +251,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_next_hit_effect()
 		KEY_EQUAL:
 			_burn_lights_down()
+		KEY_F11:
+			_spring_nearest()
 		KEY_BACKSLASH:
 			_toggle_zone()
 		KEY_COMMA:
@@ -676,44 +682,6 @@ func _free_all() -> void:
 	_say("%d monster%s freed." % [n, "" if n == 1 else "s"])
 
 
-func _spring(a: Dictionary, index := 0) -> void:
-	var dungeon := get_tree().get_first_node_in_group("dungeon")
-	ambush_monsters.clear()
-	for m in a.monsters:
-		if not DungeonMap.is_blocked(m.cell) and not DungeonMap.is_occupied(m.cell):
-			ambush_monsters.append(dungeon.spawn_monster(load(m.def), m.cell))
-	var bus := get_node_or_null("/root/GameEvents")
-	if bus != null and not bus.monster_killed.is_connected(_on_ambush_kill):
-		bus.monster_killed.connect(_on_ambush_kill, CONNECT_DEFERRED)
-	_say(a.text)
-	# Banter: quiet for the whole fight, except the battle cry that starts it.
-	ambush_active = true
-	ambush_age = 0.0
-	get_tree().call_group("banter", "set_quiet", "ambush", true)
-	_banter("ambush_started", {"warned": warned.get(index, false)})
-
-
-## Is every monster of the sprung ambush dead? Then the party has survived it.
-func _on_ambush_kill(_def: Resource, _cell: Vector2i, _killer: int) -> void:
-	if ambush_monsters.is_empty() or ambush_monsters.any(func(n): return is_instance_valid(n) and not n.dying):
-		return
-	ambush_monsters.clear()
-	Events.send(get_tree(), "ambush_survived", ["test_room"])
-
-
-## The ambush's fight is over (GameEvents.fight_ended): banter may speak again, and the party reacts.
-func _on_fight_ended() -> void:
-	if ambush_active:
-		_end_ambush(true)
-
-
-func _end_ambush(react: bool) -> void:
-	ambush_active = false
-	get_tree().call_group("banter", "set_quiet", "ambush", false)
-	if react:
-		_banter("ambush_over", {})
-
-
 func _banter(event_name: String, context: Dictionary) -> void:
 	get_tree().call_group("banter", "event", event_name, context)
 
@@ -952,6 +920,7 @@ func _refresh_help() -> void:
 		",   WOUND AND DRAIN THE PARTY (CAMP TEST)",
 		".   MAKE CAMP WITHOUT A BEDROLL",
 		"\\   LIFT / RESTORE CURSE ZONE",
+		"F11 SPRING THE NEAREST AMBUSH",
 		"/   SLIME DEBUG LOG %s" % _on(SlimeSwarm.debug_log),
 		"O   TUNE          %s" % PACING_FIELDS[tune_index][1],
 		"[ ] -/+ 0.1S      Y FROM FILES",

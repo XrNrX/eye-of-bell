@@ -40,6 +40,8 @@ const CUES := {
 	"fireball": {"db": -3.0},
 	"explosion": {"db": -1.0, "pitch": 0.05},
 	"portcullis": {"db": -2.0, "pitch": 0.05},
+	"ambush_scrape": {"db": -4.0, "pitch": 0.05},
+	"ambush_sting": {"db": -1.0, "pitch": 0.02},
 	"rumble": {"db": -1.0, "pitch": 0.05},
 	"song_marching": {"db": -5.0, "pitch": 0.0},  # A tune is never pitched about.
 	"song_supper": {"db": -5.0, "pitch": 0.0},
@@ -94,6 +96,7 @@ var next_voice := 0
 var last_played := {}  # name -> time (msec) it last sounded, for the gaps
 var played: Array = [] # the last 64 names played, newest last (tests and debugging read this)
 var music: AudioStreamPlayer
+var _music_fade: Tween
 
 
 func _ready() -> void:
@@ -218,6 +221,9 @@ func start_music() -> void:
 	var shared := root.get_node_or_null(MUSIC_NODE)
 	var track := wanted_track()
 	if shared is AudioStreamPlayer and shared.playing and (track == "" or shared.get_meta("track", "") == track):
+		if shared.has_meta("ducked"):  # Left in the middle of an ambush's build-up.
+			music = shared
+			unduck(1.0)
 		music = shared  # Already playing the right thing (we came from another scene): no restart, no new fade.
 		return
 	if track == "":
@@ -261,6 +267,27 @@ func _play_music(player: AudioStreamPlayer, db: float) -> void:
 	player.volume_db = -40.0
 	player.play()
 	create_tween().tween_property(player, "volume_db", db, 2.0)  # Fade in, so the track never starts with a bang.
+
+
+## The music fades away (an ambush's build-up)...
+func duck(seconds: float) -> void:
+	if music != null and is_instance_valid(music) and music.is_inside_tree():
+		music.set_meta("ducked", true)
+		_fade(-50.0, seconds)
+
+
+## ...and comes back.
+func unduck(seconds: float) -> void:
+	if music != null and is_instance_valid(music) and music.is_inside_tree():
+		music.remove_meta("ducked")
+		_fade(music_db, seconds)
+
+
+func _fade(db: float, seconds: float) -> void:
+	if _music_fade != null:
+		_music_fade.kill()
+	_music_fade = music.create_tween()
+	_music_fade.tween_property(music, "volume_db", db, seconds)
 
 
 func stop_music() -> void:

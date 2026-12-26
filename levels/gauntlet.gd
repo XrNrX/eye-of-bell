@@ -146,9 +146,9 @@ const ARMED_TRAPS := [
 ]
 
 const AMBUSHES := [
-	{"trigger": Vector2i(56, 18), "text": "Something moves behind you.", "monsters": [{"def": "res://data/monsters/goblin.tres", "cell": Vector2i(59, 18)}, {"def": "res://data/monsters/goblin.tres", "cell": Vector2i(60, 18)}, {"def": "res://data/monsters/plague_rat.tres", "cell": Vector2i(61, 18)}]},
-	{"trigger": Vector2i(64, 28), "text": "Something moves behind you.", "monsters": [{"def": "res://data/monsters/skeleton.tres", "cell": Vector2i(63, 27)}, {"def": "res://data/monsters/skeleton.tres", "cell": Vector2i(62, 27)}, {"def": "res://data/monsters/goblin.tres", "cell": Vector2i(62, 26)}, {"def": "res://data/monsters/skeleton_guard.tres", "cell": Vector2i(62, 25)}]},
-	{"trigger": Vector2i(57, 27), "text": "Something moves behind you.", "monsters": [{"def": "res://data/monsters/knight.tres", "cell": Vector2i(57, 29)}, {"def": "res://data/monsters/skeleton_guard.tres", "cell": Vector2i(58, 29)}]},
+	{"id": "gauntlet_1", "triggers": [Vector2i(56, 18)], "text": "Something moves behind you.", "build_up": 0.0, "snap": false, "anytime": true, "monsters": [{"def": "res://data/monsters/goblin.tres", "cell": Vector2i(59, 18)}, {"def": "res://data/monsters/goblin.tres", "cell": Vector2i(60, 18)}, {"def": "res://data/monsters/plague_rat.tres", "cell": Vector2i(61, 18)}]},
+	{"id": "gauntlet_2", "triggers": [Vector2i(64, 28)], "text": "Something moves behind you.", "build_up": 0.0, "snap": false, "anytime": true, "monsters": [{"def": "res://data/monsters/skeleton.tres", "cell": Vector2i(63, 27)}, {"def": "res://data/monsters/skeleton.tres", "cell": Vector2i(62, 27)}, {"def": "res://data/monsters/goblin.tres", "cell": Vector2i(62, 26)}, {"def": "res://data/monsters/skeleton_guard.tres", "cell": Vector2i(62, 25)}]},
+	{"id": "gauntlet_3", "triggers": [Vector2i(57, 27)], "text": "Something moves behind you.", "build_up": 0.0, "snap": false, "anytime": true, "monsters": [{"def": "res://data/monsters/knight.tres", "cell": Vector2i(57, 29)}, {"def": "res://data/monsters/skeleton_guard.tres", "cell": Vector2i(58, 29)}]},
 ]
 
 const CURSE_ZONES := [

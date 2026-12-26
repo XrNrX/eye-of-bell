@@ -55,7 +55,7 @@ static var ITEMS: Array = Floor1.ITEMS.duplicate(true)
 static var MONSTERS: Array = Floor1.MONSTERS.duplicate(true)
 static var SIGNS: Array = Floor1.SIGNS.duplicate(true)
 static var ARMED_TRAPS: Array = Floor1.ARMED_TRAPS.duplicate(true)
-static var AMBUSHES: Array = Floor1.AMBUSHES.duplicate(true)  # Test-room only (scripts/debug/).
+static var AMBUSHES: Array = Floor1.AMBUSHES.duplicate(true)  # What lies in wait: scripts/ambush_field.gd has the format.
 static var STATIONS: Array = Floor1.STATIONS.duplicate(true)  # Test-room only.
 static var CURSE_ZONES: Array = Floor1.CURSE_ZONES.duplicate(true)
 
@@ -494,14 +494,22 @@ static func altar_takes(cell: Vector2i, def: Resource) -> bool:
 	return false
 
 
-## Is an ambush trigger tile within `reach` tiles of this one (a square)? The party may not make camp beside one. (AMBUSHES is the test
-## room's stand-in; the real ambush system will list its triggers the same way.)
+## Is an ambush trigger tile within `reach` tiles of this one (a square)? The party may not make camp beside one. Only
+## ambushes still armed count: not one that has sprung, nor one still asleep.
 static func ambush_trigger_near(cell: Vector2i, reach: int) -> bool:
 	for a in AMBUSHES:
-		var d: Vector2i = (a.trigger - cell).abs()
-		if maxi(d.x, d.y) <= reach:
-			return true
+		if ambush_state(a) != "armed":
+			continue
+		for t in a.triggers:
+			var d: Vector2i = (t - cell).abs()
+			if maxi(d.x, d.y) <= reach:
+				return true
 	return false
+
+
+## An ambush's state (an AMBUSHES entry): "armed", "sprung" or "done", its run flag; "" is asleep, waiting for what arms it.
+static func ambush_state(a: Dictionary) -> String:
+	return str(flag("ambush." + a.id, "" if a.has("armed_by") else "armed"))
 
 
 ## The key of a TORCHES entry in the sconce dictionaries.

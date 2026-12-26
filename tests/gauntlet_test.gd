@@ -116,8 +116,8 @@ func _check_level() -> void:
 	var everything := _reach(6)
 	check("with the gates open so are the stairs", everything.keys().any(func(c): return Level.MAP[c.y][c.x] == 4))
 	for a in Level.AMBUSHES:   # A tile nobody can go round.
-		var block := _reach(6, a.trigger)
-		check("the ambush at %s cannot be walked round" % a.trigger, not block.has(Level.CAMPS[3].stand))
+		var block := _reach(6, a.triggers[0])
+		check("the ambush at %s cannot be walked round" % a.triggers[0], not block.has(Level.CAMPS[3].stand))
 
 
 ## Tiles that can be walked to with the first `gates` gates open.
@@ -260,11 +260,11 @@ func _check_ambush() -> void:
 	var xp: int = party.xp
 	for i in 3:
 		var a: Dictionary = Level.AMBUSHES[i]
-		player.restore(a.trigger, 1)
-		root.get_node("GameEvents").party_moved.emit(a.trigger)
+		player.restore(a.triggers[0], 1)
+		root.get_node("GameEvents").party_moved.emit(a.triggers[0])
 		var sprung := _living(3)
-		check("ambush %d springs, behind the party" % (i + 1), sprung.size() == a.monsters.size() and sprung.all(func(m): return m.cell != a.trigger))
-		root.get_node("GameEvents").party_moved.emit(a.trigger)
+		check("ambush %d springs, behind the party" % (i + 1), sprung.size() == a.monsters.size() and sprung.all(func(m): return m.cell != a.triggers[0]))
+		root.get_node("GameEvents").party_moved.emit(a.triggers[0])
 		check("and only once", _living(3).size() == a.monsters.size())
 		for m in sprung:
 			_kill(m)
