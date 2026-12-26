@@ -137,6 +137,7 @@ func _init() -> void:
 	await _check_bard()
 	_check_class_items()
 	_check_armour()
+	await _check_head()
 	await _check_ranger()
 	await _check_necromancer()
 	await _check_monk()
@@ -2127,7 +2128,7 @@ func _check_legendary() -> void:
 			stack_stack.append(c)
 	check("look: the inventory slot holding it has the gold mark and a tooltip with its description, power and price (never on right-click)",
 			found_slot != null and found_slot.tooltip_text.contains("Test Blade") and found_slot.tooltip_text.contains("Power:") and found_slot.tooltip_text.contains("Price:"))
-	check("look: the character sheet lists it with its power and price", inventory.sheet.legend_label.visible and inventory.sheet.legend_label.text.contains("TEST BLADE") and inventory.sheet.legend_label.text.contains("Price:"))
+	check("look: the character sheet names it, with its power and price in the tooltip", inventory.sheet.legend_label.visible and inventory.sheet.legend_label.text.contains("TEST BLADE") and inventory.sheet.legend_label.tooltip_text.contains("Price:"))
 	inventory.visible = false
 	paused = false
 	var hud: Node = get_first_node_in_group("party_hud")
@@ -6029,6 +6030,65 @@ func _check_armour() -> void:
 	check("armour: nobody is talked out of a Bearskin", party.equip_best(ItemStack.of(load("res://data/items/chainmail.tres"), 1)) == "" and m.armour.def.resource_path.ends_with("bearskin.tres"))
 	party.load_state(before)
 	party.set_process(true)
+	_rest_everyone()
+
+
+## The head slot: helmets and the hood.
+func _check_head() -> void:
+	_rest_everyone()
+	dungeon.clear_monsters()
+	var before: Dictionary = party.save_state()
+	var screen = get_first_node_in_group("inventory")
+	var cursor = get_first_node_in_group("cursor")
+	var m = party.member(0)
+	m.def = load("res://data/party/fighter.tres")
+	m.head = null
+	var cap: Resource = load("res://data/items/leather_cap.tres")
+	var helm: Resource = load("res://data/items/iron_helm.tres")
+	var hood: Resource = load("res://data/items/hood.tres")
+	var bare: int = party.stats(m).defence
+	cursor.hold(ItemStack.of(cap, 1))
+	var done: Dictionary = party.equip_from_cursor(0, cursor)
+	check("head: Shift+click puts the cap on the head, not the body (+1)", done.done and m.head != null and m.head.def == cap and not cursor.is_holding() and party.stats(m).defence == bare + 1)
+	cursor.hold(ItemStack.of(helm, 1))
+	party.equip_from_cursor(0, cursor)
+	check("head: the helm goes on (+2) and the cap onto the cursor", m.head.def == helm and cursor.held != null and cursor.held.def == cap and party.stats(m).defence == bare + 2)
+	cursor.release()
+	screen.show_screen(0, true)
+	await process_frame
+	await process_frame
+	var slot = screen.head_slot
+	check("head: the inventory shows it, and the slot takes helmets only", slot.get_item() == m.head and slot.refusal(ItemStack.of(load("res://data/items/leather_armour.tres"), 1)) != ""
+			and slot.refusal(ItemStack.of(cap, 1)) == "" and screen.armour_slot.refusal(ItemStack.of(cap, 1)) != "")
+	check("head: the sheet names it", screen.sheet.gear_labels[3].text == "H Iron Helm")
+	var left: float = screen.sheet.get_global_rect().position.x
+	var rect: Rect2 = screen.window.get_global_rect()
+	check("head: the window still fits between its two sheets (%s)" % rect, left >= 0.0 and screen.sheet.get_global_rect().end.x <= rect.position.x and rect.end.x <= screen.details.get_global_rect().position.x
+			and screen.details.get_global_rect().end.x <= 640.0 and [screen.sheet, screen.details, screen.window].all(func(p): return p.get_global_rect().end.y <= 360.0))
+	screen.hide_screen()
+	# The hood: half the dark's penalty; even the Monk may wear one.
+	var where: Vector2i = player.cell
+	var lit: bool = party.tile_is_lit()
+	var full := int(load("res://data/light.tres").dark_hit_penalty)
+	m.head = ItemStack.of(hood, 1)
+	check("hood: it takes half the dark's penalty off", party.perk_value(m, "dark_aim") * 2.0 == full and party.dark_penalty(m) == (0 if lit else full / 2) and player.cell == where)
+	m.def = load("res://data/party/monk.tres")
+	check("head: the Monk wears a hood but no helmet", party.can_equip(m, hood) and not party.can_equip(m, cap) and not party.can_equip(m, helm))
+	m.def = load("res://data/party/fighter.tres")
+	# Saved, and an older save has nothing there.
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(party.save_state()))
+	m.head = null
+	party.load_state(saved)
+	check("head: saved and loaded", party.member(0).head != null and party.member(0).head.def == hood)
+	for h in saved.heroes:
+		h.erase("head")
+	check("head: an older save loads bareheaded", party.validate_state(saved, party.members.size()) == "")
+	party.load_state(saved)
+	check("head: ... with nothing on it", party.member(0).head == null)
+	# From the floor: to whoever it helps.
+	var floor_cap: RefCounted = ItemStack.of(cap, 1)
+	check("head: Shift+click on a cap on the floor puts it on a bare head", party.equip_best(floor_cap) != "" and party.members.filter(func(o): return o.head != null and o.head.def == cap).size() == 1)
+	party.load_state(before)
 	_rest_everyone()
 
 

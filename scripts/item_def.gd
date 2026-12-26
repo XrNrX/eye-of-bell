@@ -14,7 +14,7 @@ extends Resource
 ## for a hero whose CharacterDef.magic matches.
 
 # New values go at the end: .tres files store the number.
-enum Type { WEAPON, ARMOUR, CONSUMABLE, KEY, FOCUS, AMMO, TRAP, LIGHT, OFFERING, QUIVER, SHIELD, CHARM, INSTRUMENT, TALISMAN }  # New values go at the end (stored as numbers).
+enum Type { WEAPON, ARMOUR, CONSUMABLE, KEY, FOCUS, AMMO, TRAP, LIGHT, OFFERING, QUIVER, SHIELD, CHARM, INSTRUMENT, TALISMAN, HELMET }  # New values go at the end (stored as numbers).
 enum Magic { NONE, ARCANE, DIVINE, SONG }  # SONG: the Bard. No FOCUS item has it.
 
 const Quality := preload("res://scripts/quality.gd")
@@ -91,8 +91,8 @@ var base_def: Resource        # The shared item this is a copy of (null on the s
 ## What it gives whoever holds or wears it, if their class may (cant_use): the same effect keys as a perk's (scripts/perk_def.gd), added
 ## to theirs by Party.perk_value, plus a few only gear has: "fist_damage" (points on a bare-handed blow), "block" (chance that a blow which
 ## landed is stopped whole), "unseen" (share off the chance that a monster with two heroes to choose from picks this one), "heal_second"
-## (share of a Heal the most hurt other hero gets too), "vow_judgement" (points on Judgement while the Vow holds) and "spell_more" (share
-## added to a spell's damage). Two of the same item count once. A TALISMAN is held only for what it gives: the hand still strikes.
+## (share of a Heal the most hurt other hero gets too), "vow_judgement" (points on Judgement while the Vow holds) "spell_more" (share
+## added to a spell's damage) and "dark_aim" (points off the penalty for fighting in the dark). Two of the same item count once. A TALISMAN is held only for what it gives: the hand still strikes.
 @export var gives := {}
 @export var does := ""  # The same in words, for its tooltip.
 ## An INSTRUMENT (the Bard's lutes): strumming it hurts the monster in front, from either row, for this much, never missing and for no
@@ -289,6 +289,10 @@ func can_throw() -> bool:
 
 static func allowed_in_armour(item_type: Type) -> bool:
 	return item_type == Type.ARMOUR
+
+
+static func allowed_on_head(item_type: Type) -> bool:
+	return item_type == Type.HELMET
 
 
 ## What kind of thing using it on yourself is, for a hero who refuses some (CharacterDef.refuses): "potion", "scroll" or "".

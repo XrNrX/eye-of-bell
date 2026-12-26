@@ -2100,7 +2100,8 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] The Skull Slug (test room only): a tier 3 slug with a horned dinosaur skull that waits in a hole and bursts out, bites, sweeps the front row with its tail and roars; its skull turns weapons that do not crush
 - [x] Class items, step 1 of the gear plan (test room only until step 6): the Magic Lute and the Bard's plain starting lute with its strum, the Bone Sceptre, the Bearskin and the Hand Wraps. (`ea57fad`)
 - [x] Class items, step 2 of the gear plan (test room only until step 6): the Captain's Shield, Blessed Censer, Antler Staff, Oathblade, Shadow Cloak, Long Bow, Wizard's Staff and Runed Blade. (`344300b`)
-- [x] Armour, step 3 of the gear plan (test room only until step 6): Studded Leather +4, Chainmail +5 (5% slower), Plate Armour +6 (15% slower) and Warded Robes +2 (mana a tenth faster). Still to come: 4. helmets and a head slot; 5. shared weapons; 6. shields, placing it all on the levels and a balance check
+- [x] Armour, step 3 of the gear plan (test room only until step 6): Studded Leather +4, Chainmail +5 (5% slower), Plate Armour +6 (15% slower) and Warded Robes +2 (mana a tenth faster). (`6a8ca8d`)
+- [x] The head slot, step 4 of the gear plan (test room only until step 6): Leather Cap +1, Iron Helm +2 (Fighter, Barbarian, Paladin) and the Hood (half the dark's penalty to aim). Still to come: 5. shared weapons; 6. shields, placing it all on the levels and a balance check
 
 ## Ideas inbox
 

@@ -43,6 +43,7 @@ var focused_slot := 0
 var strip_slots := []     # CHARACTER-kind InventorySlot, one per party member.
 var hand_slots := []      # HAND-kind InventorySlot, re-pointed to whoever's focused.
 var armour_slot: Panel
+var head_slot: Panel
 var quick_slots := []     # QUICK-kind InventorySlot: the member's two quick slots (the ones under their portrait on the party panel).
 var backpack_slots := []  # BACKPACK-kind InventorySlot, likewise re-pointed.
 var sheet: PanelContainer  # The character sheet beside the window (character_sheet.gd).
@@ -190,8 +191,9 @@ func _build_slots() -> void:
 	for i in PartyScript.HAND_SLOTS:
 		hand_slots.append(_add_slot(hands_box, focused_slot, Kind.HAND, i))
 	armour_slot = _add_slot(hands_box, focused_slot, Kind.ARMOUR)  # Beside the hands.
+	head_slot = _add_slot(hands_box, focused_slot, Kind.HEAD)
 	var gap := Control.new()  # Set the quick slots apart from the equipment.
-	gap.custom_minimum_size = Vector2(16, 0)
+	gap.custom_minimum_size = Vector2(8, 0)  # (With the row's 2 between slots it is exactly as wide as the pack under it: there is no more room beside the sheets.)
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hands_box.add_child(gap)
 	for i in PartyScript.QUICK_SLOTS:
@@ -236,6 +238,8 @@ func refresh() -> void:
 		hand_slots[i].refresh()
 	armour_slot.setup(self, focused_slot, InventorySlotScript.Kind.ARMOUR)
 	armour_slot.refresh()
+	head_slot.setup(self, focused_slot, InventorySlotScript.Kind.HEAD)
+	head_slot.refresh()
 	for i in quick_slots.size():
 		quick_slots[i].setup(self, focused_slot, InventorySlotScript.Kind.QUICK, i)
 		quick_slots[i].refresh()

@@ -1882,6 +1882,7 @@ func _check_armour_station() -> void:
 	var row := range(30, 34).map(func(x): return dungeon.item_at(Vector2i(x, 8)))
 	check("armour: studded leather, chainmail, plate and warded robes at the station", row.all(func(s): return s != null and s.def.type == 1)
 			and row.map(func(s): return s.def.defence_bonus) == [4, 5, 6, 2] and DungeonMap.STATIONS.any(func(s): return s.name == "Armour"))
+	check("armour: a cap, a helm and a hood behind it", [31, 32, 33].all(func(x): return dungeon.item_at(Vector2i(x, 7)) != null and dungeon.item_at(Vector2i(x, 7)).def.type == 14))
 
 
 ## The class items: a station on the item table, and F3's class finds its own in the pack.

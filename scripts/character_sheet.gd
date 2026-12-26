@@ -39,7 +39,7 @@ var row_label: Label
 var rows := {}          # stat key -> {name, value, delta} labels
 var buff_label: Label
 var legend_label: Label
-var gear_labels := []   # One per hand slot, then armour.
+var gear_labels := []   # One per hand slot, then armour and head.
 var score_labels := {}  # Ability score -> its label ("STR 14").
 var points_label: Label
 var mana_row: Control
@@ -126,7 +126,7 @@ func _ready() -> void:
 	col.add_child(points_label)
 
 	col.add_child(_heading("Equipped"))
-	for i in 3:
+	for i in 4:
 		var l := _label("", TEXT)
 		l.clip_text = true
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -137,7 +137,8 @@ func _ready() -> void:
 	buff_label = _label("", BETTER)  # Buffs are good news.
 	col.add_child(buff_label)
 
-	legend_label = _label("", LEGEND)  # Every legendary item the hero holds: its blurb, power and price (7g.1).
+	legend_label = _label("", LEGEND)  # Every legendary item the hero holds, by name; its blurb, power and price are the tooltip (7g.1).
+	legend_label.mouse_filter = Control.MOUSE_FILTER_STOP
 	legend_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	legend_label.custom_minimum_size.x = WIDTH - 16.0
 	col.add_child(legend_label)
@@ -261,6 +262,7 @@ func refresh(a_party: Node, slot: int) -> void:
 	gear_labels[0].text = "L " + _item_name(hands[0])
 	gear_labels[1].text = "R " + _item_name(hands[1])
 	gear_labels[2].text = "A " + _item_name(m.armour)
+	gear_labels[3].text = "H " + _item_name(m.head)
 	for l in gear_labels:
 		l.add_theme_color_override("font_color", MUTED if l.text.ends_with("-") else TEXT)
 	for i in 2:
@@ -275,10 +277,11 @@ func refresh(a_party: Node, slot: int) -> void:
 	buff_label.visible = not parts.is_empty()
 
 	var legends := []  # The legendary items this hero holds, anywhere: worn, ready or packed.
-	for stack in m.hands + [m.armour] + m.quick + m.backpack:
+	for stack in m.hands + [m.armour, m.head] + m.quick + m.backpack:
 		if stack != null and stack.def.legendary:
-			legends.append("%s\n%s" % [stack.def.display_name.to_upper(), stack.def.legend_text().trim_prefix("LEGENDARY\n")])
-	legend_label.text = "\n\n".join(legends)
+			legends.append(stack.def)
+	legend_label.text = "\n".join(legends.map(func(d): return d.display_name.to_upper()))
+	legend_label.tooltip_text = "\n\n".join(legends.map(func(d): return "%s\n%s" % [d.display_name.to_upper(), d.legend_text().trim_prefix("LEGENDARY\n")]))  # (Here and not on the sheet: it ran off the screen.)
 	legend_label.visible = not legends.is_empty()
 
 

@@ -28,7 +28,7 @@ const LegendaryMark := preload("res://scripts/legendary_mark.gd")
 const ItemDef := preload("res://scripts/item_def.gd")
 const StackCount := preload("res://scripts/stack_count.gd")
 
-enum Kind { HAND, ARMOUR, BACKPACK, CHARACTER, QUICK }
+enum Kind { HAND, ARMOUR, BACKPACK, CHARACTER, QUICK, HEAD }
 
 const ITEM_SLOT := Vector2(48, 48)      # Holds a 48x48 item icon (24x24 logical, drawn at 2x) at its native size.
 const PORTRAIT_SLOT := Vector2(32, 32)  # A 64x64 portrait scaled to exactly half.
@@ -39,6 +39,7 @@ const EDGE := Color(0.486, 0.267, 0.149)            # Palette rust_500: the same
 ## gen_ui.slot_placeholder), so it is clear what goes where.
 const HAND_PLACEHOLDER := preload("res://art/ui/slot_hand.png")
 const ARMOUR_PLACEHOLDER := preload("res://art/ui/slot_armour.png")
+const HEAD_PLACEHOLDER := preload("res://art/ui/slot_head.png")
 const FIST_PLACEHOLDER := preload("res://art/ui/slot_fist.png")  # A class that takes no weapons (the Monk).
 const PLACEHOLDER_TINT := Color(1, 1, 1, 0.3)
 
@@ -89,6 +90,7 @@ func get_item() -> RefCounted:
 	match kind:
 		Kind.HAND: return m.hands[index]
 		Kind.ARMOUR: return m.armour
+		Kind.HEAD: return m.head
 		Kind.BACKPACK: return m.backpack[index] if index < m.backpack.size() else null  # (A light pack is shorter.)
 		Kind.QUICK: return m.quick[index]
 	return null
@@ -99,6 +101,7 @@ func set_item(stack: RefCounted) -> void:
 	match kind:
 		Kind.HAND: m.hands[index] = stack
 		Kind.ARMOUR: m.armour = stack
+		Kind.HEAD: m.head = stack
 		Kind.BACKPACK: m.backpack[index] = stack
 		Kind.QUICK: screen.party.set_quick(member_slot, index, stack)  # Emits quick_changed: the party panel redraws.
 
@@ -110,6 +113,7 @@ func refusal(stack: RefCounted) -> String:
 	match kind:
 		Kind.HAND: allowed = ItemDef.allowed_in_hand(stack.def.type)
 		Kind.ARMOUR: allowed = ItemDef.allowed_in_armour(stack.def.type)
+		Kind.HEAD: allowed = ItemDef.allowed_on_head(stack.def.type)
 	if kind == Kind.QUICK and screen != null and screen.party != null:
 		var qm = screen.party.member(member_slot)
 		if qm != null and not qm.is_alive():
@@ -118,7 +122,7 @@ func refusal(stack: RefCounted) -> String:
 			return "The %s can't go in a quick slot." % stack.def.display_name
 	if not allowed:
 		return "The %s doesn't go there." % stack.def.display_name
-	if (kind == Kind.HAND or kind == Kind.ARMOUR) and screen != null and screen.party != null:
+	if kind in [Kind.HAND, Kind.ARMOUR, Kind.HEAD] and screen != null and screen.party != null:
 		var m = screen.party.member(member_slot)
 		if m != null and not screen.party.can_equip(m, stack.def):  # The same class rule as clicking a portrait (a FOCUS: casters only).
 			return screen.party.class_refusal(m, stack.def)
@@ -145,8 +149,8 @@ func refresh() -> void:
 		icon.texture = stack.def.shown_icon(stack.count) if stack else null
 		icon.modulate = Color.WHITE
 		icon.flip_h = false
-		if stack == null and (kind == Kind.HAND or kind == Kind.ARMOUR):
-			icon.texture = HAND_PLACEHOLDER if kind == Kind.HAND else ARMOUR_PLACEHOLDER
+		if stack == null and kind in [Kind.HAND, Kind.ARMOUR, Kind.HEAD]:
+			icon.texture = {Kind.HAND: HAND_PLACEHOLDER, Kind.ARMOUR: ARMOUR_PLACEHOLDER, Kind.HEAD: HEAD_PLACEHOLDER}[kind]
 			var who = screen.party.member(member_slot)
 			if kind == Kind.HAND and who.def.no_weapons:
 				icon.texture = FIST_PLACEHOLDER
@@ -161,6 +165,8 @@ func refresh() -> void:
 			tooltip_text = "%s hand: %s" % ["Left" if index == 0 else "Right", "a bare fist, a charm or a light" if screen.party.member(member_slot).def.no_weapons else "a weapon or a spell focus"]
 		elif stack == null and kind == Kind.ARMOUR:
 			tooltip_text = "Wears no armour" if screen.party.member(member_slot).def.no_armour else "Armour"
+		elif stack == null and kind == Kind.HEAD:
+			tooltip_text = "Head: a hood, nothing harder" if screen.party.member(member_slot).def.no_armour else "Head: a helmet or a hood"
 		elif stack == null and kind == Kind.QUICK:
 			tooltip_text = "Quick slot (key %d): a potion, food, a scroll, a trap, a light or something to throw" % (member_slot * 2 + index + 1)
 		if stack:

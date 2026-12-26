@@ -286,6 +286,8 @@ func _stock_backpacks() -> int:
 	var names := Array(dir.get_files()).filter(func(f): return f.ends_with(".tres") or f.ends_with(".tres.remap"))
 	names.sort()
 	var gear := func(f) -> bool: return party.is_equippable(load("%s/%s" % [ITEM_DIR, f.trim_suffix(".remap")]))
+	var refused := func(f) -> int: return load("%s/%s" % [ITEM_DIR, f.trim_suffix(".remap")]).cant_use.size()
+	names.sort_custom(func(a, b): return refused.call(a) > refused.call(b) if refused.call(a) != refused.call(b) else a < b)  # What the fewest can use goes in while their packs have room.
 	names = names.filter(gear) + names.filter(func(f): return not gear.call(f))  # Gear first: there is more than four packs hold, and the item table has the rest.
 	var placed := 0
 	for f in names:
@@ -406,7 +408,7 @@ func change_class(def: Resource) -> void:
 			m.hands[h] = ItemStack.of_kit(item, def.start_hand_counts[h] if h < def.start_hand_counts.size() else 1) if item != null else null
 		for f in Array(DirAccess.get_files_at(ITEM_DIR)):  # ...and its class item (ItemDef.gives) in the pack, to try.
 			var own: Resource = load("%s/%s" % [ITEM_DIR, f.trim_suffix(".remap")]) if f.trim_suffix(".remap").ends_with(".tres") else null
-			if own != null and not own.gives.is_empty() and party.can_equip(m, own) and not m.backpack.any(func(st): return st != null and st.def == own):
+			if own != null and not own.gives.is_empty() and own.cant_use.size() == 11 and party.can_equip(m, own) and not m.backpack.any(func(st): return st != null and st.def == own):
 				if not party.add_to_backpack(m.slot, ItemStack.of(own, 1)):
 					m.backpack[-1] = ItemStack.of(own, 1)  # (A full pack: in place of the last thing in it.)
 		party._set_level(m, level)

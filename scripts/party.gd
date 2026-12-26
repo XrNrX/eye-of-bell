@@ -124,6 +124,7 @@ class Member:
 	# member's attack and damage (see Party.stats); armour is still data only.
 	var hands: Array = [null, null]
 	var armour: RefCounted = null
+	var head: RefCounted = null  # A helmet or a hood.
 	var backpack: Array = []
 
 	# Quick slots (ItemStack or null): consumables ready to use with one click or a number key. Stored
@@ -1568,7 +1569,7 @@ func save_state() -> Dictionary:
 		heroes.append({
 			"hero": m.hero_index, "class": m.class_id(), "hp": m.hp, "mana": m.mana, "shaken": m.shaken_left, "oiled": m.oiled_hits, "rage": m.rage, "raging": m.raging_left,
 			"food": {"left": m.food_left, "rate": m.food_rate, "sick_left": m.sick_left, "sick_rate": m.sick_rate},
-			"hands": m.hands.map(SaveData.stack_to_data), "armour": SaveData.stack_to_data(m.armour),
+			"hands": m.hands.map(SaveData.stack_to_data), "armour": SaveData.stack_to_data(m.armour), "head": SaveData.stack_to_data(m.head),
 			"backpack": m.backpack.map(SaveData.stack_to_data), "quick": m.quick.map(SaveData.stack_to_data),
 			"enchants": m.enchants.map(func(e): return {"spell": e.spell.resource_path, "hits": e.hits, "left": e.left}), "shape": m.shape.resource_path if m.shape != null else "", "shape_left": m.shape_left,
 			"vow": {"broken": int(m.vow_broken), "mends": m.vow_mends_in}, "judgement": {"spell": m.judge.resource_path, "blows": m.judge_blows, "left": m.judge_left} if m.judge != null else {}, "poultice": {"left": m.poultice_left, "rate": m.poultice_rate, "thorns": m.poultice_thorns, "by": m.poultice_by, "cure": m.cure_left}, "songs": m.songs.map(func(s): return {"spell": s.spell.resource_path, "played": s.played}), "buffs": buffs, "base": m.base.to_data(), "start": m.start.duplicate(), "name": m.own_name, "look": m.look, "level": m.level, "points": m.points, "scores": Levelling.SCORES_VERSION, "perk_choices": _choices_data(m),
@@ -1614,6 +1615,8 @@ static func validate_state(d, count := -1) -> String:
 			if problem != "":
 				return problem
 		problem = SaveData.need(h, "armour", "stack", "saved hero")
+		if problem == "":
+			problem = SaveData.maybe(h, "head", "stack", "saved hero")  # (An older save has none.)
 		if problem == "":
 			for key in ["hands", "backpack", "quick"]:
 				problem = SaveData.each(h[key], func(e): return SaveData.kind_error(e, "stack", "saved " + key))
@@ -1775,6 +1778,7 @@ func load_state(d: Dictionary) -> void:
 		for i in m.hands.size():
 			m.hands[i] = SaveData.data_to_stack(h.hands[i]) if i < h.hands.size() else null
 		m.armour = SaveData.data_to_stack(h.armour)
+		m.head = SaveData.data_to_stack(h.get("head"))
 		m.backpack.resize(BACKPACK_SIZE)  # (Cut down to the class's own below, once every hero has theirs.)
 		for i in m.backpack.size():
 			m.backpack[i] = SaveData.data_to_stack(h.backpack[i]) if i < h.backpack.size() else null
@@ -1935,7 +1939,7 @@ func gear_value(m: Member, key: String) -> float:
 		return 0.0
 	var total := 0.0
 	var counted := []
-	for stack in [m.hands[0], m.hands[1], m.armour]:
+	for stack in [m.hands[0], m.hands[1], m.armour, m.head]:
 		if stack == null or not stack.def.gives.has(key) or m.class_id() in stack.def.cant_use or stack.def.source_path() in counted:
 			continue
 		counted.append(stack.def.source_path())
@@ -2161,6 +2165,8 @@ func stats(m: Member, hand := -1, with_buffs := true, extra := {}) -> HeroStats:
 		s.defence -= Quality.BALEFUL_DEFENCE
 	if m.armour != null and m.shape == null:
 		s.defence += m.armour.def.defence_bonus
+	if m.head != null and m.shape == null:
+		s.defence += m.head.def.defence_bonus
 	for h in m.held():  # A shield held in a hand (the Fighter's): its defence counts as long as it is held.
 		if h != null and h.def.type == ItemDef.Type.SHIELD:
 			s.defence += h.def.defence_bonus
@@ -3650,14 +3656,14 @@ func hand_refusal(stack: RefCounted) -> String:
 ## A spellbook or holy symbol (a FOCUS) only goes in the hand of a hero who casts that kind of magic (CharacterDef.magic): the Fighter
 ## and the Thief can carry one in a backpack, never hold it.
 func can_equip(m: Member, def: Resource) -> bool:
-	if m.shape != null and def.type in [ItemDef.Type.WEAPON, ItemDef.Type.ARMOUR, ItemDef.Type.SHIELD]:
+	if m.shape != null and def.type in [ItemDef.Type.WEAPON, ItemDef.Type.ARMOUR, ItemDef.Type.SHIELD, ItemDef.Type.HELMET]:
 		return false
 	if def.type == ItemDef.Type.FOCUS and def.magic != m.def.magic:
 		return false
 	if m.def.no_weapons and def.type == ItemDef.Type.WEAPON:
 		return false
-	if m.def.no_armour and def.type in [ItemDef.Type.ARMOUR, ItemDef.Type.SHIELD]:
-		return false
+	if m.def.no_armour and (def.type in [ItemDef.Type.ARMOUR, ItemDef.Type.SHIELD] or (def.type == ItemDef.Type.HELMET and def.defence_bonus > 0)):
+		return false  # (A hood is only cloth.)
 	return not (m.class_id() in def.cant_use)
 
 
@@ -3674,12 +3680,29 @@ func class_refusal(m: Member, def: Resource) -> String:
 		return paws_text(m)
 	if def.type == ItemDef.Type.FOCUS:
 		return "%s can't make use of the %s." % [m.name(), def.display_name.to_lower()]
-	return "%s can't %s that." % [m.name(), "wear" if def.type == ItemDef.Type.ARMOUR else "use"]
+	return "%s can't %s that." % [m.name(), "wear" if is_worn(def) else "use"]
+
+
+## Worn on the body or the head, not held.
+func is_worn(def: Resource) -> bool:
+	return def.type in [ItemDef.Type.ARMOUR, ItemDef.Type.HELMET]
+
+
+## What this hero wears where `def` would go (the head for a helmet, else the body), or null.
+func worn_there(m: Member, def: Resource) -> RefCounted:
+	return m.head if def.type == ItemDef.Type.HELMET else m.armour
+
+
+func _wear(m: Member, def: Resource, stack: RefCounted) -> void:
+	if def.type == ItemDef.Type.HELMET:
+		m.head = stack
+	else:
+		m.armour = stack
 
 
 ## Armour, weapons, books, symbols and charms can be equipped straight from the cursor (keys and the rest cannot).
 func is_equippable(def: Resource) -> bool:
-	return def.type in [ItemDef.Type.ARMOUR, ItemDef.Type.WEAPON, ItemDef.Type.FOCUS, ItemDef.Type.CHARM, ItemDef.Type.INSTRUMENT, ItemDef.Type.TALISMAN]
+	return def.type in [ItemDef.Type.ARMOUR, ItemDef.Type.HELMET, ItemDef.Type.WEAPON, ItemDef.Type.FOCUS, ItemDef.Type.CHARM, ItemDef.Type.INSTRUMENT, ItemDef.Type.TALISMAN]
 
 
 ## What equipping `def` would change for this hero: {"kind": "defence" or "damage", "delta": whole for defence, in halves for damage,
@@ -3687,8 +3710,9 @@ func is_equippable(def: Resource) -> bool:
 ## in the hand it would go to, with this hero's scores, level and the item's quality counted.
 func equip_change(m: Member, def: Resource) -> Dictionary:
 	var out := {"kind": "defence", "delta": 0, "blocked": not can_equip(m, def), "dead": not m.is_alive()}
-	if def.type == ItemDef.Type.ARMOUR:
-		out.delta = def.defence_bonus - (m.armour.def.defence_bonus if m.armour != null else 0)
+	if is_worn(def):
+		var on := worn_there(m, def)
+		out.delta = def.defence_bonus - (on.def.defence_bonus if on != null else 0)
 		return out
 	out.kind = "damage"
 	if out.blocked:
@@ -3791,9 +3815,9 @@ func equip_from_cursor(slot: int, cursor: Node) -> Dictionary:
 	var name: String = m.name()
 	var item: String = held.def.display_name.to_lower()
 	var old: RefCounted
-	if held.def.type == ItemDef.Type.ARMOUR:
-		old = m.armour
-		m.armour = cursor.release()
+	if is_worn(held.def):
+		old = worn_there(m, held.def)
+		_wear(m, held.def, cursor.release())
 	else:
 		var refused := hand_refusal(held)
 		if refused != "":
@@ -3810,7 +3834,7 @@ func equip_from_cursor(slot: int, cursor: Node) -> Dictionary:
 			_cue("pickup")
 			return {"done": true, "message": "%s takes up the %s." % [name, item]}
 		m.hands[hand] = cursor.release()
-	var text := "%s straps on the %s." % [name, item] if held.def.type == ItemDef.Type.ARMOUR else "%s takes up the %s." % [name, item]
+	var text := "%s straps on the %s." % [name, item] if is_worn(held.def) else "%s takes up the %s." % [name, item]
 	if old != null:
 		cursor.hold(old)
 		text += " The %s goes onto the cursor." % old.def.display_name.to_lower()
@@ -3824,12 +3848,13 @@ func equip_from_cursor(slot: int, cursor: Node) -> Dictionary:
 ## whom it wouldn't help). The piece they were wearing goes into a backpack. Returns the message, or "" if nobody benefits
 ## (the caller then stows it in a backpack as usual).
 func equip_best(stack: RefCounted) -> String:
-	if stack.def.type != ItemDef.Type.ARMOUR:
+	if not is_worn(stack.def):
 		return ""
 	var best: Member = null
 	var best_gain := 0
 	for m in members:
-		if not m.is_alive() or not can_equip(m, stack.def) or (m.armour != null and not m.armour.def.gives.is_empty()):
+		var on := worn_there(m, stack.def)
+		if not m.is_alive() or not can_equip(m, stack.def) or (on != null and not on.def.gives.is_empty()):
 			continue  # (Nobody is talked out of a Bearskin for a point of defence.)
 		var gain: int = equip_change(m, stack.def).delta
 		if gain > best_gain:
@@ -3837,12 +3862,12 @@ func equip_best(stack: RefCounted) -> String:
 			best = m
 	if best == null:
 		return ""
-	var old: RefCounted = best.armour
+	var old := worn_there(best, stack.def)
 	if old != null:
 		var leftover := ItemStack.of(old.def, old.count)
 		if stow_in_backpack(leftover) == "" or leftover.count > 0:
 			return ""  # Nowhere to put what they wear now: leave it alone.
-	best.armour = ItemStack.of(stack.def, 1)
+	_wear(best, stack.def, ItemStack.of(stack.def, 1))
 	stack.count -= 1
 	hp_changed.emit(best.slot)
 	_cue("pickup")
@@ -4211,7 +4236,9 @@ func tile_is_lit() -> bool:
 func dark_penalty(m: Member = null) -> int:
 	if m != null and (perk_value(m, "dark_ok") > 0.0 or (m.shape != null and m.shape.shape_sees_dark)):  # Shadow, or a wolf: the dark is no trouble to her.
 		return 0
-	return 0 if tile_is_lit() else int(LightConfig.get_config().dark_hit_penalty)
+	if tile_is_lit():
+		return 0
+	return maxi(0, int(LightConfig.get_config().dark_hit_penalty) - (int(perk_value(m, "dark_aim")) if m != null else 0))  # (A hood helps.)
 
 
 ## The perk side of one weapon attack (a swing, a throw or a shot), so the three paths share it: the crit chance and
@@ -4400,7 +4427,7 @@ func _item_kill(m: Member, stack, target: Node) -> void:
 func _tick_items(delta: float) -> void:
 	var seen := {}
 	for m in members:
-		for stack in m.hands + [m.armour]:
+		for stack in m.hands + [m.armour, m.head]:
 			if stack != null and stack.def.behaviour != null:
 				seen[stack] = {"where": "worn" if m.is_alive() else "dead", "member": m}
 		for stack in m.backpack:
@@ -4434,7 +4461,7 @@ func _tick_items(delta: float) -> void:
 ## which pays XP. Hands, armour, quick slots and backpacks all count; the cursor and the floor do not.
 func _note_legendaries() -> void:
 	for m in members:
-		for stack in m.hands + [m.armour] + m.quick + m.backpack:
+		for stack in m.hands + [m.armour, m.head] + m.quick + m.backpack:
 			if stack == null or not stack.def.legendary:
 				continue
 			var key := "legendary.found.%s" % stack.def.resource_path

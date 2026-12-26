@@ -339,4 +339,5 @@ def build(scale=2):
         save_png(name_scroll_native(), "ui/name_scroll.png", scale=1),
         save_png(slot_placeholder("short_sword"), "ui/slot_hand.png", scale=1),
         save_png(slot_placeholder("leather_armour"), "ui/slot_armour.png", scale=1),
+        save_png(slot_placeholder("leather_cap"), "ui/slot_head.png", scale=1),
     ]

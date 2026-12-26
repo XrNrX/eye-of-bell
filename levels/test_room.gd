@@ -315,6 +315,10 @@ const ITEMS := [
 	{"cell": Vector2i(31, 8), "def": "res://data/items/chainmail.tres"},
 	{"cell": Vector2i(32, 8), "def": "res://data/items/plate_armour.tres"},
 	{"cell": Vector2i(33, 8), "def": "res://data/items/warded_robes.tres"},
+	# Something for the head (T: Armour, the row behind).
+	{"cell": Vector2i(31, 7), "def": "res://data/items/leather_cap.tres"},
+	{"cell": Vector2i(32, 7), "def": "res://data/items/iron_helm.tres"},
+	{"cell": Vector2i(33, 7), "def": "res://data/items/hood.tres"},
 	# Weapon quality (T: Weapon quality): Rusted, Plain and Fine nearest, then the four enchantments, the three curses, and what casters and the Monk hold.
 	{"cell": Vector2i(35, 6), "def": "res://data/items/mace.tres", "quality": "rusted"},
 	{"cell": Vector2i(36, 6), "def": "res://data/items/mace.tres"},

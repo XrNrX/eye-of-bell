@@ -20,6 +20,7 @@ See the "Critical hits and fails" and "Hits from behind and the sides" sections.
 | Chainmail | +5 | Fighter, Barbarian, Paladin, Cleric | Acts 5% slower |
 | Plate Armour | +6 | Fighter, Paladin | Acts 15% slower |
 
+- **The head** (its own slot; none lies on a level yet): Leather Cap +1 (whoever may wear leather), Iron Helm +2 (Fighter, Barbarian, Paladin) and the Hood, +0, for anyone, the Monk too: fighting in the dark costs its wearer 5 points of aim, not 10 (`dark_aim`).
 - Shift-click on armour on the floor leaves alone anyone who wears a class item (Bearskin, Shadow Cloak) or Warded Robes.
 - **Only a caster holds a spellbook or holy symbol.** A FOCUS goes in a hand only if its `magic` matches the hero's `CharacterDef.magic` (the spellbook the Mage, the holy symbol the Cleric; `Party.can_equip`). The Fighter and the Thief can carry one in a backpack but not hold it: "Brannoc can't make use of the spellbook." The inventory hands, the party panel's hands and the loot pop-up ("can't use") all follow it.
 - Armour or a weapon on the cursor, clicked onto a portrait, equips it (armour slot, or the main hand). Shift-click on floor armour equips it on the hero who gains the most defence.
