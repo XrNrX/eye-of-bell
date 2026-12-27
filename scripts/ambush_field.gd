@@ -144,9 +144,9 @@ func _on_party_moved(cell: Vector2i) -> void:
 		if cell in a.triggers and (a.get("anytime", false) or not _in_fight()):
 			spring(a.id)
 			return
-		if _build_up(a) > 0.0 and not warned.has(a.id) and a.triggers.any(func(t): return absi(t.x - cell.x) + absi(t.y - cell.y) <= cfg.warn_distance):
+		if _build_up(a) > 0.0 and not warned.has(a.id) and not _in_fight() and a.triggers.any(func(t): return absi(t.x - cell.x) + absi(t.y - cell.y) <= cfg.warn_distance):
 			warned[a.id] = true
-			get_tree().call_group("banter", "event", "ambush_warning", {})
+			get_tree().call_group("banter", "event", "ambush_warning", {"fake": a.fake} if a.has("fake") else {})
 
 
 func _build_up(a: Dictionary) -> float:

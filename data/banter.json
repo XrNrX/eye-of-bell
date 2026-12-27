@@ -331,6 +331,12 @@
 		"chance": 1.0,
 		"cooldown": 30,
 		"lines": [
+			{"speaker": "cleric", "in_fight": false, "priority": 1, "with": ["fighter"], "if": {"fake": "skull"}, "text": "There is evil ahead, my son.", "reply": [{"speaker": "fighter", "in_fight": false, "text": "There's always evil ahead."}]},
+			{"speaker": "mage", "in_fight": false, "priority": 1, "if": {"fake": "skull"}, "text": "Statistically, something's due.", "reply": [{"speaker": "thief", "in_fight": false, "text": "Stop counting."}]},
+			{"speaker": "barbarian", "in_fight": false, "priority": 1, "if": {"fake": "skull"}, "text": "The dark is staring. I stare back."},
+			{"speaker": "monk", "in_fight": false, "priority": 1, "if": {"fake": "skull"}, "text": "Something waits. So do we."},
+			{"speaker": "bard", "in_fight": false, "priority": 1, "if": {"fake": "skull"}, "text": "Hush. This is the quiet verse."},
+			{"speaker": "necromancer", "in_fight": false, "priority": 1, "if": {"fake": "skull"}, "text": "Do you feel watched? How lovely."},
 			{"speaker": "bard", "in_fight": false, "text": "This is the bit where it goes wrong."},
 			{"speaker": "barbarian", "in_fight": false, "text": "Something's coming. Good."},
 			{"speaker": "cleric", "in_fight": false, "text": "I smell evil.", "reply": [{"speaker": "fighter", "text": "Shut up."}]},

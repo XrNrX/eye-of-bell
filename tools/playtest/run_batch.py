@@ -36,6 +36,9 @@ def report(runs):
         print(f"   minutes {mean('minutes'):.1f}, fighting {mean('fought'):.0f} s, waiting {mean('waited'):.0f} s, lowest HP {mean('low')*100:.0f}%, potions {mean('potions'):.1f}, rests {mean('rests'):.1f}, deaths a run {st.mean(len(r['deaths']) for r in ok):.2f}, level {mean('level'):.1f}")
         print("   damage: " + ", ".join(f"{k} {v/every*100:.0f}%" for k, v in sorted(dealt.items(), key=lambda x: -x[1])))
         print("   HP lost: " + ", ".join(f"{k} {v:.0f}" for k, v in sorted(taken.items(), key=lambda x: -x[1])))
+        for name in ok[0].get("ambushes", {}):
+            each = [r["ambushes"][name] for r in ok if name in r["ambushes"]]
+            print(f"   ambush {name}: {len(each)} runs, HP lost {st.mean(e[0] for e in each)*100:.0f}% (most {max(e[0] for e in each)*100:.0f}%), {st.mean(e[1] for e in each):.0f} s, mana {st.mean(e[2] for e in each):.1f}")
         if "said" in ok[0]:
             print(f"   lines said {mean('said'):.0f} a run, longest silence {max(r['silence'] for r in ok)} s, Vow broken {mean('vow_out'):.0f} s, by " + ", ".join(f"{k} {v:.0f}" for k, v in total("said_by").items()))
         print("   died: " + ", ".join(f"{k} x{v}" for k, v in collections.Counter(d for r in ok for d in r["deaths"]).most_common(8)))

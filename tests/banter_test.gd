@@ -329,6 +329,10 @@ func _check_starter_lines() -> void:
 	check("before the burst: a quick exchange", banter.said == ["Brother Felix: I smell evil.", "Brannoc: Shut up."])
 	banter.reset_timers()
 	banter.said.clear()
+	out = _outputs("ambush_warning", {"fake": "skull"}, 60)
+	check("before the skull: its own lines, never the hand's", _has_text(out, "There is evil ahead, my son.") and _has_text(out, "Statistically, something's due.") and not _has_text(out, "I smell evil."))
+	banter.reset_timers()
+	banter.said.clear()
 	for what in ["skull", "bat", "wall"]:
 		banter.event("ambush_warning", {})
 		_advance(1.5)

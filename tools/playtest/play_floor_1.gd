@@ -47,6 +47,10 @@ var quietest := 0.0
 var spoken := 0
 var last_line = null
 var said_by := {}            # Class id -> lines said.
+var ambush_log := {}         # Ambush id -> [share of the party's HP lost, seconds, mana spent] from its burst to its end.
+var ambush_from := {}        # ...and what each stood at when it burst.
+var mana_spent := 0.0
+var last_mana := {}
 var fight_log := {}          # Monster name -> [HP share lost while it was the toughest about, fights]
 
 
@@ -103,6 +107,7 @@ func _init() -> void:
 		"minutes": snappedf(clock / 60.0, 0.1), "waited": int(waited), "fought": int(fought), "level": party.members.map(func(m): return m.level).max(),
 		"xp": party.xp, "potions": potions, "rests": rests, "deaths": deaths, "dealt": dealt, "taken": taken, "low": snappedf(low, 0.01),
 		"raised": raised, "minion_seconds": int(minion_seconds), "said": spoken, "said_by": said_by, "silence": int(quietest), "vow_out": int(vow_out), "kills": kills.values().reduce(func(a, b): return a + b, 0), "fights": fight_log,
+		"ambushes": ambush_log,
 		"gear": party.members.map(func(m): return (m.hands + party.body_gear(m)).map(func(s): return s.def.display_name if s != null else "-"))}
 	print("RUN " + JSON.stringify(out))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
@@ -126,9 +131,11 @@ func _play() -> void:
 	await _sweep("room 5", Rect2i(7, 9, 4, 3))
 	await _sweep("long corridor", Rect2i(6, 13, 7, 2))
 	await _sweep("east corridor", Rect2i(12, 15, 7, 1))
+	await _touch_skull(Vector2i(16, 15), 0)
+	await _sweep("skull closet", Rect2i(16, 13, 1, 2))
 	await _sweep("shaman's corridor", Rect2i(18, 11, 1, 4))
 	await _rest_if_worth_it()
-	await _sweep("troll's room", Rect2i(18, 7, 3, 3))
+	await _sweep("room 2", Rect2i(18, 7, 3, 3))
 	await _sweep("room 3", Rect2i(12, 7, 5, 5))
 	await _sweep("nook", Rect2i(16, 5, 1, 1))
 	await _bless_open(Vector2i(16, 5), 0)
@@ -285,6 +292,24 @@ func _tick() -> void:
 	if party.members.any(func(m): return m.vow_broken):
 		vow_out += delta
 	_listen(delta)
+	_watch_ambushes()
+
+
+func _watch_ambushes() -> void:
+	for m in party.members:
+		mana_spent += maxf(0.0, last_mana.get(m.hero_index, m.mana) - m.mana)
+		last_mana[m.hero_index] = m.mana
+	var lost: int = taken.values().reduce(func(a, b): return a + b, 0)
+	for a in DungeonMap.AMBUSHES:
+		var state: String = DungeonMap.ambush_state(a)
+		if state == "sprung" and not ambush_from.has(a.id):
+			ambush_from[a.id] = [lost, clock, mana_spent]
+		elif state == "done" and not ambush_log.has(a.id):
+			var from: Array = ambush_from.get(a.id, [lost, clock, mana_spent])
+			var most := 0.0
+			for m in party.members:
+				most += party.stats(m).max_hp
+			ambush_log[a.id] = [snappedf((lost - from[0]) / most, 0.001), snappedf(clock - from[1], 0.1), snappedf(mana_spent - from[2], 0.1)]
 
 
 func _listen(delta: float) -> void:
@@ -829,6 +854,15 @@ func _loose(ammo: Resource) -> int:
 
 
 # --- Walls that hide rooms ---------------------------------------------------------------------------------------------------------
+
+func _touch_skull(stand: Vector2i, side: int) -> void:
+	place = "skull door"
+	if over != "" or not await _go(stand):
+		return
+	await _face(side)
+	player._interact()
+	await _wait(3.5)
+
 
 func _bless_open(stand: Vector2i, side: int) -> void:
 	place = "corrupted wall"
