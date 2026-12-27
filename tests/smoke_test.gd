@@ -99,6 +99,7 @@ func _init() -> void:
 	await _check_skullslug()
 	await _check_ambushes()
 	await _check_double_tap()
+	await _check_floor_ambushes()
 	await _check_corpses()
 	await _check_minions()
 	await _check_knight()
@@ -1484,7 +1485,7 @@ func _check_inventory_quick() -> void:
 func _check_level_data() -> void:
 	DungeonMap.use_level("")
 	check("floor 1 comes from levels/floor_1.gd with all its data (25 rows, 25 sconces, 24 monsters, start (5,9), the menu camera (6,13))",
-			DungeonMap.MAP.size() == 25 and DungeonMap.TORCHES.size() == 25 and DungeonMap.MONSTERS.size() == 24 and DungeonMap.START_TILE == Vector2i(5, 9)
+			DungeonMap.MAP.size() == 25 and DungeonMap.TORCHES.size() == 25 and DungeonMap.MONSTERS.size() == 23 and DungeonMap.START_TILE == Vector2i(5, 9)
 			and DungeonMap.MENU_VIEW_CELL == Vector2i(6, 13) and DungeonMap.level_id == DungeonMap.FLOOR_1_ID and DungeonMap.level_path == "")
 	var data := {"MAP": [[1, 1, 1], [1, 0, 1], [1, 1, 1]], "START_TILE": Vector2i(1, 1), "START_FACING": 2,
 			"MONSTERS": [{"cell": Vector2i(1, 1), "def": "res://data/monsters/slime.tres"}]}
@@ -1508,7 +1509,7 @@ func _check_level_data() -> void:
 				and DungeonMap.level_path == DungeonMap.TEST_ROOM_PATH)
 		check("a level file with no menu camera gets its start tile for it", DungeonMap.MENU_VIEW_CELL == DungeonMap.START_TILE)
 	DungeonMap.use_level("")
-	check("and floor 1 comes back whole after any of it", DungeonMap.MAP.size() == 25 and DungeonMap.MAP[4][16] == 7 and DungeonMap.MONSTERS.size() == 24
+	check("and floor 1 comes back whole after any of it", DungeonMap.MAP.size() == 25 and DungeonMap.MAP[4][16] == 7 and DungeonMap.MONSTERS.size() == 23
 			and DungeonMap.MENU_VIEW_CELL == Vector2i(6, 13))
 
 
@@ -1705,7 +1706,7 @@ func _check_floor_light() -> void:
 	player.restore(Vector2i(6, 13), 3)  # Between two wall torches' reach? (6,12) and (6,11) are lit sconces, so this tile is lit by them.
 	await create_timer(0.2).timeout
 	check("dark: a tile in a lit corridor is lit (no penalty)", party.tile_is_lit() and party.dark_penalty() == 0)
-	player.restore(Vector2i(16, 15), 3)  # East corridor, sconces unlit and the party's own torch put away.
+	player.restore(Vector2i(18, 17), 3)  # The south end of the east corridor, sconces unlit and the party's own torch put away.
 	cleric.hands = [null, null]
 	await create_timer(0.3).timeout
 	var waited_dark := 0.0
@@ -2753,6 +2754,109 @@ func _check_ambushes() -> void:
 	DungeonMap.occupied.clear()
 	player.restore(SPOT, EAST)
 	await create_timer(0.3).timeout
+
+
+## 7d.6: floor 1's own two ambushes and its secret door, where they really are, set off by walking.
+func _check_floor_ambushes() -> void:
+	var clues: GDScript = load("res://scripts/ambush_clues.gd")
+	_rest_everyone()
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	party.fight._end()
+	var field: Node = dungeon.ambushes
+	var hand: Dictionary = field.entry("key_hand")
+	var skull: Dictionary = field.entry("corridor_skull")
+	var limbs: Dictionary = field.entry("room_2_tentacles")
+	var level: Dictionary = load("res://levels/floor_1.gd").get_script_constant_map()
+	check("floor 1: its ambushes are fair (two clues, one for the dark)", level.AMBUSHES.size() == 3 and level.AMBUSHES.all(func(a): return clues.problem(a) == ""))
+	check("floor 1: no niche was cut into a wall an ambush needs", dungeon.alcoves.filter(func(a): return a.wall in [Vector2i(7, 10), Vector2i(17, 8)]).is_empty()
+			and dungeon.skull_arch_at(Vector2i(18, 12), 3) == field.fakes.niches.corridor_skull)
+	check("floor 1: nothing else stands in room 2 or lies on the hand's tiles", not level.MONSTERS.any(func(m): return DungeonMap.area_has("room_2", m.cell))
+			and not level.ITEMS.any(func(i): return i.cell in hand.triggers))
+	# The walk-through: with every door, lever and hidden wall opened, every floor tile can be reached; and nobody crosses room 2 without a trigger.
+	var flood := func(from: Vector2i, shut: Array) -> Dictionary:
+		var seen := {from: true}
+		var queue := [from]
+		while not queue.is_empty():
+			var c: Vector2i = queue.pop_front()
+			for d in player.DIRS:
+				var n: Vector2i = c + d
+				if not seen.has(n) and not n in shut and (level.MAP[n.y][n.x] != 1 or n in level.SECRETS):
+					seen[n] = true
+					queue.append(n)
+		return seen
+	var all: Dictionary = flood.call(level.START_TILE, [])
+	var missed := []
+	for z in level.MAP.size():
+		for x in level.MAP[z].size():
+			if level.MAP[z][x] != 1 and not all.has(Vector2i(x, z)):
+				missed.append(Vector2i(x, z))
+	check("floor 1: every tile can be reached %s" % [missed], missed.is_empty())
+	var round_it: Dictionary = flood.call(Vector2i(18, 9), limbs.triggers + [Vector2i(17, 9), Vector2i(18, 10)])
+	check("floor 1: past its door, room 2 cannot be crossed without a trigger", round_it.size() == 1)
+
+	# The hand: asleep, then armed by the key, then out of the wall into the way the party takes.
+	for a in level.AMBUSHES:
+		DungeonMap.flags.erase("ambush." + a.id)
+	DungeonMap.flags.erase("ambush.corridor_skull")
+	player.restore(Vector2i(8, 11), 1)
+	await create_timer(0.1).timeout
+	player._try_move(Vector2i(-1, 0))
+	check("floor 1: going past before the key is taken, nothing happens", player.cell == Vector2i(7, 11) and not field.pending() and DungeonMap.ambush_state(hand) == "")
+	if dungeon.pile_at(Vector2i(10, 10)).is_empty():  # (An earlier check took it.)
+		dungeon.place_item(Vector2i(10, 10), load("res://data/items/key.tres"))
+	while not dungeon.pile_at(Vector2i(10, 10)).is_empty():
+		dungeon.take_item(Vector2i(10, 10))
+	check("floor 1: the key in room 5 wakes the hand", DungeonMap.ambush_state(hand) == "armed")
+	player.restore(Vector2i(8, 11), 1)
+	await create_timer(0.1).timeout
+	player._try_move(Vector2i(-1, 0))
+	check("floor 1: ...and the way out springs it", field.pending())
+	await create_timer(2.2).timeout
+	var out: Array = field.living("key_hand")
+	check("floor 1: the giant hand, out of the wall the party is turned to", out.size() == 1 and out[0].cell == Vector2i(7, 10) and player.facing == 0 and out[0].behaviour.floor_cell() == Vector2i(7, 11))
+	check("floor 1: ...and it holds them", party.held_fast(false) != "")
+	for m in out:
+		m.free()
+	party.fight._end()
+	await create_timer(0.3).timeout
+	_rest_everyone()
+
+	# The double tap.
+	DungeonMap.set_flag("ambush.corridor_skull", "armed")
+	field.look()
+	player.restore(Vector2i(18, 13), 0)
+	await create_timer(0.1).timeout
+	player._try_move(Vector2i(0, -1))
+	check("floor 1: the skull's build-up in the corridor", field.pending())
+	await create_timer(2.4).timeout
+	check("floor 1: ...is only a skull, and room 2 is awake", field.living("corridor_skull").is_empty() and DungeonMap.ambush_state(skull) == "done" and DungeonMap.ambush_state(limbs) == "armed" and player.facing == 3)
+	for door in [Vector2i(18, 10), Vector2i(17, 9)]:
+		dungeon._drive_door(door, true)
+	await create_timer(0.9).timeout
+	player.restore(Vector2i(18, 9), 0)
+	await create_timer(0.1).timeout
+	check("floor 1: one step in, nothing", DungeonMap.ambush_state(limbs) == "armed")
+	player._try_move(Vector2i(0, -1))
+	out = field.living("room_2_tentacles")
+	check("floor 1: the next one, three tentacles", out.size() == 3 and DungeonMap.ambush_state(limbs) == "sprung")
+	check("floor 1: ...and every way out is sealed", [Vector2i(18, 10), Vector2i(17, 9), Vector2i(20, 6)].all(func(d): return DungeonMap.is_sealed(d) and not DungeonMap.open_doors.has(d)))
+	for m in out:
+		m.free()
+	await create_timer(0.4).timeout
+	check("floor 1: ...until they are dead", not DungeonMap.is_sealed(Vector2i(18, 10)) and DungeonMap.ambush_state(limbs) == "done")
+	party.fight._end()
+	await create_timer(0.3).timeout
+
+	# The skull that is a door.
+	player.restore(Vector2i(16, 15), 0)
+	var xp: int = party.xp
+	check("floor 1: the secret door is a wall until it is touched", DungeonMap.is_wall(Vector2i(16, 14)) and dungeon.touch_skull(Vector2i(16, 15), 0) == "open")
+	await create_timer(3.6).timeout
+	check("floor 1: then it is the way into a closet, and pays as a secret", not DungeonMap.is_wall(Vector2i(16, 14)) and not dungeon.pile_at(Vector2i(16, 13)).is_empty() and party.xp > xp)
+	_rest_everyone()
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
 
 
 ## 7d.5b: a fake-out has the whole build-up and bang and no monsters, then relief; it wakes the real one, which gives no warning at all.

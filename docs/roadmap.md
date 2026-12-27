@@ -721,7 +721,7 @@ Updated 18 Nov from docs/design/expansion\_design.md (section 3 "7d" and section
 - [x] 7d.4 Locking the party in
 - [x] 7d.5 Clues and tuning
 - [x] 7d.5b Fake-out, then the real scare (double tap)
-- [ ] 7d.6 Place ambushes in the floor 1 map
+- [x] 7d.6 Place ambushes in the floor 1 map (with one secret skull door, which was not in the plan)
 
 **7d.1 prompt (Ambush rules into the combat page)**
 

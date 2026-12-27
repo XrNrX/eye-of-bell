@@ -35,7 +35,7 @@ const MAP := [
 	[1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 2, 1, 1, 1],  # 10
 	[1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1],  # 11
 	[1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1],  # 12
-	[1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1],  # 13
+	[1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1],  # 13
 	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1],  # 14
 	[1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],  # 15
 	[1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1],  # 16
@@ -117,7 +117,9 @@ const CORRUPTION := {
 #               {"kind": "sound", "name": String}             a sound
 # AREAS: named parts of the level, {"id": String, "rect": Rect2i} or {"id": String, "tiles": [Vector2i, ...]} (doors and walls in it
 # do not count). BRAZIERS: {"cell": Vector2i, "group": String, "lit": bool (how it starts)}.
-const AREAS := []
+const AREAS := [
+	{"id": "room_2", "rect": Rect2i(18, 7, 3, 3)},  # Shut in with the tentacles (AMBUSHES "room_2_tentacles").
+]
 const BRAZIERS := []
 # Darkness runes: {"id": String, "cell": the floor tile in front, "side": 0 north, 1 west, 2 south, 3 east}. The wall on that side
 # (a plain wall tile) shows them while no light reaches the tile; touched, it opens.
@@ -125,8 +127,8 @@ const RUNES := []
 # Offering altars: {"cell": Vector2i, and "def": item file or "tag": String, what it accepts}. None on floor 1.
 const ALTARS := []
 
-## Walls that hide a room: the cracked closet in the west corridor and the nook above room 3. Opening one is "a secret found".
-const SECRETS := [Vector2i(2, 6), Vector2i(16, 4)]
+## Walls that hide a room: the cracked closet in the west corridor, the nook above room 3 and the skull that is a door in the east corridor. Opening one is "a secret found".
+const SECRETS := [Vector2i(2, 6), Vector2i(16, 4), Vector2i(16, 14)]
 
 const PUZZLES := [
 	{"id": "nook_blessing", "when": [{"kind": "wall_purified", "cell": Vector2i(16, 4)}], "then": [
@@ -162,7 +164,8 @@ const STRUCTURES := [
 	{"cell": Vector2i(8, 13), "kind": "alcove", "side": 0},  # Beside the long first corridor: the first thing a player sees.
 	{"cell": Vector2i(10, 13), "kind": "drain"},  # A drain grate in the floor.
 	{"cell": Vector2i(15, 8), "kind": "drain"},  # A drain grate in the floor.
-	{"cell": Vector2i(18, 12), "kind": "drain"},  # A drain grate in the floor.
+	{"cell": Vector2i(16, 15), "kind": "skull_door", "side": 0},  # A secret door in the dark part of the east corridor: the closet (16,13) behind it.
+	{"cell": Vector2i(18, 16), "kind": "drain"},  # A drain grate in the floor.
 	{"cell": Vector2i(9, 17), "kind": "drain"},  # A drain grate in the floor.
 	{"cell": Vector2i(20, 20), "kind": "drain"},  # A drain grate in the floor.
 	{"cell": Vector2i(18, 15), "kind": "tunnel", "side": 3},  # A tunnel going on into the dark.
@@ -227,7 +230,7 @@ const ITEMS := [
 	{"cell": Vector2i(15, 9), "def": "res://data/items/long_sword.tres"},  # Room 3: a better sword than the short one, with the mace and hammer.
 	{"cell": Vector2i(13, 10), "def": "res://data/items/shield.tres"},  # Room 3, among the weapons: a spare shield (Fighter only).
 	{"cell": Vector2i(14, 10), "def": "res://data/items/scroll_holy_light.tres"},  # Room 3, by the zombie: a Scroll of Holy Light (keeps the undead back for 50 s).
-	{"cell": Vector2i(7, 11), "def": "res://data/items/bear_trap.tres"},  # Beside the long corridor whose skeleton chases you.
+	{"cell": Vector2i(6, 12), "def": "res://data/items/bear_trap.tres"},  # Beside the long corridor whose skeleton chases you (off the hand's trigger tile).
 	{"cell": Vector2i(18, 14), "def": "res://data/items/bear_trap.tres"},  # The east corridor, above the skeleton guard.
 	{"cell": Vector2i(12, 10), "def": "res://data/items/war_hammer.tres"},  # Room 3, by the mace: the heavy weapon that breaks a cracked wall.
 	{"cell": Vector2i(2, 3), "def": "res://data/items/healing_potion.tres", "count": 2},  # The secret closet behind the cracked wall.
@@ -255,6 +258,9 @@ const ITEMS := [
 	{"cell": Vector2i(14, 19), "def": "res://data/items/iron_helm.tres"},  # Where the Horned Knight stands.
 	{"cell": Vector2i(17, 20), "def": "res://data/items/chainmail.tres"},  # Room 6.
 	{"cell": Vector2i(18, 20), "def": "res://data/items/greatsword.tres", "suits": ["greatsword", "quarterstaff", "rapier"]},  # The big weapon, or the nearest this party can use.
+	{"cell": Vector2i(16, 13), "def": "res://data/items/quartz_pendant.tres"},  # The closet behind the skull door.
+	{"cell": Vector2i(16, 13), "def": "res://data/items/mana_potion.tres"},
+	{"cell": Vector2i(16, 13), "def": "res://data/items/healing_potion.tres"},
 	# One item for each hero's own class, by role, in the four places that take some finding (the def is the ready-made party's).
 	{"cell": Vector2i(2, 3), "def": "res://data/items/captains_shield.tres", "suits": "front"},  # The secret closet.
 	{"cell": Vector2i(16, 3), "def": "res://data/items/blessed_censer.tres", "suits": "healer"},  # Behind the thick corrupted wall.
@@ -300,7 +306,6 @@ const MONSTERS := [
 	{"cell": Vector2i(13, 8), "def": "res://data/monsters/slime_acid.tres"},
 	{"cell": Vector2i(19, 4), "def": "res://data/monsters/skeleton.tres"},
 	{"cell": Vector2i(19, 3), "def": "res://data/monsters/slime_acid.tres"},
-	{"cell": Vector2i(19, 8), "def": "res://data/monsters/skeleton.tres"},
 	{"cell": Vector2i(19, 17), "def": "res://data/monsters/skeleton_guard.tres"},
 	{"cell": Vector2i(20, 22), "def": "res://data/monsters/warden.tres"},  # The Cursed Warden: the mini-boss, in the one-tile corridor before the stairs.
 	{"cell": Vector2i(17, 20), "def": "res://data/monsters/skeleton.tres"},
@@ -318,9 +323,9 @@ const MONSTERS := [
 	{"cell": Vector2i(8, 17), "def": "res://data/monsters/plague_rat.tres"},
 	{"cell": Vector2i(7, 18), "def": "res://data/monsters/plague_rat.tres"},
 	{"cell": Vector2i(8, 18), "def": "res://data/monsters/plague_rat.tres"},
-	# The Troll (tier 3, 42 HP, shouts before he swings): in the east room (x 18-20, y 7-9) behind door (17,9), guarding the way to the portcullis (20,6).
-	# From the doorway he stands three tiles off in the same row, so he shouts as the party comes in.
-	{"cell": Vector2i(20, 9), "def": "res://data/monsters/troll.tres"},
+	# The Troll (tier 3, 42 HP, shouts before he swings): in room 6, over the big weapon at his feet. He stands still until he sees the party.
+	# (He was in room 2, which belongs to the tentacles now: AMBUSHES.)
+	{"cell": Vector2i(18, 20), "def": "res://data/monsters/troll.tres", "holds": true},
 ]
 
 # Wall signs: {"cell": the floor tile you stand on, "side": the wall it hangs on (0 north, 1 west, 2 south, 3 east), "text": String}.
@@ -332,8 +337,25 @@ const SIGNS := []
 const ARMED_TRAPS := []
 
 # Ambushes: what lies in wait, one entry each (scripts/ambush_field.gd has the format: id, triggers, monsters, wall, armed_by, lock...).
-# Floor 1's come with 7d.6. STATIONS is test-room only: the named places T teleports to ({"name": String, "cell": Vector2i, "facing": int}).
-const AMBUSHES := []
+# STATIONS is test-room only: the named places T teleports to ({"name": String, "cell": Vector2i, "facing": int}).
+const AMBUSHES := [
+	# Scare one: asleep until the key in room 5 is taken. Whichever way the party leaves the room, the hand comes out of the wall between.
+	{"id": "key_hand", "armed_by": {"cell": Vector2i(10, 10), "item": "res://data/items/key.tres"},
+		"triggers": [Vector2i(7, 9), Vector2i(7, 11)], "wall": Vector2i(7, 10), "lock": "grab", "text": "The wall gives way. A hand reaches out.",
+		"clues": [{"kind": "claws", "cell": Vector2i(7, 11), "side": 0}, {"kind": "claws", "cell": Vector2i(7, 9), "side": 2}, {"kind": "bones", "cell": Vector2i(7, 11), "side": 2},
+			{"kind": "mortar", "cell": Vector2i(7, 11), "side": 0}, {"kind": "mortar", "cell": Vector2i(7, 9), "side": 2}, {"kind": "scrape"}],
+		"monsters": [{"cell": Vector2i(7, 10), "def": "res://data/monsters/giant_hand.tres"}]},
+	# Scare two, a double tap: a skull that means nothing in the corridor, then the real thing, unannounced, three steps into room 2.
+	{"id": "corridor_skull", "triggers": [Vector2i(18, 12)], "fake": "skull", "at": {"cell": Vector2i(18, 12), "side": 3}, "monsters": []},
+	{"id": "room_2_tentacles", "after": "corridor_skull",  # Its triggers are the four tiles round the middle one: nobody crosses the room without one.
+		"triggers": [Vector2i(18, 8), Vector2i(19, 9), Vector2i(20, 8), Vector2i(19, 7)], "lock": "shut", "area": "room_2", "text": "The doors slam. The floor heaves.",
+		"clues": [{"kind": "drag", "cell": Vector2i(18, 9), "axis": "z"}, {"kind": "bones", "cell": Vector2i(18, 7), "side": 0}, {"kind": "mortar", "cell": Vector2i(18, 8), "side": 1}, {"kind": "scrape"}],
+		"monsters": [
+			{"beside": "front", "def": "res://data/monsters/tentacle.tres"},
+			{"beside": "left", "def": "res://data/monsters/tentacle.tres"},
+			{"beside": "right", "def": "res://data/monsters/tentacle.tres"},
+		]},
+]
 const STATIONS := []
 
 # --- Curse zones (docs/design/expansion_design.md section 3, roadmap 7l.3) ---

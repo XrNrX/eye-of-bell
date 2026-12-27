@@ -440,13 +440,19 @@ A monster with `MonsterDef.grab_range` above 1 (the tentacled horror, `data/mons
 
 ## Ambushes
 
-**Agreed 26 Dec 2026. Built so far: the data, the triggers and the sequence (7d.2), with the test room's corridor as its first ambush; the hand and the tentacles (7d.3), in the test room only; the lock-ins (7d.4); the clues (7d.5); the double tap (7d.5b), in the test room only. Still to come: floor 1 (7d.6).** The dungeon fights back, twice on floor 1: build-up, silence, burst, then a fight the party cannot walk away from.
+**Agreed 26 Dec 2026. Built so far: the data, the triggers and the sequence (7d.2), with the test room's corridor as its first ambush; the hand and the tentacles (7d.3), in the test room only; the lock-ins (7d.4); the clues (7d.5); the double tap (7d.5b); floor 1's two (7d.6).** The dungeon fights back, twice on floor 1: build-up, silence, burst, then a fight the party cannot walk away from.
 
 - **An ambush is data:** an id, what arms it (nothing, or picking up an item), its trigger tiles, its monsters, its lock-in, its clues and its timings. Its state is one run flag, `ambush.<id>`: `armed`, `sprung` or `done`. It fires once, and pays 60 XP when its last monster dies.
 - **The sequence.** Build-up, 1.8 s: input is ignored, the party's light and the sconces within 3 tiles sink to 30%, the music fades, something scrapes. Burst: the wall breaks, with a sting, a shake and a flash. Snap: the party is turned to face it in 0.15 s. Then the fight.
 - **In the dark** there is no light to sink, so the gloom pulses green instead.
 - **Never in the middle of another fight.** If the party steps on a trigger while fighting, the ambush stays armed, and springs the next time they step on one in peace.
 - **Budget:** a healthy party loses at most 25% of its HP to an ambush.
+
+**Floor 1's two**
+
+- **The giant hand** is in the wall between the two ways into room 5, (7,10). It sleeps until the key at (10,10) is taken, then comes out into whichever way the party leaves by. The claw marks are on both faces, to be walked past going in.
+- **The double tap** guards room 2, which has one way in for a party that has not been further: a skull leaps out at (18,12) in the corridor south of its door, then three tentacles come up on the second step inside, unannounced, with the two doors and the gate sealed. Nothing else stands in the room (the Troll went to room 6).
+- The two set-ups have their own lines, so the Cleric is right about the hand, wrong about the skull, and right again.
 
 **The two monsters** (level 1 numbers; they grow with the party like every monster)
 
@@ -556,6 +562,7 @@ dungeon). Every number is on the item ("Trap" group) and the tier table's `trap`
 Some skull arches are doors. Touch the skull (F, or a click with an empty hand): it turns, and the whole slab grinds down into the floor in about three seconds. It stays solid until it is down, never closes again, and is worth 40 XP as a secret found.
 
 - **It is fair.** An honest skull looks at you; a secret one looks aside. Its candle flame leans in a draught, and there is grit and scratches on the floor below. An honest skull says "An old skull. It does not move."
+- Floor 1 has one, in the dark part of the east corridor at (16,15): a closet with a Quartz Pendant, a Mana Potion and a Healing Potion.
 - A skull that has already leapt out at the party (the double tap) leaves an empty niche.
 
 ## Skulls that give, and one that bites
@@ -898,7 +905,7 @@ camping (.) takes it on the real screen. Committed a class at a time.
 - A level waits, shown as a small warm mark on the portrait, until the player asks for it at a camp fire (a hero's bed, the fire itself, or LEVEL UP in a campfire's pop-up). Nothing levels by itself: not at the stairs, not by resting. XP is shared and kept, so waiting loses nothing.
 - An interrupted rest keeps its levels.
 
-**In the game:** XP is earned in every level, on the same curve. A secret is a cracked or corrupted wall that the level lists in `SECRETS` (floor 1: the west closet and the nook above room 3). At a camp the levels asked for land one hero at a time, with the gains counting up on the bedroll; a click skips, and a rest cut short (stopped, walked out of, or broken by a fight) still keeps every level already asked for. The stairs apply nothing: waiting levels go with the party. An ambush pays its 60 when its last monster dies. Remains (7j) do not exist yet. Numbers: `scripts/levelling.gd`.
+**In the game:** XP is earned in every level, on the same curve. A secret is a cracked or corrupted wall that the level lists in `SECRETS` (floor 1: the west closet, the nook above room 3 and the skull door in the east corridor). At a camp the levels asked for land one hero at a time, with the gains counting up on the bedroll; a click skips, and a rest cut short (stopped, walked out of, or broken by a fight) still keeps every level already asked for. The stairs apply nothing: waiting levels go with the party. An ambush pays its 60 when its last monster dies. Remains (7j) do not exist yet. Numbers: `scripts/levelling.gd`.
 
 ## Holy Light (the Cleric)
 
