@@ -211,7 +211,7 @@ const PUZZLES := [
 		{"kind": "open_door", "id": "brazier_door"},
 		{"kind": "message", "text": "The ward on the door breaks."},
 	]},
-	{"id": "pen_seal", "when": [{"kind": "party_in", "area": "pen"}], "then": [
+	{"id": "pen_seal", "quiet": true, "when": [{"kind": "party_in", "area": "pen"}], "then": [
 		{"kind": "seal_area", "area": "pen"},
 		{"kind": "set_flag", "name": "puzzle.pen.sealed"},
 		{"kind": "message", "text": "The doors slam and seal."},

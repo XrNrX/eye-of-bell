@@ -107,7 +107,7 @@ func _init() -> void:
 		"minutes": snappedf(clock / 60.0, 0.1), "waited": int(waited), "fought": int(fought), "level": party.members.map(func(m): return m.level).max(),
 		"xp": party.xp, "potions": potions, "rests": rests, "deaths": deaths, "dealt": dealt, "taken": taken, "low": snappedf(low, 0.01),
 		"raised": raised, "minion_seconds": int(minion_seconds), "said": spoken, "said_by": said_by, "silence": int(quietest), "vow_out": int(vow_out), "kills": kills.values().reduce(func(a, b): return a + b, 0), "fights": fight_log,
-		"ambushes": ambush_log,
+		"ambushes": ambush_log, "puzzles": DungeonMap.puzzles_done.keys(),
 		"gear": party.members.map(func(m): return (m.hands + party.body_gear(m)).map(func(s): return s.def.display_name if s != null else "-"))}
 	print("RUN " + JSON.stringify(out))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
@@ -141,6 +141,7 @@ func _play() -> void:
 	await _bless_open(Vector2i(16, 5), 0)
 	await _sweep("blessed closet", Rect2i(16, 3, 1, 1))
 	await _sweep("room 7", Rect2i(18, 3, 3, 3))
+	await _light_braziers()
 	await _sweep("closets", Rect2i(18, 1, 3, 1))
 	await _rest_if_worth_it()
 	await _smash(Vector2i(2, 7), 0)
@@ -155,6 +156,7 @@ func _play() -> void:
 			await _wait(1.8)
 	await _sweep("room 6", Rect2i(16, 20, 3, 2))
 	await _sweep("knight's corridor", Rect2i(12, 17, 7, 3))
+	await _read_runes()
 	await _sweep("cave", Rect2i(6, 15, 6, 5))
 	await _rest_if_worth_it()
 	place = "stairs"
@@ -213,7 +215,7 @@ func _open(cell: Vector2i) -> bool:
 		if DungeonMap.is_portcullis(cell):
 			return false
 		return not DungeonMap.is_locked(cell) or _has_key()
-	return not DungeonMap.is_wall(cell)
+	return not DungeonMap.is_wall(cell) and not DungeonMap.is_brazier(cell)
 
 
 func _has_key() -> bool:
@@ -854,6 +856,34 @@ func _loose(ammo: Resource) -> int:
 
 
 # --- Walls that hide rooms ---------------------------------------------------------------------------------------------------------
+
+## Room 7: the torch from room 2's sconce, carried to both bowls. (Short cut: it is not put in a hand on the way.)
+func _light_braziers() -> void:
+	place = "braziers"
+	var bracket := Vector3i(19, 9, 2)
+	if over != "" or dungeon.sconce_at(bracket) == DungeonMap.SCONCE_EMPTY or not await _go(Vector2i(19, 9)) or not await _go(Vector2i(19, 4)):
+		return
+	for side in [1, 3]:
+		await _face(side)
+		dungeon.ignite_brazier(player.cell + DIRS[side])
+		await _wait(CLICK)
+	await _wait(1.0)
+
+
+## Room 4: both bowls snuffed and the runes touched. (Short cut: the party's lights are not put away for it.)
+func _read_runes() -> void:
+	place = "runes"
+	for step in [[Vector2i(12, 18), 2], [Vector2i(14, 18), 0]]:
+		if over != "" or not await _go(step[0]):
+			return
+		await _face(step[1])
+		player.world_click()
+		await _wait(CLICK)
+	if await _go(Vector2i(13, 17)):
+		await _face(0)
+		dungeon._open_runes("room_4", true)
+		await _wait(4.0)
+
 
 func _touch_skull(stand: Vector2i, side: int) -> void:
 	place = "skull door"

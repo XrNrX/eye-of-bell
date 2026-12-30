@@ -71,7 +71,8 @@ static func check(dungeon: Node, event := "", args := []) -> Array:
 				run(dungeon, effect)
 			fired.append(id)
 			again = true
-			Events.send(dungeon.get_tree(), "puzzle_solved", [id])
+			if not puzzle.get("quiet", false):  # `quiet`: a trap shutting, not something the party solved: no XP, no remark.
+				Events.send(dungeon.get_tree(), "puzzle_solved", [id])
 	return fired
 
 
