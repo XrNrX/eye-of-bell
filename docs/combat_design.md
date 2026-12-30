@@ -451,7 +451,7 @@ A monster with `MonsterDef.grab_range` above 1 (the tentacled horror, `data/mons
 **Floor 1's two**
 
 - **The giant hand** is in the wall between the two ways into room 5, (7,10). It sleeps until the key at (10,10) is taken, then comes out into whichever way the party leaves by. The claw marks are on both faces, to be walked past going in.
-- **The double tap** guards room 2, which has one way in for a party that has not been further: a skull leaps out at (18,12) in the corridor south of its door, then three tentacles come up on the second step inside, unannounced, with the two doors and the gate sealed. Nothing else stands in the room (the Troll went to room 6).
+- **The double tap** guards room 2, which has one way in for a party that has not been further: a skull leaps out at (18,12) in the corridor south of its door, then three tentacles come up on the second step inside, unannounced, with the two doors and the gate sealed. Nothing else stands in the room (the Troll stands in the passage from room 4 to the cave).
 - The two set-ups have their own lines, so the Cleric is right about the hand, wrong about the skull, and right again.
 
 **The two monsters** (level 1 numbers; they grow with the party like every monster)
@@ -729,6 +729,21 @@ behind, so a lit sprite in front of a torch-bearing party came out a silhouette 
 - **Darkness runes** (7e.4): a ring of runes on a wall that shows only while no light reaches the floor tile in front of it beyond the
   dark's own: no held torch or candle in reach, no lit sconce or brazier, no spell in flight. It comes in over a second. Once fully
   shown, a click or F opens the wall, for good. Saved.
+
+### Floor 1's puzzles
+
+Roadmap 7e.7. Each pays 50 XP; none is needed to reach the stairs. (The other two are older: the nook's blessing and the rats' cave.)
+
+- **Room 7, two dead fires.** The closet door (18,2) is warded: no hand or key opens it until the braziers at (18,4) and (20,4) both burn.
+  The nearest wall torch hangs unlit in room 2, at (19,9); a Fireball does it too. A sign by the door says so. Inside: three healing
+  potions, two flasks of oil, a bedroll and the Tower Shield.
+- **Room 6, the purge.** Stepping in seals the door (15,19) and the plate's gate (19,21) until nothing in the room lives: a skeleton, a
+  guard and an acid slime. Then a chest rises at (17,20) with an Ember Stone and two healing potions. (The stone keeps the place of the
+  Penitent's Mace, 7g.6.) Being sealed in pays nothing; clearing the room does.
+- **Room 4, what the light hides.** Snuff the braziers at (12,19) and (14,17) and put every flame away: runes show on the north wall at
+  (13,17), and touching them opens (13,16), a short way out to the long corridor.
+- The design page had room 7's braziers at (18,3) and (20,3). A brazier is solid and those tiles are in front of the two closet doors, so
+  they stand one tile south.
 
 ## Oil and fire
 

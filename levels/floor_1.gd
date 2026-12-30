@@ -41,7 +41,7 @@ const MAP := [
 	[1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1],  # 16
 	[1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1],  # 17
 	[1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 3, 1],  # 18
-	[1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1],  # 19
+	[1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 1],  # 19
 	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 1],  # 20
 	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 5, 0, 1],  # 21
 	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1],  # 22
@@ -74,7 +74,7 @@ const TORCHES := [
 	Vector4i(16, 5, 1, 2),  # empty bracket
 	Vector4i(19, 3, 0, 2),  # empty bracket
 	Vector4i(19, 9, 2, 1),  # unlit, holds a torch
-	Vector4i(13, 17, 0, 2),  # empty bracket
+	Vector4i(12, 17, 0, 2),  # empty bracket
 	Vector4i(17, 21, 2, 2),  # empty bracket
 	Vector4i(8, 15, 0, 2),  # empty bracket
 	Vector4i(9, 18, 3, 2),  # empty bracket
@@ -119,11 +119,19 @@ const CORRUPTION := {
 # do not count). BRAZIERS: {"cell": Vector2i, "group": String, "lit": bool (how it starts)}.
 const AREAS := [
 	{"id": "room_2", "rect": Rect2i(18, 7, 3, 3)},  # Shut in with the tentacles (AMBUSHES "room_2_tentacles").
+	{"id": "room_6", "rect": Rect2i(16, 19, 3, 3)},  # The purge room (PUZZLES "room_6_seal", "room_6_purged").
 ]
-const BRAZIERS := []
+const BRAZIERS := [
+	{"cell": Vector2i(18, 4), "group": "ward_7", "lit": false},  # Room 7: both burning break the ward on the closet door (18,2). (They
+	{"cell": Vector2i(20, 4), "group": "ward_7", "lit": false},  # are solid, so never in front of a door.)
+	{"cell": Vector2i(12, 19), "group": "room_4", "lit": true},  # Room 4: snuff both, put every light away, and the runes show.
+	{"cell": Vector2i(14, 17), "group": "room_4", "lit": true},
+]
 # Darkness runes: {"id": String, "cell": the floor tile in front, "side": 0 north, 1 west, 2 south, 3 east}. The wall on that side
 # (a plain wall tile) shows them while no light reaches the tile; touched, it opens.
-const RUNES := []
+const RUNES := [
+	{"id": "room_4", "cell": Vector2i(13, 17), "side": 0},  # Opens (13,16): a short way out to the east corridor.
+]
 # Offering altars: {"cell": Vector2i, and "def": item file or "tag": String, what it accepts}. None on floor 1.
 const ALTARS := []
 
@@ -139,6 +147,25 @@ const PUZZLES := [
 		{"kind": "message", "text": "The air in the cave loosens. Fire would live there now."},
 		{"kind": "clear_curse_zone", "id": "cave"},
 	]},
+	{"id": "room_7_braziers", "when": [{"kind": "braziers", "group": "ward_7", "lit": true}], "then": [
+		{"kind": "open_door", "id": "ward_7"},
+		{"kind": "message", "text": "The ward on the door breaks."},
+	]},
+	{"id": "room_6_seal", "quiet": true, "when": [{"kind": "party_in", "area": "room_6"}], "then": [
+		{"kind": "seal_area", "area": "room_6"},
+		{"kind": "set_flag", "name": "puzzle.room_6.sealed"},
+		{"kind": "message", "text": "The doors slam and seal."},
+	]},
+	# The reliquary's stone keeps the place of the Penitent's Mace (7g.6).
+	{"id": "room_6_purged", "when": [{"kind": "flag", "name": "puzzle.room_6.sealed"}, {"kind": "monsters_dead", "area": "room_6"}], "then": [
+		{"kind": "unseal_area", "area": "room_6"},
+		{"kind": "raise_reliquary", "cell": Vector2i(17, 20), "items": [{"def": "res://data/items/ember_stone.tres"}, {"def": "res://data/items/healing_potion.tres", "count": 2}]},
+		{"kind": "sound", "name": "rumble"},
+		{"kind": "message", "text": "The seals crumble. Stone grinds up."},
+	]},
+	{"id": "room_4_runes", "when": [{"kind": "runes_read", "id": "room_4"}], "then": [
+		{"kind": "set_flag", "name": "puzzle.room_4.read"},
+	]},
 ]
 
 # --- Switches and linked doors ---
@@ -148,6 +175,7 @@ const PUZZLES := [
 const DOOR_IDS := {
 	Vector2i(20, 6): "gate_n",
 	Vector2i(19, 21): "gate_s",
+	Vector2i(18, 2): "ward_7",  # The closet north of room 7: only its two braziers open it.
 }
 
 # Pressure plates: open their target door while held down: the party or a monster stands on "cell", or the items lying there weigh
@@ -170,7 +198,7 @@ const STRUCTURES := [
 	{"cell": Vector2i(20, 20), "kind": "drain"},  # A drain grate in the floor.
 	{"cell": Vector2i(18, 15), "kind": "tunnel", "side": 3},  # A tunnel going on into the dark.
 	{"cell": Vector2i(6, 8), "kind": "tunnel", "side": 1},  # A tunnel going on into the dark.
-	{"cell": Vector2i(14, 17), "kind": "tunnel", "side": 3},  # A tunnel going on into the dark.
+	{"cell": Vector2i(14, 19), "kind": "tunnel", "side": 2},  # A tunnel going on into the dark.
 ]
 
 # Wall levers: "cell" is the floor tile you stand on, "side" the wall it hangs on
@@ -203,13 +231,14 @@ const ITEMS := [
 	{"cell": Vector2i(12, 7), "def": "res://data/items/darts.tres", "count": 3},
 	{"cell": Vector2i(16, 5), "def": "res://data/items/scroll.tres"},  # The nook north of room 3.
 	{"cell": Vector2i(20, 3), "def": "res://data/items/key.tres"},  # Room 7: key two.
-	{"cell": Vector2i(18, 1), "def": "res://data/items/healing_potion.tres"},  # Closet behind the plain door.
+	{"cell": Vector2i(18, 1), "def": "res://data/items/healing_potion.tres", "count": 3},  # The closet behind the warded door.
+	{"cell": Vector2i(18, 1), "def": "res://data/items/oil_flask.tres", "count": 2},
 	{"cell": Vector2i(20, 1), "def": "res://data/items/scroll.tres"},  # Closet behind the locked door: the best loot.
 	{"cell": Vector2i(20, 1), "def": "res://data/items/healing_potion.tres"},
 	{"cell": Vector2i(20, 1), "def": "res://data/items/darts.tres", "count": 6},
 	{"cell": Vector2i(20, 1), "def": "res://data/items/scroll_resurrection.tres"},  # Rare: the locked closet.
 	{"cell": Vector2i(13, 19), "def": "res://data/items/key.tres"},  # Room 4: key three (opens the locked closet).
-	{"cell": Vector2i(14, 17), "def": "res://data/items/healing_potion.tres"},
+	{"cell": Vector2i(13, 18), "def": "res://data/items/healing_potion.tres"},
 	{"cell": Vector2i(16, 21), "def": "res://data/items/darts.tres", "count": 5},  # Room 6.
 	{"cell": Vector2i(17, 21), "def": "res://data/items/dagger.tres", "quality": "fine"},
 	{"cell": Vector2i(9, 16), "def": "res://data/items/slingshot.tres", "quality": "rusted"},  # The cave: a ranged weapon that spends stones...
@@ -221,7 +250,7 @@ const ITEMS := [
 	{"cell": Vector2i(18, 9), "def": "res://data/items/arrow.tres", "count": 8},
 	{"cell": Vector2i(13, 7), "def": "res://data/items/arrow.tres", "count": 6},  # Room 3.
 	{"cell": Vector2i(18, 19), "def": "res://data/items/arrow.tres", "count": 6},  # The corridor to the far stairs.
-	{"cell": Vector2i(15, 19), "def": "res://data/items/flail.tres", "quality": "enchanted", "effect": "burning"},  # The passage into room 6: a wild, heavy weapon.
+	{"cell": Vector2i(16, 19), "def": "res://data/items/flail.tres", "quality": "enchanted", "effect": "burning"},  # Room 6, inside its west door: a wild, heavy weapon.
 	{"cell": Vector2i(7, 17), "def": "res://data/items/scroll.tres"},  # The cave.
 	{"cell": Vector2i(7, 18), "def": "res://data/items/healing_potion.tres"},
 	{"cell": Vector2i(8, 15), "def": "res://data/items/leather_armour.tres"},
@@ -248,9 +277,9 @@ const ITEMS := [
 	{"cell": Vector2i(16, 11), "def": "res://data/items/buckler.tres"},
 	{"cell": Vector2i(18, 8), "def": "res://data/items/studded_leather.tres"},  # Room 2.
 	{"cell": Vector2i(20, 9), "def": "res://data/items/throwing_axe.tres", "count": 2},
-	{"cell": Vector2i(18, 4), "def": "res://data/items/warded_robes.tres"},  # Room 7.
+	{"cell": Vector2i(19, 5), "def": "res://data/items/warded_robes.tres"},  # Room 7.
 	{"cell": Vector2i(18, 5), "def": "res://data/items/rapier.tres", "quality": "fine"},
-	{"cell": Vector2i(18, 1), "def": "res://data/items/tower_shield.tres"},  # The closet behind the plain door.
+	{"cell": Vector2i(18, 1), "def": "res://data/items/tower_shield.tres"},  # The closet behind the warded door.
 	{"cell": Vector2i(8, 16), "def": "res://data/items/hood.tres"},  # The cave: it helps in the dark.
 	{"cell": Vector2i(13, 17), "def": "res://data/items/crossbow.tres"},  # Room 4, with its bolts.
 	{"cell": Vector2i(12, 17), "def": "res://data/items/bolt.tres", "count": 10},
@@ -275,7 +304,7 @@ const ITEMS := [
 	{"cell": Vector2i(16, 5), "def": "res://data/items/moonstone_ring.tres"},  # The nook north of room 3.
 	{"cell": Vector2i(9, 18), "def": "res://data/items/rat_fur_cloak.tres"},  # The cave: the rats' own.
 	{"cell": Vector2i(18, 3), "def": "res://data/items/iron_ring.tres"},  # Room 7.
-	{"cell": Vector2i(12, 19), "def": "res://data/items/bone_ring.tres"},  # Room 4.
+	{"cell": Vector2i(12, 18), "def": "res://data/items/bone_ring.tres"},  # Room 4.
 	{"cell": Vector2i(18, 21), "def": "res://data/items/chain_leggings.tres", "suits": ["chain_leggings", "leather_leggings"]},  # Room 6, near the chainmail: the mail if anybody here can wear it.
 	# Food: scavenged rations (heal slowly; the mouldy bread is a gamble).
 	{"cell": Vector2i(6, 9), "def": "res://data/items/stale_bread.tres"},  # Near the start.
@@ -288,7 +317,7 @@ const ITEMS := [
 	{"cell": Vector2i(2, 4), "def": "res://data/items/hard_cheese.tres"},  # The secret closet.
 	# Bedrolls: a camp anywhere quiet (rest, cook, level up, spend points). This floor has no campfire.
 	{"cell": Vector2i(10, 9), "def": "res://data/items/bedroll.tres"},  # Room 5, early: once its skeleton is dead.
-	{"cell": Vector2i(18, 1), "def": "res://data/items/bedroll.tres"},  # The closet behind the plain door, near room 7: for the second half.
+	{"cell": Vector2i(18, 1), "def": "res://data/items/bedroll.tres"},  # The closet behind the warded door, by room 7: for the second half.
 	# Light (docs/design/expansion_design.md section 5): loose torches and a candle; the sconce torches are in TORCHES.
 	{"cell": Vector2i(15, 15), "def": "res://data/items/torch.tres"},  # The east corridor, where the sconces have gone dark.
 	{"cell": Vector2i(20, 7), "def": "res://data/items/torch.tres"},  # Room 2.
@@ -310,6 +339,7 @@ const MONSTERS := [
 	{"cell": Vector2i(20, 22), "def": "res://data/monsters/warden.tres"},  # The Cursed Warden: the mini-boss, in the one-tile corridor before the stairs.
 	{"cell": Vector2i(17, 20), "def": "res://data/monsters/skeleton.tres"},
 	{"cell": Vector2i(13, 17), "def": "res://data/monsters/slime_acid.tres"},
+	{"cell": Vector2i(18, 19), "def": "res://data/monsters/slime_acid.tres"},  # Room 6, the purge room, with its skeleton and guard.
 	{"cell": Vector2i(16, 21), "def": "res://data/monsters/skeleton_guard.tres"},  # Room 6 (it stood in the cave, but nothing above tier 1 may stand in a curse zone).
 	{"cell": Vector2i(18, 14), "def": "res://data/monsters/red_shaman.tres"},  # The long corridor south of door (18,10): a caster in the firing line, four tiles from the door (tier 2).
 	{"cell": Vector2i(15, 11), "def": "res://data/monsters/zombie.tres"},
@@ -323,14 +353,17 @@ const MONSTERS := [
 	{"cell": Vector2i(8, 17), "def": "res://data/monsters/plague_rat.tres"},
 	{"cell": Vector2i(7, 18), "def": "res://data/monsters/plague_rat.tres"},
 	{"cell": Vector2i(8, 18), "def": "res://data/monsters/plague_rat.tres"},
-	# The Troll (tier 3, 42 HP, shouts before he swings): in room 6, over the big weapon at his feet. He stands still until he sees the party.
-	# (He was in room 2, which belongs to the tentacles now: AMBUSHES.)
-	{"cell": Vector2i(18, 20), "def": "res://data/monsters/troll.tres", "holds": true},
+	# The Troll (tier 3, 42 HP, shouts before he swings): in the one-tile passage from room 4 to the rats' cave,
+	# a step short of the curse zone. He stands still until he sees the party, in line with room 4, so he shouts as it comes in.
+	{"cell": Vector2i(11, 17), "def": "res://data/monsters/troll.tres", "holds": true},
 ]
 
 # Wall signs: {"cell": the floor tile you stand on, "side": the wall it hangs on (0 north, 1 west, 2 south, 3 east), "text": String}.
-# Floor 1 has none; the test room labels its stations with them (wall_signs.gd).
-const SIGNS := []
+# The test room labels its stations with them (wall_signs.gd).
+const SIGNS := [
+	{"cell": Vector2i(18, 3), "side": 1, "text": "TWO DEAD FIRES\nHOLD THIS DOOR"},  # Room 7, by the warded closet.
+	{"cell": Vector2i(14, 18), "side": 3, "text": "WHAT THE\nLIGHT HIDES"},  # Room 4.
+]
 
 # Traps already set when the level starts ({"cell": Vector2i, "def": ItemDef path}): armed bear traps (trap_field.gd). Floor 1 has
 # none (its traps lie about as items to pick up); the test room's traps station sets one.

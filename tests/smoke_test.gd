@@ -100,6 +100,7 @@ func _init() -> void:
 	await _check_ambushes()
 	await _check_double_tap()
 	await _check_floor_ambushes()
+	await _check_floor_puzzles()
 	await _check_corpses()
 	await _check_minions()
 	await _check_knight()
@@ -1485,7 +1486,7 @@ func _check_inventory_quick() -> void:
 func _check_level_data() -> void:
 	DungeonMap.use_level("")
 	check("floor 1 comes from levels/floor_1.gd with all its data (25 rows, 25 sconces, 24 monsters, start (5,9), the menu camera (6,13))",
-			DungeonMap.MAP.size() == 25 and DungeonMap.TORCHES.size() == 25 and DungeonMap.MONSTERS.size() == 23 and DungeonMap.START_TILE == Vector2i(5, 9)
+			DungeonMap.MAP.size() == 25 and DungeonMap.TORCHES.size() == 25 and DungeonMap.MONSTERS.size() == 24 and DungeonMap.START_TILE == Vector2i(5, 9)
 			and DungeonMap.MENU_VIEW_CELL == Vector2i(6, 13) and DungeonMap.level_id == DungeonMap.FLOOR_1_ID and DungeonMap.level_path == "")
 	var data := {"MAP": [[1, 1, 1], [1, 0, 1], [1, 1, 1]], "START_TILE": Vector2i(1, 1), "START_FACING": 2,
 			"MONSTERS": [{"cell": Vector2i(1, 1), "def": "res://data/monsters/slime.tres"}]}
@@ -1509,7 +1510,7 @@ func _check_level_data() -> void:
 				and DungeonMap.level_path == DungeonMap.TEST_ROOM_PATH)
 		check("a level file with no menu camera gets its start tile for it", DungeonMap.MENU_VIEW_CELL == DungeonMap.START_TILE)
 	DungeonMap.use_level("")
-	check("and floor 1 comes back whole after any of it", DungeonMap.MAP.size() == 25 and DungeonMap.MAP[4][16] == 7 and DungeonMap.MONSTERS.size() == 23
+	check("and floor 1 comes back whole after any of it", DungeonMap.MAP.size() == 25 and DungeonMap.MAP[4][16] == 7 and DungeonMap.MONSTERS.size() == 24
 			and DungeonMap.MENU_VIEW_CELL == Vector2i(6, 13))
 
 
@@ -2781,7 +2782,7 @@ func _check_floor_ambushes() -> void:
 			var c: Vector2i = queue.pop_front()
 			for d in player.DIRS:
 				var n: Vector2i = c + d
-				if not seen.has(n) and not n in shut and (level.MAP[n.y][n.x] != 1 or n in level.SECRETS):
+				if not seen.has(n) and not n in shut and (level.MAP[n.y][n.x] != 1 or n in level.SECRETS or n == Vector2i(13, 16)) and not level.BRAZIERS.any(func(b): return b.cell == n):
 					seen[n] = true
 					queue.append(n)
 		return seen
@@ -2789,7 +2790,7 @@ func _check_floor_ambushes() -> void:
 	var missed := []
 	for z in level.MAP.size():
 		for x in level.MAP[z].size():
-			if level.MAP[z][x] != 1 and not all.has(Vector2i(x, z)):
+			if level.MAP[z][x] != 1 and not all.has(Vector2i(x, z)) and not DungeonMap.is_brazier(Vector2i(x, z)):
 				missed.append(Vector2i(x, z))
 	check("floor 1: every tile can be reached %s" % [missed], missed.is_empty())
 	var round_it: Dictionary = flood.call(Vector2i(18, 9), limbs.triggers + [Vector2i(17, 9), Vector2i(18, 10)])
@@ -2854,6 +2855,92 @@ func _check_floor_ambushes() -> void:
 	check("floor 1: the secret door is a wall until it is touched", DungeonMap.is_wall(Vector2i(16, 14)) and dungeon.touch_skull(Vector2i(16, 15), 0) == "open")
 	await create_timer(3.6).timeout
 	check("floor 1: then it is the way into a closet, and pays as a secret", not DungeonMap.is_wall(Vector2i(16, 14)) and not dungeon.pile_at(Vector2i(16, 13)).is_empty() and party.xp > xp)
+	_rest_everyone()
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+
+
+## 7e.7: floor 1's puzzles where they really are, solved with the player's own clicks: room 7's braziers, room 6's purge, room 4's runes.
+func _check_floor_puzzles() -> void:
+	var cursor: Node = get_first_node_in_group("cursor")
+	_rest_everyone()
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	party.fight._end()
+	if cursor.is_holding():
+		cursor.release()
+	for id in ["room_7_braziers", "room_6_seal", "room_6_purged", "room_4_runes"]:
+		DungeonMap.puzzles_done.erase(id)
+	var keep := []
+	for m in party.members:
+		keep.append(m.hands.duplicate())
+		m.hands = [null, null]
+	events.puzzle_solved.clear()
+	# Everything the puzzles stand on is clear, and a wall torch hangs on the near side of the closet.
+	var level: Dictionary = load("res://levels/floor_1.gd").get_script_constant_map()
+	check("floor 1: no item or monster starts on a brazier", not level.BRAZIERS.any(func(b): return level.ITEMS.any(func(i): return i.cell == b.cell) or level.MONSTERS.any(func(m): return m.cell == b.cell)))
+	check("floor 1: a torch waits in a sconce in room 2, on the way to the braziers", level.TORCHES.has(Vector4i(19, 9, 2, 1)))
+
+	# Room 7.
+	var closet := Vector2i(18, 2)
+	player.restore(Vector2i(18, 3), 0)
+	player._interact()
+	await create_timer(0.8).timeout
+	check("floor 1: the warded closet does not open by hand", not DungeonMap.open_doors.has(closet))
+	player.restore(Vector2i(19, 4), 1)
+	player.world_click()
+	check("floor 1: a cold brazier wants a torch from the wall", not DungeonMap.brazier_lit[Vector2i(18, 4)])
+	var torch: RefCounted = load("res://scripts/item_stack.gd").of(load("res://data/items/torch.tres"), 1)
+	torch.from_wall = true
+	party.members[0].hands = [torch, null]
+	player.world_click()
+	await create_timer(0.8).timeout
+	check("floor 1: one fire is not enough", DungeonMap.brazier_lit[Vector2i(18, 4)] and not DungeonMap.open_doors.has(closet))
+	player.restore(Vector2i(19, 4), 3)
+	player.world_click()
+	await create_timer(1.0).timeout
+	check("floor 1: both burning open the closet, with its potions, oil and bedroll", DungeonMap.puzzles_done.has("room_7_braziers") and DungeonMap.open_doors.has(closet)
+			and ["healing_potion", "oil_flask", "bedroll"].all(func(n): return level.ITEMS.any(func(i): return i.cell == Vector2i(18, 1) and i.def.ends_with(n + ".tres"))))
+
+	# Room 6.
+	var guard: Node = dungeon.spawn_monster(load("res://data/monsters/skeleton.tres"), Vector2i(18, 21))
+	guard.holds_ground = true
+	var west := Vector2i(15, 19)
+	var gate := Vector2i(19, 21)
+	check("floor 1: room 6 has two ways out, both doors", DungeonMap.area_exits("room_6").size() == 2 and DungeonMap.area_openings("room_6").is_empty())
+	dungeon._drive_door(west, true)
+	await create_timer(0.9).timeout
+	player.restore(west, 3)
+	await create_timer(0.1).timeout
+	player._try_move(Vector2i(1, 0))
+	await create_timer(1.8).timeout
+	check("floor 1: stepping into room 6 seals it, the plate's gate too", DungeonMap.is_sealed(west) and DungeonMap.is_sealed(gate) and not DungeonMap.open_doors.has(west) and not DungeonMap.open_doors.has(gate))
+	check("floor 1: ...until it is empty", not DungeonMap.puzzles_done.has("room_6_purged"))
+	guard.take_hit({"hit": true, "damage": 999, "chance": 100, "crit": false, "by": 0})
+	await create_timer(3.2).timeout
+	check("floor 1: the last one down, the seals go and a chest comes up with its stone", DungeonMap.puzzles_done.has("room_6_purged") and not DungeonMap.is_sealed(west) and not DungeonMap.is_sealed(gate)
+			and dungeon.pile_at(Vector2i(17, 20)).any(func(s): return s.def.source_path().ends_with("ember_stone.tres")))
+	party.fight._end()
+
+	# Room 4: the torch still burning, then put away.
+	var runes: Dictionary = dungeon.rune_field.runes.room_4
+	for step in [[Vector2i(12, 18), 2], [Vector2i(14, 18), 0]]:
+		player.restore(step[0], step[1])
+		player.world_click()
+	await create_timer(1.4).timeout
+	check("floor 1: room 4's braziers are out, but a held torch still hides the runes", not DungeonMap.brazier_lit[Vector2i(12, 19)] and not DungeonMap.brazier_lit[Vector2i(14, 17)]
+			and dungeon.runes_shown(Vector2i(13, 17), 0) == "")
+	party.members[0].hands = [null, null]
+	player.restore(Vector2i(13, 17), 0)
+	await create_timer(1.5).timeout
+	check("floor 1: with no light at all the runes show", dungeon.runes_shown(Vector2i(13, 17), 0) == "room_4")
+	player.world_click()
+	await create_timer(3.8).timeout
+	check("floor 1: ...and a touch opens the way to the corridor", DungeonMap.puzzles_done.has("room_4_runes") and not DungeonMap.is_wall(Vector2i(13, 16)))
+	check("floor 1: three puzzles solved, and being locked in is not one of them", events.puzzle_solved.map(func(e): return e[0]) == ["room_7_braziers", "room_6_purged", "room_4_runes"])
+	events.puzzle_solved.clear()
+	for i in party.members.size():
+		party.members[i].hands = keep[i]
 	_rest_everyone()
 	dungeon.clear_monsters()
 	DungeonMap.occupied.clear()
@@ -4250,7 +4337,7 @@ func _check_puzzles() -> void:
 		DungeonMap.puzzles_done.erase(id)
 	for flag_name in ["puzzle.smoke_order.step", "smoke.order", "smoke.chain", "smoke.go", "smoke.went"]:
 		DungeonMap.flags.erase(flag_name)
-	check("puzzles: the real puzzle is back in place and still done", DungeonMap.PUZZLES.size() == 2 and DungeonMap.puzzles_done.has("nook_blessing"))
+	check("puzzles: the real puzzle is back in place and still done", DungeonMap.PUZZLES.size() == 6 and DungeonMap.puzzles_done.has("nook_blessing"))
 
 
 ## Reload floor 1 afresh (the areas, braziers and puzzles now in DungeonMap stay: only use_level changes them).
