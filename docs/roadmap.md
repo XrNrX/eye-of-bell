@@ -1828,6 +1828,7 @@ Things built from chat prompts that no step above covers. All done; added so the
   Fighter's figure (`8a5f797`); (2) figures for the other eleven classes (`3b6b606`); (3) eight more items, two for every place (`ff279e3`); (4) placing them, ten on floor 1 and thirteen on the Demo Level (the Hobnailed Boots wait for something that drags the party).
 - [x] The Basic Demo: a small hand-made level behind its own menu button (BASIC DEMO), about five minutes, 14 monsters, heroes of levels 1 and 2 only (225 XP in all, level 3 needs 250), balanced with the code player at a newcomer's speed (`click=1.5`) (`5928313`)
 - [x] The Iron Gauntlet (test room only): a giant rusted gauntlet that lurks in a tunnel, reaches out, beckons, grabs and squeezes a hero, then smashes the front row; 92 PixelLab frames at 256 px, and monster sheets may now be a grid (T "Iron Gauntlet"). Not yet on a level
+- [x] All the game's text in one markdown file, `docs/game_text.md` (`tools/text/gen_game_text.py`)
 
 ## Ideas inbox
 

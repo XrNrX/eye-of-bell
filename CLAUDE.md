@@ -33,6 +33,7 @@ Where things really are (scripts are in one flat folder, `scripts/`, not subfold
 - **Test room:** F12 (anywhere) or the main menu's TEST ROOM button, debug builds only.
 - **Design docs:** `docs/art_style.md`, `docs/tone.md` (the writing bible: read before writing any in-game text), `docs/banter_ideas.md`, `docs/combat_design.md`, `docs/code_review.md` (the readiness review of 2026-11-11: what must be fixed before each expansion phase, and an ordered list of small refactor steps with a prompt and an in-game check each; read it before starting phase 7 or 8 work, and follow its step order), `docs/design/story_arc.md` (the story arc, "The Prisoner in the Dungeon", acts 1 to 3: a design doc, not a build step, so nothing in it is built until it becomes a roadmap step; read `docs/tone.md` before writing any line from it).
 - **Banter:** `scripts/banter.gd`, `data/banter.json`.
+- **All the game's text in one place:** `docs/game_text.md`, collected by `python tools/text/gen_game_text.py` (run it again after changing any text; never edit it by hand).
 
 ## Keeping usage down
 
