@@ -1207,11 +1207,9 @@ func _scan(dir: String, monsters: bool) -> Array:
 func _monster_frame(def: Resource) -> Texture2D:
 	if def.sheet == null:
 		return null
-	var frames: int = maxi(1, int(def.hframes))
-	var fw: float = float(def.sheet.get_width()) / frames
 	var tex := AtlasTexture.new()
 	tex.atlas = def.sheet
-	tex.region = Rect2(int(def.idle_frames[0]) * fw if def.idle_frames.size() > 0 else 0.0, 0.0, fw, float(def.sheet.get_height()))
+	tex.region = Rect2(def.frame_rect(int(def.idle_frames[0]) if def.idle_frames.size() > 0 else 0))
 	return tex
 
 

@@ -58,8 +58,8 @@ func _check_data() -> void:
 	check("one of every item is on the table", every)
 	var mons_ok := true
 	for e in DungeonMap.MONSTERS:
-		mons_ok = mons_ok and load(e.def) != null and seen.has(e.cell)
-	check("monsters load and stand on floor", mons_ok)
+		mons_ok = mons_ok and load(e.def) != null and (seen.has(e.cell) if not load(e.def).wall_monster else DungeonMap.is_wall(e.cell) and DIRS.any(func(d): return seen.has(e.cell + d)))
+	check("monsters load and stand on floor, or in a wall beside it", mons_ok)
 	var corr_ok := true
 	var types := {}
 	for z in map.size():
@@ -262,6 +262,29 @@ func _check_trap_shut(player: Node) -> void:
 	party.fight.in_fight = false
 	field.look()
 	DungeonMap.occupied.clear()
+
+
+## The Iron Gauntlet's passage: a tunnel at the end of it, and the thing comes out a step from the station.
+func _check_gauntlet(player: Node) -> void:
+	var station: Dictionary = DungeonMap.STATIONS.filter(func(s): return s.name == "Iron Gauntlet").front()
+	var dungeon: Node = get_first_node_in_group("dungeon")
+	for n in get_nodes_in_group("monsters"):
+		n.free()
+	DungeonMap.occupied.clear()
+	check("the Iron Gauntlet is in the wall behind a tunnel", DungeonMap.MONSTERS.any(func(m): return m.cell == Vector2i(30, 56) and m.def.ends_with("gauntlet.tres")) and DungeonMap.is_wall(Vector2i(30, 56))
+			and DungeonMap.STRUCTURES.any(func(s): return s.kind == "tunnel" and s.cell == Vector2i(29, 56) and s.side == 3))
+	var g: Node = dungeon.spawn_monster(load("res://data/monsters/gauntlet.tres"), Vector2i(30, 56))
+	player.restore(station.cell, station.facing)
+	await create_timer(0.3).timeout
+	check("...unseen from the station", g.behaviour.lurking)
+	player._try_move(Vector2i(1, 0))
+	await create_timer(0.4).timeout
+	player._try_move(Vector2i(1, 0))
+	await create_timer(0.4).timeout
+	check("...and two steps on it has reached out", not g.behaviour.lurking and g.sprite.visible)
+	g.free()
+	DungeonMap.occupied.clear()
+	get_first_node_in_group("party").fight.in_fight = false
 
 
 ## The ambush limbs (7d.3): their room has a station at each end, a step from its trigger; the hand comes out of the wall and holds a
@@ -1830,6 +1853,7 @@ func _check_game() -> void:
 	await _check_drains(tools, player)
 	await _check_troll_shout(player)
 	await _check_horror_grab(player)
+	await _check_gauntlet(player)
 	await _check_limbs(player)
 	await _check_double_tap(player)
 	await _check_trap_shut(player)

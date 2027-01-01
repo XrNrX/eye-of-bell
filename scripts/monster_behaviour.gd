@@ -43,6 +43,11 @@ func moves() -> bool:
 	return true
 
 
+## Is it lying in wait where nobody can see it? Then no name bar gives it away (enemy_bars.gd).
+func unseen() -> bool:
+	return false
+
+
 ## Why the party cannot step (or turn, if `turning`) while this one lives, as the line the player reads; "" if it can.
 func holds(_turning: bool) -> String:
 	return ""

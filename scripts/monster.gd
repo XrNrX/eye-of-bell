@@ -113,7 +113,8 @@ func _ready() -> void:
 	sprite = Sprite3D.new()
 	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sprite.texture = def.sheet
-	sprite.hframes = def.hframes
+	sprite.hframes = def.columns()
+	sprite.vframes = def.rows()
 	sprite.pixel_size = def.pixel_size
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y  # Always faces the camera, stays upright.
@@ -354,9 +355,8 @@ func _art_rows() -> int:
 		var rows := 0
 		var image: Image = def.sheet.get_image()
 		if image != null:
-			var fw: int = image.get_width() / maxi(1, def.hframes)
 			for f in def.hframes:
-				rows = maxi(rows, image.get_region(Rect2i(f * fw, 0, fw, image.get_height())).get_used_rect().size.y)
+				rows = maxi(rows, image.get_region(def.frame_rect(f)).get_used_rect().size.y)
 		_art_height_cache[key] = rows
 	return _art_height_cache[key]
 
@@ -432,19 +432,19 @@ func _foot_gaps() -> PackedInt32Array:
 	var gaps := PackedInt32Array()
 	var image: Image = def.sheet.get_image()
 	if image != null:
-		var fw: int = image.get_width() / maxi(1, def.hframes)
 		for f in def.hframes:
-			var gap := image.get_height()
-			for row in range(image.get_height() - 1, -1, -1):
+			var at: Rect2i = def.frame_rect(f)
+			var gap := at.size.y
+			for row in range(at.size.y - 1, -1, -1):
 				var seen := false
-				for x in fw:
-					if image.get_pixel(f * fw + x, row).a > 0.5:
+				for x in at.size.x:
+					if image.get_pixel(at.position.x + x, at.position.y + row).a > 0.5:
 						seen = true
 						break
 				if seen:
-					gap = image.get_height() - 1 - row
+					gap = at.size.y - 1 - row
 					break
-			gaps.append(gap if gap < image.get_height() else 0)
+			gaps.append(gap if gap < at.size.y else 0)
 	_foot_gap_cache[key] = gaps
 	return gaps
 
@@ -641,7 +641,7 @@ func _die(big := false, killer := -1) -> void:
 		tween.tween_interval(feel_cfg.crit_death_hold)
 	else:
 		tween.tween_interval(0.3)  # Let the hurt flash play first.
-	if def.wall_monster:  # It drops off its wall, out of sight below the view.
+	if def.wall_monster and def.death_hit_frame < 0:  # It drops off its wall, out of sight below the view. (One that has crashed to the floor sinks there.)
 		tween.tween_property(sprite, "position:y", sprite.position.y - 1.8, 0.4).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tween.tween_callback(queue_free)
 		return
@@ -745,7 +745,7 @@ func bar_anchor() -> Vector3:
 
 
 func _sprite_height() -> float:
-	return def.sheet.get_height() * def.pixel_size
+	return def.sheet.get_height() / def.rows() * def.pixel_size
 
 
 # --------------------------------------------------------------------------

@@ -99,6 +99,7 @@ func _init() -> void:
 	await _check_red_shaman()
 	await _check_goblin()
 	await _check_behaviours()
+	await _check_gauntlet()
 	await _check_limbs()
 	await _check_clues()
 	await _check_skullslug()
@@ -3371,11 +3372,11 @@ func _check_behaviours() -> void:
 	var all_walk := files.size() >= 19
 	for f in files:
 		var one: Node = dungeon.spawn_monster(load("res://data/monsters/" + f), AHEAD_2)
-		var own: String = {"giant_hand.tres": "hand", "tentacle.tres": "rooted", "skullslug.tres": "burrower"}.get(f, "")  # The ambush's two (7d.3), and the skull slug.
+		var own: String = {"giant_hand.tres": "hand", "tentacle.tres": "rooted", "skullslug.tres": "burrower", "gauntlet.tres": "gauntlet"}.get(f, "")  # The ambush's two (7d.3), and the skull slug.
 		var way: GDScript = walker if own == "" else load("res://scripts/monster_behaviours/%s.gd" % own)
 		all_walk = all_walk and (one.def.behaviour == null) == (own == "") and one.behaviour.get_script() == way and one.behaviour.mon == one
 		one.free()
-	check("behaviours: every monster in the game is a walker but the giant hand, the tentacle and the skull slug (%d kinds)" % files.size(), all_walk)
+	check("behaviours: every monster in the game is a walker but the giant hand, the tentacle, the skull slug and the gauntlet (%d kinds)" % files.size(), all_walk)
 	var a: Node = _monster("goblin", AHEAD_2)
 	var b: Node = _monster("goblin", Vector2i(9, 13))
 	a.behaviour.held_back = 2.0
@@ -3414,6 +3415,81 @@ func _check_behaviours() -> void:
 	DungeonMap.occupied.clear()
 	player.restore(SPOT, EAST)
 	_rest_everyone()
+
+
+## The Iron Gauntlet: hidden in its tunnel until the party is in line and near, its grab, then its smash, and back into the dark.
+func _check_gauntlet() -> void:
+	_rest_everyone()
+	dungeon.clear_monsters()
+	DungeonMap.occupied.clear()
+	party.fight.in_fight = false
+	player.restore(SPOT, 2)
+	await create_timer(0.25).timeout
+	var def: Resource = load("res://data/monsters/gauntlet.tres")
+	var all: Array = []
+	for list in [def.idle_frames, def.attack_frames, def.hurt_frames, def.shout_frames, def.form_frames, def.grab_frames, def.lash_frames, def.death_frames]:
+		all.append_array(Array(list))
+	check("gauntlet: a grid of frames, every one of them on the sheet", def.columns() == 10 and def.rows() == 10 and all.max() == def.hframes - 1
+			and def.frame_rect(23) == Rect2i(768, 512, 256, 256) and load("res://data/monsters/goblin.tres").rows() == 1)
+	var in_wall := SPOT + Vector2i(0, 1)
+	var g: Node = dungeon.spawn_monster(def, in_wall)
+	g.set_process(false)
+	var way = g.behaviour
+	var bars: Node = get_first_node_in_group("enemy_bars")
+	check("gauntlet: unseen in the dark, and no name bar tells of it", way.lurking and not g.sprite.visible and bars.boss_monster() == null and bars.front_monster() == null and way.holds(false) == "")
+	way.tick(0.01)
+	check("gauntlet: the party in front of its tunnel: it reaches out", not way.lurking and g.sprite.visible and way.rising > 0.0 and g._one_shot == def.form_frames and bars.boss_monster() == g)
+	way.tick(1.0)
+	g.attack_cooldown = 0.0
+	way.tick(0.01)
+	way.tick(1.0)
+	var held = way.prey
+	check("gauntlet: it takes a front-row hero, squeezed for 4 to 6", held != null and held.slot < 2 and party.stats(held).max_hp - held.hp in [4, 5, 6])
+	await process_frame
+	await process_frame
+	check("gauntlet: ...with an iron fist over the portrait", _party_hud().panels[held.slot].seized.visible and _party_hud().panels[held.slot].seized.texture.resource_path == def.seized_picture)
+	g.take_hit({"hit": true, "damage": 13, "chance": 100, "crit": false, "by": 0})
+	check("gauntlet: 13 damage and it holds on", way.prey == held)
+	g.take_hit({"hit": true, "damage": 1, "chance": 100, "crit": false, "by": 0})
+	check("gauntlet: ...the fourteenth opens it", way.prey == null and not party.is_seized(held))
+	g.attack_cooldown = 0.0
+	way.tick(0.01)
+	check("gauntlet: then it rears up to smash instead of grabbing", way.slamming == 0.0 and way.closing < 0.0 and g._one_shot == def.lash_frames)
+	var blows: int = g.blows_struck
+	g.take_hit({"hit": true, "damage": 1, "chance": 100, "crit": false, "by": 0})
+	way.tick(0.5)
+	check("gauntlet: ...a blow on the way up does not stop it, and nothing has landed", g._one_shot == def.lash_frames and g.blows_struck == blows)
+	_rest_everyone()
+	var swung := []
+	for i in 40:  # (Each of the two has a roll of their own: in this many smashes both are hit, and nobody behind them.)
+		way._landed = false
+		way.slamming = 0.8
+		way._slam(0.01)
+		for m in party.members:
+			if m.hp < party.stats(m).max_hp and not swung.has(m.slot):
+				swung.append(m.slot)
+		_rest_everyone()
+	swung.sort()
+	check("gauntlet: the smash strikes the front row and nobody else (%s)" % str(swung), swung == [0, 1])
+	way.tick(2.0)
+	check("gauntlet: ...then it will grab again", way.slamming < 0.0 and not way.slam_next and is_equal_approx(g.attack_cooldown, def.grab_interval))
+	player.restore(SPOT + Vector2i(1, 0), 2)
+	way.tick(0.01)
+	g._one_shot = PackedInt32Array()
+	way.tick(4.1)
+	check("gauntlet: left alone it pulls back into the dark", way.leaving and way.rising > 0.0)
+	way.tick(1.0)
+	check("gauntlet: ...and is gone from sight", way.lurking and not g.sprite.visible and way.unseen())
+	player.restore(SPOT, 2)
+	way.tick(0.01)
+	way.tick(1.0)
+	party.fight.in_fight = false
+	g.take_hit({"hit": true, "damage": 99, "chance": 100, "crit": false, "by": 0})
+	check("gauntlet: killed, its own death plays and nobody is held", g.dying and g._one_shot == def.death_frames and way.prey == null and party.held_fast(false) == "")
+	g.free()
+	DungeonMap.occupied.clear()
+	_rest_everyone()
+	party.fight.in_fight = false
 
 
 ## The ambush's two monsters (7d.3): the giant hand's grab, its limit and its letting go, and tentacles that root the party.
@@ -5784,8 +5860,7 @@ func _check_ranger() -> void:
 		return n
 	var clear_arrows := func():
 		for cell in dungeon.items.keys():
-			while dungeon.items.has(cell) and dungeon.item_at(cell) != null and dungeon.item_at(cell).def == arrow:
-				dungeon.take_item(cell)
+			dungeon.set_pile(cell, dungeon.items[cell].pile.filter(func(stack): return stack.def != arrow))  # (Also the ones under something else.)
 	var shoot := func(times: int, target: Node) -> Dictionary:  # What a run of shots did to a monster too tough to die.
 		var out := {"hits": 0, "low": 999, "high": 0, "spent": 0, "free": 0}
 		for i in times:

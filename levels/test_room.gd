@@ -71,10 +71,10 @@ const MAP := [
 	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 50  The skull slug's den (rows 50-57), under the horror's pen.
 	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 51
 	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 52
-	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 53
-	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 54
-	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 55
-	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 56
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 53  A way down (23,53) to the Iron Gauntlet's passage.
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],  # 54
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 55
+	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 56  The Iron Gauntlet's passage: its tunnel is the east end.
 	[1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 57
 	[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],  # 58
 ]
@@ -85,6 +85,7 @@ const START_FACING := 0
 # Wall sconces as Vector4i(x, z, side, state): 0 lit, 1 unlit with a torch, 2 an empty bracket (see DungeonMap.TORCHES). The light room's
 # are at the end: two of each dark kind and a lit one, for lighting, taking and hanging torches.
 const TORCHES := [
+	Vector4i(26, 56, 0, 0),   # The Iron Gauntlet's passage.
 	Vector4i(35, 5, 1, 0),   # The weapon quality station.
 	Vector4i(38, 5, 3, 0),
 	Vector4i(36, 30, 1, 0),   # The limbs' room, off the pacing room.
@@ -247,6 +248,7 @@ const LEVERS := [
 ]
 
 const STRUCTURES := [
+	{"cell": Vector2i(29, 56), "kind": "tunnel", "side": 3},  # The Iron Gauntlet's.
 	{"cell": Vector2i(14, 2), "kind": "alcove", "side": 0},      # An honest skull arch, to compare with...
 	{"cell": Vector2i(21, 4), "kind": "skull_jewel", "side": 3, "loot": "res://data/items/blood_stone.tres"},  # The gambling skulls (T: Skulls), along the east wall.
 	{"cell": Vector2i(21, 6), "kind": "skull_bomb", "side": 3, "loot": "res://data/items/ember_stone.tres"},
@@ -398,6 +400,7 @@ const ITEMS := [
 
 # The combat arena. (V spawns more.)
 const MONSTERS := [
+	{"cell": Vector2i(30, 56), "def": "res://data/monsters/gauntlet.tres"},  # In the wall at the end of its passage, behind the tunnel.
 	{"cell": Vector2i(4, 4), "def": "res://data/monsters/skeleton.tres"},
 	{"cell": Vector2i(8, 4), "def": "res://data/monsters/slime.tres"},
 	{"cell": Vector2i(5, 7), "def": "res://data/monsters/skeleton_guard.tres"},
@@ -621,6 +624,7 @@ const STATIONS := [
 	{"name": "Legendary items", "cell": Vector2i(36, 10), "facing": 0},
 	{"name": "Ambush corridor", "cell": Vector2i(3, 18), "facing": 2},
 	{"name": "Giant hand", "cell": Vector2i(37, 30), "facing": 0},  # One step forward springs it.
+	{"name": "Iron Gauntlet", "cell": Vector2i(25, 56), "facing": 3},  # Down its passage, facing the tunnel: two steps on and it reaches out.
 	{"name": "Trap shut", "cell": Vector2i(34, 37), "facing": 3},  # Open the door and go in: the third step springs it.
 	{"name": "Double tap", "cell": Vector2i(22, 52), "facing": 3},  # Four steps on a fake-out, then the lever, the gate, and three steps in the real thing.
 	{"name": "Tentacles", "cell": Vector2i(37, 32), "facing": 2},  # One step forward springs them.

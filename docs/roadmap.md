@@ -189,7 +189,7 @@ Work down this list. It comes from Fable's expansion design (docs/design/expansi
 6. ~~Phase 7e (Puzzles), 7e.1 to 7e.7~~ (done), plus 7k.3 (done)
 7. ~~Foundations Step 10, then Phase 7d (Ambushes)~~ (done)
 8. Phase 7j (Fallen adventurers)
-9. Phase 7h (Resting): 7h.5 and 7h.6 are left. 7h.1 to 7h.4 are done (the campfire pop-up and the Hearth Coal came in as Extra steps)
+9. Phase 7h (Resting): 7h.6 is left. 7h.1 to 7h.5 are done (the campfire pop-up and the Hearth Coal came in as Extra steps)
 10. ~~Foundations Step 8, then Phase 7i (Levelling)~~ (done)
 11. ~~Foundations Step 11~~ (done), then Phase 7g (Legendaries; 7g.1 is done)
 12. A balance pass and the next demo: the whole floor three times (rushing, thorough, careless with light)
@@ -1011,7 +1011,7 @@ Updated 18 Nov from docs/design/expansion\_design.md (section 3 "7h"): one bedro
 - [x] 7h.2 Making camp
 - [x] 7h.3 Cooking at the fire
 - [x] 7h.4 Interrupted rests
-- [ ] 7h.5 Campfire banter
+- [x] 7h.5 Campfire banter
 - [ ] 7h.6 Camp spots and bedroll in floor 1
 
 **7h.1 prompt (Resting rules into the combat page)**
@@ -1827,6 +1827,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] The inventory upgrade: (1) a paper-doll screen, seven more places to wear things, a 24-slot pack, six first items in the test room and the
   Fighter's figure (`8a5f797`); (2) figures for the other eleven classes (`3b6b606`); (3) eight more items, two for every place (`ff279e3`); (4) placing them, ten on floor 1 and thirteen on the Demo Level (the Hobnailed Boots wait for something that drags the party).
 - [x] The Basic Demo: a small hand-made level behind its own menu button (BASIC DEMO), about five minutes, 14 monsters, heroes of levels 1 and 2 only (225 XP in all, level 3 needs 250), balanced with the code player at a newcomer's speed (`click=1.5`) (`5928313`)
+- [x] The Iron Gauntlet (test room only): a giant rusted gauntlet that lurks in a tunnel, reaches out, beckons, grabs and squeezes a hero, then smashes the front row; 92 PixelLab frames at 256 px, and monster sheets may now be a grid (T "Iron Gauntlet"). Not yet on a level
 
 ## Ideas inbox
 

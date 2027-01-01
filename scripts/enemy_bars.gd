@@ -79,7 +79,7 @@ func front_monster() -> Node:
 	if player == null:
 		return null
 	var m = DungeonMap.occupied.get(player.cell + FACING_DIRS[player.facing])
-	if m != null and is_instance_valid(m) and m.is_in_group("monsters") and m.hp > 0:
+	if m != null and is_instance_valid(m) and m.is_in_group("monsters") and m.hp > 0 and not m.behaviour.unseen():
 		return m
 	return null
 
@@ -119,7 +119,7 @@ func boss_monster() -> Node:
 		return null
 	var best: Node = null
 	for m in get_tree().get_nodes_in_group("monsters"):
-		if not _is_big(m) or m.hp <= 0 or not _can_see(m, cfg.boss_range):
+		if not _is_big(m) or m.hp <= 0 or m.behaviour.unseen() or not _can_see(m, cfg.boss_range):
 			continue
 		if best == null or _dist(m) < _dist(best):
 			best = m

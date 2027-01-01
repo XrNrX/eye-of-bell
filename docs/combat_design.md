@@ -486,6 +486,16 @@ A monster with `MonsterDef.grab_range` above 1 (the tentacled horror, `data/mons
 - **Reduce flashing:** no flash and no shake; the light sinks steadily and the sound does the work.
 - **Numbers:** `data/ambush.tres`; the data format is at the top of `scripts/ambush_field.gd`. In the test room F11 springs the nearest ambush.
 
+## The Iron Gauntlet
+
+Test room only so far; first-try numbers. Tier 3, 60 HP, attack 5, defence 4, damage 4-6. It lives in a wall behind a tunnel, like the Giant Hand ("Ambushes"), and follows that hand's rules for the grab. What is its own:
+
+- **It waits unseen** (no name bar, only a faint green light) until the party is in a clear straight line from its tunnel, at most two tiles from the tile in front of it, or it is hurt. Then it reaches out. With nobody in line for 4 s it pulls back in.
+- **It beckons** a party it can see but not reach, as it comes out and every 6 s. Only a show.
+- **The grab:** one front-row hero, 4-6 at once and every 1.5 s. 14 damage since the grab opens the fist (the Giant Hand's is 10). A hero with half their HP or more when it closed is never squeezed below 1.
+- **The smash:** its next move after letting go. It rears up for 0.75 s, then strikes everybody in the front row, each with a hit roll of their own, for its full damage. A blow does not stop it; stepping back does. Then it waits 2 s and grabs again.
+- It cannot be held, trapped or made to flinch. It is cursed (Judgement) and does not bleed.
+
 ## The Skull Slug
 
 `data/monsters/skullslug.tres`, tier 3 (first-try numbers, test room only): 46 HP, attack 5, defence 2, damage 5-10, a blow every 3.0 s, a step every 2.0 s, sight 5, crit 5. It bleeds no red and leaves no corpse.

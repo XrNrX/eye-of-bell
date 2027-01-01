@@ -43,6 +43,9 @@ SPECS = {
                   "shout_order": [0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 7, 8, 7, 9], "shout_hit_frame": 5, "shout_roar_frames": 9,
                   "death_order": list(range(57)) + list(range(52, 57)) * 2},  # As wide as a tile (gen_skullslug.py).
     "giant_hand": {"world_height": 1.0, "fps": {"idle_fps": 6.0, "attack_fps": 10.0, "hurt_fps": 10.0, "grab_fps": 12.0, "death_fps": 9.0}, "grab_hit_frame": 3, "form_fps": 14.0},  # 7d.3: out of a wall, an arm's length from the camera (gen_ambush_limbs.py).
+    # Out of a tunnel (gen_gauntlet.py): 256 px frames in a grid, and the squeeze's loop is one attack_interval long with its flare at the end.
+    "gauntlet": {"world_height": 1.35, "columns": 10, "fps": {"idle_fps": 7.0, "attack_fps": 7.34, "hurt_fps": 14.0, "grab_fps": 12.0, "shout_fps": 9.0, "death_fps": 11.0}, "form_fps": 12.0, "grab_hit_frame": 5,
+                 "idle_order": list(range(12)), "attack_order": [0, 1, 2, 0, 1, 2, 3, 4, 5, 6, 7], "shout_hit_frame": 5, "lash_order": [0, 1, 2, 3, 4, 5, 4, 5, 6, 7, 8, 9, 10, 11, 12]},
     "tentacle": {"world_height": 1.35, "fps": {"idle_fps": 5.0, "attack_fps": 11.0, "hurt_fps": 10.0, "death_fps": 11.0}, "form_fps": 12.0},
     "goblin": {"world_height": 1.1, "fps": {"idle_fps": 5.0, "attack_fps": 12.0, "hurt_fps": 12.0, "walk_fps": 14.0}},
     "red_shaman": {"world_height": 1.25, "fps": {"idle_fps": 4.0, "attack_fps": 10.0, "hurt_fps": 12.0, "walk_fps": 12.0}},
@@ -72,9 +75,10 @@ def build(name, snap=True):
         frames += [pal.snap(f) if snap else f for f in fs]
     w = max(f.width for f in frames)
     h = max(f.height for f in frames)
-    sheet = Image.new("RGBA", (w * len(frames), h), (0, 0, 0, 0))
+    cols = spec.get("columns", len(frames))  # One row, unless the frames are too many or too big for it (MonsterDef.sheet_columns).
+    sheet = Image.new("RGBA", (w * cols, h * -(-len(frames) // cols)), (0, 0, 0, 0))
     for i, f in enumerate(frames):
-        sheet.paste(f, (i * w + (w - f.width) // 2, h - f.height))
+        sheet.paste(f, (i % cols * w + (w - f.width) // 2, i // cols * h + h - f.height))
     out = ROOT / "art" / "monsters" / name
     out.mkdir(parents=True, exist_ok=True)
     sheet.save(out / f"{name}_sheet.png")
@@ -83,7 +87,7 @@ def build(name, snap=True):
         for i in range(counts[anim]):
             names[f"{anim}_{i}"] = starts[anim] + i
     info = {"frame_size": [w, h],
-            "frames": {k: {"x": v * w, "y": 0, "w": w, "h": h} for k, v in names.items()},
+            "frames": {k: {"x": v % cols * w, "y": v // cols * h, "w": w, "h": h} for k, v in names.items()},
             "animations": {a: [f"{a}_{i}" for i in range(counts[a])] for a in ANIMS}}
     (out / f"{name}_sheet.json").write_text(json.dumps(info))
     idle = frames[starts["idle"]:starts["idle"] + counts["idle"]]
@@ -100,15 +104,17 @@ def patch_tres(name, spec, starts, counts, total, pixel_size):
     def arr(values):
         return "PackedInt32Array(%s)" % ", ".join(str(v) for v in values)
     n = counts["idle"]
-    idle_order = list(range(n)) + list(range(n - 2, 0, -1))  # Forward, then back: a loop with no jump.
+    idle_order = spec.get("idle_order") or list(range(n)) + list(range(n - 2, 0, -1))  # Forward, then back: a loop with no jump.
     fields = {
         "hframes": str(total),
         "idle_frames": arr([starts["idle"] + i for i in idle_order]),
-        "attack_frames": arr([starts["attack"] + i for i in range(counts["attack"])]),
+        "attack_frames": arr([starts["attack"] + i for i in spec.get("attack_order", range(counts["attack"]))]),
         "hurt_frames": arr([starts["hurt"] + i for i in range(counts["hurt"])]),
         "walk_frames": arr([starts["walk"] + i for i in range(counts["walk"])]),
         "pixel_size": "%.5f" % pixel_size,
     }
+    if "columns" in spec:
+        fields["sheet_columns"] = str(spec["columns"])
     if counts.get("shout"):  # A shout animation: the listed order of its frames (breath in, roar held, breath out) and the frame the roar starts on.
         order = spec.get("shout_order", list(range(counts["shout"] + counts.get("roar", 0))))
         fields["shout_roar_frames"] = str(spec.get("shout_roar_frames", 0))
@@ -121,7 +127,7 @@ def patch_tres(name, spec, starts, counts, total, pixel_size):
         fields["grab_frames"] = arr([starts["grab"] + i for i in range(counts["grab"])])
         fields["grab_hit_frame"] = str(spec.get("grab_hit_frame", counts["grab"] // 2))
     if counts.get("lash"):  # A second attack animation, landing on the same position as the first (burrower.gd).
-        fields["lash_frames"] = arr([starts["lash"] + i for i in range(counts["lash"])])
+        fields["lash_frames"] = arr([starts["lash"] + i for i in spec.get("lash_order", range(counts["lash"]))])
     if counts.get("death"):  # A death animation: played once, the last frame left lying (Monster._die).
         fields["death_frames"] = arr([starts["death"] + i for i in spec.get("death_order", range(counts["death"]))])
     fields.update({k: str(v) for k, v in spec["fps"].items()})

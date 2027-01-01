@@ -110,6 +110,8 @@ extends Resource
 ## Sounds (names in audio/sfx, "" for none): as the tentacles lash out, and as they take hold.
 @export var grab_sound := ""
 @export var grab_hold_sound := ""
+## What lies over the portrait of a hero in its fist (party_hud.gd; "" for the Giant Hand's), shown at half its size.
+@export var seized_picture := ""
 
 @export_group("Bite")
 ## A landed blow may leave the hero sick (the food sickness: Member.sick_*: `sick_damage` HP over `sick_seconds`, never kills): the
@@ -194,6 +196,9 @@ extends Resource
 ## tools/art/import_pixellab.py, can do it from a layout file).
 @export var sheet: Texture2D
 @export var hframes := 1
+## Frames in one row of the sheet, when they are laid out as a grid instead (left to right, then the next row): the Iron Gauntlet's are
+## too many and too big for one row. 0: one row. `hframes` is the number of frames either way.
+@export var sheet_columns := 0
 ## Played once when a merged swarm slime appears (slime_swarm.gd `_show_merge`): it rises out of a puddle. Empty: it just appears.
 @export var form_frames := PackedInt32Array()
 @export var form_fps := 12.0
@@ -225,3 +230,17 @@ extends Resource
 @export var death_glow := Color(0, 0, 0)
 ## World units per sprite pixel (48x64 frame at 0.028 is about 1.3 x 1.8 units).
 @export var pixel_size := 0.028
+
+
+func columns() -> int:
+	return sheet_columns if sheet_columns > 0 else maxi(1, hframes)
+
+
+func rows() -> int:
+	return ceili(maxi(1, hframes) / float(columns()))
+
+
+## Where frame `i` is on the sheet.
+func frame_rect(i: int) -> Rect2i:
+	var size := Vector2i(sheet.get_width() / columns(), sheet.get_height() / rows())
+	return Rect2i(Vector2i(i % columns(), i / columns()) * size, size)

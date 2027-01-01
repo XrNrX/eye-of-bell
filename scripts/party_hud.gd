@@ -205,6 +205,8 @@ func _process(_delta: float) -> void:
 			p.shape_label.text = str(ceili(m.shape_left))
 			p.shape_label.modulate = HP_FILL.lightened(0.3) if m.shape_left < SHAPE_WARNS else Color.WHITE
 		p.seized.visible = party.is_seized(m)
+		if p.seized.visible:
+			_dress_fist(p.seized, m.seized_by.def)
 		p.vow_mark.visible = m.def.keeps_vow and m.is_alive()
 		p.vow_mark.modulate = VOW_BROKEN if m.vow_broken else Color.WHITE
 		if p.buff_ring.visible:
@@ -1526,12 +1528,9 @@ func _make_panel(m) -> Dictionary:
 	portrait.add_child(shape_label)
 
 	var seized := TextureRect.new()  # In the giant hand's fist (Party.seize): it lies over the foot of the portrait.
-	seized.texture = load(SEIZED)
 	seized.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	seized.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	seized.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	seized.size = seized.texture.get_size() / 2.0
-	seized.position = Vector2(0, PORTRAIT_SIZE.y - seized.size.y)
 	seized.visible = false
 	portrait.add_child(seized)
 	var vow_mark := TextureRect.new()  # A Paladin: the mark of his Vow, top right; the gold is gone from it while it is broken.
@@ -1799,3 +1798,13 @@ func _bar(fill_colour: Color, size: Vector2, max_value: float) -> ProgressBar:
 	bar.add_theme_stylebox_override("background", back)
 	bar.add_theme_stylebox_override("fill", fill)
 	return bar
+
+
+## The fist over a seized portrait is the picture of whatever holds the hero (MonsterDef.seized_picture).
+func _dress_fist(fist: TextureRect, def: Resource) -> void:
+	var picture: Texture2D = load(def.seized_picture if def.seized_picture != "" else SEIZED)
+	if fist.texture == picture:
+		return
+	fist.texture = picture
+	fist.size = picture.get_size() / 2.0
+	fist.position = Vector2(0, PORTRAIT_SIZE.y - fist.size.y)
