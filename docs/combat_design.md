@@ -213,7 +213,7 @@ When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does
 - **Life Drain** (4 mana, up to 4 tiles, never misses): 3-7 damage (Intelligence adds to it), and he heals half, rounded up. The undead give nothing back.
 - **Bone Armour** (3 mana, uses up the corpse in front, on any hero): +3 defence for 40 s. It never adds to Shield: the larger of the two counts (`SpellDef.buff_group`).
 - **The Light will not have him** (`CharacterDef.no_holy_healing`): Heal on him is refused and costs nothing; Bless and Shared grace pass him by. Potions, food, rest, Miracle and the Scroll of Resurrection work.
-- A minion's watch halves the chance of a broken rest ("Making camp", "Broken rests"); not built until roadmap 7h.4.
+- A minion's watch halves the chance of a broken rest ("Making camp", "Broken rests").
 
 | Level | Perk | Rule |
 |---|---|---|
@@ -1081,8 +1081,8 @@ what they began with in `Member.start` (saved as `start`; an older save has the 
 
 ## Making camp
 
-Roadmap phase 7h. **Built:** making camp (7h.2) and cooking (7h.3). **Agreed here, not built:** rests that get broken ("Broken rests" below, 7h.4),
-campfire banter (7h.5), and the camp spots on floor 1 (7h.6).
+Roadmap phase 7h. **Built:** making camp (7h.2), cooking (7h.3) and rests that get broken ("Broken rests" below, 7h.4).
+**Not built:** campfire banter (7h.5), and the camp spots on floor 1 (7h.6).
 
 | | Number |
 |---|---|
@@ -1120,25 +1120,27 @@ campfire banter (7h.5), and the camp spots on floor 1 (7h.6).
 
 ### Broken rests
 
-Agreed in 7h.1, **not built yet** (7h.4).
+Roadmap 7h.4. The numbers, the tiles and the monsters are in `scripts/broken_rest.gd`; `scripts/camp.gd` rolls and runs the show.
 
 | Where the party rests | Chance at each roll | Over a whole rest |
 |---|---|---|
 | A camp spot, or beside a campfire | 3% | about 1 rest in 11 |
 | A dead end | 6% | about 1 in 6 |
 | Anywhere else | 12% | about 1 in 3 |
-| The Hearth Coal's room, and the Gauntlet's camps | never | never |
+| The Hearth Coal's room, and anywhere in the Gauntlet | never | never |
 
 - **Three rolls a rest,** at 10, 20 and 30 s of resting, with the combat dice. Nothing ever comes in the first 10 s, and no roll falls while a level or points
   page is open. The roll at 30 s comes before the rest ends, so by then everybody is healed.
 - **A dead end** is a tile with only one way off it: walls or shut doors on the other three sides.
 - **A necromancer's minion keeps watch:** with one standing when the party lies down, every chance is halved.
-- **Never two rests running.** After a broken rest, the next one to last 10 s is left alone from start to finish. That is saved.
+- **Never two rests running.** After a broken rest, the next one to last 10 s is left alone from start to finish. That is saved (run flag `camp.broken`).
 - **What comes:** one or two tier 1 monsters (even odds), each a plague rat, slime, skeleton or goblin, scaled to the party's level as usual. They appear 2 steps
   away on a free tile the party can see, in front of them if there is one. If there is no such tile, nothing comes.
-- **They pay no XP and drop nothing,** so a free campfire can't be farmed, and a short level's XP still adds up. They belong to no puzzle, gate or ambush.
-- **What the party sees:** the fire spits, the view cuts back to the dungeon, a short sting plays, and the fight is on. No ambush build-up. One groggy line once
-  the fight is over.
+- **They pay no XP and drop nothing,** so a free campfire can't be farmed, and a short level's XP still adds up. They belong to no puzzle, gate or ambush
+  (`Monster.intruder`, saved).
+- **What the party sees:** the fire spits for 0.6 s (stopping then does not dodge it), the view cuts back to the dungeon, a short sting plays (`rest_sting`) and the
+  fight is on. No ambush build-up. Banter is quiet until the fight is over, then somebody grumbles (banter event `rest_broken`).
 - **What the party keeps:** the healing so far, any level taken, whatever was cooked. The bedroll is spent, and the game is not saved.
 - The dead stay dead, corpses stay (only a whole rest clears them) and a minion falls apart, as when any rest ends.
+- **Test room:** `.` makes camp; `.` again while resting breaks the rest. Tests switch the rolls off with `Camp.undisturbed`.
 

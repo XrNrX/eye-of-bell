@@ -32,6 +32,7 @@ var waited := 0.0
 var fought := 0.0
 var potions := 0
 var rests := 0
+var broken_rests := 0
 var raised := []
 var minion_seconds := 0.0
 var dealt := {}              # Class id (or "minions", "other") -> damage done to monsters.
@@ -107,7 +108,7 @@ func _init() -> void:
 		over = "stuck: " + place
 	var out := {"party": party.members.map(func(m): return m.class_id()), "seed": int(args.get("seed", "1")), "end": over, "place": place,
 		"minutes": snappedf(clock / 60.0, 0.1), "waited": int(waited), "fought": int(fought), "level": party.members.map(func(m): return m.level).max(),
-		"xp": party.xp, "potions": potions, "rests": rests, "deaths": deaths, "dealt": dealt, "taken": taken, "low": snappedf(low, 0.01),
+		"xp": party.xp, "potions": potions, "rests": rests, "broken_rests": broken_rests, "deaths": deaths, "dealt": dealt, "taken": taken, "low": snappedf(low, 0.01),
 		"raised": raised, "minion_seconds": int(minion_seconds), "said": spoken, "said_by": said_by, "silence": int(quietest), "vow_out": int(vow_out), "kills": kills.values().reduce(func(a, b): return a + b, 0), "fights": fight_log,
 		"ambushes": ambush_log, "puzzles": DungeonMap.puzzles_done.keys(),
 		"gear": party.members.map(func(m): return (m.hands + party.body_gear(m)).map(func(s): return s.def.display_name if s != null else "-"))}
@@ -740,6 +741,9 @@ func _sit_by_the_fire() -> void:
 			camp.screen.visible = false
 			camp.points_panel.visible = false
 		await _tick()
+	if get_nodes_in_group("monsters").any(func(m): return m.intruder and not m.dying):  # Something broke it: fight.
+		broken_rests += 1
+		await _breathe()
 
 
 # --- Loot --------------------------------------------------------------------------------------------------------------------------

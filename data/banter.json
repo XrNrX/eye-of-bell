@@ -382,6 +382,28 @@
 			{"speaker": "role:caster", "urgent": true, "text": "Get behind someone!"}
 		]
 	},
+	"rest_broken": {
+		"chance": 1.0,
+		"cooldown": 0,
+		"lines": [
+			{"speaker": "fighter", "urgent": true, "text": "I was nearly asleep. Nearly."},
+			{"speaker": "cleric", "urgent": true, "text": "I was praying. With my eyes shut."},
+			{"speaker": "thief", "urgent": true, "with": ["fighter"], "text": "Whose watch was it?", "reply": [{"speaker": "fighter", "text": "Yours."}]},
+			{"speaker": "mage", "urgent": true, "text": "I never slept. I knew. I always know."},
+			{"speaker": "barbarian", "urgent": true, "text": "Woke up swinging. Good way to wake."},
+			{"speaker": "paladin", "urgent": true, "text": "I had the watch. I have no excuse."},
+			{"speaker": "druid", "urgent": true, "text": "The bear would have slept through it."},
+			{"speaker": "bard", "urgent": true, "text": "I dreamt of applause. Then this."},
+			{"speaker": "ranger", "urgent": true, "text": "Smelt them in my sleep. Didn't wake."},
+			{"speaker": "monk", "urgent": true, "text": "I was not asleep. I was still."},
+			{"speaker": "necromancer", "urgent": true, "text": "I sleep like the dead. Badly."},
+			{"speaker": "spellsword", "urgent": true, "text": "Next time I enchant the blanket."},
+			{"speaker": "role:front", "urgent": true, "text": "Boots on. Nobody sleeps now."},
+			{"speaker": "role:healer", "urgent": true, "text": "So much for a night's rest."},
+			{"speaker": "role:sneak", "urgent": true, "text": "That was a quiet spot. Was."},
+			{"speaker": "role:caster", "urgent": true, "text": "Is it morning? It's never morning."}
+		]
+	},
 	"ambush_over": {
 		"chance": 1.0,
 		"cooldown": 0,

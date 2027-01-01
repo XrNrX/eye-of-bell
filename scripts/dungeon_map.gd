@@ -453,7 +453,7 @@ static func zone_tier_violations() -> Array:
 
 
 ## Is this tile a camp spot: old ash on the floor, where a rest is rarely disturbed? A level lists them as STRUCTURES entries
-## {"cell": Vector2i, "kind": "camp_spot"} (wall_decor.gd lays the ash). Nothing else uses them yet (the interruption rolls are 7h.4).
+## {"cell": Vector2i, "kind": "camp_spot"} (wall_decor.gd lays the ash). Used by broken_rest.gd.
 static func camp_spot_at(cell: Vector2i) -> bool:
 	for entry in STRUCTURES:
 		if entry.get("kind", "") == "camp_spot" and entry.cell == cell:

@@ -8,7 +8,7 @@ extends CanvasLayer
 ## list), B banter, N fog, J screen shake, P spell and torch shadows, ` (backtick) the look (wall, floor and ceiling pictures): classic, estate, slime, round again. Monster pacing: O picks a value (step interval, reaction
 ## delay, arrival recovery, flank delay), [ and ] lower or raise it by 0.1 s on every monster kind at once (the loaded
 ## MonsterDefs, so live monsters feel it on their next move; never saved: copy what feels right into data/monsters/*.tres),
-## Y puts the values from the files back, ; spawns a pack of three skeletons ahead. \\ lifts the light room's curse zone or puts it back. Camp survival: , wounds, drains and sickens the party, . makes camp without a bedroll. Hit effects: - plays the next monster kind's
+## Y puts the values from the files back, ; spawns a pack of three skeletons ahead. \\ lifts the light room's curse zone or puts it back. Camp survival: , wounds, drains and sickens the party, . makes camp without a bedroll (again while resting: something breaks the rest). Hit effects: - plays the next monster kind's
 ## hit effect (MonsterDef.hit_effect) across the view, from the front, the left, the right and behind in turn, with no damage. Held monster: 9 holds the monster in front
 ## (Hold Monster's status and time, with no resistance roll and no mana), 0 frees every held monster. X calls Party.add_xp (+500 XP), U Party.grant_level
 ## (just enough XP for the next level, which waits for the camp fire). A new system gets a station in levels/test_room.gd and, if it needs one, a key here.
@@ -352,9 +352,13 @@ func _camp_prep() -> void:
 	_say("The party is hurt, sick and drained: make camp.")
 
 
-## Make camp without a bedroll (the same refusals apply).
+## Make camp without a bedroll (the same refusals apply); again while resting: something breaks the rest.
 func _camp_now() -> void:
 	var party := _party()
+	if party.camping:
+		if not get_tree().get_first_node_in_group("camp").disturb():
+			_say("Nothing can reach the party here.")
+		return
 	var why: String = party.camp_refusal()
 	if why != "":
 		_say(why)

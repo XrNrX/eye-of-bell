@@ -243,7 +243,9 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	var bus := get_node_or_null("/root/GameEvents")
 	if bus != null:  # Deferred, so "+10 XP." follows the line for the event that earned it.
-		bus.monster_killed.connect(_on_kill_xp, CONNECT_DEFERRED)
+		bus.monster_killed.connect(func(def: Resource, cell: Vector2i, killer: int):
+			if not _was_intruder(cell):  # (Asked now, while the body is there; paid after the line for the kill.)
+				_on_kill_xp.call_deferred(def, cell, killer))
 		bus.puzzle_solved.connect(_on_puzzle_xp, CONNECT_DEFERRED)
 		bus.wall_broken.connect(_on_wall_opened_xp, CONNECT_DEFERRED)
 		bus.wall_purified.connect(_on_wall_opened_xp, CONNECT_DEFERRED)
@@ -1841,6 +1843,11 @@ func load_state(d: Dictionary) -> void:
 # --------------------------------------------------------------------------
 # Levelling (levelling.gd has the numbers)
 # --------------------------------------------------------------------------
+
+## Did the monster dying on this tile break a rest (broken_rest.gd)? Those pay nothing, or a free campfire could be farmed.
+func _was_intruder(cell: Vector2i) -> bool:
+	return get_tree().get_nodes_in_group("monsters").any(func(m): return is_instance_valid(m) and m.intruder and m.dying and m.cell == cell)
+
 
 func _on_kill_xp(def: Resource, _cell: Vector2i, _killer: int) -> void:
 	add_xp(Levelling.KILL_XP.get(def.tier, 0), "kill")

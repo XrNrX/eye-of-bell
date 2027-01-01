@@ -119,7 +119,7 @@ static func _monsters_dead(dungeon: Node, condition: Dictionary) -> bool:
 	if placed == 0:
 		return false
 	for m in dungeon.get_tree().get_nodes_in_group("monsters"):
-		if not is_instance_valid(m) or m.def == null:
+		if not is_instance_valid(m) or m.def == null or m.intruder:  # (What broke a rest is no part of any puzzle.)
 			continue
 		if def_path != "" and m.def.resource_path != def_path:
 			continue

@@ -13,6 +13,10 @@ extends CanvasLayer
 ## food heals more and faster and carries no sickness (data/items/cooked_rat_meat.tres, toasted_bread.tres). A cook may burn the food
 ## (BURN_CHANCE): the same result and a line that says so.
 ##
+## **Broken rests (7h.4; the chances, tiles and monsters are scripts/broken_rest.gd):** at 10, 20 and 30 s the dice say whether something has
+## found the party. If so the fire spits for SPIT_SECONDS, then the rest ends as interrupted and one or two monsters stand two steps away.
+## Stopping or stepping during the spit does not dodge it. Banter is quiet until the fight is over, then somebody grumbles ("rest_broken").
+##
 ## A bedroll is a button: click it and that hero's pack and character sheet open (the inventory pauses the game, and so the camp). A
 ## hero with a level waiting (Party.level_up_ready) takes it by the fire during the rest, one at a time (see "Level-ups by the fire").
 ##
@@ -27,11 +31,14 @@ const SaveGame := preload("res://scripts/save_game.gd")
 const ItemStack := preload("res://scripts/item_stack.gd")
 const CombatRules := preload("res://scripts/combat_rules.gd")
 const Levelling := preload("res://scripts/levelling.gd")
+const BrokenRest := preload("res://scripts/broken_rest.gd")
+const DungeonMap := preload("res://scripts/dungeon_map.gd")
 
 const REST_SECONDS := 30.0
 const COOK_STEP := 0.8          # Seconds between one stack and the next when cooking everything.
 const BURN_CHANCE := 0.15       # A cosmetic mishap: the food is cooked all the same, and the line says it was burnt.
 const SIZZLE_SCALE := 1.1
+const SPIT_SECONDS := 0.6       # The fire spits, then the view cuts back to the dungeon.
 const MOVE_LOCK := 0.35         # After the rest ends, a held movement key must not walk the party at once.
 const DIR := "res://art/camp/"
 const FIRE_AT := Vector2(208, 140)   # Where the fire stands in the camp screen (view units, 416x260).
@@ -58,8 +65,13 @@ var points_offered := {}  # Members already offered the panel this rest (LATER m
 var spend_button: Button
 var hint: Label  # The line under the beds: what a click does now.
 
+static var undisturbed := false  # Tests: no rest is ever broken (and no dice are rolled for it).
+
 var active := false
 var elapsed := 0.0
+var breaking := 0.0      # Seconds of the fire's spit left: something has found the party.
+var watched := false     # A minion was standing when the party lay down.
+var sheltered := false   # The last rest was broken, so this one is not.
 var move_lock := 0.0
 var party: Node
 var start_hp := {}      # Member -> HP when the rest began
@@ -87,6 +99,9 @@ var flame_info := {"frames": 8, "fps": 10.0, "frame_w": 48, "frame_h": 76}
 func _ready() -> void:
 	layer = 3
 	add_to_group("camp")
+	var bus := get_node_or_null("/root/GameEvents")
+	if bus != null:
+		bus.fight_ended.connect(_on_fight_ended)
 
 
 ## Make camp. False if nobody is alive to rest. The caller has checked Party.camp_refusal().
@@ -99,6 +114,9 @@ func begin() -> bool:
 		return false
 	active = true
 	elapsed = 0.0
+	breaking = 0.0
+	sheltered = false
+	watched = party.minions.any(func(m): return m.is_alive())
 	party.camping = true
 	for m in living:
 		m.shaken_left = 0.0      # A camp clears "shaken", sickness...
@@ -144,17 +162,94 @@ func _process(delta: float) -> void:
 	if party.fight != null and party.fight.in_fight:
 		end(true)
 		return
+	if breaking > 0.0:  # Nobody heals or levels now.
+		breaking -= delta
+		_tick_cooking(delta)
+		picture.queue_redraw()
+		if breaking <= 0.0:
+			_break()
+		return
+	var found := false
 	if not points_panel.visible and not screen.visible:  # The rest waits while points are spent or a level-up is read.
+		var before := elapsed
 		elapsed += delta
+		found = _something_comes(before)
 	_tick_levels(delta)
 	rest_to(minf(1.0, elapsed / REST_SECONDS))
 	_tick_cooking(delta)
 	_refresh_beds()
 	_refresh_cook_button()
 	picture.queue_redraw()
+	if found:
+		_spit()
+		return
 	if elapsed >= REST_SECONDS:
 		get_tree().call_group("corpses", "clear")  # A whole rest: the corpses are gone by morning.
 		end(false)
+
+
+## Did the rest pass one of its rolls since `before`, and did something come? Then `elapsed` is put back to that roll, so the healing stops there.
+func _something_comes(before: float) -> bool:
+	if undisturbed:
+		return false
+	for at in BrokenRest.ROLLS:
+		if before >= at or elapsed < at:
+			continue
+		if DungeonMap.flag(BrokenRest.BROKEN_FLAG, false):  # Never two rests running.
+			DungeonMap.flags.erase(BrokenRest.BROKEN_FLAG)
+			sheltered = true
+		if sheltered:
+			return false
+		var odds := BrokenRest.chance(DungeonMap.player_cell, watched)
+		if odds <= 0.0 or CombatRules.rng().randf() >= odds or _tiles().is_empty():
+			continue
+		elapsed = at
+		return true
+	return false
+
+
+func _tiles() -> Array:
+	return BrokenRest.tiles(DungeonMap.player_cell, party.player.facing)
+
+
+## Something has found the party: the fire spits, and a moment later the rest is over.
+func _spit() -> void:
+	breaking = SPIT_SECONDS
+	sizzles.append({"t": 0.0})
+	get_tree().call_group("audio", "play", "sizzle")
+
+
+## The view cuts back to the dungeon and the fight is on.
+func _break() -> void:
+	breaking = 0.0
+	end(true)
+	var dungeon := get_tree().get_first_node_in_group("dungeon")
+	var came: Array = BrokenRest.come(dungeon, DungeonMap.player_cell, party.player.facing) if dungeon != null else []
+	if came.is_empty():
+		return
+	DungeonMap.set_flag(BrokenRest.BROKEN_FLAG, true)
+	DungeonMap.set_flag(BrokenRest.WOKEN_FLAG, true)
+	get_tree().call_group("banter", "set_quiet", "rest", true)
+	get_tree().call_group("audio", "play", "rest_sting")
+	get_tree().call_group("combat_feel", "shake_by", 0.1, 0.3)
+	for monster in came:
+		party.fight.noticed(monster)
+
+
+## The test room's second press of the camp key: something comes now, if there is a tile for it.
+func disturb() -> bool:
+	if not active or breaking > 0.0 or _tiles().is_empty():
+		return false
+	_spit()
+	return true
+
+
+## The fight that woke the party is over: one groggy line, unless something of it is still about.
+func _on_fight_ended() -> void:
+	get_tree().call_group("banter", "set_quiet", "rest", false)
+	if DungeonMap.flag(BrokenRest.WOKEN_FLAG, false) and not BrokenRest.any_left(get_tree()):
+		DungeonMap.flags.erase(BrokenRest.WOKEN_FLAG)
+		get_tree().call_group("banter", "event", "rest_broken", {})
 
 
 ## Bring every living hero to this share (0..1) of the way from where they started to full HP and mana: whole HP, evenly. Never lowers
@@ -174,6 +269,10 @@ func rest_to(fraction: float) -> void:
 func end(interrupted := false) -> void:
 	if not active:
 		return
+	if breaking > 0.0 and not interrupted:  # Too late to get up quietly.
+		_break()
+		return
+	breaking = 0.0
 	# A level the player chose but the show had not reached is still taken; one never chosen keeps waiting.
 	for m in level_queue:
 		_take_levels(m)

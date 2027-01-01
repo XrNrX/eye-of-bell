@@ -398,6 +398,13 @@ def ambush_sting():
     return finish(mix(gain(crack, 0.8), gain(slam, 1.0), *[gain(s, 0.22) for s in strings]), 0.85)
 
 
+def rest_sting():
+    """PLACEHOLDER: a rest broken: a log cracks, and two low strings jar and stop short."""
+    crack = decay(bandpass(noise(0.15, 931), 900, 5200), 0.03)
+    strings = [decay(lowpass(osc(f, 0.6, "saw", vibrato=0.01, vib_rate=6), 1700), 0.2) for f in (110, 117, 165)]
+    return finish(mix(gain(crack, 0.9), *[gain(s, 0.35) for s in strings]), 0.7)
+
+
 def skull_drop():
     """PLACEHOLDER: a dry skull hitting stone: one hollow knock, then smaller and quicker ones as it rolls to rest."""
     knocks = []
@@ -685,7 +692,7 @@ SOUNDS = {
     "turn": (turn, None), "bump": (bump, None),
     "door_open": (door_open, None), "door_close": (door_close, None), "door_locked": (door_locked, None),
     "unlock": (unlock, None), "lever": (lever, None), "plate": (plate, None),
-    "ambush_scrape": (ambush_scrape, None), "ambush_sting": (ambush_sting, None), "skull_drop": (skull_drop, None), "bat_shriek": (bat_shriek, None),
+    "ambush_scrape": (ambush_scrape, None), "ambush_sting": (ambush_sting, None), "rest_sting": (rest_sting, None), "skull_drop": (skull_drop, None), "bat_shriek": (bat_shriek, None),
     "trap_set": (trap_set, None), "trap_snap": (trap_snap, None), "sizzle": (sizzle, None), "shaman_cast": (shaman_cast, None), "troll_roar": (troll_roar, None), "rage": (rage, None), "song_marching": (song_marching, None), "song_supper": (song_supper, None), "song_patience": (song_patience, None), "song_stop": (song_stop, None), "strum": (strum, None), "shield_block": (shield_block, None), "raise_dead": (raise_dead, None), "life_drain": (life_drain, None), "bone_armour": (bone_armour, None), "enchant_fire": (enchant_fire, None), "enchant_frost": (enchant_frost, None), "enchant_shock": (enchant_shock, None), "shape_bear": (shape_bear, None), "shape_wolf": (shape_wolf, None), "change_back": (change_back, None), "poultice": (poultice, None), "reclaim": (reclaim, None), "lay_on_hands": (lay_on_hands, None), "judgement": (judgement, None), "judgement_hit": (judgement_hit, None), "vow_broken": (vow_broken, None), "vow_restored": (vow_restored, None), "web_spit": (web_spit, None), "web_stick": (web_stick, None), "slime_gloop": (slime_gloop, None), "drain_gurgle": (drain_gurgle, None), "drain_slither": (drain_slither, None), "drain_slurp": (drain_slurp, None), "drain_drip": (drain_drip, None),
     "pickup": (pickup, None), "drop": (drop, None),
     "swing": (swing, None), "whiff": (whiff, None), "hit": (hit, None), "throw": (throw, None),

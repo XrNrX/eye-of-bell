@@ -15,6 +15,8 @@ const LightConfig := preload("res://scripts/light_config.gd")
 const SaveGame := preload("res://scripts/save_game.gd")
 const ItemStack := preload("res://scripts/item_stack.gd")
 const ItemDef := preload("res://scripts/item_def.gd")
+const Camp := preload("res://scripts/camp.gd")
+const BrokenRest := preload("res://scripts/broken_rest.gd")
 
 const SAVE_PATH := "user://smoke_test_save.json"
 const SPOT := Vector2i(6, 13)   # West end of the long corridor; facing east (3) there are six open tiles ahead.
@@ -51,6 +53,7 @@ func _init() -> void:
 	SaveGame.path = SAVE_PATH
 	DungeonMap.use_level("")
 	CombatRules.seed_rng(12345)
+	Camp.undisturbed = true  # No rest is broken by chance (_check_broken_rests turns it on).
 	DungeonMap.set_flag("smoke.left_over", true)
 	DungeonMap.use_level("")  # Starting a level starts a run: it clears the run flags.
 	check("starting a run clears the run flags", DungeonMap.flags.is_empty())
@@ -88,6 +91,7 @@ func _init() -> void:
 	await _check_floor_light()
 	await _check_camp()
 	await _check_cooking()
+	await _check_broken_rests()
 	await _check_legendary()
 	await _check_azure_brand()
 	await _check_item_glow()
@@ -1890,6 +1894,140 @@ func _check_camp() -> void:
 	await create_timer(0.1).timeout
 	for name in ["camp_made", "camp_ended", "hero_hurt", "hero_revived", "hero_died"]:
 		events[name].clear()
+
+## Roadmap 7h.4: broken rests. The chances by place, the three rolls with seeded dice, the spit, what comes and where, no XP or loot, never
+## twice running, saving, and the groggy line.
+func _check_broken_rests() -> void:
+	var dice_state: int = CombatRules.rng().state
+	_rest_everyone()
+	dungeon.clear_monsters()
+	party.fight.in_fight = false
+	party.fight._aware.clear()
+	player.restore(SPOT, EAST)
+	await create_timer(0.2).timeout
+	var camp: Node = get_first_node_in_group("camp")
+	var banter: Node = get_first_node_in_group("banter")
+	DungeonMap.flags.erase(BrokenRest.BROKEN_FLAG)
+	DungeonMap.flags.erase(BrokenRest.WOKEN_FLAG)
+
+	# The chances. A shut closet has no way off it, the corridor at least two.
+	var structures: Array = DungeonMap.STRUCTURES
+	var open_tile := Vector2i(8, 13)
+	check("broken rest: 12% in the open, 6% in a dead end, half with a minion on watch", BrokenRest.ways_off(open_tile) >= 2 and is_equal_approx(BrokenRest.chance(open_tile), 0.12)
+			and is_equal_approx(BrokenRest.chance(CLOSETS[0]), 0.06) and is_equal_approx(BrokenRest.chance(open_tile, true), 0.06))
+	DungeonMap.STRUCTURES = [{"cell": open_tile, "kind": "camp_spot"}, {"cell": Vector2i(10, 13), "kind": "campfire"}]
+	check("broken rest: 3% at a camp spot and beside a campfire", is_equal_approx(BrokenRest.chance(open_tile), 0.03) and is_equal_approx(BrokenRest.chance(Vector2i(11, 13)), 0.03))
+	DungeonMap.STRUCTURES = structures
+	var level_was: String = DungeonMap.level_id
+	DungeonMap.level_id = "res://levels/camp_zone.gd"
+	var in_zone: float = BrokenRest.chance(open_tile)
+	DungeonMap.level_id = level_was
+	DungeonMap.tuning = Resource.new()
+	var in_gauntlet: float = BrokenRest.chance(open_tile)
+	DungeonMap.tuning = null
+	check("broken rest: never in the Hearth Coal's room or the Gauntlet", in_zone == 0.0 and in_gauntlet == 0.0)
+
+	# Where they can stand.
+	player.restore(open_tile, EAST)
+	var spots: Array = BrokenRest.tiles(open_tile, EAST)
+	check("broken rest: they come two steps away, in front first (%s)" % [spots], not spots.is_empty() and spots[0] == open_tile + Vector2i(2, 0)
+			and spots.all(func(c): return absi(c.x - open_tile.x) + absi(c.y - open_tile.y) == 2 and DungeonMap.has_line_of_sight(c, open_tile)))
+	check("broken rest: a shut closet has no tile for them", BrokenRest.tiles(CLOSETS[0], EAST).is_empty())
+
+	# Seeded dice: a seed whose three rolls are all high, and one whose first is low.
+	Camp.undisturbed = false
+	var quiet_seed := -1
+	var loud_seed := -1
+	var second_seed := -1
+	for s in range(1, 4000):
+		CombatRules.seed_rng(s)
+		var rolls := [CombatRules.rng().randf(), CombatRules.rng().randf(), CombatRules.rng().randf()]
+		if quiet_seed < 0 and rolls.min() >= 0.12:
+			quiet_seed = s
+		if loud_seed < 0 and rolls[0] < 0.12:
+			loud_seed = s
+		if second_seed < 0 and rolls[0] >= 0.12 and rolls[1] < 0.12:
+			second_seed = s
+	CombatRules.seed_rng(quiet_seed)
+	camp.begin()
+	for i in 31:
+		camp._process(1.0)
+	check("broken rest: with high rolls the rest runs its course", not camp.active and events.camp_ended[-1][0] == false and not BrokenRest.any_left(self))
+
+	for m in party.members:
+		m.hp = maxi(1, m.base.max_hp / 2)
+	var fighter = party.members.filter(func(m): return m.class_id() == "fighter")[0]
+	var half: int = fighter.hp
+	CombatRules.seed_rng(loud_seed)
+	camp.begin()
+	for i in 9:
+		camp._process(1.0)
+	check("broken rest: nothing comes in the first 10 s", camp.active and camp.breaking == 0.0)
+	camp._process(1.5)
+	check("broken rest: at 10 s the fire spits first, with the rest's clock at the roll", camp.active and camp.breaking > 0.0 and is_equal_approx(camp.elapsed, 10.0) and not BrokenRest.any_left(self))
+	var third: int = half + int(round((fighter.base.max_hp - half) / 3.0))
+	var xp_before: int = party.xp
+	var said_before: int = banter.said.size()
+	camp.stop()  # Stopping now does not dodge it.
+	var came: Array = get_nodes_in_group("monsters").filter(func(m): return m.intruder)
+	check("broken rest: then the rest is broken and a fight is on, a third healed", not camp.active and not party.camping and events.camp_ended[-1][0] == true and party.fight.in_fight and fighter.hp == third)
+	check("broken rest: one or two of the four kinds stand two steps away", came.size() in [1, 2] and came.all(func(m): return m.def.resource_path in BrokenRest.KINDS and m.def.tier == 1 and m.hp == m.max_hp() and absi(m.cell.x - open_tile.x) + absi(m.cell.y - open_tile.y) == 2))
+	check("broken rest: banter is quiet until the fight is over", banter.is_quiet())
+	var saved: Dictionary = came[0].save_state()
+	came[0].intruder = false
+	came[0].load_state(saved)
+	check("broken rest: what it is survives a save", came[0].intruder and DungeonMap.flag(BrokenRest.BROKEN_FLAG, false))
+	var piles_before: int = dungeon.items.size()
+	var killed_before: int = events.monster_killed.size()
+	for m in came:
+		m.take_hit({"hit": true, "damage": 999, "by": 0})
+	await process_frame
+	await process_frame
+	check("broken rest: they pay no XP and leave no loot", events.monster_killed.size() == killed_before + came.size() and party.xp == xp_before and dungeon.items.size() == piles_before)
+	party.fight._end()
+	check("broken rest: one groggy line when the fight is over, and the quiet lifts", banter.said.size() == said_before + 1 and not banter.is_quiet() and not DungeonMap.flag(BrokenRest.WOKEN_FLAG, false))
+
+	# An ordinary monster still pays.
+	var plain: Node = _monster("skeleton", open_tile + Vector2i(3, 0), 1)
+	plain.take_hit({"hit": true, "damage": 99, "by": 0})
+	await process_frame
+	await process_frame
+	check("broken rest: an ordinary kill still pays", party.xp == xp_before + 10)
+	party.fight._end()
+	dungeon.clear_monsters()
+
+	# Never twice running, then it can happen again.
+	CombatRules.seed_rng(loud_seed)
+	camp.begin()
+	camp._process(5.0)
+	camp.stop()
+	check("broken rest: a rest under 10 s does not use up the quiet one", DungeonMap.flag(BrokenRest.BROKEN_FLAG, false))
+	CombatRules.seed_rng(loud_seed)
+	camp.begin()
+	for i in 31:
+		camp._process(1.0)
+	check("broken rest: the next whole rest is left alone", not camp.active and events.camp_ended[-1][0] == false and not DungeonMap.flag(BrokenRest.BROKEN_FLAG, false))
+	CombatRules.seed_rng(second_seed)
+	camp.begin()
+	for i in 20:
+		camp._process(1.0)
+	check("broken rest: the one after that may be broken, here by the second roll", camp.breaking > 0.0 and is_equal_approx(camp.elapsed, 20.0))
+	camp._process(0.7)
+	check("broken rest: the spit runs out by itself and they are there", not camp.active and BrokenRest.any_left(self))
+
+	Camp.undisturbed = true
+	dungeon.clear_monsters()
+	party.fight._end()
+	DungeonMap.flags.erase(BrokenRest.BROKEN_FLAG)
+	DungeonMap.flags.erase(BrokenRest.WOKEN_FLAG)
+	_rest_everyone()
+	player.restore(SPOT, EAST)
+	for name in EVENTS:
+		events[name].clear()
+	fight_log.clear()
+	CombatRules.rng().state = dice_state
+	await create_timer(0.1).timeout
+
 
 ## Roadmap 7h.3: cooking at the camp fire. The cooked foods, the COOK button (every raw stack, one by one), food held on the cursor, the
 ## sizzle, the news, and that a camp is needed.

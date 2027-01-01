@@ -1652,11 +1652,21 @@ func _check_game() -> void:
 	var camp_node: Node = get_first_node_in_group("camp")
 	press.call(KEY_PERIOD)
 	check(". makes camp without a bedroll when the party may, and the help says it is resting", camp_node != null and camp_node.active and party.camping)
+	camp_node.undisturbed = true
 	camp_node._process(31.0)
 	var healed := true
 	for m in party.members:
 		healed = healed and m.hp == m.def.max_hp
 	check("and the rest heals everyone and ends", healed and not camp_node.active and not party.camping)
+	press.call(KEY_PERIOD)
+	press.call(KEY_PERIOD)
+	check(". again while resting breaks the rest", camp_node.breaking > 0.0)
+	camp_node._process(1.0)
+	var woken: Array = get_nodes_in_group("monsters").filter(func(m): return m.intruder)
+	check("and something stands by the party", not camp_node.active and woken.size() in [1, 2])
+	for intruder in woken:
+		intruder.free()
+	party.fight._end()
 	press.call(KEY_G)
 	check("G god mode", party.god_mode)
 	var m0 = get_nodes_in_group("monsters")[0]
