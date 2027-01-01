@@ -96,12 +96,14 @@ func _init() -> void:
 	await process_frame
 	fire_menu = player.last_campfire_menu
 	check("the fire's pop-up has BREAK CAMP here", fire_menu != null and fire_menu.break_button != null)
+	DungeonMap.set_flag("banter.told.campfire.boots")  # (A chat told in the zone.)
 	check("BREAK CAMP takes the party back", fire_menu.break_camp())
 	await create_timer(1.2).timeout
 	check("floor 1 is back, not the zone", not CampZone.in_zone() and DungeonMap.level_id == DungeonMap.FLOOR_1_ID)
 	player = get_first_node_in_group("player")
 	party = get_first_node_in_group("party")
 	check("the party is on the exact tile, facing as before", player.cell == spot and player.facing == 3)
+	check("a chat told at the camp stays told", DungeonMap.has_flag("banter.told.campfire.boots"))
 	check("the monsters are as they were", get_nodes_in_group("monsters").size() == monsters_before and get_nodes_in_group("monsters")[0].hp == 2)
 	check("the party comes back as it is now (a hero rested at camp)", party.members[1].hp == 7)
 	check("breaking camp solves no puzzle on the way back (%s)" % str(solved), solved.is_empty() and DungeonMap.puzzles_done.is_empty() and DungeonMap.curse_zone_at(Vector2i(8, 17)) == "cave")

@@ -13,6 +13,11 @@ extends Node
 ##     chance    0..1, how often the event gets a line at all
 ##     cooldown  seconds of GAME time before this event may speak again (the game clock: it stops while paused)
 ##     lines     [{speaker, text, ...conditions}]
+##   and for quiet talk, where a repeat would show (the campfire chats, "campfire"):
+##     rotate       true: no line again in a run until every line that fits has been said (run flags "banter.told.<event>.<id>", so each
+##                  line needs an `id`), and a line is only begun if everybody its replies need is there
+##     reply_delay  seconds between its lines when a reply gives no `delay`
+##     own_dice     true: picks with banter's own dice, not the combat dice (talk must not change what a rest or a fight rolls)
 ##
 ## THE CONTEXT of an event (a Dictionary the sender fills in; every key is optional):
 ##     actor     the hero it happened to or who did it, a class id ("cleric", "fighter", "thief", "mage")
@@ -24,7 +29,8 @@ extends Node
 ## (context {"warned": whether the warning was said}: the battle cry) and "ambush_over" (the grudging remark), and keeps banter quiet
 ## with set_quiet("ambush") between the first two and the last. The test room's ambush corridor sends them already.
 ##
-## A LINE: `speaker` (a living hero by CLASS ID, so renaming a hero changes nothing here; a weapon the actor holds, "Grudge"; or "$actor";
+## A LINE: `speaker` (a living hero by CLASS ID, so renaming a hero changes nothing here; a weapon the actor holds, "Grudge"; or "$actor", or "$" and any
+## other key of the context that holds a class id ("$asker");
 ## or a ROLE, "role:front", "role:healer", "role:sneak", "role:caster": the living hero in that slot, whatever their class), `text`, and these optional fields:
 ##   conditions (all must hold):
 ##     about        "self" (the speaker is the actor), "target" (the speaker is the target) or anything else = another hero (not the actor)
@@ -42,10 +48,13 @@ extends Node
 ##                  line only follows it (a scene told across the run: the first death, and later the first revival)
 ##     chance       0..1: how often this one line may be picked at all (for an event that comes often, a kill)
 ##     rest         seconds of game time before this one line may be said again
+##     not_actor    the context's actor must not be this class id
+##     rare         true: kept back. Only RARE_SHARE of the picks go to the rare lines while an ordinary one fits
 ##   behaviour:
 ##     priority     among the lines that fit, only the highest priority is picked from (default 0; a role line ROLE_PRIORITY, far below:
 ##                  it is only said when no class line fits, so a class's own words always win)
 ##     always       said as well as the picked line
+##     before       a plain line from the narrator just ahead of it ("{name} coughs.")
 ##     urgent       said even in quiet and inside the minimum gap (a battle cry, a shout of alarm)
 ##     reply        [{speaker, text, delay, ...}]: said one after another after the line, `delay` seconds (default REPLY_DELAY) after the
 ##                  one before. A reply has the same fields as a line (and may have its own `reply`). It is checked when it comes due: if its
@@ -68,6 +77,8 @@ const ONCE_FLAG := "banter.once."  # Run flags that remember the once-lines: "ba
 const REVIVED_FLAG := "banter.revived."  # ...and the heroes already revived this run: "banter.revived.<class id>".
 const ROLE_PREFIX := "role:"     # A speaker that is a slot, not a class.
 const ROLE_PRIORITY := -10       # Plain lines for any class: said only when no class line fits.
+const TOLD_FLAG := "banter.told."  # Run flags of a `rotate` event's lines: "banter.told.<event>.<id>".
+const RARE_SHARE := 0.2
 const LEVEL_AFTER_SECONDS := 120.0  # A level within this long after another hero's carries "after": that hero's class id.
 
 var events := {}
@@ -82,10 +93,14 @@ var _quiet := {}            # Reason -> true while that reason keeps banter quie
 var last_levelled := {"actor": "", "at": -1000.0}  # The last hero to take a level, and when (game time): hero_levelled's "after".
 var _seq := 0
 var _chain := 0
+var own_dice := RandomNumberGenerator.new()  # For events with `own_dice`.
+var held := {}              # Event -> true while its waiting replies stand still (the campfire chat, during a level-up).
+var _last_told := ""        # The newest told flag, so a fresh round does not begin with the line that ended the last.
 
 
 func _ready() -> void:
 	add_to_group("banter")
+	own_dice.randomize()
 	var file: Resource = load(PATH)
 	if file != null and file.data is Dictionary:
 		events = file.data
@@ -94,6 +109,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	game_time += delta
+	if not held.is_empty():
+		for p in pending:
+			if held.has(p.event):
+				p.at += delta
 	_fire_replies()
 
 
@@ -139,25 +158,34 @@ func event(event_name: String, context := {}) -> Array:
 	if game_time < float(ready_at.get(event_name, 0.0)):
 		return []
 	var chance := float(e.get("chance", 1.0))
-	if chance < 1.0 and CombatRules.rng().randf() >= chance:
+	var dice: RandomNumberGenerator = own_dice if e.get("own_dice", false) else CombatRules.rng()
+	if chance < 1.0 and dice.randf() >= chance:
 		return []
 	var all_lines: Array = e.get("lines", [])
 	var candidates := []
 	for i in all_lines.size():
 		if _fits(all_lines[i], context, event_name, str(i)) and game_time >= float(ready_at.get("%s/%d" % [event_name, i], 0.0)) \
-				and (not all_lines[i].has("chance") or CombatRules.rng().randf() < float(all_lines[i].chance)):
+				and (not all_lines[i].has("chance") or dice.randf() < float(all_lines[i].chance)):
 			candidates.append({"line": all_lines[i], "path": str(i)})
 	if is_quiet() or game_time - last_line_at < min_gap:  # Only an urgent line may speak now.
 		candidates = candidates.filter(func(c): return c.line.get("urgent", false))
+	if e.get("rotate", false):
+		candidates = _untold(candidates, context, event_name)
 	var chosen := candidates.filter(func(c): return c.line.get("always", false))
 	var pickable := candidates.filter(func(c): return not c.line.get("always", false))
 	if not pickable.is_empty():
 		var top := int(pickable.map(func(c): return _priority(c.line)).max())
 		var best := pickable.filter(func(c): return _priority(c.line) == top)
-		chosen.append(best[CombatRules.rng().randi_range(0, best.size() - 1)])
+		var rare := best.filter(func(c): return c.line.get("rare", false))
+		if not rare.is_empty() and rare.size() < best.size():
+			best = rare if dice.randf() < RARE_SHARE else best.filter(func(c): return not c.line.get("rare", false))
+		chosen.append(best[dice.randi_range(0, best.size() - 1)])
 	var out := []
 	for c in chosen:
 		out.append(_say(c.line, context, event_name, c.path))
+		if e.get("rotate", false):
+			_last_told = _told_key(c, event_name)
+			DungeonMap.set_flag(_last_told)
 		if c.line.has("rest"):
 			ready_at["%s/%s" % [event_name, c.path]] = game_time + float(c.line.rest)
 	for c in chosen:
@@ -165,6 +193,42 @@ func event(event_name: String, context := {}) -> Array:
 	if not out.is_empty():
 		ready_at[event_name] = game_time + float(e.get("cooldown", 0.0))
 	return out
+
+
+## The lines of a `rotate` event that may be begun: everybody in their exchange is there, and they have not been told this run. When all
+## of them have, the round starts again (without the one just told, if there is another).
+func _untold(candidates: Array, context: Dictionary, event_name: String) -> Array:
+	var whole := candidates.filter(func(c): return c.line.get("reply", []).all(func(r): return _fits(r, context, event_name, c.path)))
+	var fresh := whole.filter(func(c): return not DungeonMap.has_flag(_told_key(c, event_name)))
+	if not fresh.is_empty():
+		return fresh
+	for c in whole:
+		DungeonMap.flags.erase(_told_key(c, event_name))
+	var others := whole.filter(func(c): return _told_key(c, event_name) != _last_told)
+	return whole if others.is_empty() else others
+
+
+func _told_key(candidate: Dictionary, event_name: String) -> String:
+	return "%s%s.%s" % [TOLD_FLAG, event_name, str(candidate.line.get("id", candidate.path))]
+
+
+## Could an ordinary line be said this moment? (Not in quiet, not inside the gap, no exchange still running.)
+func is_free() -> bool:
+	return enabled and not is_quiet() and pending.is_empty() and game_time - last_line_at >= min_gap
+
+
+## Hold an event's waiting replies where they are, or let them run on.
+func hold(event_name: String, on: bool) -> void:
+	if on:
+		held[event_name] = true
+	else:
+		held.erase(event_name)
+
+
+## Break off whatever exchange of this event is still running.
+func drop(event_name: String) -> void:
+	held.erase(event_name)
+	pending = pending.filter(func(p): return p.event != event_name)
 
 
 ## One line that fits this event and context, its text filled in, WITHOUT saying it (no chance, cooldown, gap or quiet): what the
@@ -187,6 +251,8 @@ func pick_line(event_name: String, context := {}) -> String:
 func _say(line: Dictionary, context: Dictionary, event_name: String, path: String) -> String:
 	var speaker := _speaker_of(line, context)
 	var text := "%s: %s" % [_display(speaker), _fill(str(line.get("text", "")), context, speaker)]
+	if line.has("before"):
+		get_tree().call_group("hud", "show_message", _fill(str(line.before), context, speaker))
 	get_tree().call_group("hud", "show_message", text, false, "banter")
 	said.append(text)
 	last_line_at = game_time
@@ -201,9 +267,10 @@ func _schedule_replies(line: Dictionary, context: Dictionary, event_name: String
 	if replies.is_empty():
 		return
 	_chain += 1
+	var gap := float(events.get(event_name, {}).get("reply_delay", REPLY_DELAY))
 	var at := game_time
 	for i in replies.size():
-		at += float(replies[i].get("delay", REPLY_DELAY))
+		at += float(replies[i].get("delay", gap))
 		_seq += 1
 		var reply: Dictionary = replies[i]
 		if line.has("with"):  # What the line needs, its replies need too.
@@ -254,6 +321,8 @@ func _fits(line: Dictionary, context: Dictionary, event_name: String, path: Stri
 					return false
 	if line.has("actor") and line.actor != actor:
 		return false
+	if line.has("not_actor") and line.not_actor == actor:
+		return false
 	if line.has("target") and line.target != str(context.get("target", "")):
 		return false
 	if line.has("holding") and str(line.holding).to_lower() not in weapon:
@@ -289,7 +358,7 @@ func _speaker_of(line: Dictionary, context: Dictionary) -> String:
 	var speaker := str(line.get("speaker", ""))
 	if speaker.begins_with(ROLE_PREFIX):
 		return _in_role(speaker.trim_prefix(ROLE_PREFIX))
-	return str(context.get("actor", "")) if speaker == "$actor" else speaker
+	return str(context.get(speaker.trim_prefix("$"), "")) if speaker.begins_with("$") else speaker
 
 
 func _priority(line: Dictionary) -> int:

@@ -92,6 +92,7 @@ func _init() -> void:
 	await _check_camp()
 	await _check_cooking()
 	await _check_broken_rests()
+	await _check_campfire_chats()
 	await _check_legendary()
 	await _check_azure_brand()
 	await _check_item_glow()
@@ -2026,6 +2027,152 @@ func _check_broken_rests() -> void:
 		events[name].clear()
 	fight_log.clear()
 	CombatRules.rng().state = dice_state
+	await create_timer(0.1).timeout
+
+
+## Roadmap 7h.5: the chats by the fire. When they begin, what stops or holds them, what they know about, and the Fighter's hint.
+func _check_campfire_chats() -> void:
+	_rest_everyone()
+	dungeon.clear_monsters()
+	party.fight.in_fight = false
+	party.fight._aware.clear()
+	player.restore(SPOT, EAST)
+	await create_timer(0.2).timeout
+	var camp: Node = get_first_node_in_group("camp")
+	var banter: Node = get_first_node_in_group("banter")
+	var flags_before: Dictionary = DungeonMap.flags.duplicate()
+	camp.set_process(false)
+	banter.set_process(false)  # Both clocks by hand.
+	var step := func(seconds: float):
+		for i in int(round(seconds * 2.0)):
+			camp._process(0.5)
+			banter._process(0.5)
+	for name in DungeonMap.flags.keys():
+		if str(name).begins_with("banter.") or str(name).begins_with("camp."):
+			DungeonMap.flags.erase(name)
+	banter.reset_timers()
+	banter.said.clear()
+
+	camp.begin()
+	camp.chats = [Camp.CHAT_AT]
+	step.call(3.5)
+	check("campfire chat: quiet for the first 4 s", camp.active and banter.said.is_empty())
+	step.call(1.0)
+	check("campfire chat: then somebody speaks", banter.said.size() == 1)
+	step.call(25.0)
+	check("campfire chat: one exchange, two or three lines, done well before the end %s" % [banter.said], camp.active and banter.said.size() in [2, 3] and banter.pending.is_empty())
+	step.call(3.0)
+	check("campfire chat: the rest runs its usual 30 s", not camp.active)
+
+	# A second one, later; never the same.
+	banter.said.clear()
+	camp.begin()
+	camp.chats = [Camp.CHAT_AT, Camp.SECOND_AT]
+	step.call(29.0)
+	var openers := 0
+	for name in DungeonMap.flags:
+		openers += 1 if str(name).begins_with("banter.told.campfire.") else 0
+	check("campfire chat: two in one rest, and no chat told twice (%d told)" % openers, openers == 3)
+	camp.stop()
+
+	# It stops with the rest, and when something comes.
+	banter.said.clear()
+	camp.begin()
+	camp.chats = [Camp.CHAT_AT]
+	step.call(4.5)
+	var running: bool = not banter.pending.is_empty()
+	camp.stop()
+	step.call(6.0)
+	check("campfire chat: getting up breaks it off", running and banter.said.size() == 1 and banter.pending.is_empty())
+	DungeonMap.flags.erase("camp.broken")
+	banter.said.clear()
+	camp.begin()
+	camp.chats = [Camp.CHAT_AT]
+	step.call(4.5)
+	running = not banter.pending.is_empty()
+	camp._spit()
+	check("campfire chat: so does the fire's spit", running and banter.pending.is_empty())
+	camp.breaking = 0.0
+
+	# Held while a level-up is read.
+	camp.stop()
+	banter.said.clear()
+	camp.begin()
+	camp.chats = [Camp.CHAT_AT]
+	step.call(4.5)
+	camp.screen.visible = true
+	step.call(20.0)
+	var held: bool = banter.said.size() == 1 and not banter.pending.is_empty()
+	camp.screen.visible = false
+	step.call(6.0)
+	check("campfire chat: it stands still behind a level-up and then goes on", held and banter.said.size() in [2, 3])
+	camp.stop()
+
+	# What has happened since the last camp.
+	var thief = party.members.filter(func(m): return m.class_id() == "thief")[0]
+	var mage = party.members.filter(func(m): return m.class_id() == "mage")[0]
+	var bus: Node = root.get_node("GameEvents")
+	bus.hero_revived.emit(thief.hero_index, true)
+	bus.legendary_found.emit(load("res://data/items/azure_brand.tres"), mage.hero_index)
+	mage.hp = 0
+	DungeonMap.set_flag("camp.broken", true)
+	var known: Dictionary = camp._chat_context()
+	check("campfire chat: it knows who was raised, who lies dead, the sword and the broken rest %s" % [known], known.revived and known.actor == "thief" and known.fallen and known.target == "mage"
+			and known.sword and known.broken and not known.cooked and known.asker in ["fighter", "cleric"] and known.answerer != known.asker and known.answerer != "mage")
+	camp.begin()
+	step.call(5.0)
+	camp.stop()
+	mage.hp = mage.base.max_hp
+	DungeonMap.flags.erase("camp.broken")
+	known = camp._chat_context()
+	check("campfire chat: after that camp it is old news", not known.revived and not known.fallen and not known.sword and not known.broken)
+
+	# The hint. A bedroll, half the HP gone, a place to camp, a fight just over.
+	Camp.undisturbed = false
+	banter.events.camp_hint.chance = 1.0
+	banter.reset_timers()
+	banter.said.clear()
+	step.call(5.0)
+	var fighter = party.members.filter(func(m): return m.class_id() == "fighter")[0]
+	var packs := []  # (Earlier checks left bedrolls about: they are put aside for this.)
+	for m in party.members:
+		for list in [m.hands, m.quick, m.backpack]:
+			for i in list.size():
+				if list[i] != null and list[i].def.makes_camp:
+					packs.append([list, i, list[i]])
+					list[i] = null
+	fighter.backpack[23] = ItemStack.of(load("res://data/items/bedroll.tres"))
+	check("camp hint: nobody asks while the party is well", not camp.wants_fire())
+	for m in party.members:
+		m.hp = maxi(1, int(party.stats(m).max_hp * 0.4))
+	check("camp hint: badly hurt with a bedroll, somebody would", camp.wants_fire())
+	fighter.backpack[23] = null
+	var bedless: bool = camp.wants_fire()
+	fighter.backpack[23] = ItemStack.of(load("res://data/items/bedroll.tres"))
+	check("camp hint: not with nothing to camp with", not bedless)
+	camp._on_fight_ended()
+	step.call(4.0)
+	var early: int = banter.said.size()
+	step.call(3.0)
+	check("camp hint: a few seconds after the fight the Fighter coughs and asks %s" % [banter.said], early == 0 and banter.said == ["%s: I'm hungry. Someone get a fire on." % fighter.name()])
+	camp._on_fight_ended()
+	step.call(10.0)
+	check("camp hint: and not again for a good while", banter.said.size() == 1)
+	banter.events.camp_hint.chance = 0.5
+	Camp.undisturbed = true
+	fighter.backpack[23] = null
+	for kept in packs:
+		kept[0][kept[1]] = kept[2]
+	_rest_everyone()
+	DungeonMap.flags.clear()
+	DungeonMap.flags.merge(flags_before)
+	banter.reset_timers()
+	camp.set_process(true)
+	banter.set_process(true)
+	for name in EVENTS:
+		events[name].clear()
+	fight_log.clear()
+	player.restore(SPOT, EAST)
 	await create_timer(0.1).timeout
 
 

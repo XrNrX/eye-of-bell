@@ -17,6 +17,11 @@ extends CanvasLayer
 ## found the party. If so the fire spits for SPIT_SECONDS, then the rest ends as interrupted and one or two monsters stand two steps away.
 ## Stopping or stepping during the spit does not dodge it. Banter is quiet until the fight is over, then somebody grumbles ("rest_broken").
 ##
+## **Campfire chats (7h.5; the lines are data/banter.json "campfire"):** CHAT_AT seconds into a rest the heroes talk, and SECOND_CHANCE of the
+## time once more at SECOND_AT. What happened since the last camp is told to banter by _chat_context. A chat stands still while a level-up
+## or the points page is open, and breaks off when the rest ends or the fire spits. After a fight that left the party badly hurt, where it
+## could camp and has the means, the Fighter may ask for a fire ("camp_hint").
+##
 ## A bedroll is a button: click it and that hero's pack and character sheet open (the inventory pauses the game, and so the camp). A
 ## hero with a level waiting (Party.level_up_ready) takes it by the fire during the rest, one at a time (see "Level-ups by the fire").
 ##
@@ -39,6 +44,14 @@ const COOK_STEP := 0.8          # Seconds between one stack and the next when co
 const BURN_CHANCE := 0.15       # A cosmetic mishap: the food is cooked all the same, and the line says it was burnt.
 const SIZZLE_SCALE := 1.1
 const SPIT_SECONDS := 0.6       # The fire spits, then the view cuts back to the dungeon.
+const CHAT_AT := 4.0
+const SECOND_AT := 14.0
+const SECOND_CHANCE := 0.35
+const CHAT_LATE := 6.0          # A chat that could not begin within this long of its time is let go.
+const HINT_WAIT := 5.0          # Seconds after a fight before the Fighter asks for a fire...
+const HINT_HP := 0.5            # ...if the living have no more than this share of their HP between them.
+const REVIVED_FLAG := "banter.since.revived"  # Since the last camp: the class id of the hero last raised...
+const SWORD_FLAG := "banter.since.sword"      # ...and of the one who found a legendary sword. ("banter.": they go along to the camp zone.)
 const MOVE_LOCK := 0.35         # After the rest ends, a held movement key must not walk the party at once.
 const DIR := "res://art/camp/"
 const FIRE_AT := Vector2(208, 140)   # Where the fire stands in the camp screen (view units, 416x260).
@@ -65,13 +78,16 @@ var points_offered := {}  # Members already offered the panel this rest (LATER m
 var spend_button: Button
 var hint: Label  # The line under the beds: what a click does now.
 
-static var undisturbed := false  # Tests: no rest is ever broken (and no dice are rolled for it).
+static var undisturbed := false  # Tests: no rest is ever broken (and no dice are rolled for it), and nobody hints at a fire after a fight.
 
 var active := false
 var elapsed := 0.0
 var breaking := 0.0      # Seconds of the fire's spit left: something has found the party.
 var watched := false     # A minion was standing when the party lay down.
 var sheltered := false   # The last rest was broken, so this one is not.
+var chats: Array = []    # The times of this rest's chats still to come.
+var cooked := false      # Something was cooked in this rest.
+var hint_wait := 0.0     # Seconds until the Fighter may ask for a fire (0: nothing waiting).
 var move_lock := 0.0
 var party: Node
 var start_hp := {}      # Member -> HP when the rest began
@@ -102,6 +118,11 @@ func _ready() -> void:
 	var bus := get_node_or_null("/root/GameEvents")
 	if bus != null:
 		bus.fight_ended.connect(_on_fight_ended)
+		bus.hero_revived.connect(func(hero: int, _by_scroll: bool): _remember(REVIVED_FLAG, hero))
+		bus.legendary_found.connect(func(item: Resource, hero: int):
+			if str(item.get("blood")) == "cut" and not item.can_throw():
+				_remember(SWORD_FLAG, hero))
+		bus.food_cooked.connect(func(_def: Resource, _hero: int): cooked = true)
 
 
 ## Make camp. False if nobody is alive to rest. The caller has checked Party.camp_refusal().
@@ -116,6 +137,11 @@ func begin() -> bool:
 	elapsed = 0.0
 	breaking = 0.0
 	sheltered = false
+	cooked = false
+	hint_wait = 0.0
+	chats = [CHAT_AT]
+	if randf() < SECOND_CHANCE:
+		chats.append(SECOND_AT)
 	watched = party.minions.any(func(m): return m.is_alive())
 	party.camping = true
 	for m in living:
@@ -153,6 +179,7 @@ func begin() -> bool:
 func _process(delta: float) -> void:
 	move_lock = maxf(0.0, move_lock - delta)
 	if not active:
+		_tick_hint(delta)
 		return
 	anim_t += delta
 	var living: Array = party.members.filter(func(m): return m.is_alive())
@@ -175,6 +202,7 @@ func _process(delta: float) -> void:
 		elapsed += delta
 		found = _something_comes(before)
 	_tick_levels(delta)
+	_tick_chat()
 	rest_to(minf(1.0, elapsed / REST_SECONDS))
 	_tick_cooking(delta)
 	_refresh_beds()
@@ -215,6 +243,7 @@ func _tiles() -> Array:
 ## Something has found the party: the fire spits, and a moment later the rest is over.
 func _spit() -> void:
 	breaking = SPIT_SECONDS
+	get_tree().call_group("banter", "drop", "campfire")
 	sizzles.append({"t": 0.0})
 	get_tree().call_group("audio", "play", "sizzle")
 
@@ -250,6 +279,89 @@ func _on_fight_ended() -> void:
 	if DungeonMap.flag(BrokenRest.WOKEN_FLAG, false) and not BrokenRest.any_left(get_tree()):
 		DungeonMap.flags.erase(BrokenRest.WOKEN_FLAG)
 		get_tree().call_group("banter", "event", "rest_broken", {})
+	else:
+		hint_wait = HINT_WAIT
+
+
+# --------------------------------------------------------------------------
+# Campfire chats (7h.5)
+# --------------------------------------------------------------------------
+
+func _remember(flag_name: String, hero: int) -> void:
+	var who = get_tree().get_first_node_in_group("party")
+	var m = who.member_by_hero(hero) if who != null else null
+	if m != null:
+		DungeonMap.set_flag(flag_name, m.class_id())
+
+
+## Begin a chat when its time has come and banter is free; hold a running one while a level-up or the points page is open.
+func _tick_chat() -> void:
+	var busy: bool = screen.visible or points_panel.visible
+	get_tree().call_group("banter", "hold", "campfire", busy)
+	if busy or chats.is_empty() or elapsed < chats[0]:
+		return
+	var banter := get_tree().get_first_node_in_group("banter")
+	if banter != null and not banter.is_free() and elapsed < chats[0] + CHAT_LATE:
+		return
+	chats.pop_front()
+	if banter != null and banter.is_free():
+		banter.event("campfire", _chat_context())
+
+
+## What a chat may be about: what happened since the last camp, and two of the living to say the lines that belong to no class.
+func _chat_context() -> Dictionary:
+	var revived := str(DungeonMap.flag(REVIVED_FLAG, ""))
+	var finder := str(DungeonMap.flag(SWORD_FLAG, ""))
+	var out := {"revived": revived != "", "sword": finder != "", "cooked": cooked, "fallen": false,
+			"broken": sheltered or bool(DungeonMap.flag(BrokenRest.BROKEN_FLAG, false))}
+	if revived != "":
+		out["actor"] = revived
+	var fallen: Array = party.members.filter(func(m): return not m.is_alive())
+	if not fallen.is_empty():
+		out.fallen = true
+		out["target"] = fallen.pick_random().class_id()
+	var living: Array = party.members.filter(func(m): return m.is_alive()).map(func(m): return m.class_id())
+	living.shuffle()
+	for who in living:  # The one raised answers for themselves, and whoever holds the sword does not ask.
+		if not out.has("asker") and who != revived and who != finder:
+			out["asker"] = who
+		elif not out.has("answerer"):
+			out["answerer"] = who
+	return out
+
+
+## After a fight: if the party is badly hurt and could camp here and now, the Fighter may say so.
+func _tick_hint(delta: float) -> void:
+	if hint_wait <= 0.0:
+		return
+	hint_wait -= delta
+	if hint_wait > 0.0:
+		return
+	hint_wait = 0.0
+	var banter := get_tree().get_first_node_in_group("banter")
+	if undisturbed or banter == null or not wants_fire():
+		return
+	if not banter.is_free():
+		hint_wait = 1.0  # Somebody is talking: a moment more.
+		return
+	banter.event("camp_hint", {})
+
+
+## Badly hurt, allowed to camp on this tile, and a bedroll to do it with or a fire beside them.
+func wants_fire() -> bool:
+	var who := get_tree().get_first_node_in_group("party")
+	if who == null or who.camp_refusal() != "":
+		return false
+	var hp := 0
+	var full := 0
+	var bedroll := false
+	for m in who.members:
+		for list in [m.hands, m.quick, m.backpack]:
+			bedroll = bedroll or list.any(func(stack): return stack != null and stack.def.makes_camp)
+		if m.is_alive():
+			hp += m.hp
+			full += who.stats(m).max_hp
+	return full > 0 and hp <= full * HINT_HP and (bedroll or who.at_campfire())
 
 
 ## Bring every living hero to this share (0..1) of the way from where they started to full HP and mana: whole HP, evenly. Never lowers
@@ -273,6 +385,11 @@ func end(interrupted := false) -> void:
 		_break()
 		return
 	breaking = 0.0
+	chats.clear()
+	get_tree().call_group("banter", "drop", "campfire")
+	if elapsed >= CHAT_AT:  # (A rest stopped before anybody spoke forgets nothing.)
+		for flag_name in [REVIVED_FLAG, SWORD_FLAG]:
+			DungeonMap.flags.erase(flag_name)
 	# A level the player chose but the show had not reached is still taken; one never chosen keeps waiting.
 	for m in level_queue:
 		_take_levels(m)

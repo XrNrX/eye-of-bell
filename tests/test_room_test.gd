@@ -1653,6 +1653,11 @@ func _check_game() -> void:
 	press.call(KEY_PERIOD)
 	check(". makes camp without a bedroll when the party may, and the help says it is resting", camp_node != null and camp_node.active and party.camping)
 	camp_node.undisturbed = true
+	var chatter: Node = get_first_node_in_group("banter")
+	chatter.reset_timers()
+	var lines_before: int = chatter.said.size()
+	camp_node._process(4.5)
+	check("and a few seconds in somebody starts a campfire chat", chatter.said.size() == lines_before + 1)
 	camp_node._process(31.0)
 	var healed := true
 	for m in party.members:

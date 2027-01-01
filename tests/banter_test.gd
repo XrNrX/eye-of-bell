@@ -18,7 +18,7 @@ const ROLES := ["role:front", "role:healer", "role:sneak", "role:caster"]
 ## The moments no party may be silent at: every class has a line for each, or its role has.
 const COVERED := ["fight_started", "hero_died", "hero_revived", "ambush_warning", "ambush_relief", "ambush_started", "ambush_over", "boss_seen"]
 const LINE_FIELDS := ["chance", "rest", "speaker", "text", "about", "actor", "target", "holding", "not_holding", "slipped", "alone", "if", "in_fight",
-		"once", "id", "flag", "with", "priority", "always", "urgent", "reply", "delay"]
+		"once", "id", "flag", "with", "priority", "always", "urgent", "reply", "delay", "not_actor", "rare", "before"]
 const MAX_TEXT := 55  # docs/tone.md: spoken text, never more than this many characters.
 const LEGACY := ["It's alive. I don't like stabbing things that are alive.", "IT'S BEHIND US! I SAID THIS!"]  # From before the tone guide (its audit list): not checked.
 const HERO_WORDS := ["Brother", "Felix", "Brannoc", "Wren", "Fennick", "Hrolf", "Tam", "Morwen", "Aldric", "Marra", "Odo", "Aubrey", "Corwin"]  # A line never types a hero's name.
@@ -68,6 +68,7 @@ func _init() -> void:
 	_check_flag_and_earlier()
 	_check_once()
 	_check_replies()
+	_check_campfire()
 	_check_gap()
 	_check_quiet()
 	await _check_game_time()
@@ -133,7 +134,7 @@ func _line_problems(line: Dictionary, where: String, bad: Array) -> void:
 		if key not in LINE_FIELDS:
 			bad.append("%s: unknown field '%s'" % [where, key])
 	var speaker := str(line.get("speaker", ""))
-	if speaker not in CLASSES and speaker not in ["Grudge", "$actor"] and speaker not in ROLES:
+	if speaker not in CLASSES and speaker not in ["Grudge", "$actor", "$asker", "$answerer"] and speaker not in ROLES:
 		bad.append("%s: speaker '%s' is not a class id, a role, Grudge or $actor" % [where, speaker])
 	for id in line.get("with", []):
 		if id not in CLASSES:
@@ -173,7 +174,7 @@ func _check_real_data() -> void:
 	for event_name in real_events:
 		var e: Dictionary = real_events[event_name]
 		for key in e:
-			if key not in ["chance", "cooldown", "lines"]:
+			if key not in ["chance", "cooldown", "lines", "rotate", "reply_delay", "own_dice"]:
 				bad.append("%s: unknown field '%s'" % [event_name, key])
 		for i in e.get("lines", []).size():
 			_line_problems(e.lines[i], "%s line %d" % [event_name, i], bad)
@@ -555,6 +556,88 @@ func _check_once() -> void:
 	error += SaveGame.apply(self, SaveGame.read_file())
 	check("a saved once-flag comes back with a load", error == "" and DungeonMap.has_flag("banter.once.o.0"))
 	check("...and the line stays quiet after the load", banter.event("o", {}).is_empty())
+
+
+## The campfire chats (7h.5): a round without repeats, rare lines, whole exchanges only, their own pace, holding and dropping.
+func _check_campfire() -> void:
+	_events({"c": _one([_line("cleric", "a", {"id": "a"}), _line("thief", "b", {"id": "b"}), _line("mage", "c", {"id": "c"})], {"rotate": true, "own_dice": true})})
+	var dice: int = CombatRules.rng().state
+	var round_one := []
+	for i in 3:
+		round_one += banter.event("c", {})
+	var last: String = round_one[2]
+	var next: Array = banter.event("c", {})
+	var all := round_one.duplicate()
+	all.sort()
+	check("rotate: nothing is repeated until everything has been said, nor the last line straight after", all == ["Brother Felix: a", "Fennick: c", "Wren: b"] and next.size() == 1 and next[0] != last)
+	check("own_dice: the combat dice are not touched", CombatRules.rng().state == dice)
+	var rare := 0
+	var table := {"c": _one([_line("cleric", "usual"), _line("thief", "rare", {"rare": true})], {"own_dice": true})}
+	for i in 400:
+		_events(table)
+		rare += 1 if banter.event("c", {}) == ["Wren: rare"] else 0
+	check("rare: about one pick in five (%d of 400)" % rare, rare > 45 and rare < 120)
+	_events({"c": _one([_line("mage", "asks", {"id": "x", "reply": [_line("barbarian", "answers")]})], {"rotate": true})})
+	check("rotate: a chat is not begun without everybody it needs", banter.event("c", {}).is_empty())
+	_events({"c": _one([_line("$asker", "hm", {"not_actor": "cleric", "before": "{name} coughs."})])})
+	check("a speaker may come from the context, and not_actor keeps a line from a hero", banter.event("c", {"asker": "thief", "actor": "mage"}) == ["Wren: hm"] and banter.event("c", {"asker": "thief", "actor": "cleric"}).is_empty())
+	var log_lines: Array = get_first_node_in_group("hud").lines.slice(-2).map(func(l): return str(l))
+	check("`before` is the narrator's line, just ahead (%s)" % [log_lines], "Wren coughs." in log_lines[0] and "Wren: hm" in log_lines[1])
+	_events({"c": _one([_line("mage", "one", {"reply": [_line("thief", "two"), _line("mage", "three")]})], {"reply_delay": 2.5})})
+	banter.event("c", {})
+	_advance(2.0)
+	var waited: bool = banter.said.size() == 1 and not banter.is_free()
+	banter.hold("c", true)
+	_advance(20.0)
+	var stood_still: bool = banter.said.size() == 1
+	banter.hold("c", false)
+	_advance(0.6)
+	check("reply_delay sets the pace, and a held chat stands still", waited and stood_still and banter.said.size() == 2)
+	banter.drop("c")
+	_advance(10.0)
+	check("a dropped chat is over", banter.said.size() == 2 and banter.is_free())
+
+	# The real chats: every one can come up, and all 81 parties have at least two with nothing special having happened.
+	var members: Array = party.members.duplicate()
+	var before: Array = members.map(func(m): return m.def)
+	var short := []
+	var heard := {}
+	var long_line := []
+	for a in ClassList.offered("front", true):
+		for b in ClassList.offered("healer", true):
+			for c in ClassList.offered("sneak", true):
+				for d in ClassList.offered("caster", true):
+					var team := [a, b, c, d]
+					for i in 4:
+						members[i].def = team[i]
+					_events(real_events)
+					var mine := {}
+					for i in 12:
+						banter.event("campfire", {})
+						banter.drop("campfire")
+					for flag_name in DungeonMap.flags:
+						mine[flag_name] = true
+					for text in banter.said:
+						heard[text.get_slice(": ", 1)] = true
+					if banter.said.slice(0, 2).size() < 2 or banter.said[0] == banter.said[1]:
+						short.append(team.map(func(t): return t.class_id))
+	for i in 4:
+		members[i].def = before[i]
+	check("campfire: every party has two chats or more %s" % [short], short.is_empty())
+	check("campfire: all fourteen everyday chats come up (%d)" % heard.size(), heard.size() == 14)
+	for line in real_events.campfire.lines:
+		for l in [line] + line.get("reply", []):
+			if l.text.length() > 40:
+				long_line.append(l.text)
+	check("campfire: every line is 40 characters or fewer %s" % [long_line], long_line.is_empty())
+	_events(real_events)
+	var context := {"revived": true, "fallen": true, "sword": true, "broken": true, "cooked": true, "actor": "thief", "target": "mage", "asker": "fighter", "answerer": "cleric"}
+	var news := []
+	for i in 5:
+		news += banter.event("campfire", context)
+		banter.drop("campfire")
+	check("campfire: what has just happened comes before the everyday chats %s" % [news], news.size() == 5
+			and ["Being dead.", "fire for Fennick.", "looking at me?", "Ears open", "what that was?"].all(func(part): return news.any(func(t): return part in t)))
 
 
 func _check_replies() -> void:

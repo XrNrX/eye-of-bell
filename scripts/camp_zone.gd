@@ -79,6 +79,14 @@ static func leave(tree: SceneTree) -> bool:
 	var cursor := tree.get_first_node_in_group("cursor")
 	if cursor != null:
 		data["cursor"] = cursor.save_state().duplicate(true)
+	var flags: Dictionary = data.get("flags", {})
+	for name in flags.keys():  # What was said at the camp stays said: banter's flags come back with the party, not from the snapshot.
+		if str(name).begins_with("banter."):
+			flags.erase(name)
+	for name in DungeonMap.flags:
+		if str(name).begins_with("banter."):
+			flags[name] = DungeonMap.flags[name]
+	data["flags"] = flags
 	data["from_camp"] = true
 	snapshot = {}
 	SaveGame.pending = data

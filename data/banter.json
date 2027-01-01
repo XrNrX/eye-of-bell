@@ -382,6 +382,42 @@
 			{"speaker": "role:caster", "urgent": true, "text": "Get behind someone!"}
 		]
 	},
+	"campfire": {
+		"chance": 1.0,
+		"cooldown": 0,
+		"rotate": true,
+		"own_dice": true,
+		"reply_delay": 2.5,
+		"lines": [
+			{"id": "first_watch", "speaker": "thief", "text": "Who's taking first watch?", "reply": [{"speaker": "cleric", "text": "I shall pray. With my eyes closed."}, {"speaker": "fighter", "text": "That's sleeping."}]},
+			{"id": "smoke", "speaker": "mage", "text": "Technically, smoke keeps them away.", "reply": [{"speaker": "thief", "text": "Keeps what away?"}, {"speaker": "mage", "text": "I didn't finish that chapter."}]},
+			{"id": "boots", "speaker": "fighter", "text": "Best bit of the day. Boots off.", "reply": [{"speaker": "mage", "text": "Could they go back on?"}]},
+			{"id": "dinner", "speaker": "cleric", "priority": 1, "text": "Do we even know what that was?", "reply": [{"speaker": "fighter", "text": "Dinner."}], "if": {"cooked": true}},
+			{"id": "agreed", "speaker": "cleric", "rare": true, "text": "That was a bad place, back there.", "reply": [{"speaker": "fighter", "text": "Aye."}, {"speaker": "cleric", "text": "We agree. Let us never mention it."}]},
+			{"id": "scared", "speaker": "mage", "rare": true, "text": "I'm scared. Most of the time, in fact.", "reply": [{"speaker": "fighter", "text": "Aye. Stand behind me, then."}, {"speaker": "mage", "text": "I do."}]},
+			{"id": "bread", "speaker": "thief", "rare": true, "text": "Here. Bread. Don't ask whose.", "reply": [{"speaker": "mage", "text": "This was mine."}, {"speaker": "thief", "text": "Then you know it's good."}]},
+			{"id": "fire_is_good", "speaker": "barbarian", "text": "Fire is good. Fire does not talk."},
+			{"id": "both_watches", "speaker": "paladin", "text": "I'll take first watch. And second.", "reply": [{"speaker": "role:sneak", "text": "I'd argue, but I won't."}]},
+			{"id": "log", "speaker": "druid", "text": "Say thank you to the log.", "reply": [{"speaker": "role:sneak", "text": "The log's on fire."}]},
+			{"id": "wolves", "speaker": "bard", "text": "Quiet night. I'll put wolves in it.", "reply": [{"speaker": "role:healer", "text": "Please don't."}]},
+			{"id": "cold_rat", "speaker": "ranger", "text": "Rat's better cold. Bit chewier.", "reply": [{"speaker": "role:caster", "text": "I'll take your word for it."}]},
+			{"id": "be_the_fire", "speaker": "monk", "text": "The fire wants nothing. Be the fire.", "reply": [{"speaker": "role:sneak", "text": "It wants wood."}]},
+			{"id": "sit_closer", "speaker": "necromancer", "text": "Do sit closer. I shan't bite.", "reply": [{"speaker": "role:front", "text": "I'm fine over here."}]},
+			{"id": "barracks", "speaker": "spellsword", "text": "I was nearly good at campfires.", "reply": [{"speaker": "role:front", "text": "Nearly?"}, {"speaker": "spellsword", "text": "We had to move the barracks."}]},
+			{"id": "being_dead", "speaker": "$asker", "not_actor": "cleric", "priority": 1, "text": "What was it like? Being dead.", "reply": [{"speaker": "$actor", "text": "Quiet. Nobody preached."}], "if": {"revived": true}},
+			{"id": "kept_warm", "speaker": "$asker", "priority": 1, "text": "There's room by the fire for {target}.", "reply": [{"speaker": "$answerer", "text": "Leave it, then. Keep it warm."}], "if": {"fallen": true}},
+			{"id": "the_sword", "speaker": "$asker", "priority": 1, "text": "Is the sword looking at me?", "if": {"sword": true}},
+			{"id": "ears_open", "speaker": "$asker", "priority": 1, "text": "Ears open this time.", "reply": [{"speaker": "$answerer", "text": "Nobody take their boots off."}], "if": {"broken": true}}
+		]
+	},
+	"camp_hint": {
+		"chance": 0.5,
+		"cooldown": 300,
+		"own_dice": true,
+		"lines": [
+			{"id": "fire_on", "speaker": "fighter", "before": "{name} coughs.", "text": "I'm hungry. Someone get a fire on."}
+		]
+	},
 	"rest_broken": {
 		"chance": 1.0,
 		"cooldown": 0,

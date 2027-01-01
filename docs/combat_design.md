@@ -1081,8 +1081,15 @@ what they began with in `Member.start` (saved as `start`; an older save has the 
 
 ## Making camp
 
-Roadmap phase 7h. **Built:** making camp (7h.2), cooking (7h.3) and rests that get broken ("Broken rests" below, 7h.4).
-**Not built:** campfire banter (7h.5), and the camp spots on floor 1 (7h.6).
+Roadmap phase 7h. **Built:** making camp (7h.2), cooking (7h.3), rests that get broken ("Broken rests" below, 7h.4) and
+campfire chats (7h.5). **Not built:** the camp spots on floor 1 (7h.6).
+
+**Campfire chats (7h.5)** change no numbers. 4 s into a rest the heroes talk, and in about a third of rests once more at 14 s, a line
+every 2.5 s. No chat comes twice in a run until all that this party can have are used up; the softer ones are one pick in five.
+What happened since the last camp (a hero raised, one still dead, a legendary sword, a broken rest, food just cooked) comes first. A
+chat breaks off when the rest ends or the fire spits, and waits while a level-up or the points page is open. **The hint:** 5 s
+after a fight, if the living have half their HP or less between them, the party may camp on that tile and has a bedroll or a fire
+beside it, the Fighter asks for a fire (even odds, at most once in 5 minutes).
 
 | | Number |
 |---|---|
