@@ -64,6 +64,32 @@ static func draw_sconce(canvas: CanvasItem, at: Vector2, cell: int, side: int, s
 	canvas.draw_rect(Rect2(p.floor(), Vector2(size, size)), colour)
 
 
+# A camp spot the party has seen (old ash, where a rest is rarely broken): a small flame on crossed sticks, in code like the sconces.
+const CAMP_MARK := [
+	"..R...",
+	".RR.R.",
+	".RTRR.",
+	".RTTR.",
+	"K.RR.K",
+	".KKKK.",
+]
+
+
+static func draw_camp_spot(canvas: CanvasItem, at: Vector2, cell: int) -> void:
+	var n := CAMP_MARK.size()
+	var corner := (at + Vector2(cell - n, cell - n) / 2.0).floor()
+	for y in n:
+		for x in n:
+			var ch: String = CAMP_MARK[y][x]
+			if ch != ".":
+				canvas.draw_rect(Rect2(corner + Vector2(x, y), Vector2.ONE), {"R": BLOOD_500, "T": TORCH_300, "K": INK}[ch])
+
+
+## The camp spots of this level the party has seen.
+static func seen_camp_spots() -> Array:
+	return DungeonMap.STRUCTURES.filter(func(s): return s.get("kind", "") == "camp_spot" and DungeonMap.explored.has(s.cell)).map(func(s): return s.cell)
+
+
 ## One cell of floor wash: a checker of dark paper pixels, an ink wash that stays in the palette.
 static func make_wash(cell: int) -> Texture2D:
 	var img := Image.create(cell, cell, false, Image.FORMAT_RGBA8)

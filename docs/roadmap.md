@@ -189,7 +189,7 @@ Work down this list. It comes from Fable's expansion design (docs/design/expansi
 6. ~~Phase 7e (Puzzles), 7e.1 to 7e.7~~ (done), plus 7k.3 (done)
 7. ~~Foundations Step 10, then Phase 7d (Ambushes)~~ (done)
 8. Phase 7j (Fallen adventurers)
-9. Phase 7h (Resting): 7h.6 is left. 7h.1 to 7h.5 are done (the campfire pop-up and the Hearth Coal came in as Extra steps)
+9. ~~Phase 7h (Resting)~~ (done; the campfire pop-up and the Hearth Coal came in as Extra steps)
 10. ~~Foundations Step 8, then Phase 7i (Levelling)~~ (done)
 11. ~~Foundations Step 11~~ (done), then Phase 7g (Legendaries; 7g.1 is done)
 12. A balance pass and the next demo: the whole floor three times (rushing, thorough, careless with light)
@@ -1003,91 +1003,7 @@ Done when: players remember the legendaries by name, and at least one of them ca
 
 ## Phase 7h: Campfire and resting
 
-A place to catch your breath: make camp, heal up, cook, and let the party talk. It's the calm between scares, and the home of the quieter character moments.
-
-Updated 18 Nov from docs/design/expansion\_design.md (section 3 "7h"): one bedroll makes one camp, there is no tinderbox, and camp is made by using the bedroll like any other item. Camp spots are placed with 7j's remains.
-
-- [x] 7h.1 Resting rules into the combat page
-- [x] 7h.2 Making camp
-- [x] 7h.3 Cooking at the fire
-- [x] 7h.4 Interrupted rests
-- [x] 7h.5 Campfire banter
-- [ ] 7h.6 Camp spots and bedroll in floor 1
-
-**7h.1 prompt (Resting rules into the combat page)**
-
-```
-Copy the resting rules and numbers from docs/design/expansion_design.md
-(sections 2 and 3 "7h") into docs/combat_design.md. No code. There is no
-tinderbox.
-```
-
-**7h.2 prompt (Making camp)**
-
-```
-Add making camp, following docs/design/expansion_design.md sections 2
-and 3 "7h".
-- Bedroll is an item (stacks to 3). Using it (from a hand, a quick slot
-  or the inventory) makes camp, if no living monster is within 4 tiles
-  or in sight, the party is not in a fight, and no armed ambush trigger
-  is within 2 tiles. Otherwise refuse with a line and spend nothing.
-- Camp view: the dungeon view sinks to near black round a small fire
-  that lights the walls beside it (a light in the sprite_lights group).
-  HP and mana climb evenly to full over 30 s. A Stop button, and any
-  movement key, ends it and keeps what was gained.
-- A rest clears shaken and sickness, gives the rest of a running meal at
-  once, clears spell recasts, and pauses every burn timer.
-- Camp spots (DungeonMap.CAMP_SPOTS): old ash on the floor, a symbol on
-  the map once seen. The interruption chances in section 2 depend on it.
-- Making camp saves the game. F5 and the pause menu still save.
-- GameEvents.camp_made and camp_ended(interrupted).
-- The fire from the VFX tool, the bedroll and ash from PixelLab; log.
-- A test-room station replacing the "not built yet" campfire.
-Run the tests.
-```
-
-**7h.3 prompt (Cooking)**
-
-```
-Add cooking: while camped, raw food can be cooked at the fire (click
-the food on the fire, or a Cook button in the camp view). Cooked food
-heals more and faster than raw, and cooking mouldy bread removes its
-sickness chance. Add raw meat (dropped by some monsters) that can't be
-eaten raw without a sickness chance. Show a short sizzle and a message
-("{name} burns the meat. Nobody mentions it.").
-```
-
-**7h.4 prompt (Interrupted rests)**
-
-```
-Add interrupted rests, following docs/combat_design.md "Broken rests"
-(it is newer than docs/design/expansion_design.md): three rolls a rest, at 10, 20
-and 30 s, never in the first 10 s, never two rests running. On one: the
-fire spits, the view cuts back, one or two tier 1 monsters appear 2
-tiles away on a free tile the party can see, and a fight begins. The
-party keeps what it healed and any level it gained. A short sting, not
-the ambush build-up. One groggy line once the fight is over.
-Run the tests, with a smoke check that seeds the dice for an
-interruption and for none.
-Interruptions never happen in the Hearth Coal's safe camp room.
-```
-
-**7h.5 prompt (Campfire banter)**
-
-```
-Add campfire banter, following docs/tone.md: while resting, the party
-has short exchanges around the fire, slower and quieter than combat
-banter. Mix grim jokes with rare softer moments (the fighter and cleric
-grudgingly agreeing on something, the mage admitting he's scared, the
-thief sharing stolen food). Lines can reference what happened recently
-(who died, who was revived, which legendary was found). Include the
-fighter's "*cough* I'm hungry. Someone get a fire on." as a line that
-can prompt making camp.
-```
-
-**7h.6:** add one or two safe-ish camp spots to the floor 1 map (cleared rooms with a door to shut), and place bedroll sparingly: enough for two or three rests in total.
-
-Done when: making camp feels like a relief, being woken by a monster feels like a betrayal, and the campfire chats are where players get attached to the party.
+Done (1 Jan 2027): moved with its prompts to `docs/roadmap_done.md`.
 
 ## Phase 7i: Levelling up
 

@@ -181,7 +181,21 @@ def ash():
     for y in range(26, 38):   # The patch's top half was cut away with the wisp: mirror its lower half up.
         for x in range(img.width):
             px[x, y] = px[x, 76 - y]
-    return PAL.snap(img)
+    img = PAL.snap(img)
+    # Pale ash in a ring of black soot: all soot, it could not be seen on the dark floor. The middle goes up the greys, its edge ragged.
+    px = img.load()
+    greys = [PAL[n] for n in ("stone_900", "stone_800", "stone_700", "stone_500", "stone_300", "stone_100")]
+    solid = [(x, y) for y in range(img.height) for x in range(img.width) if px[x, y][3]]
+    cx = sum(x for x, _ in solid) / len(solid)
+    cy = sum(y for _, y in solid) / len(solid)
+    rx = max(abs(x - cx) for x, _ in solid)
+    ry = max(abs(y - cy) for _, y in solid)
+    for x, y in solid:
+        c = tuple(px[x, y][:3])
+        far = (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2) ** 0.5 + ((x * 7 + y * 13) % 5 - 2) * 0.05
+        if c in greys and far < 0.72:
+            px[x, y] = (*greys[min(5, greys.index(c) + (3 if far < 0.42 else 2))], 255)
+    return img
 
 
 def quilt():

@@ -92,6 +92,7 @@ func _init() -> void:
 	await _check_camp()
 	await _check_cooking()
 	await _check_broken_rests()
+	await _check_floor_camps()
 	await _check_campfire_chats()
 	await _check_legendary()
 	await _check_azure_brand()
@@ -1744,6 +1745,43 @@ func _check_floor_light() -> void:
 	await create_timer(0.2).timeout
 	events["puzzle_solved"].clear()  # (The cave's puzzle was solved on purpose above.)
 	CombatRules.rng().state = dice_state
+
+## Roadmap 7h.6: floor 1's two camp spots, and two bedrolls and a Hearth Coal: three rests.
+func _check_floor_camps() -> void:
+	const BrokenRest := preload("res://scripts/broken_rest.gd")
+	var level: Script = load("res://levels/floor_1.gd")
+	var spots: Array = level.STRUCTURES.filter(func(s): return s.kind == "camp_spot").map(func(s): return s.cell)
+	check("floor camps: two spots, room 3 and room 6, their ash laid", spots == [Vector2i(14, 11), Vector2i(17, 19)] and get_nodes_in_group("camp_spot_marks").size() == 2)
+	check("floor camps: two bedrolls and one Hearth Coal", level.ITEMS.filter(func(i): return i.def.ends_with("/bedroll.tres")).size() == 2
+			and level.ITEMS.filter(func(i): return i.def.ends_with("/hearth_coal.tres")).size() == 1)
+	for spot in spots:
+		# Nothing lies on the ash, and every way out of the room is a door or a gate.
+		check("floor camps: %s is bare floor" % spot, level.MAP[spot.y][spot.x] == 0 and not level.ITEMS.any(func(i): return i.cell == spot)
+				and not level.MONSTERS.any(func(m): return m.cell == spot))
+		var room := {spot: true}
+		var todo := [spot]
+		while not todo.is_empty():
+			var c: Vector2i = todo.pop_back()
+			for d in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]:
+				if level.MAP[c.y + d.y][c.x + d.x] == 0 and not room.has(c + d):
+					room[c + d] = true
+					todo.append(c + d)
+		check("floor camps: %s is a room with doors on every way in (%d tiles)" % [spot, room.size()], room.size() <= 25)
+		dungeon.clear_monsters()
+		player.restore(spot, EAST)
+		party.fight.in_fight = false
+		await process_frame
+		check("floor camps: %s takes a camp once the floor round it is dead (%s)" % [spot, party.camp_refusal()], party.camp_refusal() == "")
+		check("floor camps: ...rarely broken, but it can be", is_equal_approx(BrokenRest.chance(spot), 0.03) and not BrokenRest.tiles(spot, EAST).is_empty())
+		var MapSymbols := load("res://scripts/map_symbols.gd")
+		check("floor camps: ...and on the map once seen", MapSymbols.seen_camp_spots().has(spot))
+		DungeonMap.explored.erase(spot)
+		check("floor camps: ...not before", not MapSymbols.seen_camp_spots().has(spot))
+		_monster("skeleton", BrokenRest.tiles(spot, EAST)[0], 20)
+		check("floor camps: ...and refused while something lives there", party.camp_refusal() == "Something is too close to rest.")
+	dungeon.clear_monsters()
+	party.fight.in_fight = false
+
 
 ## Roadmap 7h.2: making camp. A bedroll, the refusals, the rest (even climb, Stop, an interruption, a step), what a camp clears, paused burn
 ## timers, the bedrolls and the events.

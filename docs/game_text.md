@@ -1226,19 +1226,20 @@ Found by a search, so a stray label may be missing or extra. `%s` and `%d` are f
 
 | Line | Text |
 |---|---|
-| 137 | LEGEND |
-| 142 | YOU |
-| 142 | DOOR |
-| 142 | OPEN DOOR |
-| 142 | LOCKED |
-| 143 | GATE |
-| 143 | STAIRS |
-| 143 | LEVER |
-| 143 | SECRET FOUND |
-| 159 | WALL |
-| 162 | EXPLORED |
-| 164 | M OR ESC |
-| 165 | CLOSES |
+| 139 | LEGEND |
+| 144 | YOU |
+| 144 | DOOR |
+| 144 | OPEN DOOR |
+| 144 | LOCKED |
+| 145 | GATE |
+| 145 | STAIRS |
+| 145 | LEVER |
+| 145 | SECRET FOUND |
+| 145 | CAMP SPOT |
+| 163 | WALL |
+| 166 | EXPLORED |
+| 168 | M OR ESC |
+| 169 | CLOSES |
 
 ### banter.gd
 
@@ -1645,10 +1646,11 @@ Found by a search, so a stray label may be missing or extra. `%s` and `%d` are f
 
 | Line | Text |
 |---|---|
-| 220 | KRRRRK |
-| 221 | KRKKRK |
-| 229 | KRRRRRK |
-| 230 | KRKKKRK |
+| 73 | K.RR.K |
+| 246 | KRRRRK |
+| 247 | KRKKRK |
+| 255 | KRRRRRK |
+| 256 | KRKKKRK |
 
 ### monster.gd
 

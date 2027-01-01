@@ -196,6 +196,8 @@ const STRUCTURES := [
 	{"cell": Vector2i(18, 16), "kind": "drain"},  # A drain grate in the floor.
 	{"cell": Vector2i(9, 17), "kind": "drain"},  # A drain grate in the floor.
 	{"cell": Vector2i(20, 20), "kind": "drain"},  # A drain grate in the floor.
+	{"cell": Vector2i(14, 11), "kind": "camp_spot"},  # Room 3, its back to the south wall under an empty bracket: a rest for the first half, once the room is dead. Doors on both ways in.
+	{"cell": Vector2i(17, 19), "kind": "camp_spot"},  # Room 6, once it is purged and the Knight behind its west door is dead: a rest past the Warden, before room 4 and the cave.
 	{"cell": Vector2i(18, 15), "kind": "tunnel", "side": 3},  # A tunnel going on into the dark.
 	{"cell": Vector2i(6, 8), "kind": "tunnel", "side": 1},  # A tunnel going on into the dark.
 	{"cell": Vector2i(14, 19), "kind": "tunnel", "side": 2},  # A tunnel going on into the dark.

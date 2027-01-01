@@ -1092,7 +1092,12 @@ what they began with in `Member.start` (saved as `start`; an older save has the 
 ## Making camp
 
 Roadmap phase 7h. **Built:** making camp (7h.2), cooking (7h.3), rests that get broken ("Broken rests" below, 7h.4) and
-campfire chats (7h.5). **Not built:** the camp spots on floor 1 (7h.6).
+campfire chats (7h.5) and floor 1's camp spots (7h.6).
+
+**Floor 1 has three rests:** two bedrolls (room 5, and the warded closet by room 7) and the Hearth Coal (the corridor south of room 5).
+Its two camp spots are in rooms whose every way in is a door or a gate: room 3 at (14,11), for the first half, and room 6 at (17,19),
+past the Warden, once the room is purged and the Horned Knight behind its west door is dead. A bedroll works anywhere quiet; the ash only
+makes a broken rest rare. A door the party has opened stays open: there is no shutting one by hand.
 
 **Campfire chats (7h.5)** change no numbers. 4 s into a rest the heroes talk, and in about a third of rests once more at 14 s, a line
 every 2.5 s. No chat comes twice in a run until all that this party can have are used up; the softer ones are one pick in five.
@@ -1128,7 +1133,7 @@ beside it, the Fighter asks for a fire (even odds, at most once in 5 minutes).
 - **Bedrolls** are buttons: a click opens that hero's pack and character sheet (`inventory.show_screen`, which pauses the game and so the camp). A hero with a
   level waiting says so on their bedroll, and a click there takes it (see "Levelling"). The rest's clock waits while a level or points page is open.
 - **Camp spots** are STRUCTURES entries `{"cell", "kind": "camp_spot"}` (old ash on the floor, `art/camp/ash.png`; `DungeonMap.camp_spot_at`): places where a
-  rest is rarely broken. The map symbol for one, once seen, is not drawn yet.
+  rest is rarely broken. Once seen it is a small fire on both maps.
 - **At a campfire** (click it, MAKE CAMP) the same rest costs no bedroll. **A Hearth Coal** takes the party to a safe room with a fire of its own and brings them
   back to the tile they left; nothing ever breaks a rest there.
 - **Cooking** (7h.3): while camped, food whose `ItemDef.cooks_into` is set can be cooked: the **COOK (n)** button cooks every such stack the party carries (hands, packs, quick slots, the fallen's too), one stack every 0.8 s, each with a sizzle (`art/spells/cooking/sizzle_sheet`, a PixelLab VFX burst of sparks and smoke, and `audio/sfx/sizzle.wav`) and a log line ("Wren cooks the rat meat."); or hold the food on the cursor and click the fire. A cook burns the food 15% of the time (the line "Wren burns the rat meat. Nobody mentions it.", the same result). Cooking keeps the count. What it makes: **raw rat meat** (6 HP over 6 s, 50% sickness) becomes **Cooked Rat Meat** (12 HP over 6 s, none); **mouldy bread** (6 HP over 8 s, 35% sickness) becomes **Toasted Bread** (9 HP over 4 s, none). Nothing else is cookable yet: another food is made cookable by giving it a cooked item and a `cooks_into`. `GameEvents.food_cooked(def, hero)`. Cooking needs a camp (the button and the fire exist only on the camp screen).
