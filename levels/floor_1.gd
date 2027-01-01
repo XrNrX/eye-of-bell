@@ -134,6 +134,8 @@ const RUNES := [
 ]
 # Offering altars: {"cell": Vector2i, and "def": item file or "tag": String, what it accepts}. None on floor 1.
 const ALTARS := []
+# Fallen adventurers: {"cell", "side": the wall they lean on, "look": 1 to 4, "kind": left out, chance decides} (the header of scripts/remains_field.gd). None on floor 1 yet (7j.2).
+const REMAINS := []
 
 ## Walls that hide a room: the cracked closet in the west corridor, the nook above room 3 and the skull that is a door in the east corridor. Opening one is "a secret found".
 const SECRETS := [Vector2i(2, 6), Vector2i(16, 4), Vector2i(16, 14)]

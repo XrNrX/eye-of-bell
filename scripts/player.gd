@@ -7,6 +7,7 @@ extends Node3D
 
 const LootMenu := preload("res://scripts/loot_menu.gd")
 const CampfireMenu := preload("res://scripts/campfire_menu.gd")
+const NotePanel := preload("res://scripts/note_panel.gd")
 const SaveData := preload("res://scripts/save_data.gd")
 const Events := preload("res://scripts/game_events.gd")
 const DungeonMap := preload("res://scripts/dungeon_map.gd")
@@ -79,7 +80,7 @@ func world_click(shift := false) -> void:
 		return
 	if _click_sconce():
 		return
-	if _touch_skull():
+	if _touch_skull() or _search_remains(true):
 		return
 	# A click on a closed door opens (or unlocks) it, as F does.
 	if DungeonMap.is_door(front) and not DungeonMap.open_doors.has(front) and not DungeonMap.is_portcullis(front) and not DungeonMap.is_sealed(front):
@@ -239,6 +240,48 @@ func _touch_skull() -> bool:
 		_:
 			return false
 	return true
+
+
+## The body slumped on the tile in front (remains_field.gd), searched with F or a click with nothing on the cursor. One already gone
+## through lets a click reach whatever lies on its tile; a note can be read again. Returns whether there was a body to answer.
+func _search_remains(clicked := false) -> bool:
+	var front := cell + DIRS[facing]
+	if dungeon == null or party == null or (clicked and cursor != null and cursor.is_holding()) or DungeonMap.is_occupied(front) or DungeonMap.is_blocked(front):
+		return false
+	var body: Dictionary = dungeon.remains.body_at(front)
+	if body.is_empty():
+		return false
+	if DungeonMap.remains_searched.has(front):
+		if dungeon.item_at(front) != null:
+			return false
+		if DungeonMap.remains_searched[front] == "note":
+			_read_note(body.entry.get("text", ""))
+		else:
+			_say("There is nothing left here.")
+		return true
+	if party.fight.in_fight:
+		_say("Not in the middle of a fight.")
+		return true
+	var m = party.searcher()
+	if m == null:
+		return false
+	var found: Dictionary = dungeon.remains.search(front, party, m)
+	if found.kind == "note":
+		_read_note(found.text)
+	return true
+
+
+## A note's panel, in the middle of the 3D view.
+func _read_note(text: String) -> void:
+	for old in get_tree().get_nodes_in_group("note_panel"):
+		old.close()
+	var panel := NotePanel.new()
+	panel.setup(self, text)
+	var popups := get_tree().get_first_node_in_group("popups")
+	if popups:
+		popups.open_popup(panel, func(size: Vector2) -> Vector2: return Vector2(320, 140) - size / 2.0)
+	else:
+		add_child(panel)
 
 
 ## What a skull gives goes into the first pack with room, else on the floor at the party's feet.
@@ -621,7 +664,7 @@ func _interact() -> void:
 		get_tree().call_group("dungeon", "pull_lever", cell, facing)
 		_say("You pull the lever.")
 		return
-	if _touch_runes() or _touch_skull():
+	if _touch_runes() or _touch_skull() or _search_remains():
 		return
 
 	var front := cell + DIRS[facing]

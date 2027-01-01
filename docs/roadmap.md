@@ -1013,7 +1013,7 @@ Done (22 Dec 2026): moved with its prompts to `docs/roadmap_done.md`.
 
 The remains of those who came before, slumped in alcoves and corridors. Search them and you might find something useful... or not.
 
-- [ ] 7j.1 Searchable remains
+- [x] 7j.1 Searchable remains
 - [ ] 7j.2 Place remains in floor 1
 
 **7j.1 prompt (Searchable remains)**

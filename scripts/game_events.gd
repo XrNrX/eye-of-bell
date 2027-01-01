@@ -83,7 +83,7 @@ signal camp_zone_left
 ## The party held a legendary item for the first time this run (once per item: the run flag "legendary.found.<item path>", saved).
 ## `item` is its ItemDef, `hero` the hero_index of whoever was holding it. Sent by Party._note_legendaries; Party pays XP for it.
 signal legendary_found(item: Resource, hero: int)
-signal remains_searched(kind: String, hero: int)  # Fallen adventurers (roadmap 7j) will send it: nothing does yet.
+signal remains_searched(kind: String, hero: int)  # A fallen adventurer was gone through (remains_field.gd): "items", "note", "nothing", "bite", "sits_up".
 signal ambush_survived(id: String)                # Every monster of an ambush is dead (ambush_field.gd).
 ## Food was cooked at a camp fire (Camp.cook_*): def is the raw ItemDef it started as, hero the hero_index who carried it (-1: the cursor's).
 signal food_cooked(def: Resource, hero: int)

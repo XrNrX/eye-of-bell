@@ -87,6 +87,10 @@ func _draw() -> void:
 		var at: Vector2i = spot - origin
 		if at.x >= 0 and at.y >= 0 and at.x < COLS and at.y < ROWS:
 			MapSymbols.draw_camp_spot(self, Vector2(at) * CELL_PX, CELL_PX)
+	for spot in DungeonMap.remains_searched:
+		var at: Vector2i = spot - origin
+		if at.x >= 0 and at.y >= 0 and at.x < COLS and at.y < ROWS:
+			MapSymbols.draw_searched(self, Vector2(at) * CELL_PX, CELL_PX)
 	for key in DungeonMap.sconce_seen:  # Wall sconces the party has seen, lit or dark.
 		var at := Vector2i(key.x, key.y) - origin
 		if at.x >= 0 and at.y >= 0 and at.x < COLS and at.y < ROWS and DungeonMap.explored.has(Vector2i(key.x, key.y)):

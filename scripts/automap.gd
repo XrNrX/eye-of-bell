@@ -123,6 +123,8 @@ func _draw_map() -> void:
 		MapSymbols.draw_poi(canvas, icons["lever"], origin + Vector2(lever.cell) * cell_px, cell_px, false)
 	for spot in MapSymbols.seen_camp_spots():
 		MapSymbols.draw_camp_spot(canvas, origin + Vector2(spot) * cell_px, cell_px)
+	for spot in DungeonMap.remains_searched:
+		MapSymbols.draw_searched(canvas, origin + Vector2(spot) * cell_px, cell_px)
 	for key in DungeonMap.sconce_seen:  # Wall sconces the party has seen, lit or dark.
 		if DungeonMap.explored.has(Vector2i(key.x, key.y)):
 			MapSymbols.draw_sconce(canvas, origin + Vector2(key.x, key.y) * cell_px, cell_px, key.z, DungeonMap.sconce_state.get(key, DungeonMap.SCONCE_LIT))
@@ -142,7 +144,7 @@ func _draw_legend() -> void:
 	y += 10.0
 	var rows := [
 		["arrow", "YOU"], ["door_closed", "DOOR"], ["door_open", "OPEN DOOR"], ["door_locked", "LOCKED"],
-		["portcullis_closed", "GATE"], ["stairs", "STAIRS"], ["lever", "LEVER"], ["secret", "SECRET FOUND"], ["camp", "CAMP SPOT"],
+		["portcullis_closed", "GATE"], ["stairs", "STAIRS"], ["lever", "LEVER"], ["secret", "SECRET FOUND"], ["camp", "CAMP SPOT"], ["searched", "SEARCHED"],
 	]
 	for row in rows:
 		var kind: String = row[0]
@@ -155,13 +157,15 @@ func _draw_legend() -> void:
 			MapSymbols.draw_arrow(canvas, Vector2(x, y), 16, 0)
 		elif kind == "camp":
 			MapSymbols.draw_camp_spot(canvas, Vector2(x, y), 16)
+		elif kind == "searched":
+			MapSymbols.draw_searched(canvas, Vector2(x, y), 16)
 		else:
 			canvas.draw_texture(icons[kind], Vector2(x, y))
 		_text(font, row[1], Vector2(x + 24, y + 12), INK)
-		y += 20.0
+		y += 18.0
 	canvas.draw_rect(Rect2(x + 6, y + 2, 2, 12), INK)
 	_text(font, "WALL", Vector2(x + 24, y + 12), INK)
-	y += 20.0
+	y += 18.0
 	canvas.draw_texture(wash, Vector2(x + 2, y + 2))
 	_text(font, "EXPLORED", Vector2(x + 24, y + 12), INK)
 	y += 26.0

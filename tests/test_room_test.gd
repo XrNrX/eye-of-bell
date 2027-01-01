@@ -567,6 +567,138 @@ func _check_braziers(tools: Node, player: Node) -> void:
 
 
 ## The skull arches: an honest one answers and stays; the secret door's sinks into the floor, once, is solid until it is down, and is saved.
+## The fallen adventurers (7j.1): one body of each kind, then chance.
+func _check_remains(tools: Node, player: Node, press: Callable) -> void:
+	var Field: GDScript = load("res://scripts/remains_field.gd")
+	var dungeon: Node = get_first_node_in_group("dungeon")
+	var party: Node = get_first_node_in_group("party")
+	var hud: Node = get_first_node_in_group("hud")
+	var cursor: Node = get_first_node_in_group("cursor")
+	var banter: Node = get_first_node_in_group("banter")
+	if cursor.is_holding():
+		cursor.release()
+	dungeon.clear_monsters()
+	party.fight.in_fight = false
+	var said := func(text: String) -> bool: return hud.lines.any(func(l): return str(l).contains(text))
+	var heard := []
+	var hear := func(kind, hero): heard.append([kind, hero])
+	root.get_node("GameEvents").remains_searched.connect(hear)
+	var bodies := {}
+	for b in dungeon.remains.bodies:
+		bodies[b.cell] = b
+	check("remains: seven bodies, every look and every kind, each on floor with a wall at its back", bodies.size() == 7 and [1, 2, 3, 4].all(func(look): return bodies.values().any(func(b): return b.entry.look == look))
+			and Field.KINDS.all(func(k): return bodies.values().any(func(b): return b.entry.get("kind", "") == k))
+			and bodies.values().all(func(b): return not DungeonMap.is_blocked(b.cell) and DungeonMap.is_wall(b.cell + DIRS[b.entry.side])))
+	check("remains: chances add up to 100 and every find is an item", Field.CHANCES.values().reduce(func(a, b): return a + b) == 100 and Field.FINDS.all(func(f): return ResourceLoader.exists("res://data/items/%s.tres" % f[1]) and f[2] >= 1 and f[2] <= f[3] and f[3] <= maxi(1, load("res://data/items/%s.tres" % f[1]).max_stack)))
+	var sneak = party.searcher()
+	check("remains: the sneak does the searching", sneak != null and sneak.def.role == "sneak")
+	var sneak_hp: int = sneak.hp
+	sneak.hp = 0
+	check("remains: ...or the first hero living", party.searcher() == party.members.filter(func(m): return m.is_alive())[0])
+	sneak.hp = sneak_hp
+
+	# Items, with a click.
+	var at := Vector2i(13, 16)
+	var whole: Texture2D = bodies[at].sprite.texture
+	player.restore(at + Vector2i(0, -1), 2)
+	var xp: int = party.xp
+	party.fight.in_fight = true
+	player.world_click()
+	check("remains: not in a fight", DungeonMap.remains_searched.is_empty() and hud.last_message == "Not in the middle of a fight.")
+	party.fight.in_fight = false
+	player.world_click()
+	await create_timer(0.1).timeout
+	check("remains: a click finds what it holds (%s)" % [dungeon.pile_at(at).map(func(s): return s.label())], dungeon.pile_at(at).size() == 2 and not cursor.is_holding() and said.call("goes through the satchel.") and said.call("Inside: Healing Potion, Stale Bread x2."))
+	check("remains: 5 XP, the news, and it looks searched", party.xp == xp + 5 and heard == [["items", sneak.hero_index]] and bodies[at].sprite.texture != whole)
+	player.world_click()
+	check("remains: the next click takes what lies there", cursor.is_holding() and dungeon.pile_at(at).size() == 1)
+	cursor.release()
+	dungeon.set_pile(at, [])
+	player._interact()
+	check("remains: once only", hud.last_message == "There is nothing left here." and heard.size() == 1 and party.xp == xp + 5)
+
+	# A note, with F; read again.
+	at = Vector2i(14, 16)
+	player.restore(at + Vector2i(0, -1), 2)
+	player._interact()
+	await process_frame
+	var notes := get_nodes_in_group("note_panel")
+	check("remains: a note opens its panel, all of it on the screen", notes.size() == 1 and notes[0].label.text.begins_with("If you find me") and Rect2(0, 0, 640, 360).encloses(notes[0].get_global_rect()))
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	root.push_input(esc, true)
+	await process_frame
+	await process_frame
+	check("remains: Esc puts it away, and opens no menu", get_nodes_in_group("note_panel").is_empty() and not paused)
+	player._interact()
+	check("remains: a note can be read again", get_nodes_in_group("note_panel").size() == 1 and heard.size() == 2)
+	player.restore(at + Vector2i(0, -2), 2)
+	await process_frame
+	await process_frame
+	check("remains: ...and walking off closes it", get_nodes_in_group("note_panel").is_empty())
+
+	player.restore(Vector2i(16, 15), 2)
+	player._interact()
+	check("remains: an empty one", said.call("The pockets are empty. Somebody was here first.") and dungeon.item_at(Vector2i(16, 16)) == null)
+
+	# The bite.
+	at = Vector2i(17, 16)
+	player.restore(at + Vector2i(0, -1), 2)
+	party.god_mode = false
+	sneak.hp = party.stats(sneak).max_hp
+	var others: Array = party.members.filter(func(m): return m != sneak).map(func(m): return m.hp)
+	banter.reset_timers()
+	player._interact()
+	var lost: int = party.stats(sneak).max_hp - sneak.hp
+	check("remains: a bite costs the searcher 1 to 3 (%d), nobody else, and leaves the trap" % lost, lost >= 1 and lost <= 3 and party.members.filter(func(m): return m != sneak).map(func(m): return m.hp) == others
+			and dungeon.item_at(at) != null and dungeon.item_at(at).def.resource_path.ends_with("/bear_trap.tres") and dungeon.traps.armed_at(at) == null)
+
+	# It sits up.
+	at = Vector2i(25, 16)
+	player.restore(at + Vector2i(0, -1), 2)
+	player._interact()
+	var risen = DungeonMap.occupied.get(at)
+	check("remains: one gets up where it sat, slow to strike", risen != null and risen.def.resource_path.ends_with("/skeleton.tres") and risen.attack_cooldown > 1.0)
+	await process_frame
+	await process_frame
+	check("remains: ...and there is no body there any more", not bodies[at].sprite.visible and dungeon.remains.body_at(at).is_empty())
+	dungeon.clear_monsters()
+	party.fight.in_fight = false
+
+	# Saving.
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(dungeon.save_state()))
+	check("remains: five are in the save, a damaged list is refused", saved.remains.size() == 5 and dungeon.validate_state(saved) == "" and dungeon.validate_state(saved.merged({"remains": [{"cell": [1, 1], "kind": "gold"}]}, true)) != "")
+	var before: Dictionary = DungeonMap.remains_searched.duplicate()
+	dungeon.remains.load_state([])
+	check("remains: an older save has every body whole", DungeonMap.remains_searched.is_empty() and bodies[Vector2i(13, 16)].sprite.texture == whole)
+	dungeon.remains.load_state(saved.remains)
+	check("remains: loading puts them back, with no news", DungeonMap.remains_searched == before and bodies[Vector2i(13, 16)].sprite.texture != whole and heard.size() == 5)
+
+	# Chance.
+	load("res://scripts/combat_rules.gd").seed_rng(7)
+	var counts := {}
+	for i in 1000:
+		var kind: String = Field.roll_kind(Vector2i(18, 16))
+		counts[kind] = counts.get(kind, 0) + 1
+	check("remains: chance finds something about half the time, and never a note (%s)" % counts, counts.items > 480 and counts.items < 620 and counts.nothing > 190 and counts.bite > 70 and counts.sits_up > 40 and not counts.has("note"))
+	var near: Dictionary = DungeonMap.AMBUSHES.filter(func(a): return DungeonMap.ambush_state(a) == "armed")[0]
+	check("remains: nothing gets up beside an ambush", range(300).all(func(_i): return Field.roll_kind(near.triggers[0]) != "sits_up"))
+	press.call(KEY_F7)
+	check("remains: F7 makes every body whole again", DungeonMap.remains_searched.is_empty())
+	player.restore(Vector2i(18, 15), 2)
+	player._interact()
+	check("remains: one left to chance gives something (%s)" % heard.back()[0], heard.size() == 6 and heard.back()[0] in Field.KINDS and heard.back()[0] != "note")
+	root.get_node("GameEvents").remains_searched.disconnect(hear)
+	dungeon.clear_monsters()
+	party.fight.in_fight = false
+	sneak.hp = party.stats(sneak).max_hp
+	for c in bodies:
+		dungeon.set_pile(c, [])
+	DungeonMap.remains_searched.clear()
+	dungeon.remains.sync()
+
+
 func _check_skull_arch(player: Node) -> void:
 	var dungeon: Node = get_first_node_in_group("dungeon")
 	var party: Node = get_first_node_in_group("party")
@@ -1862,6 +1994,7 @@ func _check_game() -> void:
 	await _check_runes(tools, player)
 	await _check_skull_arch(player)
 	await _check_gambling_skulls(player)
+	await _check_remains(tools, player, press)
 	await _check_altars(tools, player)
 	await _check_plate(player)
 	await _check_polymorph(player)

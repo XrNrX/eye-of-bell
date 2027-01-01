@@ -85,6 +85,14 @@ static func draw_camp_spot(canvas: CanvasItem, at: Vector2, cell: int) -> void:
 				canvas.draw_rect(Rect2(corner + Vector2(x, y), Vector2.ONE), {"R": BLOOD_500, "T": TORCH_300, "K": INK}[ch])
 
 
+# A body the party has been through (remains_field.gd): a small cross. One not searched yet is not on the map.
+static func draw_searched(canvas: CanvasItem, at: Vector2, cell: int) -> void:
+	var corner := (at + Vector2(cell - 5, cell - 5) / 2.0).floor()
+	for i in 5:
+		canvas.draw_rect(Rect2(corner + Vector2(i, i), Vector2.ONE), BLOOD_500)
+		canvas.draw_rect(Rect2(corner + Vector2(4 - i, i), Vector2.ONE), BLOOD_500)
+
+
 ## The camp spots of this level the party has seen.
 static func seen_camp_spots() -> Array:
 	return DungeonMap.STRUCTURES.filter(func(s): return s.get("kind", "") == "camp_spot" and DungeonMap.explored.has(s.cell)).map(func(s): return s.cell)

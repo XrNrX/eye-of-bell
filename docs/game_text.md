@@ -574,6 +574,45 @@ Kept in `data/banter.json`.
 | role:front | Weapons out. Then we look. |  |
 | role:sneak | Somebody didn't want that found. |  |
 
+### remains_searched
+
+| Who | Line | When |
+|---|---|---|
+| thief | He wasn't using it. | kind: items |
+| fighter | Good boots. Mine. | kind: items |
+| cleric | The Light thanks you for your donation. | kind: items |
+| mage | We're robbing the dead. Noted. | kind: items |
+| barbarian | He does not say no. | kind: items |
+| monk | He has let go of everything. Nearly. | kind: items |
+| druid | He'll make good moss. | kind: items |
+| paladin | Sorry. Thank you. Sorry. | kind: items |
+| ranger | Months old. Nothing left to eat. | kind: items |
+| bard | Revised: he bequeathed it to us. | kind: items |
+| necromancer | Do forgive us, dear. Lovely posture. | kind: items |
+| spellsword | The guard calls this evidence. | kind: items |
+| cleric | Nothing. How selfish. | kind: nothing |
+| → fighter | He's dead. |  |
+| thief | Who robs a dead man before I do? | kind: nothing |
+| mage | Technically, we could tidy him up. | kind: nothing |
+| bard | I'll say there was a crown. | kind: nothing |
+| role:front | Nothing. Sorry to have bothered you. | kind: nothing |
+| role:healer | Nothing. Sorry to have bothered you. | kind: nothing |
+| role:sneak | Nothing. Sorry to have bothered you. | kind: nothing |
+| role:caster | Nothing. Sorry to have bothered you. | kind: nothing |
+| thief | I knew that. I was checking. | about: self, kind: bite |
+| cleric | Greed bites, {target}. I did say. | about: other, kind: bite |
+| fighter | Still got all your fingers, {target}? | about: other, kind: bite |
+| barbarian | Dead, and still fighting. Good. | about: other, kind: bite |
+| paladin | Are you hurt? My fault. Sorry. | about: other, kind: bite |
+| thief | Words. Can't sell words. | kind: note |
+| cleric | Famous last words. Not very famous. | kind: note |
+| bard | A fellow writer. Poor fellow. | kind: note |
+| mage | He's getting UP! | kind: sits_up |
+| → fighter | Then put him down. |  |
+| cleric | I did say leave him! | kind: sits_up |
+| → thief | You held the bag! |  |
+| necromancer | Oh. Good morning, dear. | kind: sits_up |
+
 ### skull_answered
 
 | Who | Line | When |
@@ -1226,20 +1265,21 @@ Found by a search, so a stray label may be missing or extra. `%s` and `%d` are f
 
 | Line | Text |
 |---|---|
-| 139 | LEGEND |
-| 144 | YOU |
-| 144 | DOOR |
-| 144 | OPEN DOOR |
-| 144 | LOCKED |
-| 145 | GATE |
-| 145 | STAIRS |
-| 145 | LEVER |
-| 145 | SECRET FOUND |
-| 145 | CAMP SPOT |
-| 163 | WALL |
-| 166 | EXPLORED |
-| 168 | M OR ESC |
-| 169 | CLOSES |
+| 141 | LEGEND |
+| 146 | YOU |
+| 146 | DOOR |
+| 146 | OPEN DOOR |
+| 146 | LOCKED |
+| 147 | GATE |
+| 147 | STAIRS |
+| 147 | LEVER |
+| 147 | SECRET FOUND |
+| 147 | CAMP SPOT |
+| 147 | SEARCHED |
+| 167 | WALL |
+| 170 | EXPLORED |
+| 172 | M OR ESC |
+| 173 | CLOSES |
 
 ### banter.gd
 
@@ -1378,42 +1418,43 @@ Found by a search, so a stray label may be missing or extra. `%s` and `%d` are f
 
 | Line | Text |
 |---|---|
-| 809 | The save has no dungeon. |
-| 822 | The saved doors or walls are damaged. |
-| 827 | The saved levers are damaged. |
-| 829 | The saved floor items are damaged. |
-| 831 | The saved corruption is damaged. |
-| 833 | The saved sconces are damaged. |
-| 835 | The saved traps are damaged. |
-| 837 | The saved seals are damaged. |
-| 839 | The saved runes are damaged. |
-| 841 | The saved reliquaries are damaged. |
-| 843 | The saved braziers are damaged. |
-| 847 | The saved monsters are damaged. |
+| 815 | The save has no dungeon. |
+| 828 | The saved doors or walls are damaged. |
+| 833 | The saved levers are damaged. |
+| 835 | The saved floor items are damaged. |
+| 837 | The saved corruption is damaged. |
+| 839 | The saved sconces are damaged. |
+| 841 | The saved traps are damaged. |
+| 843 | The saved seals are damaged. |
+| 845 | The saved runes are damaged. |
+| 849 | The saved reliquaries are damaged. |
+| 851 | The saved braziers are damaged. |
+| 855 | The saved monsters are damaged. |
 
 ### dungeon_map.gd
 
 | Line | Text |
 |---|---|
-| 81 | MAP |
-| 81 | TORCHES |
-| 81 | CORRUPTION |
-| 81 | PUZZLES |
-| 81 | PLATES |
-| 82 | STRUCTURES |
-| 82 | LEVERS |
-| 82 | ITEMS |
-| 82 | MONSTERS |
-| 82 | SIGNS |
-| 82 | AMBUSHES |
-| 82 | STATIONS |
-| 82 | AREAS |
-| 82 | BRAZIERS |
-| 82 | RUNES |
-| 82 | ALTARS |
-| 82 | SECRETS |
-| 123 | THEME |
-| 125 | TUNING |
+| 82 | MAP |
+| 82 | TORCHES |
+| 82 | CORRUPTION |
+| 82 | PUZZLES |
+| 82 | PLATES |
+| 83 | STRUCTURES |
+| 83 | LEVERS |
+| 83 | ITEMS |
+| 83 | MONSTERS |
+| 83 | SIGNS |
+| 83 | AMBUSHES |
+| 83 | STATIONS |
+| 83 | AREAS |
+| 83 | BRAZIERS |
+| 83 | RUNES |
+| 83 | ALTARS |
+| 83 | SECRETS |
+| 83 | REMAINS |
+| 124 | THEME |
+| 126 | TUNING |
 
 ### fake_outs.gd
 
@@ -1647,10 +1688,10 @@ Found by a search, so a stray label may be missing or extra. `%s` and `%d` are f
 | Line | Text |
 |---|---|
 | 73 | K.RR.K |
-| 246 | KRRRRK |
-| 247 | KRKKRK |
-| 255 | KRRRRRK |
-| 256 | KRKKKRK |
+| 254 | KRRRRK |
+| 255 | KRKKRK |
+| 263 | KRRRRRK |
+| 264 | KRKKKRK |
 
 ### monster.gd
 
@@ -1770,171 +1811,171 @@ Found by a search, so a stray label may be missing or extra. `%s` and `%d` are f
 | 1679 | The save has a class this game doesn't. |
 | 1704 | The saved formation is invalid. |
 | 1819 | The rules for ability points have changed. Spend them again at a camp. |
-| 1888 | +%d XP. |
-| 1890 | A level waits for the camp fire. |
-| 1918 | %s reaches level %d. |
-| 2013 | %s cleaves into the %s for %d. |
-| 2039 | That is not a score. |
-| 2042 | %s can go no higher than %d. |
-| 2045 | Not enough points. |
-| 2356 | The %s needs both hands. |
-| 2448 | %s can't reach. |
-| 2471 | There is nothing to target. |
-| 2484 | %s %s: it hits the %s for %d.%s |
-| 2484 | It dies! |
-| 2511 | Your hand is full. |
-| 2525 | %s's quiver is empty. |
-| 2526 | %s's quiver holds %d %s%s. |
-| 2562 | %s has no %s for the %s. |
-| 2566 | There's no room to shoot. |
-| 2636 | %d left |
-| 2638 | %s shoots a %s (%s). |
-| 2668 | %s's %s misses the %s (%s). |
-| 2671 | %s kills the %s with the %s! (%s) |
-| 2673 | %s hits the %s with the %s for %d. (%s) |
-| 2676 | The %s is slowed. |
-| 2736 | %s smells something %s. |
-| 2784 | Nobody is left to set it. |
-| 2809 | %s kneels to set the %s. |
-| 2828 | The air here hates fire. The flask stays corked. |
-| 2833 | There's no room to throw. |
-| 2862 | %s throws the flask at the floor. Oil spreads across the stones. |
-| 2866 | %s throws the oil at the %s. It is soaked. |
-| 2868 | The oil runs off the %s. |
-| 2890 | The gas burns your lungs. |
-| 2898 | %s has no weapon to oil. |
-| 2901 | The %s is already oiled. |
-| 2903 | %s oils the %s. The next %d hits will burn. |
-| 2909 | %s holds nothing to set it in. |
-| 2915 | The %s won't take a stone. |
-| 2920 | %s sets the stone in the %s. |
-| 2981 | %s throws the %s. |
-| 3014 | The %s recoils from the flame. |
-| 3020 | %s's %s misses the %s. |
-| 3022 | %s kills the %s with the %s! |
-| 3024 | %s hits the %s with the %s for %d. |
-| 3043 | %s is too shaken to pray. |
-| 3049 | You need your holy symbol. |
-| 3050 | Nothing to cast from. |
-| 3052 | %s can't make sense of the %s. |
-| 3128 | The %s takes no mana for it. |
-| 3147 | %d undead %s back. |
-| 3191 | %s is not ready yet. |
-| 3194 | %s must wait for a rest. |
-| 3201 | %s is past helping. |
-| 3204 | The Light turns away from %s. |
-| 3249 | %s casts %s: the corruption swallows the blast. |
-| 3253 | %s casts %s: the brazier catches. |
-| 3257 | %s casts %s: the sconce catches. |
-| 3263 | %s casts %s: the cracked wall explodes! |
-| 3301 | %s casts %s: it hits the %s for %d! |
-| 3305 | It takes from another too. |
-| 3310 | %d more %s caught in the blast. |
-| 3312 | The blast breaks open the wall! |
-| 3314 | It leaps to %d more. |
-| 3329 | %s casts %s on %s (+%d HP). |
-| 3331 | %s lays hands on %s (+%d HP). |
-| 3341 | The smoke finds %s (+%d). |
-| 3349 | The others feel it too. |
-| 3357 | %s casts %s on %s. |
-| 3361 | %s casts %s. The dark draws back. |
-| 3366 | %s casts %s. |
-| 3376 | The next spell comes free. |
-| 3419 | %s casts %s. |
-| 3424 | The %s is %s. |
-| 3456 | Nothing changes. |
-| 3459 | The %s turns into a chicken. |
-| 3461 | %d monsters turn into chickens. |
-| 3463 | %d resist. |
-| 3559 | %d FREE |
-| 3561 | STACKS |
-| 3562 | FULL |
-| 3617 | %s takes %s. |
-| 3620 | %s%s won't fit. |
-| 3621 | Nothing fits. |
-| 3706 | The quiver is full. |
-| 3719 | The %s can't go in a quick slot. |
-| 3737 | The %s doesn't go there. |
-| 3739 | Only one at a time goes there. |
-| 3764 | %s won't %s the %s. |
-| 3774 | %s can't make use of the %s. |
-| 3775 | %s can't %s that. |
-| 3913 | %s stows the %s. |
-| 3915 | %s's backpack is full. |
-| 3954 | %s takes up the %s. |
-| 3956 | %s %s the %s. |
-| 3959 | The %s goes onto the cursor. |
-| 3994 | %s straps on the %s. |
-| 4069 | %s takes back the %s. |
-| 4097 | %s readies the %s. |
-| 4181 | The scroll needs the fallen. |
-| 4219 | %s puts out the %s and takes up the %s. |
-| 4221 | %s lights the %s. |
-| 4288 | The holy light fades. |
-| 4437 | The campfire renews your lights. |
-| 4462 | %s's %s gutters out. |
-| 4484 | Click a fallen hero's portrait with it. |
-| 4511 | %s reads the %s. The dark draws back. |
-| 4512 | Nothing happens. |
-| 4615 | The party is already resting. |
-| 4617 | Not in the middle of a fight. |
-| 4622 | Not with that grip on the party. |
-| 4624 | The doors are sealed. |
-| 4630 | Something is too close to rest. |
-| 4632 | Something is watching. |
-| 4634 | Something waits close by. |
-| 4645 | The party finds a safe fire. |
-| 4676 | You carry no Hearth Coal. |
-| 4695 | There is nowhere to rest. |
-| 4697 | The party makes camp. |
-| 4699 | Nobody is left to rest. |
-| 4738 | %s returns, whole in body but too shaken to pray. |
-| 4739 | %s returns from the dead. |
-| 4770 | %s drinks the %s (+%d HP). |
-| 4777 | %s has no use for it. |
-| 4780 | %s's mana is full. |
-| 4785 | %s drinks the %s (+%d mana). |
-| 4798 | %s reads the scroll: it hits the %s for %d! |
-| 4932 | Roots take the corrupted wall: the veins wither, the stone blackens and crumbles to ash! |
-| 4933 | Roots work into the corrupted wall: the veins shrink back, but it holds. It needs reclaiming again. |
-| 4935 | The gold light pours into the corrupted wall: the veins burn away, the stone blackens and crumbles to ash! |
-| 4936 | The gold light sinks into the corrupted wall: the veins burn back, but it holds. It needs another blessing. |
-| 4986 | The corruption swallows the blow. |
-| 4996 | %s smashes the cracked wall with the %s: it crumbles! |
-| 4999 | %s strikes the cracked wall. It shudders but holds: it needs something heavier. |
-| 5076 | The oil on the %s burns. |
-| 5076 | The last of the oil on the %s burns. |
-| 5078 | %s follows through. |
-| 5107 | %s strikes %s and misses. |
-| 5112 | %s strikes %s and kills the %s! |
-| 5114 | %s strikes %s for %d. |
-| 5116 | The %s flinches. |
-| 5124 | The %s cannot move. |
-| 5171 | %s stumbles. |
-| 5182 | The %s slips from %s's hand! |
-| 5184 | It rolls away, still burning. |
-| 5188 | %s stumbles. The %s refuses to let go. |
-| 5190 | CRITICAL FAIL! |
-| 5278 | CRITICAL! The %s hits %s for %d. |
-| 5281 | The %s hits %s for %d. |
-| 5283 | The bite festers: %s feels sick. |
-| 5285 | %s's mana takes %d of it. |
-| 5287 | %s steps between and takes %d of it. |
-| 5292 | %s sways aside. |
-| 5292 | %s slips the %s's blow. |
-| 5296 | %s's shield stops the %s cold. |
-| 5299 | The %s misses %s. |
-| 5306 | Something's behind you! |
-| 5401 | Webbing pins the party in place. |
-| 5430 | Tentacles seize the party. %s stands fast. |
-| 5430 | Tentacles seize the party and drag it in. |
-| 5450 | The hand closes on %s. |
-| 5474 | %s can't move in that grip. |
-| 5488 | The hand squeezes %s for %d. |
-| 5501 | %s tears free of the hand. |
-| 5501 | The hand lets go of %s. |
-| 5529 | The tentacles recoil and let go. |
-| 5529 | The tentacles let go. |
+| 1895 | +%d XP. |
+| 1897 | A level waits for the camp fire. |
+| 1925 | %s reaches level %d. |
+| 2020 | %s cleaves into the %s for %d. |
+| 2046 | That is not a score. |
+| 2049 | %s can go no higher than %d. |
+| 2052 | Not enough points. |
+| 2363 | The %s needs both hands. |
+| 2455 | %s can't reach. |
+| 2478 | There is nothing to target. |
+| 2491 | %s %s: it hits the %s for %d.%s |
+| 2491 | It dies! |
+| 2518 | Your hand is full. |
+| 2532 | %s's quiver is empty. |
+| 2533 | %s's quiver holds %d %s%s. |
+| 2569 | %s has no %s for the %s. |
+| 2573 | There's no room to shoot. |
+| 2643 | %d left |
+| 2645 | %s shoots a %s (%s). |
+| 2675 | %s's %s misses the %s (%s). |
+| 2678 | %s kills the %s with the %s! (%s) |
+| 2680 | %s hits the %s with the %s for %d. (%s) |
+| 2683 | The %s is slowed. |
+| 2743 | %s smells something %s. |
+| 2791 | Nobody is left to set it. |
+| 2816 | %s kneels to set the %s. |
+| 2835 | The air here hates fire. The flask stays corked. |
+| 2840 | There's no room to throw. |
+| 2869 | %s throws the flask at the floor. Oil spreads across the stones. |
+| 2873 | %s throws the oil at the %s. It is soaked. |
+| 2875 | The oil runs off the %s. |
+| 2897 | The gas burns your lungs. |
+| 2905 | %s has no weapon to oil. |
+| 2908 | The %s is already oiled. |
+| 2910 | %s oils the %s. The next %d hits will burn. |
+| 2916 | %s holds nothing to set it in. |
+| 2922 | The %s won't take a stone. |
+| 2927 | %s sets the stone in the %s. |
+| 2988 | %s throws the %s. |
+| 3021 | The %s recoils from the flame. |
+| 3027 | %s's %s misses the %s. |
+| 3029 | %s kills the %s with the %s! |
+| 3031 | %s hits the %s with the %s for %d. |
+| 3050 | %s is too shaken to pray. |
+| 3056 | You need your holy symbol. |
+| 3057 | Nothing to cast from. |
+| 3059 | %s can't make sense of the %s. |
+| 3135 | The %s takes no mana for it. |
+| 3154 | %d undead %s back. |
+| 3198 | %s is not ready yet. |
+| 3201 | %s must wait for a rest. |
+| 3208 | %s is past helping. |
+| 3211 | The Light turns away from %s. |
+| 3256 | %s casts %s: the corruption swallows the blast. |
+| 3260 | %s casts %s: the brazier catches. |
+| 3264 | %s casts %s: the sconce catches. |
+| 3270 | %s casts %s: the cracked wall explodes! |
+| 3308 | %s casts %s: it hits the %s for %d! |
+| 3312 | It takes from another too. |
+| 3317 | %d more %s caught in the blast. |
+| 3319 | The blast breaks open the wall! |
+| 3321 | It leaps to %d more. |
+| 3336 | %s casts %s on %s (+%d HP). |
+| 3338 | %s lays hands on %s (+%d HP). |
+| 3348 | The smoke finds %s (+%d). |
+| 3356 | The others feel it too. |
+| 3364 | %s casts %s on %s. |
+| 3368 | %s casts %s. The dark draws back. |
+| 3373 | %s casts %s. |
+| 3383 | The next spell comes free. |
+| 3426 | %s casts %s. |
+| 3431 | The %s is %s. |
+| 3463 | Nothing changes. |
+| 3466 | The %s turns into a chicken. |
+| 3468 | %d monsters turn into chickens. |
+| 3470 | %d resist. |
+| 3566 | %d FREE |
+| 3568 | STACKS |
+| 3569 | FULL |
+| 3624 | %s takes %s. |
+| 3627 | %s%s won't fit. |
+| 3628 | Nothing fits. |
+| 3713 | The quiver is full. |
+| 3726 | The %s can't go in a quick slot. |
+| 3744 | The %s doesn't go there. |
+| 3746 | Only one at a time goes there. |
+| 3771 | %s won't %s the %s. |
+| 3781 | %s can't make use of the %s. |
+| 3782 | %s can't %s that. |
+| 3920 | %s stows the %s. |
+| 3922 | %s's backpack is full. |
+| 3961 | %s takes up the %s. |
+| 3963 | %s %s the %s. |
+| 3966 | The %s goes onto the cursor. |
+| 4001 | %s straps on the %s. |
+| 4076 | %s takes back the %s. |
+| 4104 | %s readies the %s. |
+| 4188 | The scroll needs the fallen. |
+| 4226 | %s puts out the %s and takes up the %s. |
+| 4228 | %s lights the %s. |
+| 4295 | The holy light fades. |
+| 4444 | The campfire renews your lights. |
+| 4469 | %s's %s gutters out. |
+| 4491 | Click a fallen hero's portrait with it. |
+| 4518 | %s reads the %s. The dark draws back. |
+| 4519 | Nothing happens. |
+| 4622 | The party is already resting. |
+| 4624 | Not in the middle of a fight. |
+| 4629 | Not with that grip on the party. |
+| 4631 | The doors are sealed. |
+| 4637 | Something is too close to rest. |
+| 4639 | Something is watching. |
+| 4641 | Something waits close by. |
+| 4652 | The party finds a safe fire. |
+| 4683 | You carry no Hearth Coal. |
+| 4702 | There is nowhere to rest. |
+| 4704 | The party makes camp. |
+| 4706 | Nobody is left to rest. |
+| 4745 | %s returns, whole in body but too shaken to pray. |
+| 4746 | %s returns from the dead. |
+| 4777 | %s drinks the %s (+%d HP). |
+| 4784 | %s has no use for it. |
+| 4787 | %s's mana is full. |
+| 4792 | %s drinks the %s (+%d mana). |
+| 4805 | %s reads the scroll: it hits the %s for %d! |
+| 4939 | Roots take the corrupted wall: the veins wither, the stone blackens and crumbles to ash! |
+| 4940 | Roots work into the corrupted wall: the veins shrink back, but it holds. It needs reclaiming again. |
+| 4942 | The gold light pours into the corrupted wall: the veins burn away, the stone blackens and crumbles to ash! |
+| 4943 | The gold light sinks into the corrupted wall: the veins burn back, but it holds. It needs another blessing. |
+| 4993 | The corruption swallows the blow. |
+| 5003 | %s smashes the cracked wall with the %s: it crumbles! |
+| 5006 | %s strikes the cracked wall. It shudders but holds: it needs something heavier. |
+| 5083 | The oil on the %s burns. |
+| 5083 | The last of the oil on the %s burns. |
+| 5085 | %s follows through. |
+| 5114 | %s strikes %s and misses. |
+| 5119 | %s strikes %s and kills the %s! |
+| 5121 | %s strikes %s for %d. |
+| 5123 | The %s flinches. |
+| 5131 | The %s cannot move. |
+| 5178 | %s stumbles. |
+| 5189 | The %s slips from %s's hand! |
+| 5191 | It rolls away, still burning. |
+| 5195 | %s stumbles. The %s refuses to let go. |
+| 5197 | CRITICAL FAIL! |
+| 5285 | CRITICAL! The %s hits %s for %d. |
+| 5288 | The %s hits %s for %d. |
+| 5290 | The bite festers: %s feels sick. |
+| 5292 | %s's mana takes %d of it. |
+| 5294 | %s steps between and takes %d of it. |
+| 5299 | %s sways aside. |
+| 5299 | %s slips the %s's blow. |
+| 5303 | %s's shield stops the %s cold. |
+| 5306 | The %s misses %s. |
+| 5313 | Something's behind you! |
+| 5408 | Webbing pins the party in place. |
+| 5437 | Tentacles seize the party. %s stands fast. |
+| 5437 | Tentacles seize the party and drag it in. |
+| 5457 | The hand closes on %s. |
+| 5481 | %s can't move in that grip. |
+| 5495 | The hand squeezes %s for %d. |
+| 5508 | %s tears free of the hand. |
+| 5508 | The hand lets go of %s. |
+| 5536 | The tentacles recoil and let go. |
+| 5536 | The tentacles let go. |
 
 ### party_hud.gd
 
@@ -1991,52 +2032,54 @@ Found by a search, so a stray label may be missing or extra. `%s` and `%d` are f
 
 | Line | Text |
 |---|---|
-| 89 | The seal holds the door. |
-| 92 | The portcullis won't budge. |
-| 95 | The wall is cracked. |
-| 98 | The stone is alive with pulsing green veins. |
-| 166 | The bracket is taken. |
-| 168 | That won't hang there. |
-| 175 | You hang the torch in the bracket. |
-| 175 | You hang the torch. It will not catch here. |
-| 178 | The bracket is empty. |
-| 182 | You lift the torch from its bracket. |
-| 196 | It is already burning. |
-| 206 | You have nothing lit to light it with. |
-| 208 | The air here hates fire. |
-| 210 | %s lights the sconce. |
-| 218 | The stone gives way. |
-| 228 | The skull turns. The wall sinks. |
-| 230 | An old skull. It does not move. |
-| 232 | The niche is empty. |
-| 234 | The skull rattles. Something hisses. |
-| 236 | A stone comes loose from its eye. |
-| 238 | The skull comes away, still alight. |
-| 267 | You snuff the brazier. |
-| 276 | It needs a torch from the wall. |
-| 278 | %s lights the brazier. |
-| 289 | The altar keeps what it was given. |
-| 289 | A bare stone altar. It waits. |
-| 291 | The altar will take no more. |
-| 294 | The altar ignores your offering. |
-| 302 | The altar takes the offering. |
-| 315 | You disarm the %s and pick it up. |
-| 334 | You put down the %s. |
-| 355 | Key picked up! |
-| 358 | Key picked up! %s |
-| 361 | You pick up the %s. |
-| 411 | There's no room for the %s. |
-| 500 | You are stuck fast in the web. |
-| 506 | The tentacles hold you fast. |
-| 522 | The brazier is in the way. |
-| 528 | The altar is in the way. |
-| 534 | The fire is in the way. |
-| 576 | The save has no player. |
-| 581 | The saved player faces nowhere. |
-| 622 | You pull the lever. |
-| 643 | It won't budge. |
-| 648 | The door is locked. |
-| 653 | You unlock the door. |
+| 90 | The seal holds the door. |
+| 93 | The portcullis won't budge. |
+| 96 | The wall is cracked. |
+| 99 | The stone is alive with pulsing green veins. |
+| 167 | The bracket is taken. |
+| 169 | That won't hang there. |
+| 176 | You hang the torch in the bracket. |
+| 176 | You hang the torch. It will not catch here. |
+| 179 | The bracket is empty. |
+| 183 | You lift the torch from its bracket. |
+| 197 | It is already burning. |
+| 207 | You have nothing lit to light it with. |
+| 209 | The air here hates fire. |
+| 211 | %s lights the sconce. |
+| 219 | The stone gives way. |
+| 229 | The skull turns. The wall sinks. |
+| 231 | An old skull. It does not move. |
+| 233 | The niche is empty. |
+| 235 | The skull rattles. Something hisses. |
+| 237 | A stone comes loose from its eye. |
+| 239 | The skull comes away, still alight. |
+| 260 | There is nothing left here. |
+| 263 | Not in the middle of a fight. |
+| 310 | You snuff the brazier. |
+| 319 | It needs a torch from the wall. |
+| 321 | %s lights the brazier. |
+| 332 | The altar keeps what it was given. |
+| 332 | A bare stone altar. It waits. |
+| 334 | The altar will take no more. |
+| 337 | The altar ignores your offering. |
+| 345 | The altar takes the offering. |
+| 358 | You disarm the %s and pick it up. |
+| 377 | You put down the %s. |
+| 398 | Key picked up! |
+| 401 | Key picked up! %s |
+| 404 | You pick up the %s. |
+| 454 | There's no room for the %s. |
+| 543 | You are stuck fast in the web. |
+| 549 | The tentacles hold you fast. |
+| 565 | The brazier is in the way. |
+| 571 | The altar is in the way. |
+| 577 | The fire is in the way. |
+| 619 | The save has no player. |
+| 624 | The saved player faces nowhere. |
+| 665 | You pull the lever. |
+| 686 | It won't budge. |
+| 691 | The door is locked. |
+| 696 | You unlock the door. |
 
 ### points_panel.gd
 
@@ -2095,6 +2138,17 @@ Found by a search, so a stray label may be missing or extra. `%s` and `%d` are f
 |---|---|
 | 116 | Quick slot (key %d) |
 | 193 | Your hand is full. |
+
+### remains_field.gd
+
+| Line | Text |
+|---|---|
+| 101 | %s goes through the satchel. |
+| 103 | The pockets are empty. Somebody was here first. |
+| 108 | Inside: %s. |
+| 112 | Iron jaws close on %s's hand. |
+| 118 | The dead one sits up. |
+| 160 | The saved remains are damaged. |
 
 ### run_state.gd
 
@@ -2221,11 +2275,13 @@ Found by a search, so a stray label may be missing or extra. `%s` and `%d` are f
 | 49 | A Scroll of Resurrection brings them back. Pick one up and click their portrait with it. |
 | 50 | A CAMPFIRE |
 | 50 | Left-click the fire to rest, cook and level up. |
-| 51 | A LEVEL IS WAITING |
-| 51 | The gold mark on a portrait means that hero can level up. / Click a campfire and choose LEVEL UP, or use a bedroll and then click their bed. |
-| 52 | THE MAP |
-| 52 | Press M to see the whole map. Tab hides the small one. |
-| 53 | SAVING |
-| 53 | Press F5 to save and L to load. / Esc opens the menu. |
-| 119 | CLICK OR SPACE |
-| 125 | SKIP ALL TIPS |
+| 51 | A BODY |
+| 51 | Left-click the body, or press F, to search it. Some have something useful. Some have something worse. |
+| 52 | A LEVEL IS WAITING |
+| 52 | The gold mark on a portrait means that hero can level up. / Click a campfire and choose LEVEL UP, or use a bedroll and then click their bed. |
+| 53 | THE MAP |
+| 53 | Press M to see the whole map. Tab hides the small one. |
+| 54 | SAVING |
+| 54 | Press F5 to save and L to load. / Esc opens the menu. |
+| 120 | CLICK OR SPACE |
+| 126 | SKIP ALL TIPS |

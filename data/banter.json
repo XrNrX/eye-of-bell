@@ -252,6 +252,43 @@
 			{"speaker": "role:sneak", "text": "Somebody didn't want that found."}
 		]
 	},
+	"remains_searched": {
+		"chance": 1.0,
+		"cooldown": 0,
+		"lines": [
+			{"speaker": "thief", "if": {"kind": "items"}, "text": "He wasn't using it."},
+			{"speaker": "fighter", "if": {"kind": "items"}, "text": "Good boots. Mine."},
+			{"speaker": "cleric", "if": {"kind": "items"}, "text": "The Light thanks you for your donation."},
+			{"speaker": "mage", "if": {"kind": "items"}, "text": "We're robbing the dead. Noted."},
+			{"speaker": "barbarian", "if": {"kind": "items"}, "text": "He does not say no."},
+			{"speaker": "monk", "if": {"kind": "items"}, "text": "He has let go of everything. Nearly."},
+			{"speaker": "druid", "if": {"kind": "items"}, "text": "He'll make good moss."},
+			{"speaker": "paladin", "if": {"kind": "items"}, "text": "Sorry. Thank you. Sorry."},
+			{"speaker": "ranger", "if": {"kind": "items"}, "text": "Months old. Nothing left to eat."},
+			{"speaker": "bard", "if": {"kind": "items"}, "text": "Revised: he bequeathed it to us."},
+			{"speaker": "necromancer", "if": {"kind": "items"}, "text": "Do forgive us, dear. Lovely posture."},
+			{"speaker": "spellsword", "if": {"kind": "items"}, "text": "The guard calls this evidence."},
+			{"speaker": "cleric", "if": {"kind": "nothing"}, "text": "Nothing. How selfish.", "reply": [{"speaker": "fighter", "text": "He's dead."}]},
+			{"speaker": "thief", "if": {"kind": "nothing"}, "text": "Who robs a dead man before I do?"},
+			{"speaker": "mage", "if": {"kind": "nothing"}, "text": "Technically, we could tidy him up."},
+			{"speaker": "bard", "if": {"kind": "nothing"}, "text": "I'll say there was a crown."},
+			{"speaker": "role:front", "if": {"kind": "nothing"}, "text": "Nothing. Sorry to have bothered you."},
+			{"speaker": "role:healer", "if": {"kind": "nothing"}, "text": "Nothing. Sorry to have bothered you."},
+			{"speaker": "role:sneak", "if": {"kind": "nothing"}, "text": "Nothing. Sorry to have bothered you."},
+			{"speaker": "role:caster", "if": {"kind": "nothing"}, "text": "Nothing. Sorry to have bothered you."},
+			{"speaker": "thief", "about": "self", "if": {"kind": "bite"}, "text": "I knew that. I was checking.", "urgent": true},
+			{"speaker": "cleric", "about": "other", "if": {"kind": "bite"}, "text": "Greed bites, {target}. I did say.", "urgent": true},
+			{"speaker": "fighter", "about": "other", "if": {"kind": "bite"}, "text": "Still got all your fingers, {target}?", "urgent": true},
+			{"speaker": "barbarian", "about": "other", "if": {"kind": "bite"}, "text": "Dead, and still fighting. Good.", "urgent": true},
+			{"speaker": "paladin", "about": "other", "if": {"kind": "bite"}, "text": "Are you hurt? My fault. Sorry.", "urgent": true},
+			{"speaker": "thief", "if": {"kind": "note"}, "text": "Words. Can't sell words."},
+			{"speaker": "cleric", "if": {"kind": "note"}, "text": "Famous last words. Not very famous."},
+			{"speaker": "bard", "if": {"kind": "note"}, "text": "A fellow writer. Poor fellow."},
+			{"speaker": "mage", "if": {"kind": "sits_up"}, "text": "He's getting UP!", "urgent": true, "reply": [{"speaker": "fighter", "urgent": true, "delay": 0.8, "text": "Then put him down."}]},
+			{"speaker": "cleric", "if": {"kind": "sits_up"}, "text": "I did say leave him!", "urgent": true, "reply": [{"speaker": "thief", "urgent": true, "delay": 0.8, "text": "You held the bag!"}]},
+			{"speaker": "necromancer", "if": {"kind": "sits_up"}, "text": "Oh. Good morning, dear.", "urgent": true}
+		]
+	},
 	"skull_answered": {
 		"chance": 1.0,
 		"cooldown": 10,

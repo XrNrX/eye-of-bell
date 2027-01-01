@@ -193,6 +193,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_raise_minion()
 		KEY_F3:
 			_open_class_list()
+		KEY_F7:
+			DungeonMap.remains_searched.clear()
+			get_tree().get_first_node_in_group("dungeon").remains.sync()
+			_say("Every body is whole again.")
 		KEY_F4:
 			_fill_rage()
 		KEY_INSERT:
@@ -915,6 +919,7 @@ func _refresh_help() -> void:
 		"Z   KILL ALL MONSTERS",
 		"F2  RAISE A MINION",
 		"F3  CHANGE A HERO'S CLASS",
+		"F7  EVERY BODY UNSEARCHED AGAIN",
 		"F4  FILL THE RAGE BAR (A BARBARIAN'S)",
 		"INS QUIVER FULL, SKELETON 2 AHEAD",
 		"PGUP CORPSE IN FRONT, FULL MANA",

@@ -45,6 +45,7 @@ static var PUZZLES: Array = Floor1.PUZZLES.duplicate(true)
 static var AREAS: Array = Floor1.AREAS.duplicate(true)       # Named parts of the level (puzzles and seals use them).
 static var BRAZIERS: Array = Floor1.BRAZIERS.duplicate(true)
 static var RUNES: Array = Floor1.RUNES.duplicate(true)       # Darkness runes (rune_field.gd).
+static var REMAINS: Array = Floor1.REMAINS.duplicate(true)   # Fallen adventurers (remains_field.gd): {"cell", "side", "look"}.
 static var ALTARS: Array = Floor1.ALTARS.duplicate(true)     # Offering altars (altar_field.gd): {"cell", "def" or "tag"}.
 static var SECRETS: Array = Floor1.SECRETS.duplicate()        # Cracked or corrupted walls that hide a room: opening one is a secret found (XP).
 static var DOOR_IDS: Dictionary = Floor1.DOOR_IDS.duplicate(true)
@@ -79,7 +80,7 @@ const EDITOR_PATH := "res://scripts/debug/dungeon_editor.gd"  # F10: the dungeon
 const EDITOR_PLAY_ID := "editor:play"  # The level id of a level built from the editor's paper (E.4): it cannot be saved.
 const TOOLS_PATH := "res://scripts/debug/test_room_tools.gd"  # F12, the debug keys and the help overlay (debug builds only).
 const LEVEL_FIELDS := ["MAP", "START_TILE", "START_FACING", "MENU_VIEW_CELL", "TORCHES", "CORRUPTION", "PUZZLES", "DOOR_IDS", "PLATES",
-		"STRUCTURES", "LEVERS", "ITEMS", "MONSTERS", "SIGNS", "ARMED_TRAPS", "AMBUSHES", "STATIONS", "CURSE_ZONES", "AREAS", "BRAZIERS", "RUNES", "ALTARS", "SECRETS"]
+		"STRUCTURES", "LEVERS", "ITEMS", "MONSTERS", "SIGNS", "ARMED_TRAPS", "AMBUSHES", "STATIONS", "CURSE_ZONES", "AREAS", "BRAZIERS", "RUNES", "ALTARS", "SECRETS", "REMAINS"]
 
 
 ## Add the dungeon editor to the tree root, once (it lives there so it survives a Build changing the scene). Debug builds only: quiet if
@@ -193,6 +194,8 @@ static func _set_field(f: String, v) -> void:
 			RUNES = v
 		"ALTARS":
 			ALTARS = v
+		"REMAINS":
+			REMAINS = v
 		"SECRETS":
 			SECRETS = v
 
@@ -220,6 +223,7 @@ static var sealed_doors := {}    # The doors those seals hold shut (cell -> true
 static var reliquaries := {}     # Reliquaries a puzzle has raised (cell -> true); saved.
 static var brazier_lit := {}     # BRAZIERS: cell -> is it burning? Changed by Dungeon.set_brazier; saved.
 static var runes_read := {}      # RUNES the party has read (id -> true); saved. Changed by Dungeon.read_runes.
+static var remains_searched := {}  # Bodies gone through (remains_field.gd): their cell -> what came of it; saved.
 static var skull_doors := {}     # Secret doors behind a skull arch: the wall cell -> false while the slab sinks, then true; saved.
 static var runes_open := {}      # Their walls, once the show of opening is over (cell -> true).
 ## Floor 1 in voxels (the VOX PROTO look prototype).
@@ -396,6 +400,7 @@ static func reset_run() -> void:
 	runes_read.clear()
 	runes_open.clear()
 	skull_doors.clear()
+	remains_searched.clear()
 	brazier_lit.clear()
 	for brazier in BRAZIERS:
 		brazier_lit[brazier.cell] = bool(brazier.get("lit", false))

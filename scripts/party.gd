@@ -1867,6 +1867,13 @@ func _on_legendary_xp(_item: Resource, _hero: int) -> void:
 	add_xp(Levelling.LEGENDARY_XP, "legendary")
 
 
+## Who goes through a dead one's pockets: the sneak of the party if they live, else the first living hero. Null if nobody lives.
+func searcher() -> Member:
+	var living := members.filter(func(m): return m.is_alive())
+	var sneaks := living.filter(func(m): return m.def.role == "sneak")
+	return sneaks[0] if not sneaks.is_empty() else (living[0] if not living.is_empty() else null)
+
+
 func _on_remains_xp(_kind: String, _hero: int) -> void:
 	add_xp(Levelling.REMAINS_XP, "remains")
 

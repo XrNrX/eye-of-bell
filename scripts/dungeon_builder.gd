@@ -22,6 +22,7 @@ const SealShow := preload("res://scripts/seal_show.gd")
 const BrazierField := preload("res://scripts/brazier_field.gd")
 const RuneField := preload("res://scripts/rune_field.gd")
 const AltarField := preload("res://scripts/altar_field.gd")
+const RemainsField := preload("res://scripts/remains_field.gd")
 const SaveData := preload("res://scripts/save_data.gd")
 const LightConfig := preload("res://scripts/light_config.gd")
 const CurseZones := preload("res://scripts/curse_zones.gd")
@@ -127,6 +128,7 @@ var _rune_faces := {}   # Rune wall cell -> the nodes that draw it: they go when
 var braziers: Node3D   # The braziers' bowls, flames and lights (brazier_field.gd, "Braziers").
 var seal_show: Node3D  # What seals and reliquaries look like (seal_show.gd, "SealShow").
 var ambushes: Node3D   # What lies in wait (ambush_field.gd, "Ambushes").
+var remains: Node3D    # Fallen adventurers (remains_field.gd, "Remains").
 var altars: Node3D     # The offering altars (altar_field.gd, "Altars").
 const ALTAR_ITEM_HEIGHT := 0.82  # An offering lies on top of its altar.
 const RELIQUARY_ITEM_HEIGHT := 0.55  # Items on a reliquary's tile rest at its open mouth.
@@ -265,6 +267,9 @@ func _ready() -> void:
 	braziers = BrazierField.new()
 	braziers.name = "Braziers"
 	add_child(braziers)
+	remains = RemainsField.new()
+	remains.name = "Remains"
+	add_child(remains)
 	altars = AltarField.new()
 	altars.name = "Altars"
 	add_child(altars)
@@ -789,6 +794,7 @@ func save_state() -> Dictionary:
 			"reliquaries": DungeonMap.reliquaries.keys().map(SaveData.cell_to_data),
 			"runes_read": DungeonMap.runes_read.keys(),
 			"skull_doors": DungeonMap.skull_doors.keys().map(SaveData.cell_to_data),
+			"remains": remains.save_state(),
 			"braziers": DungeonMap.brazier_lit.keys().map(func(c): return {"cell": SaveData.cell_to_data(c), "lit": DungeonMap.brazier_lit[c]}),
 			"oil": oil.save_state() if oil != null else {"slicks": [], "burning": []}}
 
@@ -815,7 +821,7 @@ static func validate_state(d) -> String:
 		var oil_problem: String = OilField.validate_state(d.oil)
 		if oil_problem != "":
 			return oil_problem
-	for key in ["broken_walls", "purified_walls", "corruption", "puzzles_done", "puzzle_doors", "armed_traps", "sconces", "seals", "reliquaries", "braziers", "runes_read", "skull_doors", "explored"]:
+	for key in ["broken_walls", "purified_walls", "corruption", "puzzles_done", "puzzle_doors", "armed_traps", "sconces", "seals", "reliquaries", "braziers", "runes_read", "skull_doors", "remains", "explored"]:
 		var problem: String = SaveData.maybe(d, key, "array", "saved dungeon")
 		if problem != "":
 			return problem
@@ -837,6 +843,8 @@ static func validate_state(d) -> String:
 		problem = SaveData.each(d.get("seals", []), func(e): return "" if e is Dictionary and e.get("area") is String and e.get("owner") is String else "The saved seals are damaged.")
 	if problem == "":
 		problem = SaveData.each(d.get("runes_read", []), func(id): return "" if id is String else "The saved runes are damaged.")
+	if problem == "":
+		problem = RemainsField.validate_state(d.get("remains", []))
 	if problem == "":
 		problem = SaveData.each(d.get("reliquaries", []), func(c): return "" if SaveData.is_cell(c) else "The saved reliquaries are damaged.")
 	if problem == "":
@@ -890,6 +898,7 @@ func load_state(d: Dictionary) -> void:
 		_open_runes(str(id), false)
 	for c in d.get("skull_doors", []):  # (Nor any secret doors.)
 		_open_skull_door(SaveData.data_to_cell(c), false)
+	remains.load_state(d.get("remains", []))  # (Nor been through anybody's pockets.)
 	DungeonMap.reliquaries.clear()  # (An older save has no seals, reliquaries or braziers.)
 	for c in d.get("reliquaries", []):
 		DungeonMap.reliquaries[SaveData.data_to_cell(c)] = true

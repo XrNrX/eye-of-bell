@@ -36,6 +36,9 @@ func _process(_delta: float) -> void:
 		for cell in dungeon.altars.altars:
 			var altar: Node3D = dungeon.altars.altars[cell]
 			altar.modulate = light_at(altar.global_position, cell, lights)
+	if dungeon.get("remains") != null:
+		for b in dungeon.remains.bodies:
+			b.sprite.modulate = light_at(b.sprite.global_position, b.cell, lights)
 	if dungeon.get("seal_show") != null:
 		for cell in dungeon.seal_show.chests:
 			var chest: Node3D = dungeon.seal_show.chests[cell].sprite

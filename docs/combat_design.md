@@ -352,6 +352,19 @@ Strong finds, one kind for each class; nobody else can use them (`cant_use`). Fi
 - **The Antler Staff** counts when she changes: what she holds gives nothing in a shape, but the shape already has its time.
 - The three charms, the two swords and the Long Bow or Enchanted like any other; the finer of two charms held is the one whose quality counts. The rest have no quality.
 
+## Fallen adventurers
+
+Bodies of those who came before, slumped against a wall. Called remains; corpses are slain monsters. They block nothing.
+
+- **Searching** is F facing the body's tile, or a click with an empty cursor. Once, and not in a fight. The party's sneak does it if they live, else the first living hero. 5 XP whatever comes of it. Afterwards the body looks turned over and both maps mark it with a cross; one not searched is never on the map.
+- **What it holds** is set by the level, or left to chance: 55% something, 25% nothing, 12% a bite, 8% it sits up.
+- **Something**: laid on its tile, taken like anything else. By chance it is one of: stale bread, dried meat, candles, 4-8 arrows, 4-8 stones, a healing or mana potion, oil, a dagger, a leather cap, a bedroll or a copper ring (commonest first).
+- **A note**: a piece of parchment to read, again if wanted. Never by chance.
+- **A bite**: a bear trap shuts on the searcher for 1-3, and is then theirs to take.
+- **It sits up**: an ordinary skeleton on the body's tile, with a full wait before its first blow. Chance never does this within 4 tiles of an ambush, and no level should.
+
+Numbers: `scripts/remains_field.gd`. Floor 1 has none yet (7j.2).
+
 ## Corpses (C.4)
 
 - A slain skeleton, skeleton guard, zombie, goblin, halberdier, red shaman, horned knight, bone spider or plague rat leaves a corpse on its tile (`MonsterDef.leaves_corpse`) for **45 seconds**. Slimes, the slug, the horror, the skull slug and minions leave none. **Tier 3 and above crumble at once.**
@@ -930,7 +943,7 @@ camping (.) takes it on the real screen. Committed a class at a time.
 - A level waits, shown as a small warm mark on the portrait, until the player asks for it at a camp fire (a hero's bed, the fire itself, or LEVEL UP in a campfire's pop-up). Nothing levels by itself: not at the stairs, not by resting. XP is shared and kept, so waiting loses nothing.
 - An interrupted rest keeps its levels.
 
-**In the game:** XP is earned in every level, on the same curve. A secret is a cracked or corrupted wall that the level lists in `SECRETS` (floor 1: the west closet, the nook above room 3 and the skull door in the east corridor). At a camp the levels asked for land one hero at a time, with the gains counting up on the bedroll; a click skips, and a rest cut short (stopped, walked out of, or broken by a fight) still keeps every level already asked for. The stairs apply nothing: waiting levels go with the party. An ambush pays its 60 when its last monster dies. Remains (7j) do not exist yet. Numbers: `scripts/levelling.gd`.
+**In the game:** XP is earned in every level, on the same curve. A secret is a cracked or corrupted wall that the level lists in `SECRETS` (floor 1: the west closet, the nook above room 3 and the skull door in the east corridor). At a camp the levels asked for land one hero at a time, with the gains counting up on the bedroll; a click skips, and a rest cut short (stopped, walked out of, or broken by a fight) still keeps every level already asked for. The stairs apply nothing: waiting levels go with the party. An ambush pays its 60 when its last monster dies. Searching a fallen adventurer pays 5. Numbers: `scripts/levelling.gd`.
 
 ## Holy Light (the Cleric)
 

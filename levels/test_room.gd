@@ -187,6 +187,16 @@ const RUNES := [
 	{"id": "test_runes", "cell": Vector2i(3, 35), "side": 2},
 ]
 # The altars (T: Altars): one takes any bone, one only the skull. Each raises a reliquary.
+const REMAINS := [
+	# Against the hall's south wall: one of each kind, and two left to chance (F7 makes them all whole again).
+	{"cell": Vector2i(13, 16), "side": 2, "look": 1, "kind": "items", "items": [{"def": "res://data/items/healing_potion.tres"}, {"def": "res://data/items/stale_bread.tres", "count": 2}]},
+	{"cell": Vector2i(14, 16), "side": 2, "look": 4, "kind": "note", "text": "If you find me, take the boots. They pinch. I should have said so sooner."},
+	{"cell": Vector2i(16, 16), "side": 2, "look": 3, "kind": "nothing"},
+	{"cell": Vector2i(17, 16), "side": 2, "look": 2, "kind": "bite"},
+	{"cell": Vector2i(18, 16), "side": 2, "look": 1},
+	{"cell": Vector2i(19, 16), "side": 2, "look": 4},
+	{"cell": Vector2i(25, 16), "side": 2, "look": 2, "kind": "sits_up"},
+]
 const ALTARS := [
 	{"cell": Vector2i(9, 27), "tag": "bone"},
 	{"cell": Vector2i(13, 27), "def": "res://data/items/skull.tres"},
@@ -606,6 +616,7 @@ const AMBUSHES := [
 
 const STATIONS := [
 	{"name": "Hall", "cell": Vector2i(20, 14), "facing": 0},
+	{"name": "Remains", "cell": Vector2i(16, 14), "facing": 2},  # Step on and click. Along the wall from the west: items, a note, nothing, a bite, two left to chance; further east, by the camp's sign, one that sits up.
 	{"name": "Combat arena", "cell": Vector2i(6, 10), "facing": 0},
 	{"name": "Troll", "cell": Vector2i(10, 10), "facing": 0},  # Two tiles south of the Troll, facing him: his shout, then his club.
 	{"name": "Tentacled horror", "cell": Vector2i(8, 41), "facing": 2},  # In his pen, just inside the door, three tiles north of him and facing him: his grab drags the party in.
