@@ -1239,6 +1239,7 @@ Kept in `levels/`.
 
 | Text |
 |---|
+| That wall wants blessing twice. / Once only makes it cross. / This man held my lamp for me. / He rhymed with nothing. Sad loss. |
 | The curse bleeds out of the stone. Somewhere in the dark, a latch gives way. |
 | The air in the cave loosens. Fire would live there now. |
 | The ward on the door breaks. |
@@ -2143,12 +2144,12 @@ Found by a search, so a stray label may be missing or extra. `%s` and `%d` are f
 
 | Line | Text |
 |---|---|
-| 101 | %s goes through the satchel. |
-| 103 | The pockets are empty. Somebody was here first. |
-| 108 | Inside: %s. |
-| 112 | Iron jaws close on %s's hand. |
-| 118 | The dead one sits up. |
-| 160 | The saved remains are damaged. |
+| 104 | %s goes through the satchel. |
+| 106 | The pockets are empty. Somebody was here first. |
+| 111 | Iron jaws close on %s's hand. |
+| 117 | The dead one sits up. |
+| 119 | Inside: %s. |
+| 162 | The saved remains are damaged. |
 
 ### run_state.gd
 

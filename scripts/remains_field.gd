@@ -5,6 +5,7 @@ extends Node3D
 ## `kind`, with what it needs:
 ##   ""          (or no kind) chance decides when it is searched: CHANCES, then FINDS
 ##   "items"     "items": [{"def": item file, "count": 1}], laid on its tile; without "items", one thing out of FINDS
+## Any other kind may have "items" too: they are laid on its tile as well.
 ##   "note"      "text": what is written. Never by chance. It can be read again.
 ##   "nothing"   somebody was here first
 ##   "bite"      a bear trap shuts on the searcher (BITE damage) and is theirs to take
@@ -96,17 +97,15 @@ func search(cell: Vector2i, party: Node, m) -> Dictionary:
 		kind = roll_kind(cell)
 	var found := {"kind": kind, "stacks": [], "text": b.entry.get("text", "")}
 	DungeonMap.remains_searched[cell] = kind
+	for i in b.entry.get("items", [roll_find()] if kind == "items" else []):
+		found.stacks.append(ItemStack.of(load(i.def), i.get("count", 1)))
 	match kind:
 		"note":
 			_say("%s goes through the satchel." % m.name())
 		"nothing":
 			_say("The pockets are empty. Somebody was here first.")
 		"items":
-			for i in b.entry.get("items", [roll_find()]):
-				found.stacks.append(ItemStack.of(load(i.def), i.get("count", 1)))
 			_say("%s goes through the satchel." % m.name())
-			_say("Inside: %s." % ", ".join(found.stacks.map(func(s): return s.label())))
-			get_tree().call_group("audio", "play", "pickup")
 		"bite":
 			found.stacks.append(ItemStack.of(load(TRAP), 1))
 			_say("Iron jaws close on %s's hand." % m.name())
@@ -116,6 +115,9 @@ func search(cell: Vector2i, party: Node, m) -> Dictionary:
 			var risen: Node = dungeon.spawn_monster(load(SKELETON), cell)
 			risen.attack_cooldown = risen.def.attack_interval  # It has to get up first: a full wait before its first blow.
 			_say("The dead one sits up.")
+	if not b.entry.get("items", []).is_empty() or kind == "items":
+		_say("Inside: %s." % ", ".join(found.stacks.filter(func(s): return kind != "bite" or s.def.resource_path != TRAP).map(func(s): return s.label())))
+		get_tree().call_group("audio", "play", "pickup")
 	sync()
 	for stack in found.stacks:
 		dungeon.place_item(cell, stack)

@@ -363,7 +363,9 @@ Bodies of those who came before, slumped against a wall. Called remains; corpses
 - **A bite**: a bear trap shuts on the searcher for 1-3, and is then theirs to take.
 - **It sits up**: an ordinary skeleton on the body's tile, with a full wait before its first blow. Chance never does this within 4 tiles of an ambush, and no level should.
 
-Numbers: `scripts/remains_field.gd`. Floor 1 has none yet (7j.2).
+Any of them but "something" may have items as well.
+
+**Floor 1 has six:** the long first corridor (8,13), a bedroll; beside the cracked wall (2,7), nothing; the nook (16,5), a candle and Bellius's note, which is true (that wall takes two Blesses); the east room (20,17), left to chance; the dark east corridor (14,15), a bite and a flask of oil; the rats' cave (7,19), it sits up. Numbers: `scripts/remains_field.gd`.
 
 ## Corpses (C.4)
 
@@ -577,7 +579,7 @@ dungeon). Every number is on the item ("Trap" group) and the tier table's `trap`
 - **Saving:** armed traps, their tiles and who set them are saved under `dungeon.armed_traps` (one being set is saved as set); a closed trap is a floor item, saved with the piles. An older save has none.
 - **Look:** PixelLab art: the inventory and closed-floor icon, a 32x32 hand icon, the open trap (`art/items/bear_trap*.png`), and a VFX snap of iron jaws biting shut with sparks and a spatter (`art/spells/bear_trap/snap_sheet.png`, drawn normally, not added, because the jaws are dark iron), with a small screen shake. Sounds `trap_set` and `trap_snap` (`gen_sounds.py`).
 - **Banter:** `trap_triggered` when it holds (Fighter: "Ha. Stay.", Cleric: "Crude. But effective."), `trap_broke` (Thief: "Typical.").
-- **Where:** floor 1 has two lying about: beside the long corridor near the start, whose skeleton chases you (7,11), and in the east corridor above the skeleton guard (18,14). The test room has one on the item table and the Traps station (one armed, one to pick up, and a skeleton to lure onto it).
+- **Where:** floor 1 has two: beside the long corridor near the start, whose skeleton chases you (7,11), and on a body in the east corridor (14,15), which bites with it. The test room has one on the item table and the Traps station (one armed, one to pick up, and a skeleton to lure onto it).
 - **Not built:** traps that catch the party (hidden traps, detecting, disarming); monsters do not avoid armed traps.
 
 ## Secret doors
@@ -1107,7 +1109,7 @@ what they began with in `Member.start` (saved as `start`; an older save has the 
 Roadmap phase 7h. **Built:** making camp (7h.2), cooking (7h.3), rests that get broken ("Broken rests" below, 7h.4) and
 campfire chats (7h.5) and floor 1's camp spots (7h.6).
 
-**Floor 1 has three rests:** two bedrolls (room 5, and the warded closet by room 7) and the Hearth Coal (the corridor south of room 5).
+**Floor 1 has three rests:** two bedrolls (on the body in the long first corridor, and in the warded closet by room 7) and the Hearth Coal (the corridor south of room 5).
 Its two camp spots are in rooms whose every way in is a door or a gate: room 3 at (14,11), for the first half, and room 6 at (17,19),
 past the Warden, once the room is purged and the Horned Knight behind its west door is dead. A bedroll works anywhere quiet; the ash only
 makes a broken rest rare. A door the party has opened stays open: there is no shutting one by hand.

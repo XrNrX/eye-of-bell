@@ -252,7 +252,7 @@ func _search_remains(clicked := false) -> bool:
 	if body.is_empty():
 		return false
 	if DungeonMap.remains_searched.has(front):
-		if dungeon.item_at(front) != null:
+		if clicked and dungeon.item_at(front) != null:
 			return false
 		if DungeonMap.remains_searched[front] == "note":
 			_read_note(body.entry.get("text", ""))

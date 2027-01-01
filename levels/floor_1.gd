@@ -134,8 +134,16 @@ const RUNES := [
 ]
 # Offering altars: {"cell": Vector2i, and "def": item file or "tag": String, what it accepts}. None on floor 1.
 const ALTARS := []
-# Fallen adventurers: {"cell", "side": the wall they lean on, "look": 1 to 4, "kind": left out, chance decides} (the header of scripts/remains_field.gd). None on floor 1 yet (7j.2).
-const REMAINS := []
+# Fallen adventurers: {"cell", "side": the wall they lean on, "look": 1 to 4, "kind": left out, chance decides} (the header of scripts/remains_field.gd).
+const REMAINS := [
+	{"cell": Vector2i(8, 13), "side": 2, "look": 1, "kind": "items", "items": [{"def": "res://data/items/bedroll.tres"}]},  # The long first corridor, by torchlight: the first body most players meet pays.
+	{"cell": Vector2i(2, 7), "side": 1, "look": 3, "kind": "nothing"},  # Beside the cracked wall: somebody wanted through it.
+	{"cell": Vector2i(16, 5), "side": 1, "look": 4, "kind": "note", "items": [{"def": "res://data/items/candle.tres"}],  # The nook: Bellius's one trace (true: that wall is the thick one).
+		"text": "That wall wants blessing twice.\nOnce only makes it cross.\nThis man held my lamp for me.\nHe rhymed with nothing. Sad loss."},
+	{"cell": Vector2i(20, 17), "side": 3, "look": 2},  # The room at the east end: left to chance.
+	{"cell": Vector2i(14, 15), "side": 2, "look": 3, "kind": "bite", "items": [{"def": "res://data/items/oil_flask.tres"}]},  # The dark east corridor.
+	{"cell": Vector2i(7, 19), "side": 2, "look": 1, "kind": "sits_up"},  # The rats' cave, where no flame burns. Far from both ambushes.
+]
 
 ## Walls that hide a room: the cracked closet in the west corridor, the nook above room 3 and the skull that is a door in the east corridor. Opening one is "a secret found".
 const SECRETS := [Vector2i(2, 6), Vector2i(16, 4), Vector2i(16, 14)]
@@ -264,7 +272,6 @@ const ITEMS := [
 	{"cell": Vector2i(13, 10), "def": "res://data/items/shield.tres"},  # Room 3, among the weapons: a spare shield (Fighter only).
 	{"cell": Vector2i(14, 10), "def": "res://data/items/scroll_holy_light.tres"},  # Room 3, by the zombie: a Scroll of Holy Light (keeps the undead back for 50 s).
 	{"cell": Vector2i(6, 12), "def": "res://data/items/bear_trap.tres"},  # Beside the long corridor whose skeleton chases you (off the hand's trigger tile).
-	{"cell": Vector2i(18, 14), "def": "res://data/items/bear_trap.tres"},  # The east corridor, above the skeleton guard.
 	{"cell": Vector2i(12, 10), "def": "res://data/items/war_hammer.tres"},  # Room 3, by the mace: the heavy weapon that breaks a cracked wall.
 	{"cell": Vector2i(2, 3), "def": "res://data/items/healing_potion.tres", "count": 2},  # The secret closet behind the cracked wall.
 	{"cell": Vector2i(2, 4), "def": "res://data/items/scroll.tres"},
@@ -320,7 +327,6 @@ const ITEMS := [
 	{"cell": Vector2i(20, 1), "def": "res://data/items/dried_meat.tres", "count": 2},  # The locked closet.
 	{"cell": Vector2i(2, 4), "def": "res://data/items/hard_cheese.tres"},  # The secret closet.
 	# Bedrolls: a camp anywhere quiet (rest, cook, level up, spend points). This floor has no campfire.
-	{"cell": Vector2i(10, 9), "def": "res://data/items/bedroll.tres"},  # Room 5, early: once its skeleton is dead.
 	{"cell": Vector2i(18, 1), "def": "res://data/items/bedroll.tres"},  # The closet behind the warded door, by room 7: for the second half.
 	# Light (docs/design/expansion_design.md section 5): loose torches and a candle; the sconce torches are in TORCHES.
 	{"cell": Vector2i(15, 15), "def": "res://data/items/torch.tres"},  # The east corridor, where the sconces have gone dark.

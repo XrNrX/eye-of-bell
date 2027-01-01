@@ -4,7 +4,7 @@ extends PanelContainer
 
 const PAPER := preload("res://art/ui/note.png")  # tools/art/gen_remains.py
 const EDGE := 14                   # The torn rim of the picture, which never tiles.
-const WIDTH := 216.0
+const WIDTH := 316.0              # Room for 33 letters a line.
 const INK := Color("0b0a10")
 
 var player: Node

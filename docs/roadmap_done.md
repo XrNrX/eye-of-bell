@@ -806,3 +806,46 @@ can prompt making camp.
 **7h.6:** add one or two safe-ish camp spots to the floor 1 map (cleared rooms with a door to shut), and place bedroll sparingly: enough for two or three rests in total.
 
 Done when: making camp feels like a relief, being woken by a monster feels like a betrayal, and the campfire chats are where players get attached to the party.
+
+## Phase 7j: Fallen adventurers
+
+The remains of those who came before, slumped in alcoves and corridors. Search them and you might find something useful... or not.
+
+- [x] 7j.1 Searchable remains
+- [x] 7j.2 Place remains in floor 1
+
+**7j.1 prompt (Searchable remains)**
+
+```
+Add searchable remains, following docs/design/expansion_design.md
+section 3 "7j".
+- A prop against a wall on a floor tile; it does not block the tile.
+  Four looks from PixelLab following docs/art_style.md. One first, shown
+  in the game, for my OK.
+- Search with F facing it, or a click, once. Afterwards it looks
+  disturbed and the map marks it.
+- DungeonMap.REMAINS sets the result: items (dropped on the tile in
+  front, taken with the usual clicks and the loot pop-up), a note (a
+  small parchment panel), nothing and a dry line, a bite (1-3 damage to
+  the searcher through Party.hurt, and a closed bear trap to take), or
+  it sits up (a skeleton beside the party; an ordinary fight).
+- GameEvents.remains_searched(kind, hero); 5 XP if Party.add_xp exists.
+- Banter for each kind (read docs/tone.md first; show me the lines).
+- Saved. A test-room station with one of each kind.
+Run the tests.
+```
+
+**7j.2 prompt (Remains on floor 1)**
+
+```
+Place the six remains from docs/design/expansion_design.md section 5:
+1 at (8,13) in the alcove: bedroll. 2 at (8,9): nothing. 3 at (16,5):
+a candle and Bellius's note (ask me for the text). 4 at (20,17):
+bedroll, with old ash beside it (a camp spot). 5 at (16,15): it bites;
+a bear trap and a flask of oil (remove the loose trap at (18,14)). 6 at
+(14,19): it sits up. Run the tests.
+```
+
+Done when: players hesitate before searching a body, and search it anyway.
+
+As built (1 Jan 2027), the spots differ from the prompt because the floor had changed: (8,13) the bedroll from room 5; (2,7) nothing; (16,5) a candle and Bellius's note; (20,17) left to chance; (14,15) bites, with the trap from (18,14) and a flask of oil; (7,19) in the rats' cave sits up. A body whose kind is not set is left to chance, which was asked for on the way.

@@ -93,6 +93,7 @@ func _init() -> void:
 	await _check_cooking()
 	await _check_broken_rests()
 	await _check_floor_camps()
+	await _check_floor_remains()
 	await _check_campfire_chats()
 	await _check_legendary()
 	await _check_azure_brand()
@@ -1747,12 +1748,56 @@ func _check_floor_light() -> void:
 	CombatRules.rng().state = dice_state
 
 ## Roadmap 7h.6: floor 1's two camp spots, and two bedrolls and a Hearth Coal: three rests.
+## The six fallen adventurers of floor 1 (7j.2).
+func _check_floor_remains() -> void:
+	var level: Script = load("res://levels/floor_1.gd")
+	const STEP := [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]
+	var kinds: Array = level.REMAINS.map(func(r): return r.get("kind", "chance"))
+	check("floor remains: six, one of each kind and one left to chance", kinds == ["items", "nothing", "note", "chance", "bite", "sits_up"])
+	for r in level.REMAINS:
+		var wall: Vector2i = r.cell + STEP[r.side]
+		check("floor remains: %s sits on plain floor against plain wall, no monster or trigger on it" % r.cell, level.MAP[r.cell.y][r.cell.x] == 0 and level.MAP[wall.y][wall.x] == 1
+				and not level.MONSTERS.any(func(m): return m.cell == r.cell) and not level.AMBUSHES.any(func(a): return r.cell in a.triggers) and not level.BRAZIERS.any(func(b): return b.cell == r.cell))
+	for r in level.REMAINS:
+		if r.get("kind", "") != "sits_up":
+			continue
+		for a in level.AMBUSHES:
+			check("floor remains: the one that sits up is far from %s" % a.id, a.triggers.all(func(t): return maxi(absi(t.x - r.cell.x), absi(t.y - r.cell.y)) > 4))
+	check("floor remains: no bear trap lies loose in the east corridor now", level.ITEMS.filter(func(i): return i.def.ends_with("/bear_trap.tres")).size() == 1)
+	dungeon.clear_monsters()
+	dungeon.remains.load_state([])
+	party.fight.in_fight = false
+	for r in level.REMAINS:  # Each can be reached and searched from a tile beside it.
+		var from := -1
+		for side in 4:
+			var c: Vector2i = r.cell + STEP[side]
+			if side != r.side and not DungeonMap.is_blocked(c):
+				from = side
+		player.restore(r.cell + STEP[from], posmod(from + 2, 4))
+		for m in party.members:
+			m.hp = party.stats(m).max_hp
+		player._interact()
+		var pile: Array = dungeon.pile_at(r.cell).map(func(s): return s.def.resource_path.get_file())
+		var laid: bool = r.get("items", []).all(func(i): return i.def.get_file() in pile) and (r.get("kind", "") != "bite" or "bear_trap.tres" in pile)
+		check("floor remains: %s is searched and gives what it holds (%s)" % [r.cell, DungeonMap.remains_searched.get(r.cell, "?")], DungeonMap.remains_searched.has(r.cell) and laid)
+		if r.get("kind", "") == "note":
+			await process_frame
+			var notes := get_nodes_in_group("note_panel")
+			check("floor remains: Bellius's note opens, four lines, on the screen", notes.size() == 1 and notes[0].label.get_line_count() == 4 and Rect2(0, 0, 640, 360).encloses(notes[0].get_global_rect()))
+		dungeon.clear_monsters()
+		party.fight.in_fight = false
+		await process_frame
+	dungeon.remains.load_state([])
+	for m in party.members:
+		m.hp = party.stats(m).max_hp
+
+
 func _check_floor_camps() -> void:
 	const BrokenRest := preload("res://scripts/broken_rest.gd")
 	var level: Script = load("res://levels/floor_1.gd")
 	var spots: Array = level.STRUCTURES.filter(func(s): return s.kind == "camp_spot").map(func(s): return s.cell)
 	check("floor camps: two spots, room 3 and room 6, their ash laid", spots == [Vector2i(14, 11), Vector2i(17, 19)] and get_nodes_in_group("camp_spot_marks").size() == 2)
-	check("floor camps: two bedrolls and one Hearth Coal", level.ITEMS.filter(func(i): return i.def.ends_with("/bedroll.tres")).size() == 2
+	check("floor camps: two bedrolls (one on a body) and one Hearth Coal", level.ITEMS.filter(func(i): return i.def.ends_with("/bedroll.tres")).size() == 1 and level.REMAINS.filter(func(r): return str(r.get("items", "")).contains("/bedroll.tres")).size() == 1
 			and level.ITEMS.filter(func(i): return i.def.ends_with("/hearth_coal.tres")).size() == 1)
 	for spot in spots:
 		# Nothing lies on the ash, and every way out of the room is a door or a gate.
@@ -5247,7 +5292,7 @@ func _check_xp() -> void:
 	party.xp_awards.clear()
 	check("floor 1 has a shield in room 3", DM.ITEMS.any(func(e): return e.cell == Vector2i(13, 10) and str(e.def).ends_with("/shield.tres")))
 	check("floor 1 has a quiver beside the bow in room 2", DM.ITEMS.any(func(e): return e.cell == Vector2i(19, 9) and str(e.def).ends_with("/quiver.tres")))
-	check("floor 1 has two bedrolls to camp with", DM.ITEMS.filter(func(e): return str(e.def).ends_with("/bedroll.tres")).size() == 2)
+	check("floor 1 has two bedrolls to camp with", (DM.ITEMS + DM.REMAINS).filter(func(e): return str(e).contains("/bedroll.tres")).size() == 2)
 	check("xp: twenty levels, 100 for the second", party.curve().size() == 20 and party.curve()[1] == 100)
 	check("xp: floor 1 names its two hidden rooms", DM.SECRETS.has(Vector2i(2, 6)) and DM.SECRETS.has(Vector2i(16, 4)) and not DM.SECRETS.has(Vector2i(7, 9)))
 	bus.wall_broken.emit(Vector2i(2, 6))
