@@ -165,7 +165,7 @@ Place the puzzles from docs/design/expansion_design.md section 5.
 Redo the walk-through check and run the tests.
 ```
 
-- [ ] 10. 7h.1 (Resting rules into the combat page)
+- [x] 10. 7h.1 (Resting rules into the combat page)
 
 **7h.1 prompt (Resting rules into the combat page)**
 
@@ -189,7 +189,7 @@ Work down this list. It comes from Fable's expansion design (docs/design/expansi
 6. ~~Phase 7e (Puzzles), 7e.1 to 7e.7~~ (done), plus 7k.3 (done)
 7. ~~Foundations Step 10, then Phase 7d (Ambushes)~~ (done)
 8. Phase 7j (Fallen adventurers)
-9. Phase 7h (Resting): 7h.1, 7h.4, 7h.5 and 7h.6 are left. 7h.2 and 7h.3 are done (the campfire pop-up and the Hearth Coal came in as Extra steps)
+9. Phase 7h (Resting): 7h.4, 7h.5 and 7h.6 are left. 7h.1, 7h.2 and 7h.3 are done (the campfire pop-up and the Hearth Coal came in as Extra steps)
 10. ~~Foundations Step 8, then Phase 7i (Levelling)~~ (done)
 11. ~~Foundations Step 11~~ (done), then Phase 7g (Legendaries; 7g.1 is done)
 12. A balance pass and the next demo: the whole floor three times (rushing, thorough, careless with light)
@@ -1007,7 +1007,7 @@ A place to catch your breath: make camp, heal up, cook, and let the party talk. 
 
 Updated 18 Nov from docs/design/expansion\_design.md (section 3 "7h"): one bedroll makes one camp, there is no tinderbox, and camp is made by using the bedroll like any other item. Camp spots are placed with 7j's remains.
 
-- [ ] 7h.1 Resting rules into the combat page
+- [x] 7h.1 Resting rules into the combat page
 - [x] 7h.2 Making camp
 - [x] 7h.3 Cooking at the fire
 - [ ] 7h.4 Interrupted rests
@@ -1060,8 +1060,8 @@ eaten raw without a sickness chance. Show a short sizzle and a message
 **7h.4 prompt (Interrupted rests)**
 
 ```
-Add interrupted rests with the numbers in
-docs/design/expansion_design.md section 2: three rolls a rest, at 10, 20
+Add interrupted rests, following docs/combat_design.md "Broken rests"
+(it is newer than docs/design/expansion_design.md): three rolls a rest, at 10, 20
 and 30 s, never in the first 10 s, never two rests running. On one: the
 fire spits, the view cuts back, one or two tier 1 monsters appear 2
 tiles away on a free tile the party can see, and a fight begins. The

@@ -213,7 +213,7 @@ When a perk makes a monster flinch (`Monster.flinch`), it does what a torch does
 - **Life Drain** (4 mana, up to 4 tiles, never misses): 3-7 damage (Intelligence adds to it), and he heals half, rounded up. The undead give nothing back.
 - **Bone Armour** (3 mana, uses up the corpse in front, on any hero): +3 defence for 40 s. It never adds to Shield: the larger of the two counts (`SpellDef.buff_group`).
 - **The Light will not have him** (`CharacterDef.no_holy_healing`): Heal on him is refused and costs nothing; Bless and Shared grace pass him by. Potions, food, rest, Miracle and the Scroll of Resurrection work.
-- A minion's watch over a rest waits for interrupted rests (roadmap 7h.4).
+- A minion's watch halves the chance of a broken rest ("Making camp", "Broken rests"); not built until roadmap 7h.4.
 
 | Level | Perk | Rule |
 |---|---|---|
@@ -1081,7 +1081,20 @@ what they began with in `Member.start` (saved as `start`; an older save has the 
 
 ## Making camp
 
-Roadmap 7h.2 (the numbers are in `docs/design/expansion_design.md` section 2 "Resting"). Interrupted rests, cooking and banter are 7h.3 to 7h.5.
+Roadmap phase 7h. **Built:** making camp (7h.2) and cooking (7h.3). **Agreed here, not built:** rests that get broken ("Broken rests" below, 7h.4),
+campfire banter (7h.5), and the camp spots on floor 1 (7h.6).
+
+| | Number |
+|---|---|
+| Making camp | 1 bedroll, or nothing at a campfire. No tinderbox. |
+| Refused | in a fight, a living monster within 4 tiles or in sight within 12, an armed ambush trigger within 2, a sealed room, a monster's grip |
+| A whole rest | 30 s on screen; HP and mana climb evenly to full; stop at any time and keep what you have |
+| Clears at once | the Cleric's "shaken", sickness, spell recasts; the rest of a running meal or poultice is healed at once |
+| Gives back at once | uses per rest and the "once between camps" perks |
+| Stands still | burn time of every light, food, the slow mana regeneration; set traps stay set |
+| Does not | raise the dead, or level anybody up unasked |
+| Saves the game | when it runs its course or is stopped; not when it is broken |
+| Cooked food | never makes anybody sick. Rat meat: 12 HP over 6 s (raw 6 over 6). Toasted bread: 9 HP over 4 s (mouldy 6 over 8). |
 
 - **Making camp.** One **Bedroll** (`data/items/bedroll.tres`, `ItemDef.makes_camp`, a consumable that stacks to 3) used from a hand, a quick slot or the
   pack, if `Party.camp_refusal()` says "" (the log says why not and nothing is spent): not in a fight (`Party.fight.in_fight`), no living monster within
@@ -1095,11 +1108,37 @@ Roadmap 7h.2 (the numbers are in `docs/design/expansion_design.md` section 2 "Re
   Stop saves the game** (`SaveGame.save`; refused in the test room and built levels, quietly). An interrupted one does not.
 - **Beginning a camp also:** clears the Cleric's "shaken", everyone's sickness and their spell recasts, gives the rest of a running meal's healing at once,
   and starts `Party.camping`: burn timers stop (held lights `_tick_lights`, lights lying burning `light_field.gd`), meals and the slow mana regeneration wait.
-- **Bedrolls** are buttons: a click opens that hero's pack and character sheet (`inventory.show_screen`, which pauses the game and so the camp). A hero who can
-  level up will say so on their bedroll once levelling exists (`Party.level_up_ready`, Phase 7i: nothing yet).
-- **Camp spots** are STRUCTURES entries `{"cell", "kind": "camp_spot"}` (old ash on the floor, `art/camp/ash.png`; `DungeonMap.camp_spot_at`). They carry no rule yet:
-  the interruption chances (3% at a camp spot, 6% in a dead end, 12% in the open, rolled at 10, 20 and 30 s) are 7h.4. The map symbol for a camp spot is not drawn yet.
+- **Bedrolls** are buttons: a click opens that hero's pack and character sheet (`inventory.show_screen`, which pauses the game and so the camp). A hero with a
+  level waiting says so on their bedroll, and a click there takes it (see "Levelling"). The rest's clock waits while a level or points page is open.
+- **Camp spots** are STRUCTURES entries `{"cell", "kind": "camp_spot"}` (old ash on the floor, `art/camp/ash.png`; `DungeonMap.camp_spot_at`): places where a
+  rest is rarely broken. The map symbol for one, once seen, is not drawn yet.
+- **At a campfire** (click it, MAKE CAMP) the same rest costs no bedroll. **A Hearth Coal** takes the party to a safe room with a fire of its own and brings them
+  back to the tile they left; nothing ever breaks a rest there.
 - **Cooking** (7h.3): while camped, food whose `ItemDef.cooks_into` is set can be cooked: the **COOK (n)** button cooks every such stack the party carries (hands, packs, quick slots, the fallen's too), one stack every 0.8 s, each with a sizzle (`art/spells/cooking/sizzle_sheet`, a PixelLab VFX burst of sparks and smoke, and `audio/sfx/sizzle.wav`) and a log line ("Wren cooks the rat meat."); or hold the food on the cursor and click the fire. A cook burns the food 15% of the time (the line "Wren burns the rat meat. Nobody mentions it.", the same result). Cooking keeps the count. What it makes: **raw rat meat** (6 HP over 6 s, 50% sickness) becomes **Cooked Rat Meat** (12 HP over 6 s, none); **mouldy bread** (6 HP over 8 s, 35% sickness) becomes **Toasted Bread** (9 HP over 4 s, none). Nothing else is cookable yet: another food is made cookable by giving it a cooked item and a `cooks_into`. `GameEvents.food_cooked(def, hero)`. Cooking needs a camp (the button and the fire exist only on the camp screen).
 - **News:** `GameEvents.camp_made` and `camp_ended(interrupted)`. Test room: the camp survival station (T "Campfire"): bedroll in front, ash on the spot, a 3D camp
   (`camp_site.gd`) and the keys `,` (wound, drain and sicken the party) and `.` (make camp without bedroll); the H overlay shows `CAMP MAY CAMP` or why not.
+
+### Broken rests
+
+Agreed in 7h.1, **not built yet** (7h.4).
+
+| Where the party rests | Chance at each roll | Over a whole rest |
+|---|---|---|
+| A camp spot, or beside a campfire | 3% | about 1 rest in 11 |
+| A dead end | 6% | about 1 in 6 |
+| Anywhere else | 12% | about 1 in 3 |
+| The Hearth Coal's room, and the Gauntlet's camps | never | never |
+
+- **Three rolls a rest,** at 10, 20 and 30 s of resting, with the combat dice. Nothing ever comes in the first 10 s, and no roll falls while a level or points
+  page is open. The roll at 30 s comes before the rest ends, so by then everybody is healed.
+- **A dead end** is a tile with only one way off it: walls or shut doors on the other three sides.
+- **A necromancer's minion keeps watch:** with one standing when the party lies down, every chance is halved.
+- **Never two rests running.** After a broken rest, the next one to last 10 s is left alone from start to finish. That is saved.
+- **What comes:** one or two tier 1 monsters (even odds), each a plague rat, slime, skeleton or goblin, scaled to the party's level as usual. They appear 2 steps
+  away on a free tile the party can see, in front of them if there is one. If there is no such tile, nothing comes.
+- **They pay no XP and drop nothing,** so a free campfire can't be farmed, and a short level's XP still adds up. They belong to no puzzle, gate or ambush.
+- **What the party sees:** the fire spits, the view cuts back to the dungeon, a short sting plays, and the fight is on. No ambush build-up. One groggy line once
+  the fight is over.
+- **What the party keeps:** the healing so far, any level taken, whatever was cooked. The bedroll is spent, and the game is not saved.
+- The dead stay dead, corpses stay (only a whole rest clears them) and a minion falls apart, as when any rest ends.
 
