@@ -4,6 +4,7 @@ extends SceneTree
 ##   "$G" --headless --fixed-fps 30 --path . -s tools/playtest/play_floor_1.gd -- front=barbarian sneak=ranger caster=necromancer seed=3
 ## healer=druid stands in the front row and fights as a bear; with back=1 the sneak takes her place there.
 ## shape=wolf: the Druid fights as a wolf instead.
+## click=1.5: seconds between two clicks in a fight (0.25 if left out, a brisk hand; 1.5 is somebody new to the game).
 ## A role left out is the ready-made hero. --fixed-fps makes every frame 1/30 s of game time however fast it really runs.
 ## tools/playtest/run_batch.py runs many seeds and sums them up.
 ##
@@ -70,6 +71,7 @@ func _init() -> void:
 	var PartySetup: GDScript = load("res://scripts/party_setup.gd")
 	PartySetup.clear()
 	await process_frame
+	DungeonMap.use_level(_level())
 	change_scene_to_file("res://scenes/main.tscn")
 	await process_frame
 	await process_frame
@@ -125,6 +127,11 @@ func _class_of(hero_index: int) -> String:
 
 
 # --- The route ---------------------------------------------------------------------------------------------------------------------
+
+## The level to play ("" is floor 1); play_demo_basic.gd has its own, and its own route.
+func _level() -> String:
+	return ""
+
 
 func _play() -> void:
 	await _sweep("west", Rect2i(3, 7, 4, 5))
@@ -215,7 +222,7 @@ func _open(cell: Vector2i) -> bool:
 		if DungeonMap.is_portcullis(cell):
 			return false
 		return not DungeonMap.is_locked(cell) or _has_key()
-	return not DungeonMap.is_wall(cell) and not DungeonMap.is_brazier(cell)
+	return not DungeonMap.is_wall(cell) and not DungeonMap.is_brazier(cell) and not DungeonMap.is_campfire(cell)
 
 
 func _has_key() -> bool:
@@ -426,7 +433,7 @@ func _fight() -> void:
 					await _face(DIRS.find(path[0] - player.cell))
 					await _command("forward")
 		if clock >= next_click and _one_action():
-			next_click = clock + CLICK
+			next_click = clock + float(args.get("click", CLICK))
 		await _tick()
 	_song(false)
 	if toughest != "":
@@ -714,6 +721,12 @@ func _rest() -> bool:
 	if party.camp_refusal() != "" or not camp.begin():
 		return false
 	_use_up(at)
+	await _sit_by_the_fire()
+	return true
+
+
+## The camp has begun: take the levels, spend the points, rest to the end.
+func _sit_by_the_fire() -> void:
 	rests += 1
 	camp.level_all()
 	camp.skip_levels()
@@ -727,7 +740,6 @@ func _rest() -> bool:
 			camp.screen.visible = false
 			camp.points_panel.visible = false
 		await _tick()
-	return true
 
 
 # --- Loot --------------------------------------------------------------------------------------------------------------------------

@@ -75,7 +75,7 @@ var outlines: Array = []       # The gold rectangles round what to click.
 
 ## Should this level run the tips? (New Game's floor or the Demo Level, hints on, not skipped.)
 static func wanted() -> bool:
-	if disabled or DungeonMap.level_id not in [DungeonMap.FLOOR_1_ID, DungeonMap.DEMO_1_PATH]:
+	if disabled or DungeonMap.level_id != DungeonMap.FLOOR_1_ID and DungeonMap.level_id not in DungeonMap.DEMO_LEVELS:
 		return false
 	if DisplayServer.get_name() == "headless" and not allow_headless:
 		return false

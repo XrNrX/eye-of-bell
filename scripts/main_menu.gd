@@ -135,7 +135,15 @@ func _ready() -> void:
 		menu_box.add_child(demo_button)
 		menu_box.move_child(demo_button, new_game_button.get_index() + 1)
 		demo_button.pressed.connect(_click)
-		demo_button.pressed.connect(_on_demo_pressed)
+		demo_button.pressed.connect(_on_demo_pressed.bind(DungeonMap.DEMO_1_PATH))
+		var basic_button: Button = options_button.duplicate()  # The short one first: a few easy rooms.
+		basic_button.unique_name_in_owner = false
+		basic_button.name = "BasicDemoButton"
+		basic_button.text = "BASIC DEMO"
+		menu_box.add_child(basic_button)
+		menu_box.move_child(basic_button, demo_button.get_index())
+		basic_button.pressed.connect(_click)
+		basic_button.pressed.connect(_on_demo_pressed.bind(DungeonMap.DEMO_BASIC_PATH))
 		var vox_button: Button = options_button.duplicate()  # A look prototype: floor 1 drawn in voxels.
 		vox_button.unique_name_in_owner = false
 		vox_button.name = "VoxButton"
@@ -211,14 +219,15 @@ func _fit_menu() -> void:
 	if shown <= 7:
 		return
 	var tight := shown > 10
+	var margin := 2 if shown > 11 else 3 if tight else 5
 	menu_box.add_theme_constant_override("separation", 2 if tight else 4)
 	for b in menu_box.get_children():
 		if not b is Button:
 			continue
 		for state in ["normal", "hover", "focus", "pressed", "disabled"]:
 			var box: StyleBox = b.get_theme_stylebox(state).duplicate()
-			box.content_margin_top = 3 if tight else 5
-			box.content_margin_bottom = 3 if tight else 5
+			box.content_margin_top = margin
+			box.content_margin_bottom = margin
 			b.add_theme_stylebox_override(state, box)
 
 
@@ -264,9 +273,9 @@ func _show_gauntlet() -> void:
 		gauntlet_button.grab_focus())
 
 
-func _on_demo_pressed() -> void:
-	DungeonMap.use_level(DungeonMap.DEMO_1_PATH)
-	LevelIntro.pending_for = DungeonMap.DEMO_1_PATH   # A short intro card when the level opens (level_intro.gd).
+func _on_demo_pressed(path := DungeonMap.DEMO_1_PATH) -> void:
+	DungeonMap.use_level(path)
+	LevelIntro.pending_for = path   # A short intro card when the level opens (level_intro.gd).
 	get_tree().change_scene_to_file(PARTY_SCENE)
 
 

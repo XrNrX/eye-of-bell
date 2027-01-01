@@ -1826,6 +1826,7 @@ Things built from chat prompts that no step above covers. All done; added so the
 - [x] Wall torches as solid torches in niches cut into the wall, on every level (`scripts/torch_niche.gd`) (`d067dfe`)
 - [x] The inventory upgrade: (1) a paper-doll screen, seven more places to wear things, a 24-slot pack, six first items in the test room and the
   Fighter's figure (`8a5f797`); (2) figures for the other eleven classes (`3b6b606`); (3) eight more items, two for every place (`ff279e3`); (4) placing them, ten on floor 1 and thirteen on the Demo Level (the Hobnailed Boots wait for something that drags the party).
+- [x] The Basic Demo: a small hand-made level behind its own menu button (BASIC DEMO), about five minutes, 14 monsters, heroes of levels 1 and 2 only (225 XP in all, level 3 needs 250), balanced with the code player at a newcomer's speed (`click=1.5`)
 
 ## Ideas inbox
 

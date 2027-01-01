@@ -217,7 +217,7 @@ func wanted_track() -> String:
 		return ""  # The menu's music carries on; the level brings its own.
 	if DungeonMap.level_id == CAMP_ZONE_ID:
 		return ""
-	return DEMO_MUSIC_PATH if DungeonMap.level_id == DungeonMap.DEMO_1_PATH else MUSIC_PATH
+	return DEMO_MUSIC_PATH if DungeonMap.level_id in DungeonMap.DEMO_LEVELS else MUSIC_PATH
 
 
 func start_music() -> void:

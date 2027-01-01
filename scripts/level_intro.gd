@@ -20,6 +20,16 @@ const INTROS := {
 		],
 		"goal": "Find the stairs down.",
 	},
+	"res://levels/demo_basic.gd": {
+		"art": "res://art/intro/shot_14_looking_out.png",
+		"title": "BASIC DEMO",
+		"lines": [
+			"You came in out of the rain.",
+			"A few rooms lie between you and the stairs.",
+			"Something in them has heard you.",
+		],
+		"goal": "Find the stairs down.",
+	},
 }
 
 const FADE_IN := 0.8          # Seconds for the picture to come up from black.

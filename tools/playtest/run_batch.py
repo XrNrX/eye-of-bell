@@ -1,6 +1,7 @@
 """Play floor 1 many times with each party and sum it up (tools/playtest/play_floor_1.gd is the player).
    python tools/playtest/run_batch.py --godot PATH --out runs.jsonl [--seeds 20] [--jobs 6] [PARTY ...]
    --level gauntlet plays THE GAUNTLET instead (play_gauntlet.gd; a PARTY may then also hold counters=0, perks=1, start=N).
+   --level demo_basic plays the basic demo (play_demo_basic.gd).
    A PARTY is "" (the ready-made four) or "front=barbarian,caster=necromancer". Runs already in the file are not played again."""
 import argparse, collections, json, os, statistics as st, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -70,7 +71,7 @@ def report_gauntlet(runs):
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--godot"); a.add_argument("--out", required=True); a.add_argument("--seeds", type=int, default=20); a.add_argument("--jobs", type=int, default=6)
-    a.add_argument("--level", choices=["floor_1", "gauntlet"], default="floor_1")
+    a.add_argument("--level", choices=["floor_1", "gauntlet", "demo_basic"], default="floor_1")
     a.add_argument("parties", nargs="*")
     a = a.parse_args()
     runs = [json.loads(l) for l in open(a.out, encoding="utf-8")] if os.path.exists(a.out) else []

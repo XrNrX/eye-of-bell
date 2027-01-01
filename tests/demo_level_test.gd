@@ -9,6 +9,7 @@ const SaveGame := preload("res://scripts/save_game.gd")
 const EditorGrid := preload("res://scripts/debug/editor_grid.gd")
 const EditorCheck := preload("res://scripts/debug/editor_check.gd")
 const LevelIntro := preload("res://scripts/level_intro.gd")
+const Levelling := preload("res://scripts/levelling.gd")
 const Tutorial := preload("res://scripts/tutorial.gd")
 const DIRS := [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]
 const TIER_COST := {1: 3.5, 2: 11.0, 3: 30.0}   # % of the party's HP a fair fight costs (docs/design/expansion_design.md, section 2).
@@ -39,10 +40,85 @@ func _init() -> void:
 	await _check_estate()
 	await _check_sump()
 	await _check_scenery()
+	await _check_basic()
 	DungeonMap.use_level("")
 	DirAccess.remove_absolute(SaveGame.path)
 	print("DONE fails=", fails)
 	quit(fails)
+
+
+## The basic demo (levels/demo_basic.gd): finishable, and its XP is its balance: level 2 by the camp, never level 3. Then a real game on it.
+func _check_basic() -> void:
+	DungeonMap.use_level(DungeonMap.DEMO_BASIC_PATH)
+	var map: Array = DungeonMap.MAP
+	check("basic: a walled rectangle", map.all(func(row): return row.size() == map[0].size() and row[0] == 1 and row[-1] == 1) and map[0].all(func(v): return v == 1) and map[-1].all(func(v): return v == 1))
+	check("basic: every item and monster exists and stands on floor", (DungeonMap.ITEMS + DungeonMap.MONSTERS).all(func(e): return ResourceLoader.exists(e.def) and map[e.cell.y][e.cell.x] == 0))
+	check("basic: every sconce hangs on a wall", DungeonMap.TORCHES.all(func(t): var w: Vector2i = Vector2i(t.x, t.y) + DIRS[t.z]; return map[t.y][t.x] == 0 and map[w.y][w.x] == 1))
+	var g := EditorGrid.new()
+	var closet := map.duplicate(true)
+	for wall in DungeonMap.SECRETS:  # (The checker does not know skull doors.)
+		closet[wall.y][wall.x] = 0
+	g.load_level({"MAP": closet, "START_TILE": DungeonMap.START_TILE, "START_FACING": DungeonMap.START_FACING, "DOOR_IDS": DungeonMap.DOOR_IDS,
+			"LEVERS": DungeonMap.LEVERS, "ITEMS": DungeonMap.ITEMS, "MONSTERS": DungeonMap.MONSTERS, "TORCHES": DungeonMap.TORCHES})
+	var errors: Array = EditorCheck.run(g).filter(func(e): return e.level == "error")
+	check("basic: the editor's checker finds no error %s" % [errors.map(func(e): return e.text)], errors.is_empty())
+	# On foot: what the lever lets the party reach, and that the key lies on this side of the lock.
+	var before := {DungeonMap.START_TILE: true}
+	var queue: Array = [DungeonMap.START_TILE]
+	while not queue.is_empty():
+		var at: Vector2i = queue.pop_front()
+		for d in DIRS:
+			var n: Vector2i = at + d
+			if not before.has(n) and map[n.y][n.x] in [0, 2, 5]:
+				before[n] = true
+				queue.append(n)
+	var keys: Array = DungeonMap.ITEMS.filter(func(e): return e.def.ends_with("/key.tres"))
+	check("basic: one key for the one lock, on this side of it", keys.size() == 1 and before.has(keys[0].cell) and map.reduce(func(sum, row): return sum + row.count(3), 0) == 1)
+	var early := 0
+	var late := 0
+	for m in DungeonMap.MONSTERS:
+		var def: Resource = load(m.def)
+		check("basic: %s is tier 1 or 2" % def.display_name, def.tier <= 2)
+		if before.has(m.cell):
+			early += Levelling.KILL_XP[int(def.tier)]
+		else:
+			late += Levelling.KILL_XP[int(def.tier)]
+	var total: int = early + late + DungeonMap.SECRETS.size() * Levelling.SECRET_XP + DungeonMap.PUZZLES.size() * Levelling.PUZZLE_XP + DungeonMap.AMBUSHES.size() * Levelling.AMBUSH_XP
+	check("basic: level 2 waits by the camp without the secret (%d XP), level 3 is out of reach (%d of %d)" % [early, total, Levelling.CURVE[2]], early >= Levelling.CURVE[1] and total < Levelling.CURVE[2])
+	if current_scene != null:
+		current_scene.queue_free()
+		await process_frame
+	Settings.mark_hint("intro_played")  # (Or the menu plays the film first.)
+	change_scene_to_file("res://scenes/main_menu.tscn")
+	await create_timer(0.5).timeout
+	var box: Control = current_scene.menu_box
+	var quit_button: Control = current_scene.quit_button
+	check("basic: with its button the menu still fits on the screen (QUIT ends at %d)" % int(quit_button.get_global_rect().end.y), quit_button.get_global_rect().end.y <= 360.0)
+	box.get_node("BasicDemoButton").pressed.emit()
+	await create_timer(0.5).timeout
+	check("basic: its button opens the party screen", current_scene.scene_file_path.ends_with("party_screen.tscn"))
+	current_scene.play_button.pressed.emit()
+	await create_timer(1.0).timeout
+	var card := get_first_node_in_group("level_intro")
+	check("basic: PLAY starts it, with its own card", DungeonMap.level_id == DungeonMap.DEMO_BASIC_PATH and card != null and card.data.title == "BASIC DEMO")
+	if card != null:
+		card.queue_free()
+	paused = false
+	await process_frame
+	var dungeon := get_first_node_in_group("dungeon")
+	check("basic: the party, every monster and the campfire are in", get_first_node_in_group("player").cell == DungeonMap.START_TILE and get_nodes_in_group("monsters").size() == DungeonMap.MONSTERS.size() and get_nodes_in_group("camp_sites").size() == 1)
+	check("basic: the skull hides a secret door", dungeon.alcoves.any(func(a): return a.wall == DungeonMap.SECRETS[0]))
+	dungeon.pull_lever(DungeonMap.LEVERS[0].cell, int(DungeonMap.LEVERS[0].side))
+	await create_timer(2.0).timeout
+	check("basic: the lever raises the gate", DungeonMap.open_doors.has(Vector2i(9, 8)))
+	check("basic: it can be saved, under its own name", SaveGame.save(self) == "" and str(SaveGame.read_file().get("level_id", "")) == DungeonMap.DEMO_BASIC_PATH)
+	Tutorial.disabled = false
+	Tutorial.allow_headless = true
+	Settings.show_hints = true
+	Settings.forget_hints(Tutorial.PREFIX)
+	check("basic: a newcomer gets the tips here", Tutorial.wanted())
+	Tutorial.disabled = true
+	Tutorial.allow_headless = false
 
 
 ## The demo's drain grates and tunnels (the estate pictures re-coloured for the dungeon): on floor squares and at dead ends, built with the dungeon's own tile pictures.

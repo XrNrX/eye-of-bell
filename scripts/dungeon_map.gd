@@ -71,6 +71,8 @@ const ESTATE_PATH := "res://levels/estate.gd"  # The menu's ESTATE: a short walk
 const SUMP_PATH := "res://levels/sump.gd"  # The menu's THE SUMP: the slime level (THEME "slime"; tools/art/gen_slime_tiles.py), home of the giant slug. A prototype: it cannot be saved.
 const VOX_PROTO_ID := "vox_proto"  # The menu's VOX PROTO: floor 1 drawn in voxels (voxel_builder.gd). A look prototype: it cannot be saved.
 const DEMO_1_PATH := "res://levels/demo_1.gd"  # Demo level 1 (built from mapBell.png by tools/level/gen_demo_1.py): a real level that can be saved, unlike the test room.
+const DEMO_BASIC_PATH := "res://levels/demo_basic.gd"  # The menu's BASIC DEMO: a five-minute first taste for heroes of levels 1 and 2. A real level too: saved, with tips.
+const DEMO_LEVELS := [DEMO_1_PATH, DEMO_BASIC_PATH]  # They share the demo's music, the first-playthrough tips and the right to be saved.
 const GAUNTLET_PATH := "res://levels/gauntlet.gd"  # The menu's GAUNTLET (debug builds only): six zones of fights, a camp after each (tools/level/gen_gauntlet.py).
 const GAUNTLET_TOOLS := "res://scripts/debug/gauntlet.gd"  # Runs it: gates, ambushes, camp saves, the report.
 const EDITOR_PATH := "res://scripts/debug/dungeon_editor.gd"  # F10: the dungeon editor (debug builds only, like the tools).
@@ -88,9 +90,9 @@ static func add_editor(tree: SceneTree) -> void:
 	tree.root.add_child.call_deferred(load(EDITOR_PATH).new())
 
 
-## Can the running level be saved? Floor 1 and demo level 1 can; the test room, a level built from the editor and the safe camp zone cannot.
+## Can the running level be saved? Floor 1 and the two demo levels can; the test room, a level built from the editor and the safe camp zone cannot.
 static func level_saveable() -> bool:
-	return level_path == "" or level_path == DEMO_1_PATH
+	return level_path == "" or level_path in DEMO_LEVELS
 
 
 ## True in a debug build that has the test room's level file (a release export leaves it out).
